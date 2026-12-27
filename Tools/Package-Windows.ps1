@@ -161,7 +161,7 @@ if (!$CheckOnly) {
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','SupplyNight','EndNight','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70'
-        'CraterFront70'
+        'CraterFront70','GoalMark'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Fallschirm79','JetStart79','Hound79','MintTide81','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
