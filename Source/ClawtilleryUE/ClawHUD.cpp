@@ -735,7 +735,8 @@ void AClawHUD::DrawHUD()
 		const FClawCatView* Who=Cats.FindByPredicate([&TalkerId](const FClawCatView& V){return V.Id==TalkerId;});
 		const FString Words=Who?Who->Name+TEXT("   ")+VoiceChannel->CurrentSubtitle:VoiceChannel->CurrentSubtitle;
 		const float W=FMath::Min(ViewW*.65f,TextWidth(Words,32.f)+72.f);
-		const float X=(ViewW-W)*.5f,Y=bOver?ViewH*.71f:ViewH*.75f;
+		// The result panel fills the lower part, so the winner speaks from the free row at the top.
+		const float X=(ViewW-W)*.5f,Y=bOver?NewsY:ViewH*.75f;
 		Fill(FLinearColor(.007f,.016f,.024f,.91f),X,Y,W,54.f);
 		Fill(Who?TeamTint(Who->Team):Gold,X,Y,7.f,54.f);
 		Label(Words,ViewW*.5f,Y+8.f,32.f,Cream,.5f,W-42.f);
@@ -2716,8 +2717,9 @@ void AClawHUD::DrawGuide()
 	// A full charge goes off by itself, see _control in sim.js.
 	const FHint Load[] = {{TEXT("Maus links loslassen"), TEXT("Feuern")}, {TEXT("Volle Kraft"), TEXT("Feuert von selbst")},
 		{TEXT("R\u00FCcktaste"), TEXT("Abbrechen")}, Leave};
-	// In the overview the same keys move the map. Only a target weapon has something to mark, so its hint comes last.
-	const FHint Chart[] = {{TEXT("WASD"), TEXT("Karte bewegen")}, {TEXT("Mausrad"), TEXT("Zoom")}, {TEXT("E"), TEXT("Schlie\u00DFen")}, Leave,
+	// In the overview the same keys move the map and Esc closes it instead of pausing. Only a target weapon has something
+	// to mark, so its hint comes last.
+	const FHint Chart[] = {{TEXT("WASD"), TEXT("Karte bewegen")}, {TEXT("Mausrad"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Schlie\u00DFen")},
 		{TEXT("Maus links"), TEXT("Ziel setzen")}};
 	const bool bChart = bOverview && !bWatch && !bSetup && !bOver && !bArsenal && IsMyTurn();
 	const SIZE_T ChartCount = UE_ARRAY_COUNT(Chart) - (GetFlag(Frame, TEXT("marking"), false) ? 0u : 1u);
