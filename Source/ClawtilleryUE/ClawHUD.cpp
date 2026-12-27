@@ -2733,6 +2733,11 @@ void AClawHUD::DrawGuide()
 	const FHint Load[] = {{TEXT("Maus links loslassen"), TEXT("Feuern")}, {TEXT("Volle Kraft"), TEXT("Feuert von selbst")},
 		{TEXT("R\u00FCcktaste"), TEXT("Abbrechen")}, Leave};
 	const FHint Fly[] = {{TEXT("W / S"), TEXT("Schub")}, {TEXT("A / D"), TEXT("Drehen")}, {TEXT("Leertaste"), TEXT("Steigen")}, Leave};
+	// On the yarn the same keys climb, swing and let go. The hook only moves on while free throws are left.
+	const FHint Rope[] = {{TEXT("W / S"), TEXT("Klettern")}, {TEXT("A / D"), TEXT("Schwingen")}, {TEXT("Leertaste"), TEXT("Loslassen")}, Leave,
+		{TEXT("Maus links"), TEXT("Umh\u00E4ngen")}};
+	const bool bRope = bPlay && !bLoad && GetFlag(Frame, TEXT("roped"), false);
+	const SIZE_T RopeCount = UE_ARRAY_COUNT(Rope) - (GetNum(Frame, TEXT("hooks")) > 0.f ? 0u : 1u);
 	const FHint* const Own = bJet ? Fly : bLoad ? Load : bSight ? Sight : Walk;
 	const SIZE_T OwnCount = bJet ? UE_ARRAY_COUNT(Fly) : bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
 	// Without a target weapon the first hint is left out.
@@ -2745,8 +2750,8 @@ void AClawHUD::DrawGuide()
 	const FHint Remote[] = {{TEXT("R\u00FCcktaste"), TEXT("Saugroboter z\u00FCnden")}, {TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, Leave};
 	const bool bBotTurn = !bNet && !bSetup && !bOver && !bArsenal && Teams.IsValidIndex(ActiveTeam) && Teams[ActiveTeam].bBot;
 	const FHint Spectate[] = {{TEXT("Bot am Zug"), TEXT("Zuschauen")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("F2"), TEXT("Menü")}};
-	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
-	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
+	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRope ? Rope : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
+	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRope ? RopeCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
 	if (Hints == Finish) BlockMenu(EClawLayer::Result);
 	if (Hints == NetWatch) BlockMenu(EClawLayer::Watch);
@@ -2768,9 +2773,10 @@ void AClawHUD::DrawGuide()
 		if (Total <= Right - Left) { break; }
 	}
 	int32 First = 0, Last = Count;
-	while (bDocked && Total > Right - Left && Last - First > 1)
+	// A 4:3 window is too narrow for the long row of the setup. Its last keys are buttons of the menu as well.
+	while (Total > Right - Left && Last - First > 1)
 	{
-		const int32 Skipped = bNet ? First++ : --Last;
+		const int32 Skipped = bNet && bDocked ? First++ : --Last;
 		Total -= KeyW[Skipped] + ActionW[Skipped] + 24.f;
 	}
 	// The key for the mouse sensitivity only takes spare room. It never shrinks the row or pushes another key out.

@@ -776,6 +776,12 @@ class Host {
     const m=this.match;
     return ['retreat','settle'].includes(m.sim.turn.phase)&&!m._isBot()&&!!CT.activeVac(m.sim);
   }
+  // The active cat hangs on the yarn. hooks: whether one more throw is free, see yarnSwing in sim.js.
+  onRope() {
+    const m=this.match,c=m.sim.activeCat();
+    if(!m._active()||c?.state!=='swing')return null;
+    return {roped:true,...(m.sim.turn.weapon==='yarnSwing'&&m.sim.turn.phase==='aim'&&CT.freeHooks(c)>0?{hooks:CT.freeHooks(c)}:{})};
+  }
   // Help for the shot in hand. press: what the trigger does (hold, tap or mark a target),
   // drift: the wind bends this shot, warn and cover: see muzzleWarning.
   aimHelp() {
@@ -871,7 +877,7 @@ class Host {
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
     return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
-      ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),
+      ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),...this.onRope(),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
       cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),
