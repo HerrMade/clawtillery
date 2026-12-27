@@ -268,7 +268,9 @@
         if(issue){say(s,issue);t.target=null;return false;}
         p.y+=14;
         s.arena.gates=s.arena.gates.filter(g=>g.team!==team);
-        s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;break;
+        s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;
+        // The cat already stands in the entrance, which only works for whoever comes in from outside.
+        say(s,'Klappe offen! Geh kurz hinaus und wieder hinein.');break;
       }
       case 'bigPaw': {
         p.y=Math.max(t.waterLevel,CT.Levels.surfaceAt(s,p.x,p.z));
