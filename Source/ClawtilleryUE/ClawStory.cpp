@@ -138,6 +138,7 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 
 	MissionNo = 0;
 	MissionShare = -1.f;
+	MissionLost.Reset();
 	bMissionGoal = false;
 	const TSharedPtr<FJsonObject>* Active = nullptr;
 	if (!Next->TryGetObjectField(TEXT("chapter"), Active)) { return; }
@@ -145,6 +146,7 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 	MissionStatus = (*Active)->GetStringField(TEXT("status"));
 	MissionTip.Reset();
 	(*Active)->TryGetStringField(TEXT("hint"), MissionTip);
+	(*Active)->TryGetStringField(TEXT("lost"), MissionLost);
 	double Done = 0.0;
 	if ((*Active)->TryGetNumberField(TEXT("share"), Done)) { MissionShare = FMath::Clamp(static_cast<float>(Done), 0.f, 1.f); }
 	if ((*Active)->TryGetArrayField(TEXT("mark"), List) && List->Num() == 3)

@@ -117,3 +117,36 @@ test('a won race fills its progress bar',t=>{
   }
   assert.deepEqual(shares,{4:1,[RACE]:1},'share of the way at the victory, by mission');
 });
+
+// In a race nobody is up against the player but the clock. The rival slot has no cats, so DrawWinner in
+// ClawHUD.cpp shows this reason instead of its name, its cats and its health.
+test('a lost race names the reason, every other ending keeps the winner',t=>{
+  const h=table(t);
+  for(const [story,end,want] of [
+    [4,s=>{s.turn.timer=0;},'Zeit abgelaufen!'],
+    [RACE,s=>{s.turn.timer=0;},'Zeit abgelaufen!'],
+    [4,s=>{s.activeCat().hp=0;},'Landung verpatzt!']]) {
+    open(h,{...SETTINGS,story});
+    aim(h);
+    assert.equal('lost' in play(h,1).chapter,false,`Mission ${story} is still running`);
+    end(h.match.sim);
+    let frame;
+    for(let n=0;(frame=play(h,8)).turn.phase!=='over';n++)assert.ok(n<200,`Mission ${story} never ends`);
+    assert.equal(frame.turn.winner,1);
+    assert.deepEqual([frame.teams[1].alive,frame.cats.filter(cat=>cat.team===1&&cat.alive).length],[false,0],'only a clock');
+    assert.equal(frame.chapter.lost,want);
+  }
+  open(h,{...SETTINGS,story:4});
+  aim(h);
+  assert.deepEqual([(h.last=reach(h)).turn.winner,'lost' in h.last.chapter],[0,false],'a won race');
+  // A crown mission has a rival with cats of its own, which may well win.
+  const crown=CT.MISSIONS.findIndex(m=>m.goal==='crown')+1;
+  open(h,{...SETTINGS,story:crown});
+  aim(h);
+  Object.assign(h.match.sim.turn,{phase:'over',winner:1});
+  assert.equal('lost' in play(h,1).chapter,false,'a lost crown mission');
+  const hud=fs.readFileSync(path.join(__dirname,'../Source/ClawtilleryUE/ClawHUD.cpp'),'utf8');
+  const winner=hud.slice(hud.indexOf('void AClawHUD::DrawWinner()'),hud.indexOf('void AClawHUD::DrawSetup()'));
+  assert.match(winner,/if \(bClock\) \{ Label\(MissionLost,/);
+  assert.match(winner,/if \(bClock\) \{ Stats\.Add\([^\n]*MissionStatus/,'the way takes the place of cats and health');
+});

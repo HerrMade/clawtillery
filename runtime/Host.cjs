@@ -72,7 +72,9 @@ function missionState(i,{arena},{cats,turn}) {
     precision:[`${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
   }[m.goal];
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
-  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status,share,mark};
+  // The rival of a race is only the clock, see rules.js. The reason stands in for a winner.
+  const lost=m.goal==='race'&&turn?.phase==='over'&&turn.winner!==0?(a.reason||'Mission gescheitert').replace(/!*$/,'!'):null;
+  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status,share,mark,...(lost?{lost}:{})};
 }
 
 const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,scatter:12,rapid:14,throw:12,swing:12,jet:30,beam:30,
