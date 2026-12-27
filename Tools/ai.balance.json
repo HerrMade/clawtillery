@@ -185,8 +185,8 @@
     "replace": "      const urgent=this._floodRisk(cat);\n      if (this.plan.weapon !== 'teleport' && !(this.plan.score >= 70) && urgent) {"
   },
   {
-    "find": "      const urgent=this._rise()>0 && cat.y-CAT_R<=t.waterLevel+this._rise()+6;\n",
-    "replace": ""
+    "find": "      const urgent=this._rise()>0 && cat.y-CAT_R<=t.waterLevel+this._rise()+6;\n      // Only trade a safe perch for a shorter shot when the water will reach",
+    "replace": "      // Only trade a safe perch for a shorter shot when the water will reach"
   },
   {
     "find": "dry=s.turn.waterLevel+this._rise()*2+20;",
