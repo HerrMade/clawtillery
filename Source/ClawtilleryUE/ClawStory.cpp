@@ -138,6 +138,7 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 
 	MissionNo = 0;
 	MissionShare = -1.f;
+	MissionLost.Reset();
 	bMissionGoal = false;
 	const TSharedPtr<FJsonObject>* Active = nullptr;
 	if (!Next->TryGetObjectField(TEXT("chapter"), Active)) { return; }
@@ -145,6 +146,7 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 	MissionStatus = (*Active)->GetStringField(TEXT("status"));
 	MissionTip.Reset();
 	(*Active)->TryGetStringField(TEXT("hint"), MissionTip);
+	(*Active)->TryGetStringField(TEXT("lost"), MissionLost);
 	double Done = 0.0;
 	if ((*Active)->TryGetNumberField(TEXT("share"), Done)) { MissionShare = FMath::Clamp(static_cast<float>(Done), 0.f, 1.f); }
 	if ((*Active)->TryGetArrayField(TEXT("mark"), List) && List->Num() == 3)
@@ -401,14 +403,25 @@ void AClawHUD::DrawMission()
 		Panel(X, Y + H + 8.f, W, 78.f, Teal);
 		Paragraph(MissionTip, L, Y + H + 19.f, InW, 24.f, Cream);
 	}
+}
+
+// Belongs to the picture like the names of the cats, so the panels go on top of it.
+void AClawHUD::DrawGoal()
+{
+	using namespace ClawStoryUi;
+	bool bHeld = false;
+	if (Frame.IsValid()) { Frame->TryGetBoolField(TEXT("paused"), bHeld); }
 	if (!bMissionGoal || bOver || bHandoff || bHeld) { return; }
 	const FVector Spot(MissionGoal.X * 2.f, MissionGoal.Z * 2.f, (MissionGoal.Y + 40.f) * 2.f);
 	if (FVector::DotProduct(Spot - ViewLoc, ViewRot.Vector()) <= 10.f) { return; }
 	const FVector Screen = Project(Spot);
-	const float U = static_cast<float>(Screen.X) / Unit, V = static_cast<float>(Screen.Y) / Unit;
-	if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || V < 40.f || V > ViewH - 20.f) { return; }
-	const float MarkX = U - (38.f + TextWidth(TEXT("Ziel"), 24.f)) * .5f;
+	const float U = static_cast<float>(Screen.X) / Unit, Real = static_cast<float>(Screen.Y) / Unit;
+	if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || Real > ViewH - 20.f) { return; }
+	// A goal in a tree top is often above the picture. The mark then waits below the top bar and the notices.
+	const float V = FMath::Max(Real, 230.f);
+	const TCHAR* const Words = Real < V ? TEXT("Ziel oben") : TEXT("Ziel");
+	const float MarkX = U - (38.f + TextWidth(Words, 24.f)) * .5f;
 	Ring(U, V, 13.f, Gold, 4.f);
 	Badge(EClawIcon::Flag, MarkX + 17.f, V - 30.f, 34.f, .92f);
-	Label(TEXT("Ziel"), MarkX + 38.f, V - 40.f, 24.f, Gold);
+	Label(Words, MarkX + 38.f, V - 40.f, 24.f, Gold);
 }

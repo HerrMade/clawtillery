@@ -1560,6 +1560,8 @@
       const terrain=view.state.terrain, surface=CT.aimSurface(view.state);
       let score=-Infinity, best;
       const chest=V.add(pivot,[0,-11,0]);
+      // The big crown over the goal is no solid prop, but a lens inside it shows nothing else.
+      const arena=view.state.arena, goal=arena&&(arena.finish||arena.goal), crown=goal&&[goal.x,goal.y+95,goal.z];
       for(const offset of [0,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.25,-2.25,2.7,-2.7,PI]){
         // 72 is the best unobstructed framing score. Once a closer angle
         // wins, skip collision and silhouette checks that cannot beat it.
@@ -1581,7 +1583,7 @@
           for(let i=1;i<=9;i++){
             const alongAxis=i/10;
             const sample=along(pivot,axis,alongAxis*reach);
-            if(surface.sphereHit(...sample,15-9*alongAxis))obscured++;
+            if(surface.sphereHit(...sample,15-9*alongAxis) || (crown && V.len(V.sub(sample,crown))<39-9*alongAxis))obscured++;
           }
           if(champion){
             // Score the image that actually reaches the screen, including the eased dolly and jump.

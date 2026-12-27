@@ -39,6 +39,22 @@ for(const scheme of ['standard','quick'])test('15 pass-and-play changes, full tu
    stale=token;
  }
 });
+test('a bot between two people does not skip the handover, one person alone is never asked',t=>{
+ const {m,s,f}=desk(t,{players:3,catsPerTeam:1,bots:1});
+ const next=()=>{s._nextTurn();let out;for(let j=0;j<20&&!out?.passTo;j++)out=f();return out.passTo;};
+ let last=m._isBot()?null:s.turn.team,asked=0;
+ for(let i=0;i<9;i++){
+   const token=next(),{team}=s.turn;
+   if(m._isBot()){assert.equal(token,undefined);continue;}
+   assert.equal(token!==undefined,last!==null&&last!==team,`turn ${i}`);
+   if(token){asked++;f([{acceptTurn:token}]);}
+   last=team;
+ }
+ assert.ok(asked>=4);
+ const out=s.teams.findIndex((x,i)=>!x.cpu&&i!==last);
+ for(const c of s.cats)if(c.team===out)c.alive=false;
+ for(let i=0;i<4;i++)assert.equal(next(),undefined,'the only person left keeps the mouse');
+});
 test('solo, scripted runs and online matches do not wait',t=>{
  for(const more of [{story:1},{bots:3},{hotseat:false}]){
    const {h}=desk(t,more);assert.equal(h.hotseat,false);

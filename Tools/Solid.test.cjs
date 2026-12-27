@@ -338,3 +338,13 @@ test('open water on harbor drowns a cat at the surface', () => {
   assert.equal(cat.alive, false, `a cat survived in open water at ${at(cat)}`);
   assert.ok(cat.y > water - 4 - radius * 1.5, `the water caught the cat only at ${at(cat)}`);
 });
+
+test('a cat slides along a wall of terrain instead of freezing', () => {
+  // Between the snow platform and the presents. Walking stopped dead here at every angle towards the platform.
+  const world = open('winter', 476), start = {x: 430.901, y: 128.593, z: 785.693};
+  for (const yaw of [-1.408, -1.1, -.808]) {
+    const cat = Object.assign(world.cat(start.x, start.y, start.z), {grounded: true, state: 'idle', yaw});
+    for (let i = 0; i < 96; i++) advance(world, cat, true, 'winter wall');
+    assert.ok(Math.hypot(cat.x - start.x, cat.z - start.z) > 40, `yaw ${yaw}: stuck at ${at(cat)}`);
+  }
+});

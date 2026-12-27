@@ -1127,7 +1127,7 @@ test('the weapon preview describes the chosen entry, also for a replicated choic
  tap('Tab');
  for(let i=0;i<SHELF_IDS.length;i++){
    const id=spin(-1),f=play(),w=CT.WEAPONS[id];
-   assert.equal(f.weaponHint,w.desc,id);assert.equal(f.weaponMinRound,CT.unlockRound(h.match.sim,id),id);
+   assert.equal(f.weaponHint,w.desc+(w.fuse?' Abprall mit H: normal.':''),id);assert.equal(f.weaponMinRound,CT.unlockRound(h.match.sim,id),id);
    assert.ok(Number.isInteger(f.weaponMinRound)&&Number.isInteger(f.weaponFuse),id);
    if(id==='tunaTnt')assert.equal(f.weaponFuse,5);
    else if(w.fixedFuse>0)assert.equal(f.weaponFuse,Math.round(w.fixedFuse),id);

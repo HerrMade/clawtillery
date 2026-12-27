@@ -55,3 +55,12 @@ test('a wall above the reach of the hop stops it', () => {
   const downs = path.filter((p, i) => i && p[1] < FLOOR + 12 && path[i - 1][1] >= FLOOR + 12).length;
   assert.ok(downs >= hops - 1, 'and comes all the way down before the next hop');
 });
+
+test('a contact partway through a tick never adds a second climb', () => {
+  // At these offsets the first substep is clear before the wall is touched.
+  for (const gap of [60, 60.25, 60.5, 60.75]) {
+    const {path} = drive(stairs(140), gap);
+    for (let i = 1; i < path.length; ++i)
+      assert.ok(path[i][1] - path[i-1][1] <= 260 / 60 + 1e-6, 'extra rise at ' + gap + ', tick ' + i);
+  }
+});

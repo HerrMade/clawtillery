@@ -316,9 +316,29 @@
     "find": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive || alive.length<=1 && !soloRace)\n            return this._finish(alive[0]??-1);",
     "replace": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive)\n            return CT.Arcade.finishCoop(this,this.teams.map(team=>team.alive));\n          if(alive.length<=1 && !soloRace)return this._finish(alive[0]??-1);"
   },
+  {
+    "find": "    _walk(cat, dir, dt) {\n",
+    "replace": "    _walk(cat, dir, dt, along) {\n"
+  },
+  {
+    "find": "      let nx = cat.x + f[0] * sp, nz = cat.z + f[1] * sp;\n      const side=CT.Levels.contact(",
+    "replace": "      const go = along || [f[0] * sp, f[1] * sp];\n      let nx = cat.x + go[0], nz = cat.z + go[1];\n      const side=CT.Levels.contact("
+  },
+  {
+    "find": "      if (top === null) {\n        const ahead = Math.sign(sp) * 8;\n",
+    "replace": "      if (top === null) {\n        if(along)return;\n        const ahead = Math.sign(sp) * 8;\n"
+  },
+  {
+    "find": "          cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;\n        }\n        return;\n      }\n",
+    "replace": "          cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;\n        }\n        // Slide along a wall of terrain the way props already allow. Head-on the cat still stops.\n        const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];\n        const inward=q<.001?0:(go[0]*n[0]+go[1]*n[2])/q;\n        if(inward<0){\n          const off=Math.abs(sp)*.1/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];\n          const way=Math.hypot(x,z), fit=Math.min(1,Math.abs(sp)/way);\n          if(way>Math.abs(sp)*.25)this._walk(cat,dir,dt,[x*fit,z*fit]);\n        }\n        return;\n      }\n"
+  },
+  {
+    "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed; cat.vy = 0; cat.moved = true;\n",
+    "replace": "      cat.vx = go[0] / dt; cat.vz = go[1] / dt; cat.vy = 0; cat.moved = true;\n"
+  },
  {
   "find": "      if (!o.onGround) {\n        const hit = this._stepBody(o, dt, 7, 0.1, T);\n        if (hit || o.rest) { o.onGround = true; o.rest = false; o.vx = o.vy = o.vz = 0; }\n",
-  "replace": "      if (!o.onGround) {\n        const vy = o.vy - gravity(this.level) * dt, hit = this._stepBody(o, dt, 7, 0.1, T);\n        // The wall that called for the hop is touched in the first tick. Slide along it, up and down, instead of\n        // landing on it. Below an overhang the vacuum drops.\n        const y = o.y + vy * dt, slide = hit && o.hop && (vy > 0 || !T.solid(o.x, o.y - 8.5, o.z));\n        const free = slide && !T.sphereHit(o.x, y, o.z, 7);\n        if (free || (slide && vy > 0)) {\n          const f = fwd(o.yaw), push = free ? 60 : 0;\n          if (free) o.y = y;\n          o.vx = f[0] * push; o.vy = free ? vy : 0; o.vz = f[1] * push; o.rest = false;\n        } else if (hit || o.rest) { o.onGround = true; o.rest = o.hop = false; o.vx = o.vy = o.vz = 0; }\n"
+  "replace": "      if (!o.onGround) {\n        const startY = o.y, vy = o.vy - gravity(this.level) * dt, hit = this._stepBody(o, dt, 7, 0.1, T);\n        // The wall that called for the hop is touched in the first tick. Slide along it, up and down, instead of\n        // landing on it. Below an overhang the vacuum drops.\n        const y = startY + vy * dt, slide = hit && o.hop && (vy > 0 || !T.solid(o.x, o.y - 8.5, o.z));\n        const free = slide && !T.sphereHit(o.x, y, o.z, 7);\n        if (free || (slide && vy > 0)) {\n          const f = fwd(o.yaw), push = free ? 60 : 0;\n          if (free) o.y = y;\n          o.vx = f[0] * push; o.vy = free ? vy : 0; o.vz = f[1] * push; o.rest = false;\n        } else if (hit || o.rest) { o.onGround = true; o.rest = o.hop = false; o.vx = o.vy = o.vz = 0; }\n"
  },
  {
   "find": "            if (o.hopT > 0.25) { o.hopT = 0; o.vy = 260; o.vx = f[0] * 60; o.vz = f[1] * 60; o.onGround = false; if (!dry) this.emit({ e: 'jump', vacId: o.id }); }\n",

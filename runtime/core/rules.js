@@ -204,7 +204,7 @@
     if(tree && (tree.mask & (1<<i))){
       if(tree.contested)say(s,'Baum umkämpft! Diesen Zug gibt es keinen Punkt.');
       else{
-        a.points[i]++;say(s,s.teams[i].name+' holt einen Sitzplatz!');
+        a.points[i]++;say(s,'Sitzplatz für '+s.teams[i].name+'!');
         if(a.points[i]>=(limit||3))finish(s,i,'Der Kratzbaum gehört euch!');
       }
     }

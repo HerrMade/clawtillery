@@ -180,6 +180,8 @@ test('Campaign',async t=>{try {
     const crown=shown(30,arena({points:[1,2]}));
     assert.equal(crown.status,'1 von 3 Zügen gehalten');
     assert.equal(crown.share,1/3);
+    const single=CT.MISSIONS.findIndex(m=>m.goal==='crown'&&m.limit===1)+1;
+    assert.equal(shown(single,()=>{}).status,'0 von 1 Zug gehalten');
   });
 
   await t.test('a defeated boss is reported by name until the match is over',()=>{

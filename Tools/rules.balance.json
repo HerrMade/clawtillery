@@ -90,5 +90,9 @@
   {
     "find": "protectedGoal,setup,beforeTurn,fire,rescue,respawn",
     "replace": "protectedGoal,setup,beforeTurn,finishCoop,fire,rescue,respawn"
+  },
+  {
+    "find": "say(s,s.teams[i].name+' holt einen Sitzplatz!');",
+    "replace": "say(s,'Sitzplatz für '+s.teams[i].name+'!');"
   }
 ]
