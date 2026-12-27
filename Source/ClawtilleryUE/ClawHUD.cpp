@@ -2077,6 +2077,8 @@ void AClawHUD::DrawWinner()
 	const bool bWon = Teams.IsValidIndex(Winner);
 	// A lost mission names the rivals, but trophy, stars and medals are for the player.
 	const bool bFeast = bWon && (MissionNo <= 0 || Winner == 0);
+	// The rival of a race is only the clock. It has no cats which could win or be counted.
+	const bool bClock = bWon && !bFeast && !MissionLost.IsEmpty();
 	const FLinearColor Tint = bWon ? Legible(Teams[Winner].Color) : Gold;
 	const FLinearColor Cloth = bWon ? Tint : Teal;
 	const float W = FMath::Min(1100.f, ViewW - 2.f * (EdgeX + TeamPanelW + 24.f));
@@ -2194,7 +2196,8 @@ void AClawHUD::DrawWinner()
 		Badge(EClawIcon::Star, EmblemX, FlagT + 33.f, 52.f);
 	}
 
-	if (bWon)
+	if (bClock) { Label(MissionLost, L, Y + 12.f, TitleMax, Tint, 0.f, InW); }
+	else if (bWon)
 	{
 		const FString& TeamName = Teams[Winner].Name;
 		const FString Verb(TEXT("gewinnt!"));
@@ -2257,12 +2260,13 @@ void AClawHUD::DrawWinner()
 
 	TArray<FStat, TInlineAllocator<3>> Stats;
 	const int32 Living = bWon ? Teams[Winner].Alive : Cats.Num();
-	Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? TEXT("Katze \u00FCbrig") : TEXT("Katzen \u00FCbrig"))});
-	if (bWon) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(TEXT("LP"))}); }
+	if (bClock) { Stats.Add(FStat{EClawIcon::Flag, MissionStatus, FString()}); }
+	else { Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? TEXT("Katze \u00FCbrig") : TEXT("Katzen \u00FCbrig"))}); }
+	if (bWon && !bClock) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(TEXT("LP"))}); }
 	const FObj* TurnPtr = nullptr;
 	const int32 EndRound = Frame->TryGetObjectField(TEXT("turn"), TurnPtr) && TurnPtr
 		? FMath::RoundToInt(GetNum(*TurnPtr, TEXT("round"))) : 0;
-	if (EndRound > 0) { Stats.Add(FStat{EClawIcon::Clock, FString::Printf(TEXT("%d."), EndRound), FString(TEXT("Runde"))}); }
+	if (EndRound > 0 && !bClock) { Stats.Add(FStat{EClawIcon::Clock, FString::Printf(TEXT("%d."), EndRound), FString(TEXT("Runde"))}); }
 
 	const float CellW = (InW - Gap * (Stats.Num() - 1)) / Stats.Num(), CellY = Y + CellTop;
 	for (int32 i = 0; i < Stats.Num(); ++i)

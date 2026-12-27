@@ -412,6 +412,7 @@ private:
 
 	int32 MissionNo = 0; // 1 to 32, 0 in a free match
 	FString MissionStatus, MissionTip;
+	FString MissionLost; // why a race is lost, empty in every other case
 	float MissionShare = -1.f;
 	FVector MissionGoal = FVector::ZeroVector;
 	bool bMissionGoal = false;
