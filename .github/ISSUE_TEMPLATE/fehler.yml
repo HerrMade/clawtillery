@@ -6,6 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        **Dieser Beitrag ist öffentlich.**
+
         Bitte keine Raumcodes, vollständigen Logs, Profile, IP-Adressen oder Zugangsdaten teilen. Bei Screenshots und Videos bitte private Bereiche verdecken.
   - type: input
     id: build

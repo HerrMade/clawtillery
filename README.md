@@ -9,7 +9,7 @@
 3. Wenn du eine Idee hast, schau in die [bestehenden Vorschläge](https://github.com/demarc7/clawtillery/issues?q=is%3Aissue+label%3Aenhancement). Mit 👍 unterstützt du einen Wunsch. Über einen Kommentar kannst du ein Beispiel oder eine Ergänzung dazu schreiben.
 4. Über [Neues Issue](https://github.com/demarc7/clawtillery/issues/new/choose) kannst du einen eigenen Wunsch oder einen Fehler melden. Beschreibe am besten eine konkrete Spielsituation.
 
-Das Repository ist privat. Alle Personen mit Zugriff können die Beiträge und den Quellcode sehen. Bitte Spielcodes nur direkt an Mitspieler schicken und vor dem Hochladen von Bildern private Informationen verdecken.
+Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
 **Entwicklungsstand vom 27. Dezember 2026** · Die portable Win64-Ausgabe läuft als Shipping-Build mit Unreal Engine 5.7.4. Die Regressionstests für Match und Kampagne sind mit allen 32 Missionen bestanden. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
