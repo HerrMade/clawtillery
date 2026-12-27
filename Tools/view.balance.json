@@ -39,5 +39,13 @@
   {
     "find": "    shot(e){\n      const ray=e.e==='shot', weapon=e.weapon||'clawShotgun';\n      if(!ray && !['laserMissile','yarnRocket','iceCannon','sniper','flamethrower'].includes(weapon))return;\n      const start=ray?[e.x0,e.y0,e.z0]:xyz(e);\n      const end=ray?[e.x1,e.y1,e.z1]:null,delta=ray?V.sub(end,start):aim(e.yaw,e.pitch);\n      if(!Number.isFinite(V.len(delta))||V.len(delta)<.01)return;\n",
     "replace": "    shot(e){\n      const ray=e.e==='shot', weapon=e.weapon||'clawShotgun';\n      if(!ray && !['laserMissile','yarnRocket','iceCannon','sniper','flamethrower'].includes(weapon))return;\n      // Unreal draws this jet from the nozzle on, see Scene.torches. No solid flare on top of it.\n      if(weapon==='flamethrower' && this.nativeFlame)return;\n      const start=ray?[e.x0,e.y0,e.z0]:xyz(e);\n      const end=ray?[e.x1,e.y1,e.z1]:null,delta=ray?V.sub(end,start):aim(e.yaw,e.pitch);\n      if(!Number.isFinite(V.len(delta))||V.len(delta)<.01)return;\n"
+  },
+  {
+    "find": "      const chest=V.add(pivot,[0,-11,0]);\n      for(const offset of [0,.45,",
+    "replace": "      const chest=V.add(pivot,[0,-11,0]);\n      // The big crown over the goal is no solid prop, but a lens inside it shows nothing else.\n      const arena=view.state.arena, goal=arena&&(arena.finish||arena.goal), crown=goal&&[goal.x,goal.y+95,goal.z];\n      for(const offset of [0,.45,"
+  },
+  {
+    "find": "            if(surface.sphereHit(...sample,15-9*alongAxis))obscured++;\n",
+    "replace": "            if(surface.sphereHit(...sample,15-9*alongAxis) || (crown && V.len(V.sub(sample,crown))<39-9*alongAxis))obscured++;\n"
   }
 ]

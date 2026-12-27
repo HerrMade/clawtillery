@@ -123,3 +123,18 @@ test('every goal of the campaign fits into the mission panel',t=>{
   assert.equal(first.book.length,32);
   for(const page of first.book)assert.ok([...page.aim].length<=43,`${page.title}: ${page.aim}`);
 });
+test('the winner next to the goal is filmed past the big crown, not from inside of it',t=>{
+  const {go,aim,sim,host}=open(t,{level:undefined,seed:undefined,players:undefined,catsPerTeam:undefined,bots:undefined,story:20});
+  aim();
+  const a=sim.arena,c=sim.activeCat();
+  a.stage=a.stops.length;a.goal=a.finish;
+  // The flight that ended with a screen full of golden prongs.
+  Object.assign(c,{x:a.goal.x+36,y:a.goal.y+74,z:a.goal.z+40,yaw:-2.125,grounded:false,state:'air',vy:-120});
+  let f;for(let i=0;i<60;i++)f=go(4);
+  assert.equal(f.turn.phase,'over');
+  const eye=f.camera.pos,to=f.camera.target,crown=[a.goal.x,a.goal.y+95,a.goal.z];
+  for(let k=0;k<=8;k++){
+    const gap=Math.hypot(...crown.map((v,i)=>eye[i]+(to[i]-eye[i])*k/10-v));
+    assert.ok(gap>24,`the crown covers the picture ${gap.toFixed(0)} units from the line of sight`);
+  }
+});
