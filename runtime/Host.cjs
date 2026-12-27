@@ -75,7 +75,9 @@ function missionState(i,{arena},{cats,turn}) {
   const me=cats.find(c=>c.id===turn?.catId),low=(m.goal==='race'||m.goal==='crown')&&a.goal&&me?.team===0&&turn.phase==='aim'&&
     Math.hypot(me.x-a.goal.x,me.z-a.goal.z)<85&&a.goal.y-me.y>=75;
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
-  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark};
+  // The rival of a race is only the clock, see rules.js. The reason stands in for a winner.
+  const lost=m.goal==='race'&&turn?.phase==='over'&&turn.winner!==0?(a.reason||'Mission gescheitert').replace(/!*$/,'!'):null;
+  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark,...(lost?{lost}:{})};
 }
 
 const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,scatter:12,rapid:14,throw:12,swing:12,jet:30,beam:30,
@@ -373,7 +375,7 @@ class Host {
       const p=v.pickTerrain(x*c.width,y*c.height,true);
       if(p) msg={...msg,target:p};
       // Water and sky take no mark. Without a word the click would look lost.
-      else if(m.ui.targetMode&&m._active()&&!this.remote&&this.aimHelp().press==='mark')
+      else if(!this.remote&&this.marksMap(m.ui))
         this.news={text:'Hier ist kein Boden. Markiere Land oder eine Katze.',left:NEWS};
     }
     const menu=m.ui.menu,map=m.ui.targetMode;
@@ -764,6 +766,16 @@ class Host {
     const paw=ready&&!target&&turn.phase==='aim'&&turn.weapon==='pawSwipe'?pawMeets(m,hidden):null;
     return paw?{...help,paw}:help;
   }
+  // Whether a click on the open map sets a target. With any other weapon it does nothing there.
+  marksMap(ui) {
+    const m=this.match,{turn}=m.sim,info=CT.WEAPONS[turn.weapon];
+    return !!ui.targetMode&&m._active()&&turn.phase==='aim'&&(info?.kind==='target'||!!info?.needsTarget);
+  }
+  // Whether the player can still set off a vacuum that is on its way, also after the control has ended.
+  triggersVac() {
+    const m=this.match;
+    return ['retreat','settle'].includes(m.sim.turn.phase)&&!m._isBot()&&!!CT.activeVac(m.sim);
+  }
   // Help for the shot in hand. press: what the trigger does (hold, tap or mark a target),
   // drift: the wind bends this shot, warn and cover: see muzzleWarning.
   aimHelp() {
@@ -858,7 +870,8 @@ class Host {
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
     return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
-      tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,...(ui.targetMode&&this.aimHelp().press==='mark'?{marking:true}:{}),
+      tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
+      ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
       cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),

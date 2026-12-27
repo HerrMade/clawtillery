@@ -714,6 +714,7 @@ void AClawHUD::DrawHUD()
 	else
 	{
 		DrawCatTags();
+		DrawGoal();
 		if (!bOverview) { DrawReticle(); }
 		DrawTopBar();
 		DrawWind();
@@ -2078,6 +2079,8 @@ void AClawHUD::DrawWinner()
 	const bool bWon = Teams.IsValidIndex(Winner);
 	// A lost mission names the rivals, but trophy, stars and medals are for the player.
 	const bool bFeast = bWon && (MissionNo <= 0 || Winner == 0);
+	// The rival of a race is only the clock. It has no cats which could win or be counted.
+	const bool bClock = bWon && !bFeast && !MissionLost.IsEmpty();
 	const FLinearColor Tint = bWon ? Legible(Teams[Winner].Color) : Gold;
 	const FLinearColor Cloth = bWon ? Tint : Teal;
 	const float W = FMath::Min(1100.f, ViewW - 2.f * (EdgeX + TeamPanelW + 24.f));
@@ -2195,7 +2198,8 @@ void AClawHUD::DrawWinner()
 		Badge(EClawIcon::Star, EmblemX, FlagT + 33.f, 52.f);
 	}
 
-	if (bWon)
+	if (bClock) { Label(MissionLost, L, Y + 12.f, TitleMax, Tint, 0.f, InW); }
+	else if (bWon)
 	{
 		const FString& TeamName = Teams[Winner].Name;
 		// Team names can be plural ("Verandapfoten"), so no verb has to agree with them.
@@ -2259,12 +2263,13 @@ void AClawHUD::DrawWinner()
 
 	TArray<FStat, TInlineAllocator<3>> Stats;
 	const int32 Living = bWon ? Teams[Winner].Alive : Cats.Num();
-	Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? TEXT("Katze \u00FCbrig") : TEXT("Katzen \u00FCbrig"))});
-	if (bWon) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(TEXT("LP"))}); }
+	if (bClock) { Stats.Add(FStat{EClawIcon::Flag, MissionStatus, FString()}); }
+	else { Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? TEXT("Katze \u00FCbrig") : TEXT("Katzen \u00FCbrig"))}); }
+	if (bWon && !bClock) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(TEXT("LP"))}); }
 	const FObj* TurnPtr = nullptr;
 	const int32 EndRound = Frame->TryGetObjectField(TEXT("turn"), TurnPtr) && TurnPtr
 		? FMath::RoundToInt(GetNum(*TurnPtr, TEXT("round"))) : 0;
-	if (EndRound > 0) { Stats.Add(FStat{EClawIcon::Clock, FString::Printf(TEXT("%d."), EndRound), FString(TEXT("Runde"))}); }
+	if (EndRound > 0 && !bClock) { Stats.Add(FStat{EClawIcon::Clock, FString::Printf(TEXT("%d."), EndRound), FString(TEXT("Runde"))}); }
 
 	const float CellW = (InW - Gap * (Stats.Num() - 1)) / Stats.Num(), CellY = Y + CellTop;
 	for (int32 i = 0; i < Stats.Num(); ++i)
@@ -2694,18 +2699,28 @@ void AClawHUD::DrawGuide()
 	static const FHint NetPlay[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Maus links halten"), TEXT("Feuern")}, {TEXT("Q"), TEXT("Zielen")},
 		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("F10"), TEXT("Verlassen")}};
 	static const FHint NetWatch[] = {{TEXT("O"), TEXT("Maus, Ton und Kamera")}, {TEXT("F10"), TEXT("Raum verlassen")}};
-	// After the attack only these keys still matter. Piloted weapons keep the usual row.
+	// After the attack only these keys still matter. Piloted weapons have rows of their own below.
 	static const FHint Flee[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, {TEXT("R\u00FCcktaste"), TEXT("Zug beenden")},
 		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Esc / M3"), TEXT("Pause")}};
 	static const FHint NetFlee[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, {TEXT("R\u00FCcktaste"), TEXT("Zug beenden")},
 		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("F10"), TEXT("Verlassen")}};
 	static_assert(UE_ARRAY_COUNT(Flee) == UE_ARRAY_COUNT(NetFlee), "Both rows share one count");
 	const bool bNet = Room.State != FClawNet::Off, bWatch = bNet && (bOver || !Room.bMine);
-	const bool bRun = bFlee && !bWatch && !bSetup && !bOver && !bArsenal
-		&& WeaponId != TEXT("tomcatAce") && WeaponId != TEXT("roboVac");
+	// The plane takes every key. The vacuum drives by itself and can be set off until it is gone, see _back in Match.cjs.
+	const bool bPlay = !bWatch && !bSetup && !bOver && !bArsenal && !bOverview && IsMyTurn() && !GetFlag(Frame, TEXT("paused"), false);
+	const bool bAce = bPlay && bFlee && WeaponId == TEXT("tomcatAce");
+	const bool bVac = bPlay && GetFlag(Frame, TEXT("vacuum"), false);
+	const bool bRun = bFlee && !bWatch && !bSetup && !bOver && !bArsenal && !bAce && !bVac;
 	// Before the attack the row follows the hands: walking, aiming or holding a charge.
 	const bool bOwn = !bWatch && !bRun && !bSetup && !bOver && !bArsenal && !bOverview && IsMyTurn()
 		&& (Phase == TEXT("start") || Phase == TEXT("aim")) && !GetFlag(Frame, TEXT("paused"), false);
+	// On the map WASD pans and a click only counts for weapons with a target, see _fireDown in Match.cjs.
+	const bool bMap = bOverview && !bWatch && !bSetup && !bOver && !bArsenal && IsMyTurn()
+		&& Phase != TEXT("settle") && !GetFlag(Frame, TEXT("paused"), false);
+	// The jet takes every key, see _held in Match.cjs. Only a cat in flight reports its fuel.
+	const bool bJet = bOwn && GetNum(Frame, TEXT("jetMax")) > 0.f;
+	// Between two turns there is nothing left to steer.
+	const bool bSettle = !bWatch && !bSetup && !bOver && !bArsenal && !bVac && Phase == TEXT("settle");
 	const bool bSight = !AimPress.IsEmpty(), bLoad = bSight && bCharging;
 	const bool bHold = AimPress == TEXT("hold"), bMark = AimPress == TEXT("mark");
 	const FHint Leave = bNet ? FHint{TEXT("F10"), TEXT("Verlassen")} : FHint{TEXT("Esc / M3"), TEXT("Pause")};
@@ -2717,18 +2732,21 @@ void AClawHUD::DrawGuide()
 	// A full charge goes off by itself, see _control in sim.js.
 	const FHint Load[] = {{TEXT("Maus links loslassen"), TEXT("Feuern")}, {TEXT("Volle Kraft"), TEXT("Feuert von selbst")},
 		{TEXT("R\u00FCcktaste"), TEXT("Abbrechen")}, Leave};
-	// In the overview the same keys move the map and Esc closes it instead of pausing. Only a target weapon has something
-	// to mark, so its hint comes last.
-	const FHint Chart[] = {{TEXT("WASD"), TEXT("Karte bewegen")}, {TEXT("Mausrad"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Schlie\u00DFen")},
-		{TEXT("Maus links"), TEXT("Ziel setzen")}};
-	const bool bChart = bOverview && !bWatch && !bSetup && !bOver && !bArsenal && IsMyTurn();
-	const SIZE_T ChartCount = UE_ARRAY_COUNT(Chart) - (GetFlag(Frame, TEXT("marking"), false) ? 0u : 1u);
-	const FHint* const Own = bLoad ? Load : bSight ? Sight : Walk;
-	const SIZE_T OwnCount = bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
+	const FHint Fly[] = {{TEXT("W / S"), TEXT("Schub")}, {TEXT("A / D"), TEXT("Drehen")}, {TEXT("Leertaste"), TEXT("Steigen")}, Leave};
+	const FHint* const Own = bJet ? Fly : bLoad ? Load : bSight ? Sight : Walk;
+	const SIZE_T OwnCount = bJet ? UE_ARRAY_COUNT(Fly) : bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
+	// Without a target weapon the first hint is left out.
+	const FHint Survey[] = {{TEXT("Maus links"), TEXT("Ziel setzen")}, {TEXT("WASD"), TEXT("Karte verschieben")},
+		{TEXT("Mausrad"), TEXT("Zoomen")}, {TEXT("T"), TEXT("Karte schlie\u00DFen")}};
+	const SIZE_T SurveySkip = GetFlag(Frame, TEXT("mapMark"), false) ? 0u : 1u;
+	const FHint Pass[] = {Leave};
+	const FHint Pilot[] = {{TEXT("WASD"), TEXT("Lenken")}, {TEXT("Maus links"), TEXT("Abheben / Z\u00FCnden")}, Leave};
+	// Once the control has ended, only the trigger in front is left.
+	const FHint Remote[] = {{TEXT("R\u00FCcktaste"), TEXT("Saugroboter z\u00FCnden")}, {TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, Leave};
 	const bool bBotTurn = !bNet && !bSetup && !bOver && !bArsenal && Teams.IsValidIndex(ActiveTeam) && Teams[ActiveTeam].bBot;
 	const FHint Spectate[] = {{TEXT("Bot am Zug"), TEXT("Zuschauen")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("F2"), TEXT("Menü")}};
-	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bChart ? Chart : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
-	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bChart ? ChartCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
+	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
+	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
 	if (Hints == Finish) BlockMenu(EClawLayer::Result);
 	if (Hints == NetWatch) BlockMenu(EClawLayer::Watch);
