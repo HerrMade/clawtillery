@@ -94,5 +94,9 @@
   {
     "find": "say(s,s.teams[i].name+' holt einen Sitzplatz!');",
     "replace": "say(s,'Sitzplatz für '+s.teams[i].name+'!');"
+  },
+  {
+    "find": "s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;break;",
+    "replace": "s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;\n        // The cat already stands in the entrance, which only works for whoever comes in from outside.\n        say(s,'Klappe offen! Geh kurz hinaus und wieder hinein.');break;"
   }
 ]

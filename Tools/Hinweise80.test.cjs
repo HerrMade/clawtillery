@@ -138,3 +138,22 @@ test('the winner next to the goal is filmed past the big crown, not from inside 
     assert.ok(gap>24,`the crown covers the picture ${gap.toFixed(0)} units from the line of sight`);
   }
 });
+test('a cat that opens its flap learns how to use it',t=>{
+  const {host,go,aim,sim}=open(t);
+  aim();
+  const c=sim.activeCat(),{x,z}=sim.cats.find(o=>o!==c),spot=[];
+  sim.turn.weapon='flap';sim.teams[sim.turn.team].ammo.flap=1;sim.turn.round=30;
+  for(let a=0;a<6.28&&!spot.length;a+=.3){
+    const p=[x+45*Math.cos(a),0,z+45*Math.sin(a)];p[1]=CT.Levels.surfaceAt(sim,p[0],p[2]);
+    if(!CT.flapProblem(sim,c,p))spot.push(...p);
+  }
+  assert.ok(spot.length,'a place for the exit');
+  const from=[c.x,c.z],gate=()=>Math.hypot(c.x-spot[0],c.z-spot[2])<25;
+  host.match.queue.push({a:'target',x:spot[0],y:spot[1],z:spot[2]}); // what a click on the map sends
+  assert.equal(go(1).notice,'Klappe offen! Geh kurz hinaus und wieder hinein.');
+  go(20);
+  assert.equal(gate(),false,'whoever stands in the entrance stays there');
+  c.x+=30;go(4);assert.equal(gate(),false,'outside');
+  [c.x,c.z]=from;go(4);
+  assert.equal(gate(),true,'coming back in leads to the exit');
+});
