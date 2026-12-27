@@ -1,0 +1,139 @@
+# Clawtillery für Unreal Engine auf Windows
+
+**[Windows-Spiel herunterladen](https://github.com/demarc7/clawtillery/releases) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
+
+## Für die Testrunde
+
+1. Unter [Releases](https://github.com/demarc7/clawtillery/releases) das Paket **Clawtillery-Win64.zip** auswählen und vollständig in einen eigenen Ordner entpacken. Die automatisch erzeugten Quellarchive sind für die Entwicklung gedacht.
+2. Im entpackten Ordner **ClawtilleryUE.exe** starten. Auf schwächeren Grafikkarten **Clawtillery-Low.cmd** verwenden. Bei einem Update zuerst die [Anleitung zur Profilübernahme](Tools/Versionen.md) lesen.
+3. Wenn du eine Idee hast, schau in die [bestehenden Vorschläge](https://github.com/demarc7/clawtillery/issues?q=is%3Aissue+label%3Aenhancement). Mit 👍 unterstützt du einen Wunsch. Über einen Kommentar kannst du ein Beispiel oder eine Ergänzung dazu schreiben.
+4. Über [Neues Issue](https://github.com/demarc7/clawtillery/issues/new/choose) kannst du einen eigenen Wunsch oder einen Fehler melden. Beschreibe am besten eine konkrete Spielsituation.
+
+Das Repository ist privat. Alle Personen mit Zugriff können die Beiträge und den Quellcode sehen. Bitte Spielcodes nur direkt an Mitspieler schicken und vor dem Hochladen von Bildern private Informationen verdecken.
+
+**Entwicklungsstand vom 27. Dezember 2026** · Die portable Win64-Ausgabe läuft als Shipping-Build mit Unreal Engine 5.7.4. Die Regressionstests für Match und Kampagne sind mit allen 32 Missionen bestanden. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+
+## Spielen
+
+Die ZIP-Datei vollständig entpacken und `ClawtilleryUE.exe` starten. Der Unterordner `ClawtilleryUE\runtime` muss dabei bleiben. Eine Installation ist nicht nötig. Steuerung und Startparameter stehen in [Spielen.txt](Tools/Spielen.txt).
+
+- **P** öffnet die erste Partie oder setzt die Kampagne fort. **F5** führt nach einem Missionssieg weiter. **L** wählt die Lokalrunde mit Zeche und Standardregeln. **T** wechselt zwischen klassischer Flut und Punktewertung.
+- **O** öffnet die Schnelleinstellungen. In der Pause kannst du Maustempo, ruhige Kamera, Untertitel und Lautstärken direkt anpassen. Online läuft die Partie beim Einstellen weiter.
+- **F1** öffnet in der Match-Einrichtung den Editor „Team anpassen“ für Namen, Farben, Aussehen, Mausempfindlichkeit und Sprachpaket. Gespeicherte Änderungen im Editor gelten ab dem nächsten Match.
+- **F2** öffnet die Match-Einrichtung mit Karte, Regelwerk, Teams, Katzen, Bots und Kisten.
+- **F3** öffnet die Kampagne. Alle 32 Missionen sind sofort spielbar.
+- **F7** eröffnet in der Match-Einrichtung eine Online-Partie, **F8** tritt einer bei. Die Anleitung steht unter [Online spielen](#online-spielen).
+- `Clawtillery.json` neben der EXE enthält Teams, Katzen, Mausempfindlichkeit, Sprachpaket und die Vorauswahl für das nächste Match. Das Spiel legt die Datei beim ersten Start aus der Vorlage an. Alle Felder erklärt [Teams.txt](Tools/Teams.txt).
+
+### Online spielen
+
+| Spielart | Teilnahme | Verbindung |
+| --- | --- | --- |
+| Lokal | Zwei bis vier Teams abwechselnd an einem Rechner, Bots möglich | Kein Netzwerk nötig |
+| Online | Zwei bis vier Menschen an eigenen Windows-Rechnern, ohne Bots | Öffentliche Adresse über Tailscale Funnel |
+
+**Als Host**
+
+1. Die neueste Spielversion verwenden. Tailscale installieren und starten. Das eigene Tailscale-Netz braucht HTTPS und die Berechtigung für Funnel. Andere Freigaben über Serve oder Funnel vorher beenden.
+2. Mit F2 die Match-Einrichtung öffnen. Dort Anzahl der Menschen, Karte, Regelwerk, Katzen pro Team und Kisten festlegen.
+3. Erst danach F7 drücken und mit Enter bestätigen. Für eine Revanche vor der Bestätigung **R** aktivieren. Dann bleibt der Raum nach dem Match höchstens zwei Minuten für eine erneute Zusage offen. Ohne diese Wahl schließt er wie bisher.
+4. Mit F9 den geheimen Einladungscode kopieren und privat an die Gäste schicken.
+5. In der Lobby bleiben, während Gäste ihre Version aktualisieren. Sobald alle Plätze besetzt sind, mit Enter starten.
+
+**Als Gast**
+
+1. Die portable Windows-Ausgabe mit Versionsabgleich starten. Ältere Ausgaben benötigen [einmalig die neue ZIP](#auf-eine-neue-version-umsteigen). Tailscale ist für Gäste nicht nötig.
+2. Den Einladungscode des Hosts kopieren.
+3. Mit F2 die Match-Einrichtung öffnen und F8 drücken.
+4. Bietet die Lobby eine neuere Version an, **Version laden** wählen und nach der Prüfung mit **Installieren und schließen** bestätigen. Beide Schritte funktionieren per Mausklick oder mit U. Nach dem Neustart mit derselben Einladung wieder beitreten. Ist die eigene Version neuer, muss der Host sein Spiel aktualisieren.
+
+F10 und danach Enter verlässt die Online-Partie. Esc bricht die Abfrage ab.
+
+**Gut zu wissen**
+
+- Namen und Aussehen stammen vom ersten Team der eigenen `Clawtillery.json`. Die Farbe richtet sich nach dem Platz. Gespeicherte Profile werden nicht überschrieben.
+- Nach einem kurzen Netzaussetzer ist die Rückkehr 45 Sekunden lang möglich. Der Raum wartet in dieser Zeit auf den Gast. Bei endgültigem Ausfall endet die Partie. Ein vorab für die Revanche offener Raum kann anschließend mit zwei oder drei Anwesenden neu besetzt werden. Nach einem Platzwechsel erneut zustimmen. Das Spiel muss dafür durchgehend laufen.
+- Gemeinsame Partien mit der Browserversion und ein Wechsel des Hosts sind nicht möglich.
+
+**Sicherheit für den Host**
+
+- Während des Hostens ist das Spiel über Tailscale Funnel auf Port 8443 öffentlich erreichbar. Die verschlüsselte Verbindung führt ausschließlich zum lokalen Spiel. Am Router ist keine Einstellung nötig.
+- Die Tailscale-Sperre Shields Up ist in dieser Zeit ausgeschaltet. Andere Geräte im Tailscale-Netz können den Rechner erreichen, soweit die Netzregeln es erlauben.
+- Am Ende schaltet das Spiel Shields Up ein. Nach einem Absturz erledigt das ein Hilfsprozess.
+- Nach einem Stromausfall versucht das Spiel beim nächsten Start, Shields Up wieder einzuschalten. Danach in Tailscale prüfen, ob Shields Up eingeschaltet ist.
+
+### Auf eine neue Version umsteigen
+
+**Erster Umstieg oder manuelles Update.** Alle Instanzen schließen. Die ZIP aus vertrauenswürdiger Quelle in einen neuen Ordner entpacken. Vor dem ersten Start die eigene `Clawtillery.json` aus dem bisherigen Spielordner neben die neue `ClawtilleryUE.exe` kopieren. So bleiben Teams, Katzen, Stimmen und Einstellungen erhalten.
+
+**Spätere Updates als Gast.** Der [Versionsabgleich in der Lobby](Tools/Versionen.md) lädt fehlende Datenblöcke, prüft das signierte Dateiverzeichnis und übernimmt das lokale Profil nach dem Schließen des Spiels. Die alte Ausgabe bleibt unter `Clawtillery-Vorher-…` neben dem Spielordner. Der übergeordnete Ordner muss beschreibbar sein und Platz für eine vollständige weitere Kopie plus 160 MiB Reserve bieten.
+
+## Projekt bauen
+
+Für eine verteilbare Version wird der lokale Windows-Signaturschlüssel des Buildkontos benötigt. Details zur [Veröffentlichung und Schlüsselverwaltung](Tools/Versionen.md#veröffentlichung) vor dem Paketlauf lesen. Spieler brauchen lediglich die entpackte ZIP.
+
+Das Originalspiel bleibt separat. Der für die Unreal-Version benötigte Spielcode ist im Verzeichnis `runtime` enthalten. Für ein kurzes Arbeitsverzeichnis eignet sich beispielsweise `C:\Games\ClawtilleryUE`. Eine Installation von Node.js oder npm ist nicht nötig.
+
+1. Über den [Epic Games Launcher](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine) Unreal Engine 5.7 oder neuer für Windows installieren. Der aktuelle Stand ist mit 5.7.4 gebaut. Das Skript verwendet die neueste gefundene Version. Für einen abweichenden Installationsort kann der Pfad mit `-EngineRoot` angegeben werden.
+2. Die [Microsoft-C++-Buildwerkzeuge für UE](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine) mit MSVC 14.44 für x64, dem Windows SDK 10.0.26100.0 und dem .NET Framework SDK 4.8 installieren.
+3. Nach dem Klonen im Projektordner einmal `.\Tools\Get-Node.ps1` in PowerShell ausführen. Das Skript bezieht die vorgesehene Node-Laufzeit mit Lizenz und prüft Prüfsumme und Herausgeber. Danach `Build-Windows.cmd` ausführen. Für einen reinen Systemcheck in PowerShell `.\Tools\Package-Windows.ps1 -CheckOnly` verwenden. Der Build führt zuerst die Tests aus, erstellt das Editor-Modul, erzeugt Texturen und Materialien in `Content/Claw` und baut die Shipping-Ausgabe. Die Materialien werden bei jedem Build erneuert. Die Texturen werden aus den PNG-Dateien in `Tools/Surfaces` importiert, wenn sie fehlen oder sich eine Quelldatei geändert hat. Mit `-ImportSurfaces` lässt sich der Import erzwingen.
+4. Zum Bearbeiten das Projekt nach der Materialerzeugung mit dem Editor öffnen. Für die Spieler ist nur das entpackte Ergebnis unter `Dist/<Zeitstempel>/Clawtillery-Win64.zip` vorgesehen. Die ZIP-Datei wird erst geschrieben, wenn die gepackte EXE zwei Startprüfungen besteht. Die erste verlangt 16 Katzen, zwei Sekunden Simulation und ein sichtbares 3D-Bild. Die zweite startet mit der mitgelieferten Profilvorlage. Danach den Spielordner auf einem zweiten Windows-Rechner ohne Entwicklerwerkzeuge prüfen.
+
+Beispiel für einen eigenen Engine-Pfad
+
+```powershell
+.\Tools\Package-Windows.ps1 -EngineRoot 'D:\Epic Games\UE_5.7'
+```
+
+## Umfang
+
+- Zwei bis vier lokale Teams mit je einer bis vier Katzen. Voreingestellt sind vier Teams zu vier Katzen. Die KI kann einzelne oder alle Teams übernehmen. Karte, Regelwerk und Teamgröße lassen sich mit F2 wählen. Befehlszeilenparameter stehen in [Spielen.txt](Tools/Spielen.txt).
+- Online spielen zwei bis vier Menschen mit je einem Team. Bots sind dabei ausgeschaltet.
+- Die Kampagne unter F3 enthält alle 32 Missionen. Der Fortschritt wird noch nicht gespeichert, Zwischensequenzen fehlen noch.
+- Die Kernmodule verwenden dieselben Quellen wie die Webversion. Der Abgleich prüft unveränderte Dateien sowie die hinterlegten Anpassungen für Spielregeln, KI, Darstellung, Porträts und Einschläge. Enthalten sind 50 Arsenalplätze einschließlich Auslassen, 13 Karten und 32 Missionen.
+- Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
+- Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Drei Texturen mit 2048 Pixeln ergänzen die sechs Materialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
+- Die Originalregeln laufen mit 60 festen Schritten pro Spielsekunde im mitgelieferten signierten Node-Prozess für Windows x64. Er kommuniziert über zwei lokale Pipes. Der Editor hostet keine Webseite. Die Spielversion braucht keinen Browser. Lokale Partien kommen ohne offene Ports aus. Beim Hosten einer Online-Partie leitet Tailscale Funnel den öffentlichen Port 8443 per WSS an das lokale Spiel weiter. Der Unterordner `runtime` muss neben dem Ordner `Binaries` im Projekt bleiben. Die Node-Lizenz befindet sich in `runtime/node/LICENSE`. Die Online-Verbindung nutzt die Bibliothek `ws` unter MIT-Lizenz.
+- F1 öffnet die Auswahl für 36 Sprachpakete, 24 feste Sprechrollen, Mischung und Kneipenmodus. Musik und Effekte sind separat steuerbar. Die Kürzel stehen in Tools/Teams.txt.
+- Die Originalshader, aufwendige Gesichtsverformungen und die Lippensynchronisation sind noch nicht vollständig in Unreal übertragen. Ein vollständiger Eingabe- und Mehrspielertest steht noch aus.
+
+## Hardware
+
+| Start | Grafik |
+| --- | --- |
+| `ClawtilleryUE.exe` | Automatische Auswahl beim ersten Start. F1, nochmals F1 und die Grafikstufe wählen. Die Wahl greift nach dem Neustart. Ultra rendert bei 3840 × 2160 mit 94 % je Achse und TSR. |
+| `Clawtillery-Nativ.cmd` | Ultra mit 100 % interner Auflösung auch in 4K. Gleiche Wirkung wie `-ClawNative`. |
+| `Clawtillery-Low.cmd` | 1080p im Fenster, 80 % interne Auflösung, einfachere Schatten und kein Lumen. |
+
+Die drei Starts verwenden dasselbe Profil. Für Messungen auf dem Zielgerät gibt es [Test-Grafik.ps1](Tools/Test-Grafik.ps1).
+
+Bei mehreren Spielinstanzen am selben PC begrenzt das Spiel zusätzliche Fenster im Hintergrund auf höchstens 60 FPS. Das erste Spiel und das aktive Fenster behalten ihre Bildrate. Mit `-ClawUncapped` lässt sich diese Begrenzung für das jeweilige Fenster ausschalten.
+
+Die drei PNG-Quelltexturen entstanden auf einer RTX 5090. Die Kontrollen im laufenden Spiel erfolgten in 4K auf einer RTX 4090. Auf einer RX 6600 XT und auf anderen Rechnern wurde das Spiel noch nicht getestet. Aussagen zur Leistung auf anderer Hardware sind deshalb nicht möglich.
+
+## Prüfungen
+
+Zum Umfang der Testfassung siehe [Neu.txt](Tools/Neu.txt). Die [Prüfliste zur Veröffentlichung](Tools/Freigabe77.md) dokumentiert Inhalte und offene Nachweise. Für eine schnelle Rückmeldung im entpackten Spiel erzeugt `Fehlerbericht.cmd` ein lokales Textformular. Es wird nichts hochgeladen.
+
+Die optionale Revancheprüfung läuft mit `.\runtime\node\node.exe Tools\Serie77.cjs` auf Loopback mit Standardregeln. Für unabhängige Räume stehen `--quick` und `--crates` zur Verfügung. `--all` nimmt alle 13 Karten in die Serie auf. Mit `--gaps` simuliert sie stattdessen einen Ausfall eines Gasts für 10, 40 und 55 Sekunden. Die Messung `Tools\Test-Grafik.ps1` unterstützt `-MitTon` und `-DreiExplosionen`. Bildzeiten ab Eingabefreigabe separat von den ersten Ladebildern auswerten.
+
+`.\Tools\Package-Windows.ps1 -TestsOnly` führt in PowerShell die Tests für Match, Szenenübertragung, Stimmen und Kampagne aus. Unreal ist dafür nicht nötig. Der Kampagnentest umfasst alle 32 Missionen. Der Test der Schussfolge startet die echte Windows-Laufzeit mit umgeleiteter Standardein- und -ausgabe. Der Kartentest kontrolliert die Kamerawerte, Geometrie und Positionsdaten mit einer virtuellen Fenstergröße von 3840 × 2160. Hierbei entstehen keine gerenderten Bilder.
+
+```powershell
+.\runtime\node\node.exe --no-addons Tools\Soak.cjs tavern pirates abbey
+.\runtime\node\node.exe Tools\Sync-Core.cjs ..\clawtillery --check
+```
+
+Der zweite Befehl vergleicht die Dateien mit dem danebenliegenden Originalspiel und prüft die für Unreal vorgesehenen Abweichungen. Bei einem Fehler vor dem Paketbau zuerst die Quelle und die entsprechende Patchdatei prüfen.
+
+Für ungerenderte Dauerläufe gibt es den gesonderten Modus `-ClawProbe -ClawFullMatch -ClawHeadlessMatch -ClawAllowFinish -ClawReviewStats -unattended -nullrhi -NoSound`. Er prüft die Partie ohne Bildschirmaufnahme und liefert keine gültigen Grafikwerte. `Package-Windows.ps1 -ProbeAdapter 1` wählt ausschließlich für die Grafikprüfungen beim Paketbau den DXGI-Adapter mit Index 1. Diese Wahl wird nicht gespeichert.
+
+Für ein Prüfbild startet das Spiel mit `-ClawProbe -ClawPixels -ClawSaveFrame`. Zusätzlich zeigt `-ClawReview=setup` die Match-Einrichtung, `-ClawReview=hud` die Anzeige im Match, `-ClawReview=arsenal` die Waffen und `-ClawReview=book` die Missionsauswahl. Mit `-ClawMission=2` öffnet die Auswahl die zweite Mission und die Startprüfung erwartet deren Teamgröße. Das Bild heißt `ClawProbe.png` und liegt im Saved-Verzeichnis des Spiels. Der Rückgabewert 42 steht für eine bestandene Prüfung.
+
+| Karte | Simulationsschritte | Ausgelöste Waffen | Sieger |
+| --- | ---: | ---: | --- |
+| Hafenkneipe | 68 208 | 106 | Team 4 |
+| Piratenschiffe | 53 608 | 83 | Team 3 |
+| Abtei | 106 776 | 155 | Team 1 |
+
+Die drei Partien wurden beschleunigt mit vier KI-Teams, vier Katzen pro Team, mittlerer Schwierigkeit und Seed 476 bis zum Ende simuliert. Die Zählung verwendet die fire-Ereignisse des Originalspiels. Rohdaten stehen in [tests.txt](TestResults/tests.txt) und [simulations.txt](TestResults/simulations.txt).

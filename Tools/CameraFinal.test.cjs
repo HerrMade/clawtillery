@@ -1,0 +1,273 @@
+'use strict';
+// Run with: node --test Tools/CameraFinal.test.cjs
+// Sight and continuity of the drawn camera at 30, 60 and 120 Hz: slopes, ceilings, props in front of the
+// lens, rebounds, manual control and the way back after a shot. Every input is fixed by tick. The worlds
+// are plain boxes on a flat floor, so the results depend on neither a map nor an asset.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {Host}=require('../runtime/Host.cjs'),{Scene}=require('../runtime/Scene.cjs');
+const TICK=1/60,RATES=[30,60,120],FLOOR=200,SIZE={width:1280,height:720},FIRE='LeftMouseButton';
+const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const size=a=>Math.hypot(...a),far=(a,b)=>size(sub(a,b)),unit=a=>a.map(x=>x/size(a));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const down=key=>({key,down:true}),up=key=>({key,down:false});
+// A mouse message without travel. Unreal only asks for a picture without a tick when input waits.
+const STILL={dx:0,dy:0};
+// Ticks of the pictures in turn. At 120 Hz every second picture has none.
+const beat=hz=>hz===30?[2]:hz===60?[1]:[1,0];
+// Lens, direction and field of view in one list. The direction counts at a depth of 50 units.
+const pose=({pos,target,fov})=>[...pos,...unit(sub(target,pos)).map(x=>50*x),fov];
+const apart=(a,b)=>Math.max(...a.map((x,i)=>Math.abs(x-b[i])));
+
+// A real match and scene on a flat floor. The active cat stands in the middle and looks along +x.
+function world(t,build=()=>{}) {
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir);
+ h.init({voice:'off',level:'backyard',seed:11,scheme:'mayhem',players:2,catsPerTeam:1,crateRate:0,suddenDeath:999},'low');
+ const s=h.match.sim,cat=s.activeCat(),other=s.cats.find(c=>c!==cat);
+ s.terrain.generate((x,y)=>FLOOR-y);
+ build(s.terrain);
+ Object.assign(s.level,{props:[],fixtures:[]});
+ Object.assign(s,{objs:[],broken:[],pendingBreaks:[]});
+ Object.assign(s.arena,{effects:[],gates:[]});
+ for(const [c,x,yaw] of [[cat,800,0],[other,1200,Math.PI]])
+   Object.assign(c,{x,y:FLOOR+12,z:x,yaw,vx:0,vy:0,vz:0,hp:100,alive:true,state:'air',grounded:false,pitch:.2,
+     wedgeT:0,digT:0,ice:0,dizzy:0,moved:false,box:false,charm:false,diving:false,rope:null,ropeHooks:0});
+ // The scene starts on this world, not on the map it replaces.
+ h.scene=new Scene(s,dir,'low');
+ const v=h.scene.view,frame=(steps,inputs=[],extra={})=>h.frame({...SIZE,steps,inputs,...extra});
+ for(let i=0;i<150||s.turn.phase!=='aim';i++){assert.ok(i<400,'the turn never started');frame(2);}
+ assert.equal(s.activeCat(),cat);assert.ok(cat.grounded,'the cat stands on the floor');
+ assert.equal(v.director.mode,'follow');
+ return {h,s,v,cat,other,frame};
+}
+// Plays a script by tick. All rates get the same messages before the same tick.
+function play(frame,hz,script,total,look) {
+ for(let done=0;done<total;)for(const steps of beat(hz)) {
+   const f=frame(steps,[...(steps&&script[done]||[]),STILL]);
+   done+=steps;
+   look(f,{done,steps});
+ }
+}
+
+test('one input sequence gives the same safe pictures at 30, 60 and 120 Hz',t=>{
+ // An orbit onto a post, a walk below a slab, a flick back, Q, a grenade against a wall and its blast.
+ const SHOT=214,script={0:[{dx:-131,dy:0}],2:[{dx:-131,dy:0}],4:[{dx:-131,dy:0}],30:[down('W')],100:[up('W')],
+   120:[{dx:393,dy:0}],150:[down('Q')],154:[{dx:20,dy:-20}],190:[down(FIRE)],[SHOT]:[up(FIRE)],240:[up('Q')]};
+ const [slow,base,fast]=RATES.map(hz=>{
+   const {h,s,v,cat,frame}=world(t,terrain=>{
+     terrain.addBox(800,265,885,14,65,14);
+     terrain.addBox(800,262,700,60,8,30);
+     terrain.addBox(960,260,800,10,60,160);
+   }),{director}=v,views=new Map(),modes=new Set();
+   s.turn.weapon='hairball';
+   let last=null,rest=null,orbit=null,tight=Infinity,bounces=0,held=0;
+   play(frame,hz,script,480,(f,{done,steps})=>{
+     const now=pose(f.camera),mode=director.mode,at=` at ${hz} Hz after tick ${done} in ${mode}`;
+     assert.ok(now.every(Number.isFinite),'broken camera'+at);
+     assert.ok(!s.terrain.solid(...f.camera.pos),'lens in terrain'+at);
+     // Outside of the follow view the core may let go of the last unit of a clipped line.
+     if(!steps)assert.ok(apart(now,last)<(mode==='follow'||mode==='aim'?1e-6:1.1),
+       'a picture without a tick moved the lens by '+apart(now,last)+at);
+     if(mode==='follow')tight=Math.min(tight,far(f.camera.pos,[cat.x,cat.y+6,cat.z]));
+     if(done===SHOT&&steps)assert.equal(h.scene.stage.last.kind,'aim','no shoulder view before the shot'+at);
+     if(done-steps<SHOT)rest=now;
+     else if(done<=SHOT+12) {
+       held++;
+       assert.ok(apart(now,rest)<1e-6,'the shot moved the lens'+at);
+       assert.ok(v.cats.get(cat.id).pivot.visible,'the shooter vanished'+at);
+     }
+     // A rebound turns the flight around in one tick. The orbit has to follow at a limited speed.
+     if(mode==='chase'&&orbit?.id===director.chasing)
+       assert.ok(Math.abs(wrap(director.chaseYaw-orbit.yaw))<=3.1*steps*TICK+1e-9,'the orbit whipped around'+at);
+     orbit=mode==='chase'?{id:director.chasing,yaw:director.chaseYaw}:null;
+     bounces+=h.events.filter(e=>e.e==='bounce').length;
+     modes.add(mode);
+     if(steps)views.set(done,now);
+     last=now;
+   });
+   assert.ok(tight<110,'neither post nor slab ever squeezed the lens: '+tight);
+   assert.ok(held>0&&bounces>0,`${held} resting pictures, ${bounces} rebounds at ${hz} Hz`);
+   assert.ok(modes.has('chase')&&(modes.has('impact')||modes.has('knockback')),'no view of the blast: '+[...modes]);
+   t.diagnostic(`${hz} Hz: closest follow lens ${tight.toFixed(1)}, ${bounces} rebounds, ${[...modes]}`);
+   return views;
+ });
+ for(const [done,now] of fast)if(done<=380) {
+   const gap=apart(now,base.get(done));
+   assert.ok(gap<(done<=SHOT?1e-5:4),`60 and 120 Hz are ${gap} apart after tick ${done}`);
+ }
+ const gap=apart(slow.get(188),base.get(188));
+ assert.ok(gap<.5,`30 and 60 Hz settle ${gap} apart in Q`);
+});
+
+test('a flick turns the picture at once, and a picture without a tick keeps the limits of the core',t=>{
+ const {v,cat,frame}=world(t),{director}=v,TURN=.8;
+ const heading=({pos,target})=>Math.atan2(target[2]-pos[2],target[0]-pos[0]);
+ const settle=()=>{let f;for(let i=0;i<60;i++)f=frame(1,[STILL]);return f.camera;};
+ for(const hz of RATES) {
+   const start=heading(settle());
+   let first=null,late=0,last=null;
+   play(frame,hz,{0:[{dx:TURN/.004,dy:0}]},16,(f,{steps})=>{
+     late=wrap(heading(f.camera)-start);first??=late;
+     assert.ok(late>-1e-3&&late<TURN+.02,`turned by ${late} at ${hz} Hz`);
+     const now=pose(f.camera);
+     if(!steps)assert.ok(apart(now,last)<1e-6,'a picture without a tick moved the lens');
+     last=now;
+   });
+   assert.ok(first>.15*TURN,`only ${first} of ${TURN} rad in the first picture at ${hz} Hz`);
+   assert.ok(Math.abs(late-TURN)<.05,`${late} of ${TURN} rad after a quarter of a second at ${hz} Hz`);
+ }
+ // The core holds its lens short of the goal, as on the way out from an edge or below a ledge.
+ settle();
+ const [x,y,z]=v.cats.get(cat.id).root.pos,pivot=[x,y+6,z],rim=[-40,9,0];
+ const held=v.camera.pos.map((p,i)=>p+.4*(pivot[i]-p)),gap=far(held,pivot);
+ v.camera.pos=[...held];director.lastRimOffset=[...rim];
+ for(let i=0;i<3;i++) {
+   assert.deepEqual([...frame(0,[STILL]).camera.pos],held,'the lens jumped without a tick');
+   assert.deepEqual(director.lastRimOffset,rim);
+ }
+ const next=far(frame(1,[STILL]).camera.pos,pivot);
+ assert.ok(next<gap+8.5,`the next tick let the lens out from ${gap} to ${next}`);
+});
+
+test('a head over a low edge shows the cat, and whatever hides the head still hides it',t=>{
+ const {s,v,other}=world(t),{terrain,level}=s,rig=v.cats.get(other.id),{covered}=CT.View.prototype;
+ const top=CT3D.M4.point(rig.nodes.head.worldMatrix(),[2.4,5,0])[1],edge=(other.y+top)/2;
+ assert.ok(top>other.y+4,'the head is meant to stand above the body');
+ const draw=pos=>v.renderer.render(v.roots,{...v.camera,pos,target:[other.x,other.y,other.z]});
+ const lens=[other.x-200,edge,other.z],front=other.x-100;
+ draw(lens);
+ assert.equal(v.covered(other),false,'open ground');
+ // Cover is effective even without any raised terrain behind it.
+ s.objs.push({id:9002,kind:'crate',type:'health',x:front,y:FLOOR,z:other.z,landed:true});
+ assert.equal(v.covered(other),true,'no team mark over a crate that hides both sight points');
+ assert.equal(v.covered(other,lens),true,'no target acquired through the crate');
+ s.objs.at(-1).dead=true;
+ assert.equal(v.covered(other),false,'a picked-up crate cannot hide the cat');
+ s.objs.pop();
+ terrain.addBox(other.x-25,edge-20,other.z,8,20,40);
+ assert.equal(covered.call(v,other,lens),true,'the edge has to hide the middle of the body');
+ assert.equal(v.covered(other),false,'the head is in plain view');
+ assert.equal(v.covered(other,lens),true,'an eye of its own keeps to the body, as for a click');
+ for(const [name,on,off] of [
+   ['a carton',()=>{other.box=true;},()=>{other.box=false;}],
+   ['a body that is not drawn',()=>{rig.pivot.visible=false;},()=>{rig.pivot.visible=true;}],
+   ['the map',()=>{v.overview=true;},()=>{v.overview=false;}],
+   ['a supply crate',()=>{s.objs.push({id:9001,kind:'crate',type:'health',x:front,y:FLOOR,z:other.z,landed:true});},
+     ()=>{s.objs.pop();}],
+   ['a bottle',()=>{level.props.push({kind:'bottle',x:front,y:FLOOR,z:other.z,r:18,h:83});},()=>{level.props.pop();}]
+ ]) {
+   on();assert.equal(v.covered(other),true,'seen through '+name);
+   off();assert.equal(v.covered(other),false,'still hidden after '+name);
+ }
+ terrain.addBox(other.x-25,FLOOR+30,other.z,8,30,40);
+ assert.equal(v.covered(other),true,'seen through a high wall');
+ draw([other.x+200,edge,other.z]);
+ assert.equal(v.covered(other),false,'the drawn lens decides, not the eye of the core');
+});
+
+test('a click in Q marks the point under the crosshair of the shoulder view',t=>{
+ const {h,s,v,cat,frame}=world(t);
+ s.turn.weapon='laserMissile';
+ frame(1,[down('Q')]);
+ cat.pitch=-.15;
+ let f;
+ for(let i=0;i<60;i++)f=frame(1,[STILL]);
+ const {pos,target}=f.camera,{o,d}=v.screenRay(SIZE.width/2,SIZE.height/2);
+ assert.equal(h.scene.stage.last.kind,'aim');
+ assert.ok(far(pos,v.camera.pos)>30,'the shoulder view is meant to stand away from the core');
+ assert.ok(far(o,pos)<1e-6&&dot(d,unit(sub(target,pos)))>.9999,'the line does not belong to the drawn lens');
+ frame(1,[down(FIRE)]);
+ const mark=s.turn.target;
+ assert.ok(mark,'nothing was marked');
+ assert.ok(mark[0]-cat.x>60,'marked '+(mark[0]-cat.x)+' units ahead of the cat');
+ assert.ok(far(mark,target)<8,'marked '+far(mark,target)+' units beside the crosshair');
+});
+
+test('the slider for the field of view fades with the view, also after a shot',t=>{
+ const {h,s,v,frame}=world(t),look=(inputs=[])=>pose(frame(1,[...inputs,STILL],{lensPercent:115}).camera);
+ s.turn.weapon='hairball';
+ let last,rests=0;
+ for(let i=0;i<90;i++)last=look();
+ assert.ok(Math.abs(last[6]-1.15*v.camera.fov)<1e-6,'the follow view ignores the slider');
+ const script={0:[down('Q')],50:[up('Q')],100:[down(FIRE)],112:[up(FIRE)]};
+ for(let tick=0;tick<165;tick++) {
+   const now=look(script[tick]),{kind,fov}=h.scene.stage.last,at=` at tick ${tick} in ${kind}`;
+   assert.ok(Math.abs(now[6]-last[6])<.045,`zoom jump of ${now[6]-last[6]}`+at);
+   assert.ok(far(now.slice(0,3),last.slice(0,3))<40,`jump of ${far(now.slice(0,3),last.slice(0,3))} units`+at);
+   if(tick===49)assert.ok(Math.abs(now[6]-fov)<1e-6,'the slider reaches into Q');
+   if(kind==='hold')rests++;
+   last=now;
+ }
+ assert.ok(rests>10,'only '+rests+' pictures rest on the shooter');
+});
+
+// Stage alone on real terrain with real props. The cat stands on a floor at 100, the test sets its aim.
+const PIVOT=[400,115,400],MUZZLE=[400,113,400];
+function bench(ground,{props=[],build=()=>{}}={}) {
+ const terrain=new CT.Terrain(800,400,800);
+ terrain.generate(ground);build(terrain);
+ const cat={id:0,hp:100,alive:true,x:400,y:109,z:400,yaw:0,pitch:0};
+ const rig={root:{pos:[400,109,400]},pivot:{visible:true},nodes:{tail:{visible:true}}};
+ const state={terrain,objs:[],cats:[cat],broken:[],time:0,
+   level:{id:'bench',width:800,depth:800,props,fixtures:[]},
+   turn:{catId:0,phase:'aim',weapon:'yarnRocket',waterLevel:20}};
+ const view={clock:0,director:{mode:'aim'},cats:new Map([[0,rig]]),roots:[],props:[],state,
+   renderer:{canvas:{clientWidth:16,clientHeight:9},render(){}}};
+ // Like the core in Q: first person without a body. look sees every settled shoulder view.
+ const run=(hz,total,aim,look=()=>{})=>{
+   const stage=new Scene.Stage();
+   let last=null,pictures=0,staged=0;
+   for(let done=0;done<total;)for(const steps of beat(hz)) {
+     done+=steps;
+     [cat.yaw,cat.pitch]=aim(done);
+     const flat=Math.cos(cat.pitch),dir=[flat*Math.cos(cat.yaw),Math.sin(cat.pitch),flat*Math.sin(cat.yaw)];
+     const core={pos:[...MUZZLE],target:MUZZLE.map((x,i)=>x+60*dir[i]),fov:.91};
+     rig.pivot.visible=false;rig.nodes.tail.visible=true;view.clock+=steps*TICK;
+     const shown=stage.update(view,core,[],steps*TICK),now=pose(shown),at=` at ${hz} Hz after tick ${done}`;
+     pictures++;
+     assert.ok(now.every(Number.isFinite),'broken camera'+at);
+     assert.ok(!terrain.solid(...shown.pos),'lens in terrain'+at);
+     if(!steps)assert.ok(apart(now,last)<1e-6,'a picture without a tick moved the lens'+at);
+     last=now;
+     if(stage.last.kind!=='aim'||stage.from)continue;
+     staged++;
+     const arm=sub(shown.pos,PIVOT);
+     assert.ok(rig.pivot.visible,'the cat is missing'+at);
+     assert.ok(!terrain.rayCast(PIVOT,unit(arm),size(arm)),'terrain between lens and cat'+at);
+     assert.ok(size(cross(sub(shown.target,MUZZLE),dir))<1e-6,'crosshair off the firing ray'+at);
+     look(shown,at);
+   }
+   return {stage,share:staged/pictures};
+ };
+ return {state,run};
+}
+for(const [name,ground,build] of [
+ ['a slope',(x,y)=>100+Math.max(0,.9*(370-x))-y],
+ ['a low ceiling',(x,y)=>100-y,terrain=>terrain.addBox(400,146,400,300,8,300)]
+])test(`a full turn in Q beside or below ${name} keeps the lens free at every rate`,()=>{
+ const {run}=bench(ground,{build});
+ for(const hz of RATES) {
+   const {share}=run(hz,300,done=>[1.5*TICK*Math.max(0,done-30),.5*Math.sin(done/40)]);
+   assert.ok(share>.25,`a shoulder view in only ${Math.round(100*share)} % of the pictures at ${hz} Hz`);
+ }
+});
+test('a bottle right behind the cat sends the lens to where it can see past it',()=>{
+ const bottle={kind:'bottle',x:370,y:100,z:400,r:18,h:83};
+ const {state,run}=bench((x,y)=>100-y,{props:[bottle]}),level=()=>[0,0];
+ for(const hz of RATES) {
+   state.broken.length=0;
+   const {share}=run(hz,90,level,({pos},at)=>{
+     const arm=sub(pos,PIVOT);
+     assert.ok(!CT.Levels.contact(state,...pos,2),'lens in the bottle'+at);
+     assert.ok(!CT.Levels.sceneryBlocks(state,PIVOT,unit(arm),size(arm)),'the bottle hides the cat'+at);
+   });
+   assert.ok(share>.9,'the shoulder view was given up');
+   // Once it is broken, the regular shoulder is the right one again.
+   state.broken.push(0);
+   const {arm}=run(hz,60,level).stage;
+   assert.deepEqual([arm.side,arm.lift,arm.spread],[1,0,0]);
+ }
+});

@@ -1,0 +1,13 @@
+# Do not change the bytes of runtime files checked by the packager.
+* -text
+*.md text eol=lf
+*.yml text eol=lf
+*.cpp text eol=crlf
+*.h text eol=crlf
+*.cs text eol=crlf
+*.png binary
+*.bgra binary
+*.pcm binary
+*.wav binary
+*.blend binary
+*.uasset binary

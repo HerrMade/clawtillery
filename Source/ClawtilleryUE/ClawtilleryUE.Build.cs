@@ -1,0 +1,13 @@
+using UnrealBuildTool;
+
+public class ClawtilleryUE : ModuleRules
+{
+    public ClawtilleryUE(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "Json", "ProceduralMeshComponent", "AudioExtensions" });
+        PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "VorbisAudioDecoder" });
+        PrivateIncludePathModuleNames.Add("TargetPlatform");
+        AddEngineThirdPartyPrivateStaticDependencies(Target, "UEOgg", "Vorbis", "VorbisFile");
+    }
+}

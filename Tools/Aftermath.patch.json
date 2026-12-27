@@ -1,0 +1,134 @@
+[
+  {
+    "find": "one opaque debris mesh and one\n * translucent glass mesh. All three have castShadow=false: 3 draws on Low and High.",
+    "replace": "one translucent\n * glass mesh, one opaque mesh per 32 pieces in motion and one opaque mesh per fixed\n * group of 16 resting slots. Empty meshes stay hidden. All have castShadow=false."
+  },
+  {
+    "find": "  const PIECE_VERTS = 108;           // largest piece template (wood sliver = 102)\n  const GLASS_VERTS = 48;            // largest glass template\n  const STEP = 1 / 90, MAX_STEPS = 24, GRAVITY = 255, SINK = 1.2;",
+    "replace": "  const PIECE_VERTS = 108;           // largest piece template (wood sliver = 102)\n  const GLASS_VERTS = 48;            // largest glass template\n  const FLY_SLOTS = 32, FLY_FLOATS = FLY_SLOTS * PIECE_VERTS * F;     // one mesh of pieces in motion, 124 kB at most\n  const REST_SLOTS = 16, REST_FLOATS = REST_SLOTS * PIECE_VERTS * F;  // one group of resting slots, 62 kB at most\n  const STEP = 1 / 90, MAX_STEPS = 24, GRAVITY = 255, SINK = 1.2;"
+  },
+  {
+    "find": "    n.castShadow = false; n.visible = false; n.alpha = alpha; n.emissive = 0;\n    n.userData.bounds = null;                             // world-space data that changes, no static bounds\n    view.root.add(n); view.meshes.add(mesh);",
+    "replace": "    n.castShadow = false; n.visible = false; n.alpha = alpha; n.emissive = 0;\n    n.userData.stream = true;                             // rewritten during play, see Scene.frame\n    n.userData.bounds = null;                             // world-space data that changes, no static bounds\n    view.root.add(n); view.meshes.add(mesh);"
+  },
+  {
+    "find": "      px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, a: 0, b: 0, c: 0, wa: 0, wb: 0, wc: 0,\n      nx: 0, ny: 1, nz: 0, size: 1, cr: 1, cg: 1, cb: 1, age: 0, air: 0, life: 1, bounce: 0, based: false,\n      m: new Float64Array(9)});",
+    "replace": "      px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, a: 0, b: 0, c: 0, wa: 0, wb: 0, wc: 0,\n      nx: 0, ny: 1, nz: 0, size: 1, cr: 1, cg: 1, cb: 1, age: 0, air: 0, life: 1, bounce: 0, based: false,\n      // pose counts the settlings. solid and pane hold the pose that the rest group and the\n      // glass mesh currently show for this slot: 0 is nothing, -1 is glass in motion.\n      pose: 0, solid: 0, pane: 0,\n      m: new Float64Array(9)});"
+  },
+  {
+    "find": "debrisBuf: new Float32Array(alloc.pieces * PIECE_VERTS * F),",
+    "replace": "flyBuf: new Float32Array(Math.ceil(alloc.pieces / FLY_SLOTS) * FLY_FLOATS),\n      restBuf: new Float32Array(Math.ceil(alloc.pieces / REST_SLOTS) * REST_FLOATS),\n      restStale: new Uint8Array(Math.ceil(alloc.pieces / REST_SLOTS)),"
+  },
+  {
+    "find": "    st.debrisNode = makeNode(view, 'aftermath debris', 1);\n    st.glassNode = makeNode(view, 'aftermath glass', .72);",
+    "replace": "    const row = (name, slots) => Array.from({length: Math.ceil(alloc.pieces / slots)}, () => makeNode(view, name, 1));\n    st.flyNodes = row('aftermath debris', FLY_SLOTS);\n    st.restNodes = row('aftermath rest', REST_SLOTS);\n    st.glassNode = makeNode(view, 'aftermath glass', .72);\n    st.nodes = [st.decalNode, ...st.flyNodes, ...st.restNodes, st.glassNode];"
+  },
+  {
+    "find": "for (const n of [st.decalNode, st.debrisNode, st.glassNode]) if (n.parent) n.parent.remove(n);",
+    "replace": "for (const n of st.nodes) if (n.parent) n.parent.remove(n);"
+  },
+  {
+    "find": "    }\n    p.nx = nx; p.ny = ny; p.nz = nz; p.vx = p.vy = p.vz = 0; p.mode = 2; p.based = false;\n    const aux = abs(nz) < .9 ? [0, 0, 1] : [1, 0, 0];",
+    "replace": "    }\n    p.nx = nx; p.ny = ny; p.nz = nz; p.vx = p.vy = p.vz = 0; p.mode = 2; p.based = false; p.pose++;\n    const aux = abs(nz) < .9 ? [0, 0, 1] : [1, 0, 0];"
+  },
+  {
+    "find": "  // Rebuild only while something flies or sinks, or after a change.\n  function flushDebris(st) {\n    if (!st.debrisDirty && !st.debrisLive) return;\n    st.debrisDirty = false;\n    let o = 0, g = 0;\n    const P = st.pieces, N = st.lim.pieces, gEnd = st.glassBuf.length;\n    for (let i = 0; i < N; i++) {\n      const p = P[i];\n      if (!p.mode) continue;\n      if (p.glassy) { if (g + GLASS_VERTS * F <= gEnd) g = writePiece(st, st.glassBuf, g, p); }\n      else o = writePiece(st, st.debrisBuf, o, p);\n    }\n    upload(st.debrisNode, st.debrisBuf, o);\n    upload(st.glassNode, st.glassBuf, g);\n  }\n  function upload(node, buf, floats) {\n    node.visible = floats > 0;\n    if (floats > 0 || node.mesh.count) node.mesh.setData(buf.subarray(0, max(floats, 3 * F)));\n  }",
+    "replace": "  // Rebuild only while something flies or sinks, or after a change.\n  // Pieces in motion are packed into their own meshes. A resting solid belongs to the fixed\n  // group of its slot, which is rewritten only when one of its pieces settles, wakes, starts\n  // to sink or goes. Glass is translucent, so it stays one mesh in slot order.\n  function flushDebris(st) {\n    if (!st.debrisDirty && !st.debrisLive) return;\n    st.debrisDirty = false;\n    const P = st.pieces, fly = st.flyNodes, rest = st.restNodes, stale = st.restStale;\n    let glass = false, c = 0, n = 0, o = 0;\n    // All slots, because a drop to Low also has to clear the groups beyond its limit.\n    for (let i = 0; i < P.length; i++) {\n      const p = P[i], still = p.mode === 2 && p.age <= p.life ? p.pose : 0;\n      const solid = p.glassy ? 0 : still, pane = p.glassy && p.mode ? still || -1 : 0;\n      if (solid !== p.solid) { p.solid = solid; stale[floor(i / REST_SLOTS)] = 1; }\n      if (pane !== p.pane || pane < 0) { p.pane = pane; glass = true; }\n      if (!p.mode || p.glassy || solid) continue;\n      if (n === FLY_SLOTS) { upload(fly[c], st.flyBuf, o, c * FLY_FLOATS); c++; n = 0; o = c * FLY_FLOATS; }\n      o = writePiece(st, st.flyBuf, o, p); n++;\n    }\n    upload(fly[c], st.flyBuf, o, c * FLY_FLOATS);\n    while (++c < fly.length) fly[c].visible = false;\n    for (let k = 0; k < rest.length; k++) {\n      if (!stale[k]) continue;\n      stale[k] = 0;\n      const start = k * REST_FLOATS, last = min(P.length, (k + 1) * REST_SLOTS);\n      let e = start;\n      for (let i = k * REST_SLOTS; i < last; i++) if (P[i].solid) e = writePiece(st, st.restBuf, e, P[i]);\n      upload(rest[k], st.restBuf, e, start);\n    }\n    if (!glass) return;\n    let g = 0;\n    for (let i = 0; i < P.length; i++) if (P[i].pane) g = writePiece(st, st.glassBuf, g, P[i]);\n    upload(st.glassNode, st.glassBuf, g);\n  }\n  // Shows buf[start, end) or hides the node when the range is empty.\n  function upload(node, buf, end, start = 0) {\n    node.visible = end > start;\n    if (node.visible) node.mesh.setData(buf.subarray(start, end));\n  }"
+  },
+  {
+    "find": "for (const n of [st.decalNode, st.debrisNode, st.glassNode]) {",
+    "replace": "for (const n of st.nodes) {"
+  },
+  {
+    "find": "one combined decal mesh (marks + prints), one translucent",
+    "replace": "one decal mesh per fixed group of 16 marks or prints, one translucent"
+  },
+  {
+    "find": "shading, soot) into the front of the decal buffer: no extra draw, none on Low.",
+    "replace": "shading, soot) into one more decal mesh per 3 scars, none on Low."
+  },
+  {
+    "find": "  const FLY_SLOTS = 32, FLY_FLOATS = FLY_SLOTS * PIECE_VERTS * F;     // one mesh of pieces in motion, 124 kB at most\n  const REST_SLOTS = 16, REST_FLOATS = REST_SLOTS * PIECE_VERTS * F;  // one group of resting slots, 62 kB at most\n  const STEP = 1 / 90, MAX_STEPS = 24, GRAVITY = 255, SINK = 1.2;",
+    "replace": "  const FLY_SLOTS = 32, FLY_FLOATS = FLY_SLOTS * PIECE_VERTS * F;     // one mesh of pieces in motion, 124 kB at most\n  const REST_SLOTS = 16, REST_FLOATS = REST_SLOTS * PIECE_VERTS * F;  // one group of resting slots, 62 kB at most\n  const MARK_SLOTS = 16, SCAR_SLOTS = 3;                               // slots per decal mesh, 73 kB at most\n  const STEP = 1 / 90, MAX_STEPS = 24, GRAVITY = 255, SINK = 1.2;"
+  },
+  {
+    "find": "      decals, printCursor: 0, holeCursor: 0, decalDirty: false, decalUpload: -1, fadeClock: 0,\n      decalBuf: new Float32Array(scarBase + slots * SLOT_VERTS * F), scars, scarBase, scarCursor: 0,\n      waves, trackers: new Map(),",
+    "replace": "      decals, printCursor: 0, holeCursor: 0, decalDirty: false, decalUpload: -1, fadeClock: 0,\n      decalBuf: new Float32Array(scarBase + slots * SLOT_VERTS * F), scars, scarBase, scarCursor: 0,\n      markStale: new Uint8Array(Math.ceil(slots / MARK_SLOTS)), scarStale: new Uint8Array(Math.ceil(alloc.scars / SCAR_SLOTS)),\n      waves, trackers: new Map(),"
+  },
+  {
+    "find": "    st.decalNode = makeNode(view, 'aftermath decals', 1);\n    st.decalNode.userData.strata = true;",
+    "replace": "    const decalRow = stale => Array.from(stale, () => {\n      const n = makeNode(view, 'aftermath decals', 1);\n      n.userData.strata = true;\n      return n;\n    });\n    st.scarNodes = decalRow(st.scarStale); st.markNodes = decalRow(st.markStale);"
+  },
+  {
+    "find": "st.nodes = [st.decalNode, ...st.flyNodes,",
+    "replace": "st.nodes = [...st.scarNodes, ...st.markNodes, ...st.flyNodes,"
+  },
+  {
+    "find": "if (st.scars[i].alive) { st.scars[i].alive = false; bakeScar(st, i); }",
+    "replace": "if (st.scars[i].alive) { st.scars[i].alive = false; touchScar(st, i); }"
+  },
+  {
+    "find": "  function bake(st, slot) {\n    const d = st.decals[slot], b = st.decalBuf, start = st.scarBase + slot * SLOT_VERTS * F, end = start + SLOT_VERTS * F;\n    st.decalDirty = true;\n    if (!d.alive) { b.fill(0, start, end); return; }\n    const n = d.n, fw = d.f;\n    W.buf = b; W.o = start; W.end = end;",
+    "replace": "  // Writes the triangles of a live slot at float offset o and returns the offset behind them.\n  function bake(st, slot, o) {\n    const d = st.decals[slot], n = d.n, fw = d.f;\n    W.buf = st.decalBuf; W.o = o; W.end = o + SLOT_VERTS * F;"
+  },
+  {
+    "find": "    b.fill(0, W.o, end);                                  // degenerate remainder",
+    "replace": "    return W.o;                                  // degenerate remainder"
+  },
+  {
+    "find": "    return W.o;                                  // degenerate remainder",
+    "replace": "    return W.o;                                  // no padding"
+  },
+  {
+    "find": "  function killDecal(st, i) { st.decals[i].alive = false; bake(st, i); }",
+    "replace": "  // A changed slot only marks its batch. flushDecals rewrites the marked batches.\n  function touchMark(st, slot) { st.markStale[floor(slot / MARK_SLOTS)] = 1; st.decalDirty = true; }\n  function touchScar(st, idx) { st.scarStale[floor(idx / SCAR_SLOTS)] = 1; st.decalDirty = true; }\n  function killDecal(st, i) { st.decals[i].alive = false; touchMark(st, i); }"
+  },
+  {
+    "find": "    d.born = st.time; d.life = kind ? lim.holeLife : lim.printLife; d.step = 0; d.prop = extra.prop ?? -1;\n    bake(st, slot);\n  }",
+    "replace": "    d.born = st.time; d.life = kind ? lim.holeLife : lim.printLife; d.step = 0; d.prop = extra.prop ?? -1;\n    touchMark(st, slot);\n  }"
+  },
+  {
+    "find": "// Fade in a few quantised steps. A slot is rewritten only when its step changes.",
+    "replace": "// Fade in a few quantised steps. A batch is rewritten only when the step of a slot changes."
+  },
+  {
+    "find": "if (step !== d.step) { d.step = step; bake(st, i); }",
+    "replace": "if (step !== d.step) { d.step = step; touchMark(st, i); }"
+  },
+  {
+    "find": "      if (step !== d.step) { d.step = step; touchMark(st, i); }\n    }\n  }\n  function flushDecals(st) {\n    if (!st.decalDirty || (st.decalUpload >= 0 && st.time - st.decalUpload < UPLOAD_GAP)) return;\n    st.decalDirty = false; st.decalUpload = st.time;\n    let hi = 0, sh = 0;",
+    "replace": "      if (step !== d.step) { d.step = step; touchMark(st, i); }\n    }\n  }\n  // Packs the live slots of every marked batch in slot order at the start of its fixed range.\n  // The buffer changes only here, so a mesh always shows what was uploaded last.\n  function flushBatches(st, nodes, stale, list, slots, floats, base, write) {\n    for (let k = 0; k < nodes.length; k++) {\n      if (!stale[k]) continue;\n      stale[k] = 0;\n      const start = base + k * slots * floats, last = min(list.length, (k + 1) * slots);\n      let e = start;\n      for (let i = k * slots; i < last; i++) if (list[i].alive) e = write(st, i, e);\n      upload(nodes[k], st.decalBuf, e, start);\n    }\n  }\n  function flushDecals(st) {\n    if (!st.decalDirty || (st.decalUpload >= 0 && st.time - st.decalUpload < UPLOAD_GAP)) return;\n    st.decalDirty = false; st.decalUpload = st.time;\n    let hi = 0, sh = 0;"
+  },
+  {
+    "find": "    let hi = 0, sh = 0;\n    for (let i = st.decals.length - 1; i >= 0; i--) if (st.decals[i].alive) { hi = i + 1; break; }\n    for (let i = st.scars.length - 1; i >= 0; i--) if (st.scars[i].alive) { sh = i + 1; break; }\n    upload(st.decalNode, st.decalBuf, hi ? st.scarBase + hi * SLOT_VERTS * F : sh * SCAR_VERTS * F);",
+    "replace": "    flushBatches(st, st.scarNodes, st.scarStale, st.scars, SCAR_SLOTS, SCAR_VERTS * F, 0, bakeScar);\n    flushBatches(st, st.markNodes, st.markStale, st.decals, MARK_SLOTS, SLOT_VERTS * F, st.scarBase, bake);"
+  },
+  {
+    "find": "crater scars (High/Ultra, inside the decal draw)",
+    "replace": "crater scars (High/Ultra, separate decal meshes)"
+  },
+  {
+    "find": "    sc.g = groundColor(view, x, sc.ref, z, 1);\n    bakeScar(st, idx);\n  }",
+    "replace": "    sc.g = groundColor(view, x, sc.ref, z, 1);\n    touchScar(st, idx);\n  }"
+  },
+  {
+    "find": "  function bakeScar(st, idx) {\n    const sc = st.scars[idx], b = st.decalBuf, start = idx * SCAR_VERTS * F, end = start + SCAR_VERTS * F;\n    st.decalDirty = true;\n    if (!sc.alive) { b.fill(0, start, end); return; }",
+    "replace": "  // Same contract as bake: writes a live scar at float offset o and returns the offset behind it.\n  function bakeScar(st, idx, o) {\n    const sc = st.scars[idx], b = st.decalBuf, end = o + SCAR_VERTS * F;"
+  },
+  {
+    "find": "    const P = sc.p, N = sc.n, ok = sc.ok, r = sc.r, sd = sc.sd, L = strata(sc.mat, sc.g), g = sc.g;\n    const lift = api.lift.hole + .08 + idx * .012, maxEdge = r * .95;\n    let o = start;\n    const put = (i, c) => {",
+    "replace": "    const P = sc.p, N = sc.n, ok = sc.ok, r = sc.r, sd = sc.sd, L = strata(sc.mat, sc.g), g = sc.g;\n    const lift = api.lift.hole + .08 + idx * .012, maxEdge = r * .95;\n    const put = (i, c) => {"
+  },
+  {
+    "find": "      }\n    }\n    b.fill(0, o, end);\n  }\n  // Points under new ground, inside a later blast or under water drop out; the rest stays.",
+    "replace": "      }\n    }\n    return o;\n  }\n  // Points under new ground, inside a later blast or under water drop out; the rest stays."
+  },
+  {
+    "find": "if (changed) bakeScar(st, k);",
+    "replace": "if (changed) touchScar(st, k);"
+  },
+  {
+    "find": "if (!lim.scars || !(r >= 8)) return;",
+    "replace": "if (view.nativeCut || !lim.scars || !(r >= 8)) return;"
+  }
+]

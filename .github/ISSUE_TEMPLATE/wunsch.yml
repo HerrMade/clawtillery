@@ -1,0 +1,38 @@
+name: Spielidee oder Verbesserungswunsch
+description: Was würde die nächste Runde besser machen?
+title: "[Idee] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gibt es die Idee [schon](https://github.com/demarc7/clawtillery/issues?q=is%3Aissue+label%3Aenhancement)? Dann ergänze sie im Kommentar oder stimme mit 👍 zu. Teile keine Einladungscodes, Zugangsdaten oder privaten Dateien.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Worum geht es?
+      options:
+        - Waffen und Balance
+        - Bewegung, Kamera und Zielen
+        - Katzen und Teams
+        - Karten, Physik und Spielmodi
+        - Online-Spiel und Lobby
+        - Grafik und Leistung
+        - Musik, Stimmen und Effekte
+        - Menüs und Bedienung
+        - Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: wunsch
+    attributes:
+      label: Was wünschst du dir?
+      placeholder: "Beim Durchschalten der Waffen hätte ich gern einen Favoritenplatz für meine drei Lieblingswaffen."
+    validations:
+      required: true
+  - type: textarea
+    id: beispiel
+    attributes:
+      label: Wann würde dir das helfen?
+      description: Ein Beispiel aus einer Partie reicht. Karte, Spielmodus oder ein Bild sind willkommen.
+      placeholder: "Wenn ich nur noch fünf Sekunden Zeit habe, möchte ich ohne langes Suchen zur Wollrakete wechseln."

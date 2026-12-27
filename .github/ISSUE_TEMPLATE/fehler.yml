@@ -1,0 +1,41 @@
+name: Fehler oder Ruckler melden
+description: Hilf uns, den Fehler nachzuspielen.
+title: "[Fehler] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte keine Raumcodes, vollständigen Logs, Profile, IP-Adressen oder Zugangsdaten teilen. Bei Screenshots und Videos bitte private Bereiche verdecken.
+  - type: input
+    id: build
+    attributes:
+      label: Welche Version steht im Hauptmenü?
+      placeholder: "z. B. 0.1.0 · 20261227-091649 oder unbekannt"
+    validations:
+      required: true
+  - type: dropdown
+    id: modus
+    attributes:
+      label: Wo ist es passiert?
+      options:
+        - Lokale Partie
+        - Kampagne
+        - Online als Host
+        - Online als Gast
+        - Hauptmenü, Einstellungen oder Spielstart
+        - Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert und was hast du erwartet?
+      description: Wenn möglich, nenne Karte, Waffe und die letzten Schritte. Passiert es jedes Mal?
+    validations:
+      required: true
+  - type: textarea
+    id: umgebung
+    attributes:
+      label: Ergänzungen
+      description: Bei Grafikproblemen helfen Grafikkarte, Auflösung und Qualitätsstufe. Ein bereinigtes Bild oder kurzes Video ist optional.

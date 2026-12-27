@@ -1,0 +1,329 @@
+/* Smooth surface nets. A chunk owns the three lattice edges starting at
+ * each of its samples (half-open bounds). A one-cell apron on the negative
+ * sides gives both neighbours exactly the same vertices along a seam. */
+'use strict';
+(function ({ CT, CT3D }) {
+  const edges = [];
+  for (let i = 0; i < 8; ++i)
+    for (const axis of [1, 2, 4]) if (!(i & axis)) edges.push(i, i | axis);
+
+  // First density seen per terrain. A second view or a quality change on the
+  // same island still recognises every crater that was cut in the meantime.
+  const originals = new WeakMap();
+
+  class TerrainMesher {
+    // A joining mirror can receive edits before there is a first frame.
+    static preserve(terrain){
+      if(!originals.has(terrain))originals.set(terrain,terrain.d.slice());
+    }
+    constructor(terrain, theme, columnsPerTile=4) {
+      // Group more columns per draw on Low. Collision cells and the dirty
+      // chunk budget stay unchanged, even after a burst of terrain edits.
+      this.tileSpan=columnsPerTile*terrain.K;
+      this.terrain = terrain;
+      this.theme = theme;
+      const n = terrain.K + 1;
+      this.points = new Float32Array(n ** 3 * 9);
+      this.cuts = new Float32Array(n ** 3);
+      // Palette index per vertex, only for themes with crisp materials.
+      this.tones = theme?.crisp ? new Uint8Array(n ** 3) : null;
+      this.saved = this.tones ? new Float32Array(12) : null;
+      this.output = new Float32Array(terrain.K ** 3 * 3 * 54);
+      this.samples = new Float32Array(8);
+      this.offset = [9, 9 * n, 9 * n * n];
+      // The terrain belongs to the simulation. Keep our own change history
+      // so multiple views can consume the same dirty set without clearing it.
+      this.previous = terrain.d.slice();
+      let original = originals.get(terrain);
+      if (!original || original.length !== terrain.d.length)
+        originals.set(terrain, original = terrain.d.slice());
+      this.original = original;
+      this.previousCarton = new Map(terrain.carton);
+      this.words = new Uint32Array(terrain.d.buffer,terrain.d.byteOffset,terrain.d.length>>>2);
+      this.oldWords = new Uint32Array(this.previous.buffer,0,this.words.length);
+      this.version = terrain.version;
+      this.pending = new Set(terrain.allChunks());
+      this.total = this.pending.size;
+      this.built = new Set();
+      this.nodes = new Map();
+      this.tiles = new Map();
+      this.empty = new Float32Array(0);
+      this.tops = new Int16Array(terrain.nx*terrain.nz).fill(-1);
+      this.root = new CT3D.Node('island');
+    }
+
+    invalidate() {
+      const t = this.terrain;
+      if (this.version === t.version) return;
+      this.version = t.version;
+      const {d, nx, ny, K, cx, cy, cz} = t, before = this.previous;
+      const changed=new Map();
+      // dirty can still contain the entire initial build. Scan contiguous
+      // words, decoding coordinates only where density actually changed.
+      const check=(q,materialOnly=false)=>{
+        if(!materialOnly && d[q]===before[q]) return;
+        before[q]=d[q];
+        const i=q%nx, j=Math.floor(q/nx)%ny, k=Math.floor(q/(nx*ny));
+        this.tops[k*nx+i]=-1;
+        if(!t.dirty.has(t.chunkId(Math.floor(i/K),Math.floor(j/K),Math.floor(k/K)))) return;
+        // Include AO neighbours and all lower chunks in the same column.
+        for(let c=Math.max(0,Math.floor((k-4)/K)); c<=Math.min(cz-1,(k+4)/K); ++c)
+          for(let a=Math.max(0,Math.floor((i-4)/K)); a<=Math.min(cx-1,(i+4)/K); ++a) {
+            const column=t.chunkId(a,0,c);
+            changed.set(column,Math.max(changed.get(column)||0,Math.floor((j+4)/K)));
+          }
+      };
+      const words=this.words, old=this.oldWords;
+      for(let i=0;i<words.length;i++) if(words[i]!==old[i]) {
+        const q=i*4;
+        check(q); check(q+1); check(q+2); check(q+3);
+      }
+      for(let q=words.length*4;q<d.length;q++) check(q);
+      // A seek or a rebuild can replace a board without changing density.
+      if(t.carton.size || this.previousCarton.size){
+        for(const [q,b] of t.carton)if(this.previousCarton.get(q)!==b)check(q,true);
+        for(const q of this.previousCarton.keys())if(!t.carton.has(q))check(q,true);
+        this.previousCarton=new Map(t.carton);
+      }
+      for(const [column,top] of changed)
+        for(let b=0;b<=Math.min(cy-1,top);b++) this.pending.add(column+b*cx);
+    }
+
+    update(eye, budget = 6) {
+      const end = performance.now() + budget;
+      this.invalidate();
+      if (!this.pending.size) return 1;
+      const t = this.terrain, size=t.K*t.C;
+      const order = Array.from(this.pending, id => {
+        const a=id%t.cx, b=Math.floor(id/t.cx)%t.cy, c=Math.floor(id/(t.cx*t.cy));
+        return {id, d: ((a+.5)*size-eye[0])**2 + ((b+.5)*size-eye[1])**2 + ((c+.5)*size-eye[2])**2};
+      }).sort((a,b)=>a.d-b.d);
+      const dirty=new Set();
+      for (const {id} of order) {
+        const data = this.buildChunk(id);
+        let node = this.nodes.get(id);
+        if (!node && data.length) {
+          node = new CT3D.Node('chunk'+id, new CT3D.Mesh(data));
+          // Keep the editable chunks small. Share a draw across nearby
+          // columns, including stacked floors, in both camera and light passes.
+          const {i0,k0} = t.chunkBounds(id), span=this.tileSpan;
+          const key=Math.floor(i0/span)+t.cx*Math.floor(k0/span);
+          let tile=this.tiles.get(key);
+          if(!tile) {
+            tile=new CT3D.Node('tile'+key,new CT3D.Mesh());
+            tile.userData.terrain=true;
+            tile.chunks=[];
+            this.tiles.set(key,tile);
+            this.root.add(tile);
+          }
+          node.tile=tile;
+          tile.chunks.push(node);
+          this.nodes.set(id,node);
+        } else if (node) node.mesh.setData(data);
+        if(node) {
+          dirty.add(node.tile);
+          let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+          for(let p=0;p<data.length;p+=9) {
+            const x=data[p],y=data[p+1],z=data[p+2];
+            if(x<x0)x0=x; if(x>x1)x1=x;
+            if(y<y0)y0=y; if(y>y1)y1=y;
+            if(z<z0)z0=z; if(z>z1)z1=z;
+          }
+          node.box=[x0,y0,z0,x1,y1,z1];
+        }
+        this.built.add(id);
+        this.pending.delete(id);
+        if (performance.now() >= end) break;
+      }
+      for(const tile of dirty) {
+        let length=0;
+        const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+        for(const n of tile.chunks) {
+          length+=n.mesh.data.length;
+          for(let i=0;i<3;i++) {
+            box[i]=Math.min(box[i],n.box[i]); box[i+3]=Math.max(box[i+3],n.box[i+3]);
+          }
+        }
+        const data=tile.mesh.data.length===length?tile.mesh.data:new Float32Array(length);
+        let offset=0;
+        for(const n of tile.chunks) { data.set(n.mesh.data,offset); offset+=n.mesh.data.length; }
+        tile.mesh.setData(data);
+        tile.userData.box=length?box:null;
+      }
+      return this.pending.size ? Math.min(.999,this.built.size / this.total) : 1;
+    }
+
+    top(i,k) {
+      const {d,nx,ny,ISO}=this.terrain, index=k*nx+i;
+      let j=this.tops[index];
+      if(j>=0)return j;
+      j=ny-1;
+      let q=(k*ny+j)*nx+i;
+      while(j>0 && d[q]<ISO) { j--; q-=nx; }
+      return this.tops[index]=j;
+    }
+
+    // Highest crossing in the interpolated vertical column, including roofs
+    // above caves. Start just inside a cliff to avoid losing its top edge.
+    depth(x,y,z) {
+      const {d,nx,ny,C,ISO} = this.terrain;
+      x/=C; z/=C;
+      const i=Math.floor(x), k=Math.floor(z), u=x-i, v=z-k, stride=nx*ny;
+      const start=Math.min(ny-1,1+Math.max(this.top(i,k),this.top(i+1,k),this.top(i,k+1),this.top(i+1,k+1)));
+      let q=(k*ny+start)*nx+i, last=0;
+      for (let j=start; j>=0 && j*C>=y-C; --j,q-=nx) {
+        const a=d[q]*(1-u)+d[q+1]*u, b=d[q+stride]*(1-u)+d[q+stride+1]*u;
+        const s=a+(b-a)*v;
+        if (s>=ISO) return Math.max(0,(j+(s-ISO)/(s-last))*C-y);
+        last=s;
+      }
+      return 0;
+    }
+
+    // How much matter was removed above this point, 0..1. Comparing both
+    // densities at the same spot keeps intact corners at exactly zero.
+    cutAmount(i,j,k,u,v,w) {
+      const {nx,ny}=this.terrain, o=this.original, s=this.samples;
+      const q=(k*ny+j)*nx+i, layer=nx*ny;
+      let value=0;
+      for(let c=0;c<8;c++) {
+        const lost=o[q+(c&1)+(c&2?nx:0)+(c&4?layer:0)]-s[c];
+        if(lost)value+=lost*(c&1?u:1-u)*(c&2?v:1-v)*(c&4?w:1-w);
+      }
+      const a=Math.max(0,Math.min(1,(value-10)/80));
+      return a*a*(3-2*a);
+    }
+
+    // Offset for the red slot of an excavated face, or 0. It is constant per
+    // face and holds the blue ratio, which frees the blue slot for the cut.
+    cutTag(p,a,b) {
+      const m=this.points, cuts=this.cuts;
+      let most=0, warm=0, blue=0;
+      for(let n=0;n<4;n++) {
+        const v=p-(n&1?a:0)-(n&2?b:0);
+        most=Math.max(most,cuts[v/9]);
+        warm+=m[v+6]+m[v+7]; blue+=m[v+8];
+      }
+      return most<.004 ? 0 : 4*(1+Math.min(127,Math.round(64*blue/Math.max(.001,warm))));
+    }
+
+    // Give a mixed face the material at its centroid. Scaling by the palette
+    // ratio keeps the shade and AO of each corner. The shared vertices are
+    // changed in place, so cutTag sees the new colour; restore() undoes it.
+    paint(p,a,b) {
+      const tones=this.tones, tone=tones[p/9], r=p-a, s=p-b, q=p-a-b;
+      if(tones[r/9]===tone && tones[s/9]===tone && tones[q/9]===tone) return false;
+      const m=this.points, saved=this.saved, crisp=this.theme.crisp, palette=crisp.palette;
+      const to=palette[crisp.at((m[p]+m[r]+m[s]+m[q])/4,
+        (m[p+1]+m[r+1]+m[s+1]+m[q+1])/4,(m[p+2]+m[r+2]+m[s+2]+m[q+2])/4)];
+      for(let n=0;n<4;n++) {
+        const v=p-(n&1?a:0)-(n&2?b:0), from=palette[tones[v/9]];
+        for(let c=0;c<3;c++) {
+          saved[n*3+c]=m[v+6+c];
+          if(from!==to)m[v+6+c]*=to[c]/from[c];
+        }
+      }
+      return true;
+    }
+
+    restore(p,a,b) {
+      const m=this.points, saved=this.saved;
+      for(let n=0;n<4;n++) {
+        const v=p-(n&1?a:0)-(n&2?b:0);
+        for(let c=0;c<3;c++) m[v+6+c]=saved[n*3+c];
+      }
+    }
+
+    vertex(p,i,j,k) {
+      const s=this.samples, t=this.terrain, C=t.C;
+      let x=0,y=0,z=0,n=0;
+      for (let e=0; e<edges.length; e+=2) {
+        const a=edges[e], b=edges[e+1];
+        if ((s[a]>=t.ISO)===(s[b]>=t.ISO)) continue;
+        const f=(t.ISO-s[a])/(s[b]-s[a]);
+        x+=(a&1) + ((a^b)===1 ? f : 0);
+        y+=((a>>1)&1) + ((a^b)===2 ? f : 0);
+        z+=(a>>2) + ((a^b)===4 ? f : 0);
+        ++n;
+      }
+      this.cuts[p/9]=this.cutAmount(i,j,k,x/n,y/n,z/n);
+      x=(i+x/n)*C; y=(j+y/n)*C; z=(k+z/n)*C;
+      const [u,v,w]=t.normal(x,y,z);
+      const depth=this.depth(x-u*2,y,z-w*2);
+      const tone=this.tones?this.theme.crisp.at(x,y,z):undefined;
+      if(this.tones)this.tones[p/9]=tone;
+      const col=this.theme.terrainColor(x,y,z,depth,v,v<.6,tone);
+      // Sample an axis-aligned cross lifted off the surface. Concave corners,
+      // overhangs and tunnels occlude more of this local sky than flat faces.
+      const a=x+u*C,b=y+v*C,c=z+w*C,r=2*C;
+      const occ=t.density(a+r,b,c)+t.density(a-r,b,c)+t.density(a,b+r,c)
+        +t.density(a,b-r,c)+t.density(a,b,c+r)+t.density(a,b,c-r);
+      const ao=1-Math.max(0,occ-220)*.00036;
+      const m=this.points;
+      m[p]=x; m[p+1]=y; m[p+2]=z;
+      m[p+3]=u; m[p+4]=v; m[p+5]=w;
+      m[p+6]=col[0]*ao; m[p+7]=col[1]*ao; m[p+8]=col[2]*(ao*.82+.18);
+    }
+
+    buildChunk(id) {
+      const t=this.terrain, {d,nx,ny,ISO}=t, layer=nx*ny;
+      const {i0,j0,k0,i1,j1,k1}=t.chunkBounds(id);
+      // ISO is bit 7. Check four samples at a time, including the apron.
+      // A uniformly solid volume is just as cheap to discard as empty air.
+      const x0=Math.max(0,i0-1),y0=Math.max(0,j0-1),z0=Math.max(0,k0-1);
+      const bit=d[(z0*ny+y0)*nx+x0]&128, mask=bit?0x80808080|0:0;
+      let mixed=false;
+      scan: for(let k=z0;k<=k1;k++) for(let j=y0;j<=j1;j++) {
+        const row=(k*ny+j)*nx, end=row+i1;
+        let q=row+x0;
+        for(;q<=end && (q&3);q++) if((d[q]&128)!==bit){mixed=true;break scan;}
+        for(;q+3<=end;q+=4) if((this.words[q>>>2]&0x80808080)!==mask){mixed=true;break scan;}
+        for(;q<=end;q++) if((d[q]&128)!==bit){mixed=true;break scan;}
+      }
+      if(!mixed)return this.empty;
+      const s=this.samples, m=this.points, out=this.output, off=this.offset;
+      let cursor=0;
+      // Use the material of the solid endpoint for both triangles of a
+      // surface-net face. No new geometry, z-fighting or extra draw calls.
+      // For paper only, the RGB slots carry (height-64, length, width)
+      // in board space. The negative range is reserved by the ground shader.
+      const put = (p,b,tag) => {
+        if(!b){
+          for(let n=0;n<9;++n)out[cursor++]=m[p+n];
+          if(tag){out[cursor-3]+=tag;out[cursor-1]=this.cuts[p/9];}
+          return;
+        }
+        for(let n=0;n<6;++n)out[cursor++]=m[p+n];
+        const x=m[p]-b.x,y=m[p+1]-b.y,z=m[p+2]-b.z,u=x*b.cy+z*b.sy;
+        out[cursor++]=y*b.cp-u*b.sp-64;
+        out[cursor++]=u*b.cp+y*b.sp;
+        out[cursor++]=z*b.cy-x*b.sy;
+      };
+      for (let k=Math.max(0,k0-1); k<k1; ++k) for (let j=Math.max(0,j0-1); j<j1; ++j) {
+        const row=(k*ny+j)*nx, base=(k-k0+1)*off[2]+(j-j0+1)*off[1];
+        for (let i=Math.max(0,i0-1); i<i1; ++i) {
+          const q=row+i, h=q+layer, solid=d[q]>=ISO;
+          if ((d[q+1]>=ISO)===solid && (d[q+nx]>=ISO)===solid && (d[q+nx+1]>=ISO)===solid &&
+              (d[h]>=ISO)===solid && (d[h+1]>=ISO)===solid && (d[h+nx]>=ISO)===solid && (d[h+nx+1]>=ISO)===solid) continue;
+          s[0]=d[q]; s[1]=d[q+1]; s[2]=d[q+nx]; s[3]=d[q+nx+1];
+          s[4]=d[h]; s[5]=d[h+1]; s[6]=d[h+nx]; s[7]=d[h+nx+1];
+          const p=base+(i-i0+1)*9;
+          this.vertex(p,i,j,k);
+          if (i<i0 || j<j0 || k<k0) continue;
+          for (let axis=0; axis<3; ++axis) {
+            if ((s[1<<axis]>=ISO)===solid || (!i && axis!==0) || (!j && axis!==1) || (!k && axis!==2)) continue;
+            const a=off[(axis+(solid?1:2))%3], b=off[(axis+(solid?2:1))%3];
+            const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;
+            const painted=this.tones!==null && !box && this.paint(p,a,b);
+            const tag=box?0:this.cutTag(p,a,b);
+            put(p,box,tag); put(p-a,box,tag); put(p-a-b,box,tag);
+            put(p,box,tag); put(p-a-b,box,tag); put(p-b,box,tag);
+            if(painted)this.restore(p,a,b);
+          }
+        }
+      }
+      return out.slice(0,cursor);
+    }
+  }
+  CT.TerrainMesher=TerrainMesher;
+})(typeof window !== 'undefined' ? window : globalThis);

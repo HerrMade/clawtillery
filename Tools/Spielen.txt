@@ -1,0 +1,341 @@
+Clawtillery für Windows x64 · Unreal-Prototyp
+
+Neu.txt enthält eine Kurzanleitung und Hilfe zum Versionswechsel.
+Den gesamten Ordner entpacken und ClawtilleryUE.exe starten. Der Unterordner
+ClawtilleryUE\runtime muss mit dabei sein. Die Simulation startet als eigener
+lokaler Prozess. Beim Start erscheint die Match-Einrichtung. Im Hintergrund
+steht bereits ein Match mit den gespeicherten Einstellungen bereit,
+Esc führt direkt dorthin.
+
+Zwei bis vier Teams spielen abwechselnd an einem Rechner. Voreingestellt sind
+vier Teams mit jeweils vier Katzen. Für Partien an mehreren Rechnern gibt es
+den Abschnitt Online spielen.
+
+Einstieg und Übergabe
+P führt in Mission 1 oder setzt die Kampagne fort. L wählt die Lokalrunde
+mit vier Teams in der Hafenkneipe vor. Starte sie mit „Freies Spiel“.
+Spielen mehrere Menschen an einem Gerät, wartet die Uhr vor ihrem Zug.
+Übernimm mit Enter, sobald die Maus bei dir ist.
+
+Maus, Ton und Kamera
+Mit O im Match, in der Pause oder bei „Spiel erstellen“ öffnen. Du kannst
+auch in der Pause oder neben „Freies Spiel“ auf Mausempfindlichkeit klicken.
+Regler ziehen, Mausrad drehen oder mit + und − und den Pfeiltasten ändern.
+K beruhigt die Kamera, U schaltet Untertitel um. Die vier Tonregler
+lassen sich mit der Maus ändern. X stellt das Maustempo auf 1,00. Enter oder Esc schließt das Fenster.
+Der Wert von 0,20 bis 3,00 gilt sofort und bleibt in Clawtillery.json
+gespeichert. Lokal pausiert das Spiel, online läuft die Zeit weiter.
+
+Menüs mit der Maus
+Linksklick wählt aus. Ziehst du die Maus vor dem Loslassen von einer
+Schaltfläche weg, wird der Klick abgebrochen. Rechtsklick geht zurück.
+Im Match öffnet ein Druck aufs Mausrad die Pause, online die Rückfrage
+zum Verlassen. Schließe vorher das Arsenal oder die Übersicht.
+
+Match einrichten mit F2
+Klicke links oder rechts auf einen Wert oder drehe das Mausrad darüber.
+Die Kartenvorschau blättert beim Anklicken zur nächsten Karte. Die Pfeile
+darauf gehen vor und zurück. „Freies Spiel“ beginnt direkt die Partie.
+Pfeil hoch und runter wählen eine Zeile, Pfeil links und rechts ändern
+den Wert. WASD geht ebenso. Zur Wahl stehen Karte, Regelwerk,
+Teams, Katzen pro Team, Bots, Bot-Stärke und Kisten pro Runde. Bots übernehmen
+immer die letzten Plätze. Enter springt zur Zeile Freies Spiel, ein weiteres
+Enter startet. Esc oder F2 schließt die Einrichtung, das Match läuft dann
+weiter. War es vorher pausiert, bleibt es in der Pause. Eine geladene Waffe
+feuert dabei nicht, die Ladung verfällt.
+
+Regelwerke
+T wählt die letzte Flut. Gehen alle gemeinsam unter, gibt es klassisch
+ein Remis. Mit Wertung zählen vor dem Untergang zuerst die lebenden Katzen,
+dann ihre LP. Ein echter Gleichstand bleibt remis. Rettungen gehen vor.
+Mit R oder einem Klick auf „Schnelle Runde“ wählst du 60 LP und 30 Sekunden
+pro Zug. Ab Runde 7 steigt das Wasser schneller. „Kistenchaos“ lässt dir
+einen kleinen Vorrat und bringt bei Automatik ab der zweiten Runde vier
+Kisten pro Runde. Eine eigene Kistenzahl hat immer Vorrang.
+
+Die Zeche
+Wähle die Hafenkneipe und schalte „Die Zeche“ ein. Das geht in freien
+Partien vor Ort und als Host. Die Regel ist anfangs ausgeschaltet.
+Wer ein Krügerl sprengt, kriegt einen Kassenzettel über 20 LP. Achte auf
+das Teamsymbol oben links. Es gibt nur eine offene Rechnung auf einmal.
+Beim nächsten Zug deines Teams ist die Katze mit dem Zettel dran.
+Ist eine Katze nah genug, gib die Zeche per Pfotenhieb weiter. Du kannst
+auch den Bierdeckel anstupsen. Die erste getroffene Katze bekommt
+die Rechnung und hat ihrerseits einen Zug Zeit. Pass auf deine eigenen
+Katzen auf. Wer am Ende des fälligen Zugs den Zettel trägt, zahlt 20 LP.
+Scheidet der Besitzer aus, erlischt die Rechnung. Das Regelwerk und die
+Einstellung für beschwipste Stimmen wählst du unabhängig davon.
+
+Online spielen
+Zwei bis vier Menschen spielen mit, jeder an einem eigenen Windows-Rechner.
+Bots sind online ausgeschaltet. Das Spiel des Hosts ist dabei über Tailscale
+Funnel öffentlich im Internet erreichbar. Lokale Partien an einem Rechner
+brauchen kein Netzwerk.
+
+Online als Host
+1. Das Spiel direkt im Windows-Explorer starten, damit der Schutzhelfer bei
+   einem Absturz weiterlaufen kann.
+   Tailscale installieren, anmelden und über das Symbol in der Taskleiste
+   verbinden. Nur der Host benötigt Tailscale. HTTPS und Funnel müssen für
+   diesen Rechner erlaubt sein. Keine manuelle Weiterleitung einrichten.
+2. In der Match-Einrichtung Karte, Regelwerk, Teams, Katzen pro Team und Kisten
+   festlegen. Jeder Mensch spielt ein Team, du als Host zählst mit. Nach dem
+   Start ist die Einrichtung schon offen, im Match öffnest du sie mit F2.
+3. „Raum hosten“ (F7) anklicken. Das Spiel prüft die Verbindung, den
+   DNS-Namen, HTTPS, die Funnel-Berechtigung für Port 8443 und vorhandene
+   Freigaben. Diese Prüfung öffnet keinen Port und ändert keinen Schutz.
+4. Bei einer Warnung das angezeigte Problem beheben und „Erneut prüfen“
+   anklicken. Bei vorhandenen Serve- oder Funnel-Freigaben zuerst klären,
+   wofür sie verwendet werden. Das Spiel überschreibt sie nicht.
+5. Erst „Raum öffnen“ (Enter) startet Funnel. In der Lobby lassen sich die
+   Einstellungen nicht mehr ändern. Der grüne Vorabcheck allein bestätigt
+   noch keine Erreichbarkeit aus dem Internet.
+6. „Einladung kopieren“ (F9) anklicken. Den geheimen Code nur privat teilen.
+   Das Spiel bittet Windows, die Einladung vom Zwischenablageverlauf und von
+   der Cloud-Synchronisierung auszunehmen. Falls das Kopieren fehlschlägt,
+   erneut F9 drücken. Andere Programme können die Zwischenablage lesen.
+   Sobald alle Plätze besetzt sind, „Match starten“ (Enter) anklicken.
+
+Versionsabgleich vor der Partie
+Als Host startest du mit der neuesten offiziellen ZIP und bleibst in der
+Lobby. Die Gäste können deine Version über die Einladung laden. Das Spiel
+gibt dafür keine Ordner frei. Bei einem älteren Host aktualisiert zuerst
+der Host sein Spiel. Eine laufende Partie bietet keine Updates an.
+
+Als Gast siehst du vor dem Beitritt, wenn der Host eine neuere signierte
+Version hat. „Version laden“ (U) übernimmt nur die fehlenden Datenblöcke.
+Die Größenangabe bezieht sich auf die Daten vor der Übertragungskompression.
+Lass für die neue vollständige Kopie zusätzlich Platz auf dem Laufwerk.
+Du kannst vorher abbrechen. Bei einem Fehler bleibt die bestehende
+Installation erhalten. Schließe weitere Kopien des Spiels aus diesem Ordner.
+„Installieren und schließen“ (U) beendet das Spiel und startet die neue
+Version im gleichen Ordner. Danach mit der Einladung erneut beitreten.
+Clawtillery.json mit Teams und Einstellungen bleibt lokal und wird übernommen.
+Die alte Version liegt daneben im Ordner Clawtillery-Vorher-… .
+Wenn Windows Dateien sperrt, schließe die anderen Programme und versuche
+es erneut. Ältere Pakete ohne Versionsabgleich brauchen einmalig die ZIP.
+
+Online als Gast
+1. Entpacke und starte die Windows-Version. Für den automatischen Vergleich
+   benötigen beide Rechner einmalig ein Paket mit Clawtillery.release.
+2. Den Einladungscode des Hosts kopieren.
+3. In der Match-Einrichtung „Beitreten“ (F8) anklicken. Der Code wird aus
+   der Zwischenablage gelesen. Im Match öffnest du die Einrichtung mit F2.
+Tailscale ist für Gäste nicht nötig. Bei einer frisch geöffneten Freigabe
+kann die Namensauflösung etwas dauern. Bei einem fehlenden DNS-Eintrag
+versucht das Spiel, falls verfügbar, den zweiten konfigurierten DNS-Server
+im lokalen Netz. Es ändert keine Windows-Einstellungen. Nur der öffentliche
+Rechnername wird aufgelöst. Den Einladungscode erhält der Spielserver erst
+über die verschlüsselte Verbindung.
+
+Online-Partie verlassen
+F10, Ende oder Esc öffnet die Abfrage zum Verlassen. Enter verlässt die Partie
+und führt zurück in die Match-Einrichtung, Esc bricht die Abfrage ab. Ist in
+deinem Zug das Arsenal oder die Übersicht offen, schließt Esc zuerst diese
+Ansicht. Verlässt der Host die Partie, schließt der Raum für alle.
+Online gibt es weder Pause noch Fotomodus. F2, F3 und F6 wirken dort nicht.
+
+Revanche mit denselben Gästen
+Im Hosting-Dialog kann der Host mit R die Revanche einplanen. Der Raum
+bleibt dann nach Spielende bis zu zwei Minuten öffentlich verfügbar.
+Der Host kann auch im Match F5 drücken, um den Raum nach dem Sieg noch
+bis zu zwei Minuten öffentlich offen zu halten. Noch einmal F5 während
+des Matches nimmt das zurück. Auf der Ergebnistafel bringt F5 alle zurück
+in die Lobby. Dort wählt der Host mit Links und Rechts die nächste Karte.
+Die Gäste sagen jeweils mit F5 zu. Wenn alle bereit sind, startet der Host
+mit Enter. Das nächste Team beginnt, die Einladung bleibt gültig.
+Ist nach einer Partie ein Platz frei und keine Rückkehr mehr ausständig,
+kann der Host mit R auf zwei oder drei Teams verkleinern. Gäste bestätigen
+neu. Entf schließt das offene Angebot auf der Ergebnistafel.
+Mit F10 verlassen. Der Host schließt damit den Raum für alle.
+
+Gut zu wissen für Online-Partien
+- Namen und Aussehen stammen vom ersten Team der eigenen Clawtillery.json.
+  Die Farbe richtet sich nach dem Platz. Gespeicherte Profile werden nicht
+  überschrieben.
+- Nach einem kurzen Netzaussetzer ist die Rückkehr 45 Sekunden lang möglich.
+  Das Spiel muss dafür durchgehend laufen.
+- Bei einem Verbindungsstau stoppt das Spiel gehaltene Eingaben. Nach der
+  Rückkehr die Taste bei Bedarf erneut drücken.
+- Ohne Revanche schließt der Raum, sobald alle das Ergebnis bestätigt haben,
+  spätestens nach 45 Sekunden. Die Ergebnistafel bleibt sichtbar.
+- Gemeinsame Partien mit der Browserversion und ein Wechsel des Hosts sind
+  nicht möglich.
+
+Sicherheit für den Host
+- Tailscale Funnel öffnet Port 8443 und leitet ihn verschlüsselt an das lokale
+  Spiel weiter. Am Router ist keine Einstellung nötig.
+- Die Tailscale-Sperre Shields Up ist beim Hosten ausgeschaltet. Andere Geräte
+  im Tailscale-Netz können den Rechner erreichen, soweit die Netzregeln es
+  erlauben.
+- Beim Schließen des Raums beendet das Spiel die eigene Freigabe und
+  schaltet Shields Up ein. Nach einem Absturz übernimmt ein Hilfsprozess.
+  Mit „tailscale funnel status“ kannst du die Freigabe kontrollieren.
+  https://tailscale.com/docs/reference/tailscale-cli/funnel
+- Nach einem Stromausfall kann Shields Up bis zum nächsten Spielstart
+  ausgeschaltet bleiben. Starte das Spiel erneut und prüfe in Tailscale, ob
+  Shields Up eingeschaltet ist. Bei einer Warnung den Schutz von Hand
+  einschalten und die Freigabe prüfen, bevor du erneut einen Raum öffnest.
+
+Kampagne mit F3
+Klicke ein Kapitel und dann eine Mission an. Mit dem Mausrad wechselst du
+die Mission. Erst ein Klick auf den Startknopf startet sie.
+F3 öffnet im Match und in der Match-Einrichtung die Auswahl der 32 Missionen,
+alle sind sofort spielbar. Pfeil links und rechts wechseln die Mission, Pfeil
+hoch und runter das Kapitel. Enter startet, Esc führt zurück. Das laufende
+Match ist so lange angehalten. Ziel und Fortschritt stehen im Match oben links.
+Wenn dein erstes Team eingerichtet ist, kannst du mit B seine Katzen
+mitnehmen. Die Ziele und Werte der Mission bleiben gleich. F5 wiederholt
+nach einer Niederlage, führt nach einem Sieg weiter und öffnet am Schluss
+die Missionsauswahl. F6 oder ein neues Match über F2 beendet die Kampagne.
+-ClawMission=1 bis -ClawMission=32 startet eine Mission direkt.
+
+Steuerung
+WASD bewegt die Katze. Leertaste springt, zweimal kurz hintereinander
+macht einen Salto. Mit der Maus die Kamera drehen. Q zum Zielen halten,
+zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
+und zum Schießen loslassen. Rücktaste bricht das Laden ab.
+Die Minikarte unten rechts zeigt Gelände, Kisten und die Katzen in ihren
+Teamfarben. Der goldene Ring markiert die aktive Katze.
+E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
+Tab oder die rechte Maustaste öffnet und schließt das Arsenal.
+Im neuen Zug zeigt „Bereit“ die einsetzbaren Waffen. F oder der Schalter
+oben öffnet „Alle“ mit den Gründen, warum einzelne Waffen gesperrt sind.
+Pfeil hoch und runter wechselt die Gruppe, links und rechts die Waffe.
+Das Mausrad blättert durch alle Gruppen. Enter rüstet die markierte Waffe aus.
+Alternativ die Maus zum gewünschten Symbol bewegen und links klicken.
+Der Haken zeigt die ausgerüstete Waffe. Die Zahl am Symbol zeigt den Vorrat,
+die liegende Acht steht für unbegrenzte Munition. Abgedunkelte Waffen sind
+aktuell nicht verfügbar. Rechts stehen Beschreibung, Vorrat und Zündzeiten.
+Esc pausiert, F2 öffnet die Match-Einrichtung, F5 startet neu,
+F6 startet sofort ein Match auf einer zufälligen Karte,
+M schaltet die Musik aus und wieder an, Ende führt zurück ins Menü.
+
+Zurück ins Menü und Spiel beenden mit Ende
+Im Match, in der Pause, nach Sieg oder Niederlage und in der Kampagne führt
+Ende zurück in die Match-Einrichtung. Das Match bleibt dabei angehalten, Esc
+oder F2 führt dorthin zurück. Erst in der Match-Einrichtung fragt Ende, ob das
+Spiel beendet werden soll. Enter beendet es, Esc bricht ab. Unter Team anpassen
+beendet Ende das Spiel nicht, die Änderungen bleiben erhalten.
+
+Team anpassen mit F1
+Klicke in der Aufstellung auf ein Team, dann auf eine Katzenkarte. Wähle
+Farben direkt aus. Durchgestrichene Farben sind bereits vergeben. Klicke
+auf einen Namen und gib ihn über die Bildschirmtasten oder die Tastatur
+ein. Aa wechselt beim letzten Buchstaben zwischen Groß- und Kleinschreibung.
+Mit „Namen übernehmen“ bleibt die Änderung zunächst im Editor. „Speichern“
+schreibt alle Änderungen in die Datei. „Probe“ spielt die gewählte Stimme.
+In der Match-Einrichtung (F2) öffnet F1 den Editor für alle vier Teams.
+Tab wechselt das Team, 1 bis 4 wählen
+die Katze. Pfeil hoch und runter wählen eine Zeile, Pfeil links und rechts
+ändern den Wert. Auf Teamname und Katzenname öffnet Enter die Eingabe, ein
+weiteres Enter übernimmt den Namen und Esc bricht die Eingabe ab. In jeder
+anderen Zeile springt Enter zu Speichern, ein weiteres Enter speichert.
+Klick auf die Seiten des Porträts, Mausrad über der Katze oder Q und E
+drehen die Vorschau. R würfelt die markierte Katze neu. X stellt die zuletzt
+gespeicherte Katze wieder her. Z nimmt eine Änderung zurück.
+Mit F1 oder Klick auf „Ton, Kamera, Grafik“ wechselst du zu den Reglern. Stimmen,
+Effekte, Musik und Umgebung haben eigene Lautstärken. Untertitel, Sichtfeld,
+ruhigere Kamera, abgeschaltetes Wackeln und Grafik gelten nur auf diesem PC.
+V spielt eine Hörprobe der Katze ab.
+Zu hören sind das Sprachpaket und die Stimme, die gerade
+im Editor eingestellt sind, auch vor dem Speichern. Bei ausgeschaltetem
+Sprachpaket gibt es keine Hörprobe.
+Speichern übernimmt die Änderungen ab dem nächsten Match. Sind Änderungen noch
+nicht gespeichert, fragt Esc nach. In dieser Abfrage speichert Enter, Entf
+verwirft die Änderungen und Esc führt zurück in den Editor. Online spielt jeder
+mit seinem eigenen Team 1. Das Sprachpaket bleibt lokal auf deinem Rechner.
+
+Eigene Teams und Einstellungen
+Namen, Farben und Aussehen der Teams und Katzen, die Mausempfindlichkeit, das
+Sprachpaket und die Vorauswahl für das nächste Match stehen in Clawtillery.json
+neben ClawtilleryUE.exe. Das Spiel legt die Datei beim ersten Start an. Bei
+beendetem Spiel lässt sie sich auch mit dem Windows-Editor ändern. Wer in der
+Match-Einrichtung ein Match startet, speichert damit auch die gewählten Werte.
+Teams.txt erklärt alle Felder und den Umzug auf eine neue Spielversion.
+
+Fotomodus mit F4
+Klicke in der Pause auf „Porträt“. Ein Linksklick zeigt die nächste Katze,
+das Mausrad wechselt in beide Richtungen. Rechtsklick führt zur Pause.
+Erst mit Esc pausieren, dann F4 drücken. Pfeil links und rechts wechseln durch
+alle lebenden Katzen. Das Match steht dabei still, alle Anzeigen sind
+ausgeblendet. F4 führt zurück in die Pause, Esc direkt ins Match. Ist die Sicht
+auf eine Katze verstellt, bleibt die normale Kamera. Mit -ClawLow entfällt die
+Unschärfe im Hintergrund.
+
+Grafik und Mimik
+Weitere Spielfenster auf demselben PC nutzen im Hintergrund höchstens 60 FPS.
+Das erste Fenster und das aktive Fenster behalten ihre normale Bildrate.
+Mit -ClawUncapped lässt sich diese Hintergrundbegrenzung abschalten.
+Beim ersten Start wählt das Spiel die Stufe nach der Grafikkarte: Ultra auf
+GeForce RTX 4080, 4090, 5080 und 5090, sonst Flüssig. Die aktive Stufe steht in
+der Match-Einrichtung neben „Team anpassen“. Zum Ändern dort zweimal F1 drücken,
+unter „Grafik“ Flüssig oder Ultra anklicken, speichern und das Spiel neu starten.
+Die Wahl bleibt in Clawtillery.json und gilt auch nach einem Update.
+Flüssig entspricht Clawtillery-Low.cmd: ein 1080p-Fenster ohne
+Hardware-Raytracing, mit einer Auflösungsskala von 80 Prozent und einfacheren
+Schatten. Der Spielstand bleibt derselbe.
+Ultra rendert bei 3840 × 2160 die 3D-Szene intern mit 94 Prozent je Achse und
+rekonstruiert sie auf 4K. Das HUD bleibt nativ.
+Clawtillery-Nativ.cmd oder -ClawNative rendert auch die Szene mit 100 Prozent.
+Full HD und 1440p bleiben mit beiden Starts bei 100 Prozent.
+-ClawLow, -ClawUltra und -ClawNative haben für diesen Start Vorrang vor der
+gespeicherten Wahl.
+F4 zeigt in der Pause Porträts der lebenden Katzen.
+Bei eingeschalteten Sprüchen folgt die Mimik der sprechenden Katze dem Ton.
+
+Optionale Startparameter
+-ClawMap=pirates -ClawBots=3 -ClawSkill=2
+-ClawMap=abbey -ClawScheme=mayhem -ClawSeed=476
+-ClawLow -noraytracing -ResX=1920 -ResY=1080 -windowed
+-ClawUltra
+-ClawVoice=at
+-ClawNoEffects
+-ClawNoMusic
+
+Musik mit M
+Das Menü hat ein eigenes Thema, dazu kommt je ein Thema für die 13 Schauplätze.
+Das Menüthema läuft in der Match-Einrichtung, in der Missionsauswahl, unter
+Team anpassen und in der Online-Lobby. Beim Wechsel blenden die Stücke
+ineinander über. Spricht eine Katze oder ist das Match pausiert, wird die Musik
+leiser.
+M schaltet die Musik aus und wieder an, nur unter Team anpassen nicht. Mit
+-ClawNoMusic startet das Spiel ganz ohne Musik, M schaltet
+sie dann auch nicht ein.
+
+Sprüche der Katzen
+Öffne F1 „Team anpassen“. Wähle die Stimmensprache und danach eines von zwölf
+Paketen pro Sprache. „English“ und „British Roast“ ergeben britischen Spott.
+Alternativ gibst du einer einzelnen Katze unter „Sprechrolle“ eine feste
+Rolle. Mit V kannst du die Auswahl anhören. Unter „Stimmensprache“ und „Sprachpaket“
+hörst du das Grundpaket, sonst die Rolle der gewählten Katze. Speichern
+übernimmt die Änderungen für das nächste Match.
+
+„Stimmen mischen“ besetzt freie Rollen für jede Partie neu. „Nur diese Sprache“
+filtert auch fremdsprachige Rollen. Sichere Pakete wie Deutsch Familie ersetzen
+derbe Rollen automatisch. Der Kneipenmodus verändert nur auf der Karte
+Hafenkneipe und nur bei Erwachsenenstimmen den Klang ab Runde zwei. Ab
+Runde sechs ist der Effekt voll ausgeprägt. Einzelrollen können zusätzlich
+Trinksprüche bringen. Es gibt keinen Einfluss auf Zielen, Bewegung oder Physik.
+
+Mit F1 auf der Teamseite und „Nur Familienstimmen“ bleiben die neun als
+SFW markierten Pakete verfügbar. Der lokale Filter gilt auch für feste Rollen,
+Mischung, Online-Partien und die Stimmenwahl per Startparameter. Er ändert
+weder die Sprache der Menüs noch die selbst gewählten Katzennamen.
+Die 36 Kürzel und alle Rollen stehen in Teams.txt. -ClawVoice=enroast hat
+im Match Vorrang vor voiceBank. -ClawVoice=off schaltet die Stimmen stumm.
+Mit Untertiteln bleiben dann die deutschen Familienzeilen als Text sichtbar.
+-NoSound schaltet den gesamten Ton aus.
+
+Geräusche im Match
+Zu hören sind zum Beispiel Abschüsse, Würfe, Schläge, Explosionen, Abpraller,
+Sprünge, Landungen und eingesammelte Kisten. Spricht eine Katze, werden die
+Geräusche leiser. Mit -ClawNoEffects startet das Spiel ohne diese Geräusche.
+Musik, Sprüche und Grafikeffekte ändern sich dadurch nicht.
+
+Mit -ClawMap, -ClawScheme, -ClawBots, -ClawSkill, -ClawSeed oder
+-ClawMission beginnt das Match sofort ohne Einrichtung.
+
+Lokale Partien brauchen keine Netzwerkfreigabe.
+Zwischensequenzen und ein gespeicherter Kampagnenfortschritt sind in
+diesem Prototyp noch nicht enthalten.

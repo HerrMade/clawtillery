@@ -1,0 +1,6 @@
+[
+  {
+    "find": "          const tint=f.type==='spill'?gold:f.type==='life'?rose:mint;",
+    "replace": "          // ClawPyro already draws the expanding front of a broken prop.\n          // Its old horizontal dashed circle floats above the new crater.\n          if(f.type==='spill')break;\n          const tint=f.type==='life'?rose:mint;"
+  }
+]

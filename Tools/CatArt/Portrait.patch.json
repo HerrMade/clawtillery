@@ -1,0 +1,142 @@
+[
+ {
+  "find": "const steps=ultra?48:12, radius=2.34;",
+  "replace": "const steps=ultra?56:12, radius=2.34;"
+ },
+ {
+  "find": "h=v>0?1.04+.61*openness:1.39;\n      const x=u*r,y=(h*v*(1-.28*u*u)-s*u*(.37-.25*openness))*r;",
+  "replace": "h=v>0?1.78+.48*openness:1.66+.21*openness;\n      const x=u*r,y=(h*v*(1-.16*u*u)-s*u*(.242-.16*openness))*r;"
+ },
+ {
+  "find": "col=blend(iris,'352839',Math.min(.93,.08+.66*(1-glow)+.15*stroke));",
+  "replace": "col=blend(iris,'211a35',Math.min(.86,.035+.50*(1-glow)+.195*stroke));"
+ },
+ {
+  "find": "[[.39,.59,0],[.73,.46,0],[.83,.34,3],[.913,.31,1],[.992,.2,1],[1.045,-.16,2],[1.044,-1.05,2]]",
+  "replace": "[[.41,.591,0],[.69,.485,0],[.806,.412,0],[.907,.34,3],[.959,.305,1],[1.014,.18,1],[1.052,-.08,2],[1.048,-.82,2]]"
+ },
+ {
+  "find": "[.746,.922,.245],'140f20',ultra?22:8,ultra?10:4",
+  "replace": "[.845,1.187,.266],'110d1f',ultra?32:8,ultra?14:4"
+ },
+ {
+  "find": "*=1-.33*Math.pow(Math.abs(b.v[i+1]),1.5);",
+  "replace": "*=1-.24*Math.pow(Math.abs(b.v[i+1]),1.5);"
+ },
+ {
+  "find": "[.025,.39,.166],[.51,.36,.078],'292236',14,5",
+  "replace": "[.025,.45,.191],[.61,.39,.078],'29213a',18,7"
+ },
+ {
+  "find": "[-.216,.308,.248],.192,.172,'fff5d5',15",
+  "replace": "[-.256,.363,.274],.179,.158,'fff5d5',18"
+ },
+ {
+  "find": "[.082,.447,.251],.07,.062,snow,9",
+  "replace": "[.031,.484,.277],.069,.061,snow,10"
+ },
+ {
+  "find": "[.35,-.4,.202],.086,.059,'b9d1e6',9",
+  "replace": "[.41,-.49,.222],.092,.056,'9caec9',10"
+ },
+ {
+  "find": "[s*.54,-.14,.566]",
+  "replace": "[s*.482,-.068,.572]"
+ },
+ {
+  "find": "  const eyeSocket=s=>({pos:[8.78,6.19,4.14*s],rot:[0,s>0?1.064:PI-1.064,0]});",
+  "replace": "  const eyeSocket=s=>({pos:[8.84,6.19,4.14*s],rot:[0,s>0?1.064:PI-1.064,0]});\n  // Separate curved lids cover the cornea in profile, even during a held blink.\n  // Local coordinates match alleyEye. Both edges share their resting arc.\n  function velvetLid(b,s,k,base,dark) {\n    const bands=26, underside=blend(dark,ink,.72), fleece=blend(blend(base,cream,.21),dark,k===1?.12:.04);\n    let prev;\n    for(let i=0;i<=bands;i++){\n      const u=i*2/bands-1, t=1-u*u, rim=-.205*s*u-.155*t;\n      const p=[-1.03,-.97,-.80,-.48,.06].map((h,j)=>{\n        const lift=[0,.069,.235,.47,.74][j], arch=[.84,.87,.81,.55,.09][j];\n        const xyz=[2.5*u,rim+k*(lift+.96*(h+1)*t),arch*t-.78*u*u-.62*lift*lift];\n        return {xyz,n:V3.norm([u*.72,k*lift,1]),color:[underside,blend(fleece,ink,.61),fleece,blend(fleece,base,.62),c(base)][j]};\n      });\n      const tri=(a,d,e)=>b.tri(a.xyz,d.xyz,e.xyz,[a.color,d.color,e.color],a.n,d.n,e.n);\n      if(prev)for(let j=0;j<4;j++){\n        const l=k>0?prev:p,r=k>0?p:prev;\n        tri(l[j],r[j],l[j+1]);tri(r[j],r[j+1],l[j+1]);\n      }\n      prev=p;\n    }\n  }"
+ },
+ {
+  "find": "eye.add(pupil); head.add(ear,eye,cross);",
+  "replace": "eye.add(pupil); head.add(ear,eye,cross);\n      if(ultra&&style!=='ghost')for(const k of [1,-1]){\n        const lid=part((k>0?'lidTop':'lidBase')+side,eye.pos.slice(),b=>velvetLid(b,s,k,base,dark));\n        lid.rot[1]=eye.rot[1];lid.pos[1]+=k*1.86;lid.scale[2]=.34;head.add(lid);\n      }"
+ },
+ {
+  "find": "const lower=[[-2.65,1.3,-.48],[-1.85,1.64,.15],[-.7,1.55,.44],[.36,1.18,.56],[1.56,.86,.51],[2.25,.78,.26]];",
+  "replace": "const lower=[[-2.63,1.48,-.58],[-1.85,1.91,-.025],[-.7,2.01,.31],[.36,1.82,.47],[1.56,1.42,.51],[2.25,1.19,.25]];"
+ },
+ {
+  "find": "const w=[0,.47,.68,.78,.61,.09][i];",
+  "replace": "const w=[0,.39,.52,.57,.47,.06][i];"
+ },
+ {
+  "find": "const cols=[blend(dark,ink,.74),blend(dark,ink,.38),blend(base,dark,.66)];",
+  "replace": "const cols=[blend(dark,ink,.59),blend(dark,base,.21),blend(base,dark,.39)];"
+ },
+ {
+  "find": "point(1.65-j*.65,1.17+.24*j,.41),\n        point(-.18-j*.7,1.95+.13*j,.13-j*.07),[0,.12,1],.25,.19,blend(base,dark,j%2?.54:.38)",
+  "replace": "point(1.61-j*.65,1.56+.134*j,.38),\n        point(-.18-j*.7,2.26+.034*j,.07-j*.088),[0,.12,1],.15,.095,blend(base,dark,j%2?.63:.54)"
+ },
+ {
+  "find": "point(-.82,1.58,.59),point(-.51,2.1,.42),point(-.24,2.35,.17)",
+  "replace": "point(-.82,2.02,.37),point(-.51,2.28,.41),point(-.24,2.49,.17)"
+ },
+ {
+  "find": "const tip=dark?'69444c':'ac6262',n=ultra?22:8;",
+  "replace": "const tip=dark?'75454b':'c97674',n=ultra?34:8;"
+ },
+ {
+  "find": "b.v[i+2]*=.84+.64*h;",
+  "replace": "b.v[i+2]*=.88+.545*h;\n      b.v[i]-=.056*Math.exp(-32*z*z)*(.64-h);"
+ },
+ {
+  "find": "const shadow=Math.min(.4,Math.max(0,1.26-eye)*.39);",
+  "replace": "const shadow=Math.min(.27,Math.max(0,1.24-eye)*.265);"
+ },
+ {
+  "find": "if(f>0)coat=blend(coat,muzzle,f);",
+  "replace": "if(f>0)coat=blend(coat,blend(muzzle,cream,style==='black'?.1:.27),f);\n          // Whisker bed: stipple the sculpt itself so the pores follow speech.\n          const pad=Math.max(0,1-lobe);\n          if(pad>0&&x>9.6){\n            const freckles=Math.max(0,cos((w-2.08)*8.55+.83*sin(y*5))*cos((y-3.45)*7.21+.53*w));\n            coat=blend(coat,dark,Math.min(.60,freckles**4*pad*.87));\n          }"
+ },
+ {
+  "find": "if(x>4.22 && y<5.73 && w>4.72 && !bare){",
+  "replace": "if(!bare&&x>4.3&&y>5.3&&y<10.5){\n          const arch=(w-3.84)**2*.14+(y-8.34-.075*w)**2;\n          const ridge=Math.max(0,1-arch*.57);\n          const glow=Math.max(0,1-((w-1.63)**2*.9+(y-6.57)**2*.28));\n          coat=blend(coat,blend(muzzle,cream,.32),.235*ridge+.144*glow);\n        }\n        if(x>4.22 && y<5.73 && w>4.72 && !bare){"
+ },
+ {
+  "find": "const tipCol=blend(hair,bib,.55);\n      for(const s of [-1,1]) for(let k=0;k<4;k++){\n        const len=[1,.94,1.08,.87][k], y=.32-k*.28;",
+  "replace": "const tipCol=blend(hair,cream,.71);\n      for(const s of [-1,1]) for(let k=0;k<5;k++){\n        const len=[.91,1.08,.86,1.05,.72][k], y=.49-k*.246+.066*sin(k*7.9+s);"
+ },
+ {
+  "find": "return [.54+.53*u-3.59*u*u*len,y+u*(2.15-k*.79)-u*u*(1.73+.21*k),\n            s*(2.46+.085*k+u*len*7.42)];",
+  "replace": "return [.75+.89*u-4.02*u*u*len,y+u*(2.83-k*.85)-u*u*(1.62+.23*k),\n            s*(2.25+.06*k+u*len*7.75)];"
+ },
+ {
+  "find": ".013+.043*(1-i*.1)),k===1?tipCol:hair,4",
+  "replace": ".008+.045*(1-i*.1)),k%2?tipCol:blend(hair,tipCol,.37),4"
+ },
+ {
+  "find": "const R=ultra?9:3, seg=ultra?10:4;",
+  "replace": "const R=ultra?14:3, seg=ultra?14:4;"
+ },
+ {
+  "find": "const top=bare?6.08:6.19;",
+  "replace": "// Ear height, outward flare, fullness and roundness mark the breed in silhouette.\n    const [top,flare,span,round]=[[6.2,3.14,3.53,.1],[6.79,3.21,3.87,.15],\n      [6.9,3.81,3.42,.02],[5.49,2.88,3.55,.61],[5.98,3.54,3.71,.42],\n      [6.54,2.64,3.19,.12],[5.69,2.61,3.77,.57],[7.54,4.27,4.19,.13]][breed];"
+ },
+ {
+  "find": "const width=3.54*(1-.83*v)*Math.sqrt(1-.94*v*v);\n      let z= .34+v*3.1+u*width;",
+  "replace": "const width=span*(1-(.86-round*.72)*v)*Math.sqrt(1-.964*v*v);\n      let z=.34+v*flare+u*width;"
+ },
+ {
+  "find": "const x=(1-v)*(1.36-2*u)-.25*v+(back?-3.12:.17-1.42*v)*q*(1.04-v)+.72*sin(v*PI);",
+  "replace": "const fold=Math.exp(-((u+.42)**2)*25)*sin(v*PI);\n      const x=(1-v)*(1.36-2*u)-.25*v+(back?-3.12:.04-1.87*v)*q*(1.04-v)+.72*sin(v*PI)+(back?0:.46*fold);"
+ },
+ {
+  "find": "return {t,normal,col:back?col:blend(col,blend(inner,'602d44',.63*(1-v)),inside)};",
+  "replace": "const velvet=blend(inner,'602d44',.65*(1-v)*(.96-.45*u*u));\n        return {t,normal,col:back?col:blend(col,blend(velvet,'ffac90',.42*Math.exp(-((u+.42)**2)*24)*sin(v*PI)),inside)};"
+ },
+ {
+  "find": "const gum='351323',deep='230f21';",
+  "replace": "const gum='401525',deep='1f1021';"
+ },
+ {
+  "find": "      const tip=u=>.617+.31*Math.pow(u/.72,4)+.065*Math.exp(-42*u*u);\n      strip(16,.72,u=>surface(u,tip(u),.037),u=>surface(u,.93,.028),'cc4964');\n      strip(14,.64,u=>surface(u,tip(u)+.016,.052),u=>surface(u,tip(u)+.094,.06),'f87987');\n      for(const s of [-1,1]){\n        const a=surface(s*.46,.055,.05),d=surface(s*.732,.044,.047),\n          tip=surface(s*.56,.36,.09),base=surface(s*.6,.08,.157);\n        for(const [p,q] of [[a,base],[base,d]])b.tri(s>0?p:q,s>0?q:p,tip,c('fff3d4'));\n      }\n",
+  "replace": "      // A convex tongue with recessed centre, a rose edge and a shaded underside.\n      const tip=u=>.599+.317*Math.pow(u/.72,4)+.065*Math.exp(-42*u*u);\n      const tongue=(v,offset)=>u=>surface(u,tip(u)*(1-v)+v*.942,\n        .03+.12*sin(v*PI)*(1-(u/.72)**2)-.027*Math.exp(-56*u*u)+offset);\n      const rose=['923446','ca5268','ed7181','e66476','d5546d','bd425a','aa364b','7f263b'];\n      for(let j=0;j<8;j++)strip(18,.72,tongue(j/8,0),tongue((j+1)/8,0),rose[j]);\n      // Curved canines with rounded bases and dark roots recessed under the lip.\n      for(const s of [-1,1]){\n        const rows=[[.025,.138,0,'bd9582'],[.084,.126,.026,'fff4d8'],[.19,.092,.057,'fff7db'],\n          [.29,.055,.067,'fff4d4'],[.338,.009,.057,'ffe5b6']];\n        let last;\n        for(const [t,r,x,hue] of rows){\n          const rim=Array.from({length:10},(_,i)=>{\n            const a=i*TAU/10,u=s*(.592-.116*t)+r*cos(a);\n            return surface(u,t,x+.044+.95*r*sin(a));\n          });\n          if(last)for(let i=0;i<10;i++){\n            const j=(i+1)%10;\n            b.quad(last[i],rim[i],rim[j],last[j],c(hue));\n          }\n          last=rim;\n        }\n      }\n"
+ },
+ {
+  "find": "tube(b,[[.28,.94,0],[.44,.36,0],[.57,-.06,0]],.112,'301926',4);",
+  "replace": "tube(b,[[.28,.94,0],[.44,.36,0],[.57,-.06,0]],[.082,.071,.091],'482639',6);"
+ },
+ {
+  "find": "tube(b,curve,[.125,.13,.148,.148,.125,.074],'271721',4);",
+  "replace": "tube(b,curve,[.118,.124,.125,.104,.082,.035],'311b26',6);"
+ }
+]

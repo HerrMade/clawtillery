@@ -1,0 +1,57 @@
+Clawtillery für Windows · Hinweise zu dieser Testfassung
+
+Der erste Abend
+
+1. Entpacke die ganze ZIP in einen beschreibbaren Ordner. Öffne
+   ClawtilleryUE.exe. Mit Clawtillery-Low.cmd startest du direkt in 1080p.
+2. Drücke P für die erste Mission. Mit F3 wählst du eine der 32 Missionen.
+   Dein letzter Stand bleibt lokal. Nach einem Sieg führt F5 weiter.
+3. Über F1 richtest du dein Team ein. Ein zweites F1 öffnet Ton, Kamera
+   und Grafik. Der Start ist familienfreundlich vertont. V spielt die
+   gewählte Stimme an. Prüfe vor dem Anhören, ob das Paket mit 18+ markiert ist.
+4. Für vier Teams mit je vier Katzen wählst du Freies Spiel. Am gemeinsamen
+   PC übernimmt der nächste Mensch mit Enter. Mit L wählst du die Hafenkneipe
+   mit Zeche und Standardregeln. Überprüfe vor dem Start die Zahl der Bots.
+5. Mit O öffnest du die Schnelleinstellungen. K beruhigt dort die Kamera.
+   U schaltet die Untertitel um. Online läuft die Partie dabei weiter.
+
+Was sich geändert hat
+
+Die Kamera zeigt mehr von der aktiven Waffe und bleibt nach einer Bruchlandung
+kurz beim Opfer. Für zwei Teams ist die letzte Katze vor dem ersten Zug auf
+Standard, Schnell und Kistenchaos geschützt, wenn sie sich retten lässt.
+
+Mit T stellst du die letzte Flut ein. Klassisch endet eine gemeinsame
+Niederlage remis. Mit Wertung gewinnt das Team mit mehr Katzen, bei gleicher
+Zahl zählen die verbleibenden Lebenspunkte. Exakte Gleichstände bleiben remis.
+
+Bei der Zeche steht auf dem Bon, wer die letzte Rechnung bezahlt hat oder
+ob sie erloschen ist. Ein rechtzeitig angekündigter Rückkampf hält den Raum
+nach dem Spiel befristet offen. Die einzelnen Schritte stehen in Spielen.txt.
+
+Aktualisieren oder zurückkehren
+
+Vor einem manuellen Wechsel das Spiel schließen. Den bisherigen Ordner als
+Rückweg behalten. Die neue ZIP separat entpacken und nur Clawtillery.json
+neben die neue ClawtilleryUE.exe kopieren. Erst Teams und Ton prüfen.
+
+Für den Wechsel in der Lobby brauchen beide Seiten eine Version mit
+Clawtillery.release. Ein fehlgeschlagenes Update kann einen lokalen Hinweis
+öffnen. Falls der Neustart ausbleibt, folge den Ordnerangaben dort.
+Für eine manuelle Rückkehr den erhaltenen Ordner Clawtillery-Vorher-…
+öffnen und das Spiel darin starten. Den aktuellen Stand der eigenen
+Clawtillery.json vor einem Rückwechsel zusätzlich sichern.
+
+Grenzen dieser Testfassung
+
+Die Oberfläche ist deutsch. Die 36 Pakete betreffen die Katzenstimmen.
+Die Markierung SFW bezieht sich auf die Sprachzeilen. Eigene Teamnamen,
+Chat außerhalb des Spiels und Spielinhalte werden dadurch nicht gefiltert.
+Die Geschwindigkeit auf einem anderen Rechner hängt von Auflösung,
+Grafikkarte, Prozessor und Karte ab. Verbindlich geprüfte Mindestwerte
+für eine RX 6600 XT liegen noch nicht vor.
+
+Fehlerbericht.cmd erstellt auf Wunsch ein lokales Textformular. Es enthält
+Spielversion, Windows-Version und Prozessorarchitektur. Ergänze die Schritte
+zum Nachstellen und prüfe den Text vor der Weitergabe. Das Formular sendet
+nichts. Lass Namen, Einladungen und persönliche Daten weg.

@@ -1,0 +1,304 @@
+{
+  "banks": [
+    {
+      "id": "defamily",
+      "name": "Familie",
+      "safe": true,
+      "film": "defamily"
+    },
+    {
+      "id": "decartoon",
+      "name": "Comic-Kommando",
+      "safe": true,
+      "film": "defamily"
+    },
+    {
+      "id": "dedry",
+      "name": "Trocken",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "at",
+      "name": "Österreich derb",
+      "safe": false,
+      "film": "at"
+    },
+    {
+      "id": "deundertaker",
+      "name": "Wiener Bestattung",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "deblock",
+      "name": "Gemeindebau",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "derescue",
+      "name": "Tiroler Bergrettung",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "deberlin",
+      "name": "Berliner Schnauze",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "dedrill",
+      "name": "Bundeswehr",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "deoffice",
+      "name": "Deutsche Bürokratie",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "defarm",
+      "name": "Steirischer Bauernstammtisch",
+      "safe": false,
+      "film": "defamily"
+    },
+    {
+      "id": "defairy",
+      "name": "Märchenonkel",
+      "safe": true,
+      "film": "defamily"
+    },
+    {
+      "id": "enfamily",
+      "name": "Family",
+      "safe": true,
+      "film": "enfamily"
+    },
+    {
+      "id": "encartoon",
+      "name": "Cartoon Command",
+      "safe": true,
+      "film": "enfamily"
+    },
+    {
+      "id": "endry",
+      "name": "Deadpan",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "en",
+      "name": "Pub Banter",
+      "safe": false,
+      "film": "en"
+    },
+    {
+      "id": "enroast",
+      "name": "British Roast",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "enscot",
+      "name": "Scottish Pub Fight",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "ennature",
+      "name": "Nature Documentary",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "enmob",
+      "name": "New York Mob Cats",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "entexas",
+      "name": "Texas Rednecks",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "envictor",
+      "name": "Victorian Aristocats",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "enmovie",
+      "name": "Action Movie Rejects",
+      "safe": false,
+      "film": "enfamily"
+    },
+    {
+      "id": "entoon",
+      "name": "Saturday Cartoons",
+      "safe": true,
+      "film": "enfamily"
+    },
+    {
+      "id": "esfamily",
+      "name": "Familia",
+      "safe": true,
+      "film": "esfamily"
+    },
+    {
+      "id": "escartoon",
+      "name": "Comando Bigote",
+      "safe": true,
+      "film": "esfamily"
+    },
+    {
+      "id": "esdry",
+      "name": "Humor seco",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esrough",
+      "name": "Sin filtro",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esmadrid",
+      "name": "Barrio madrileño",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esandaluz",
+      "name": "Andalucía",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esmexico",
+      "name": "México callejero",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esargentina",
+      "name": "Argentina porteña",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esnovela",
+      "name": "Telenovela",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "esgol",
+      "name": "Fútbol latino",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "espirate",
+      "name": "Corsarios del Caribe",
+      "safe": false,
+      "film": "esfamily"
+    },
+    {
+      "id": "estoon",
+      "name": "Dibujos animados",
+      "safe": true,
+      "film": "esfamily"
+    }
+  ],
+  "roles": [
+    "deundertaker",
+    "deblock",
+    "derescue",
+    "deberlin",
+    "dedrill",
+    "deoffice",
+    "defarm",
+    "defairy",
+    "enroast",
+    "enscot",
+    "ennature",
+    "enmob",
+    "entexas",
+    "envictor",
+    "enmovie",
+    "entoon",
+    "esmadrid",
+    "esandaluz",
+    "esmexico",
+    "esargentina",
+    "esnovela",
+    "esgol",
+    "espirate",
+    "estoon"
+  ],
+  "files": [
+    "voices-defamily-combat.js",
+    "voices-defamily-film0.js",
+    "voices-defamily-film1.js",
+    "voices-defamily-film2.js",
+    "voices-defamily-film3.js",
+    "voices-decartoon-combat.js",
+    "voices-dedry-combat.js",
+    "voices-at-combat.js",
+    "voices-at-film0.js",
+    "voices-at-film1.js",
+    "voices-at-film2.js",
+    "voices-at-film3.js",
+    "voices-deundertaker-combat.js",
+    "voices-deblock-combat.js",
+    "voices-derescue-combat.js",
+    "voices-deberlin-combat.js",
+    "voices-dedrill-combat.js",
+    "voices-deoffice-combat.js",
+    "voices-defarm-combat.js",
+    "voices-defairy-combat.js",
+    "voices-enfamily-combat.js",
+    "voices-enfamily-film0.js",
+    "voices-enfamily-film1.js",
+    "voices-enfamily-film2.js",
+    "voices-enfamily-film3.js",
+    "voices-encartoon-combat.js",
+    "voices-endry-combat.js",
+    "voices-en-combat.js",
+    "voices-en-film0.js",
+    "voices-en-film1.js",
+    "voices-en-film2.js",
+    "voices-en-film3.js",
+    "voices-enroast-combat.js",
+    "voices-enscot-combat.js",
+    "voices-ennature-combat.js",
+    "voices-enmob-combat.js",
+    "voices-entexas-combat.js",
+    "voices-envictor-combat.js",
+    "voices-enmovie-combat.js",
+    "voices-entoon-combat.js",
+    "voices-esfamily-combat.js",
+    "voices-esfamily-film0.js",
+    "voices-esfamily-film1.js",
+    "voices-esfamily-film2.js",
+    "voices-esfamily-film3.js",
+    "voices-escartoon-combat.js",
+    "voices-esdry-combat.js",
+    "voices-esrough-combat.js",
+    "voices-esmadrid-combat.js",
+    "voices-esandaluz-combat.js",
+    "voices-esmexico-combat.js",
+    "voices-esargentina-combat.js",
+    "voices-esnovela-combat.js",
+    "voices-esgol-combat.js",
+    "voices-espirate-combat.js",
+    "voices-estoon-combat.js"
+  ]
+}

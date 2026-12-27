@@ -1,0 +1,235 @@
+[
+  {
+    "find": "Verpass deinem Gegner aus nächster Nähe eine Watschn, die ihn quer über die Insel fliegen lässt.",
+    "replace": "Stups die nächste Katze vor dir eine Katzenbreite weiter. Ideal direkt an der Kante. 1 LP Schaden."
+  },
+  {
+    "find": "Blas alles vor dir mit heißer Luft weg. Am besten direkt am Wasser, Schwimmkurs inklusive.",
+    "replace": "Ein kurzer Luftstoß schiebt Katzen und Gegenstände im Kegel weg. Je näher, desto stärker."
+  },
+  {
+    "find": "Drück zweimal pro Zug ab, jede Ladung fliegt schnurgerade.",
+    "replace": "Zwei Schüsse pro Zug, aus der Nähe besonders wirksam."
+  },
+  {
+    "find": "  CT.closeContact=function(s,c,v,w,yaw=c.yaw,pitch=c.pitch){",
+    "replace": "  // Shared by real attacks, close-range cue and bot decisions. The free prod\n  // is a nudge even in orbit. Aim elevation never turns it into a launcher.\n  CT.pawStrike=function(level,yaw){\n    const scale=Math.sqrt(gravity(level)/480);\n    return {damage:1,velocity:[Math.cos(yaw)*88*scale,60*scale,Math.sin(yaw)*88*scale]};\n  };\n  CT.pawTarget=function(s,c,yaw=c.yaw){\n    let target=null,nearest=Infinity;\n    for(const v of s.cats){\n      if(v.id===c.id||!v.alive||v.hp<=0||CT.closeContact(s,c,v,'pawSwipe',yaw,0)!=='hit')continue;\n      const d=d3(c,v);\n      if(d<nearest||d===nearest&&v.id<target.id){nearest=d;target=v;}\n    }\n    return target;\n  };\n  CT.gustStrike=function(level,d,dir){\n    const k=Math.sqrt(gravity(level)/480),sp=250*(1-d/205)*k;\n    return {damage:3,velocity:[dir[0]*sp,CT.clamp(dir[1]*sp+90*k,-90*k,165*k),dir[2]*sp]};\n  };\n  CT.closeContact=function(s,c,v,w,yaw=c.yaw,pitch=c.pitch){"
+  },
+  {
+    "find": "      if(d>38)return 'far';\n      const a=aimVec(yaw,pitch);\n      if(Math.hypot(x-a[0]*14,y-a[1]*14,z-a[2]*14)>24)return 'miss';",
+    "replace": "      if(d>30||Math.abs(y)>14)return 'far';\n      const range=Math.hypot(x,z);\n      if(range<.01||x*Math.cos(yaw)+z*Math.sin(yaw)<range*.65)return 'miss';"
+  },
+  {
+    "find": "    const flame=w==='flamethrower'?CT.Arsenal.flame:null;",
+    "replace": "    if(w==='pawSwipe'){\n      const v=CT.pawTarget(s,c);\n      if(v){\n        if(hidden(v))return 'far';\n        hits?.add(v.id);\n        return CT.sameSide(s,v.team,c.team)?'friendly':'hit';\n      }\n    }\n    const flame=w==='flamethrower'?CT.Arsenal.flame:null;"
+  },
+  {
+    "find": "          for (const c of this.cats) {\n            if (!c.alive || c.hp<=0 || c===cat || CT.closeContact(this,cat,c,id)!=='hit') continue;\n            CT.markKnock(c,cat.id);this.damage(c, 16, cat.id);\n            // Stay below the fall damage threshold on level ground, even when aiming straight up.\n            c.vx = a[0] * 430; c.vy = Math.min(410, a[1] * 430 + 170); c.vz = a[2] * 430; c.grounded = false; c.state = 'air';\n          }",
+    "replace": "          const c=CT.pawTarget(this,cat);\n          if(c){\n            const strike=CT.pawStrike(this.level,cat.yaw);\n            CT.markKnock(c,cat.id);this.damage(c,strike.damage,cat.id);\n            [c.vx,c.vy,c.vz]=strike.velocity;c.grounded=false;c.state='air';\n          }"
+  },
+  {
+    "find": "            const d = d3(cat,o);\n            const s = 560 * (1 - d / 190);\n            o.vx += a[0] * s; o.vy += a[1] * s + 140; o.vz += a[2] * s; o.rest = false;\n            if (isCat) { o.grounded = false; o.state = 'air'; CT.markKnock(o,cat.id);this.damage(o, 6, cat.id); }",
+    "replace": "            const {damage,velocity:[vx,vy,vz]}=CT.gustStrike(this.level,d3(cat,o),a);\n            o.vx+=vx;o.vy+=vy;o.vz+=vz;o.rest=false;\n            if(isCat){o.grounded=false;o.state='air';CT.markKnock(o,cat.id);this.damage(o,damage,cat.id);}"
+  },
+  {
+    "find": "directDamage=19-Math.round(4*miss2/contact);",
+    "replace": "directDamage=23-Math.round(4*miss2/contact+11*CT.clamp((dist-95)/320,0,1));"
+  },
+  {
+    "find": "hitCat.vx += a[0]*160; hitCat.vy += a[1]*160+60; hitCat.vz += a[2]*160;",
+    "replace": "const punch=95-45*CT.clamp((dist-95)/320,0,1);\n          hitCat.vx += a[0]*punch; hitCat.vy += a[1]*punch+35; hitCat.vz += a[2]*punch;"
+  },
+  {
+    "find": "    (t?.set==='standard'||(!t?.ammo && !cfg.ammo && (cfg.scheme||'standard')==='standard'));",
+    "replace": "    (t?.set==='standard'||(!t?.ammo && !cfg.ammo && (cfg.scheme||'standard')==='standard'));\n  // Exception: rule sets marked with finds. Their crates open up the same gear,\n  // but without the streak breaker of a standard crew. Custom kits stay bans.\n  CT.supplyFinds=(cfg,t)=>cfg.mission==null && cfg.mode!=='training' &&\n    !t?.ammo && !cfg.ammo && !!SCHEMES[cfg.scheme]?.finds;"
+  },
+  {
+    "find": "    const pool=supplies[type].items.filter(w=>W[w] && (team.scavenge||team.setAmmo[w]!==0) &&",
+    "replace": "    const open=team.scavenge||team.finds;\n    const pool=supplies[type].items.filter(w=>W[w] && (open||team.setAmmo[w]!==0) &&"
+  },
+  {
+    "find": "    if(team.scavenge && type!=='utility'){",
+    "replace": "    if(open && type!=='utility'){"
+  },
+  {
+    "find": "    builders: { name: 'Festungsbau', desc: 'Mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },\n  };",
+    "replace": "    builders: { name: 'Festungsbau', desc: 'Mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },\n  };\n  // Optional rule sets. Append only, menus and saved profiles rely on the order and keys above.\n  // match replaces the usual defaults of a game, explicit settings still win.\n  SCHEMES.quick={...SCHEMES.standard,name:'Schnelle Runde',desc:'60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7.',\n    finds:true,match:{hp:60,turnTime:30,suddenDeath:6}};\n  SCHEMES.cratechaos={name:'Kistenchaos',desc:'Kleiner Vorrat zum Start. Vier Kisten pro Runde mit vielen Spezialwaffen.',\n    ammo:only({yarnRocket:-1,hairball:-1,clawShotgun:-1,pawSwipe:-1,yarnSwing:2,jetpack:1,skip:-1}),\n    crateRate:.8,cratesPerRound:4,finds:true};"
+  },
+  {
+    "find": "      this.cfg = Object.assign({ catsPerTeam: 4, hp: 100, turnTime: 45, retreat: 5, suddenDeath: 12, scheme: 'standard' }, cfg);",
+    "replace": "      this.cfg = Object.assign({ catsPerTeam: 4, hp: 100, turnTime: 45, retreat: 5, suddenDeath: 12, scheme: 'standard' }, SCHEMES[cfg.scheme]?.match, cfg);"
+  },
+  {
+    "find": "      this.teams = cfg.teams.map((t) => ({ name: t.name, color: t.color, cpu: t.cpu || 0, owner: t.owner || null, alive: true, ammo: startAmmo(cfg,t,scheme), scavenge:CT.supplyStart(cfg,t), freshLoot:[], lootExpiry:{}, catIds: [], next: 0, lastWeapon: 'yarnRocket' }));",
+    "replace": "      this.teams = cfg.teams.map((t) => ({ name: t.name, color: t.color, cpu: t.cpu || 0, owner: t.owner || null, alive: true, ammo: startAmmo(cfg,t,scheme), scavenge:CT.supplyStart(cfg,t), finds:CT.supplyFinds(cfg,t), freshLoot:[], lootExpiry:{}, catIds: [], next: 0, lastWeapon: 'yarnRocket' }));"
+  },
+  {
+    "find": "        this.cfg.mission==null && this.cfg.scheme==='standard' &&",
+    "replace": "        this.cfg.mission==null && ['standard','quick','cratechaos'].includes(this.cfg.scheme) &&"
+  },
+  {
+    "find": "      const scarce=this.teams.some(team=>team.scavenge && team.alive);",
+    "replace": "      const scarce=this.teams.some(team=>(team.scavenge||team.finds) && team.alive);"
+  },
+  {
+    "find": "  // Index of the deck directly below a pair of feet, or -1.",
+    "replace": "  // Normal of the prop that alone stopped a loose object, or null. The last\n  // free position cannot tell. It may be a full substep out of reach, and\n  // close to the floor sphereNormal() answers with the ground instead.\n  function propNormal(s,o,r){\n    return s.terrain.sphereHit(o.x,o.y,o.z,r)?null:CT.Levels.contact(s,o.x,o.y,o.z,r);\n  }\n  // Index of the deck directly below a pair of feet, or -1."
+  },
+  {
+    "find": "    for(let k=1;k>0;k-=.125){",
+    "replace": "    // Never start beyond a thin remnant of a wall or ceiling.\n    let reach=1;\n    for(let i=1;i<16;i++)if(terrain.solid(cat.x+dx*i/16,cat.y+dy*i/16,cat.z+dz*i/16)){reach=i/16;break;}\n    for(let k=1;k>0;k-=.125){\n      if(k>reach)continue;"
+  },
+  {
+    "find": "          T.waterLevel+=rise;",
+    "replace": "          T.waterLevel+=rise;\n          this._liftRiders(rise);"
+  },
+  {
+    "find": "    // A charm or opening guard only counts if it still finds dry land at the",
+    "replace": "    // Ducks float up with the tide. Take along whoever stands on one, or its\n    // rising body closes around the cat, which can then neither walk nor jump.\n    _liftRiders(rise) {\n      const water=this.turn.waterLevel;\n      this.level.props?.forEach((p,i)=>{\n        const lift=p.kind==='duck'?Math.min(rise,water-p.y):0;\n        if(lift<=0)return;\n        for(const c of this.cats){\n          const y=c.y+lift+.01;\n          if(c.alive && c.grounded && CT.Levels.contact(this,c.x,y-2,c.z,CAT_HIT,null,i)?.[1]>.55 &&\n             !ground(this).sphereHit(c.x,y,c.z,CAT_HIT))c.y=y;\n        }\n      });\n    }\n    // A charm or opening guard only counts if it still finds dry land at the"
+  },
+  {
+    "find": "        if (!T.sphereHit(o.x, o.y, o.z, rad)) continue;",
+    "replace": "        if (!T.sphereHit(o.x, o.y, o.z, rad)) continue;\n        const prop = propNormal(this, o, rad);"
+  },
+  {
+    "find": "const n = T.sphereNormal(o.x, o.y, o.z, rad + 1)",
+    "replace": "const n = prop || T.sphereNormal(o.x, o.y, o.z, rad + 1)"
+  },
+  {
+    "find": "        } else if (p.bounce && bounceSurface.sphereHit(o.x, o.y, o.z, 3)) {",
+    "replace": "        } else if (p.bounce && bounceSurface.sphereHit(o.x, o.y, o.z, 3)) {\n          const prop = propNormal(this, o, 3);"
+  },
+  {
+    "find": "const n = bounceSurface.sphereNormal(o.x, o.y, o.z, 4)",
+    "replace": "const n = prop || bounceSurface.sphereNormal(o.x, o.y, o.z, 4)"
+  },
+  {
+    "find": "    _dropCrate() {",
+    "replace": "    // Check an actual nine-unit footprint, not just four neighbouring heights.\n    // In particular a crater lip can tip the landing normal sideways in orbit.\n    _crateFooting(x,z,top){\n      const t=ground(this);\n      for(let y=top+CAT_HIT-2;y<=top+CAT_HIT+8;y+=.5){\n        if(t.sphereHit(x,y,z,CAT_HIT))continue;\n        return t.sphereHit(x,y-2,z,CAT_HIT)&&t.sphereNormal(x,y,z,CAT_HIT+1.5)[1]>.58;\n      }\n      return false;\n    }\n    _dropCrate() {"
+  },
+  {
+    "find": "      for(let k=0;k<224;k++){\n        if(k===72 && best)break;",
+    "replace": "      // On narrow piers, random picks in the whole map mostly hit water.\n      // Fall back to rings around known dry positions without extra RNG draws.\n      const anchors=[cat,...this.cats.filter(c=>c!==cat&&c.alive&&c.hp>0)];\n      for(let k=0;k<224+anchors.length*32;k++){\n        if((k===72||k>=224)&&best)break;"
+  },
+  {
+    "find": "        const yaw=rng()*Math.PI*2,d=(rare?145:82)+rng()*(rare?245:143);\n        const x=k<48?cat.x+Math.cos(yaw)*d:50+rng()*(L.width-100);\n        const z=k<48?cat.z+Math.sin(yaw)*d:50+rng()*(L.depth-100);",
+    "replace": "        const fallback=k>=224,anchor=fallback?anchors[(k-224)>>5]:cat;\n        const yaw=fallback?(k%16)*Math.PI/8:rng()*Math.PI*2;\n        const d=fallback?(k%32<16?76:119):(rare?145:82)+rng()*(rare?245:143);\n        const x=k<48||fallback?anchor.x+Math.cos(yaw)*d:50+rng()*(L.width-100);\n        const z=k<48||fallback?anchor.z+Math.sin(yaw)*d:50+rng()*(L.depth-100);"
+  },
+  {
+    "find": "this.objs.some(o=>!o.dead&&Math.hypot(o.x-x,o.z-z)<75)) continue;",
+    "replace": "this.objs.some(o=>!o.dead&&o!==retire&&Math.hypot(o.x-x,o.z-z)<(fallback?53:75))) continue;"
+  },
+  {
+    "find": "        const value=rng()*85-Math.abs(range-(rare?225:135))",
+    "replace": "        const value=(fallback?0:rng()*85)-Math.abs(range-(rare?225:135))"
+  },
+  {
+    "find": "        if(value<=score)continue;\n        const access=value-",
+    "replace": "        if(value<=score||!this._crateFooting(x,z,top))continue;\n        const access=value-"
+  },
+  {
+    "find": "      else if (T.team < 0) next = alive[Math.floor(this.rng() * alive.length)];",
+    "replace": "      else if (T.team < 0) {\n        const drawn=alive[Math.floor(this.rng() * alive.length)];\n        next=Number.isInteger(this.cfg.startSeat)&&alive.includes(this.cfg.startSeat)?this.cfg.startSeat:drawn;\n      }"
+  },
+  {
+    "find": "      CT.Coaster?.init(this);",
+    "replace": "      CT.Coaster?.init(this);\n      this.bill=null;"
+  },
+  {
+    "find": "    _finish(winner) {",
+    "replace": "    _finish(winner) {\n      CT.Bill?.close(this);"
+  },
+  {
+    "find": "      let cat = null;\n      for (let k = 0; k < team.catIds.length; k++) {\n        const c = this.catById(team.catIds[(team.next + k) % team.catIds.length]);\n        if (c && c.alive) { cat = c; team.next = (team.next + k + 1) % team.catIds.length; break; }\n      }",
+    "replace": "      // The tide may just have taken the debtor. A living one opens this turn,\n      // and whoever is displaced keeps the place at the head of the queue.\n      CT.Bill?.review(this);\n      const debtor=CT.Bill?.debtor(this,next)??null;\n      let cat = null;\n      for (let k = 0; k < team.catIds.length; k++) {\n        const c = this.catById(team.catIds[(team.next + k) % team.catIds.length]);\n        if (c && c.alive) {\n          cat = debtor||c;\n          if(cat===c)team.next = (team.next + k + 1) % team.catIds.length;\n          break;\n        }\n      }"
+  },
+  {
+    "find": "            if(this._processDeaths())T.phaseT=0;",
+    "replace": "            // The bill comes after every hit and knockout of the turn. A fatal\n            // one goes through the same farewell before the next turn.\n            if(this._processDeaths()||CT.Bill?.pay(this))T.phaseT=0;"
+  },
+  {
+    "find": "      CT.Coaster?.tick(this,dt);",
+    "replace": "      // Only a real contact of the flicked card is recorded in hit. Keep the\n      // reference, a card that sinks in this tick is gone from the sim.\n      const card=this.bill&&this.coaster,flicker=card?.owner,seen=card?.hit?.length;\n      CT.Coaster?.tick(this,dt);\n      if(flicker)CT.Bill.pass(this,flicker,card.hit.slice(seen));"
+  },
+  {
+    "find": "      CT.Arcade?.tick(this,dt);",
+    "replace": "      CT.Arcade?.tick(this,dt);\n      CT.Bill?.review(this);"
+  },
+  {
+    "find": "            [c.vx,c.vy,c.vz]=strike.velocity;c.grounded=false;c.state='air';",
+    "replace": "            [c.vx,c.vy,c.vz]=strike.velocity;c.grounded=false;c.state='air';\n            CT.Bill?.pass(this,cat.id,[c.id]);"
+  },
+  {
+    "find": "        coaster:CT.Coaster?.snapshot(this),fresh:this.teams.map(t=>t.freshLoot.slice()),",
+    "replace": "        coaster:CT.Coaster?.snapshot(this),fresh:this.teams.map(t=>t.freshLoot.slice()),\n        ...(CT.Bill?.enabled(this.cfg,this.level.id)?{bill:CT.Bill.snapshot(this)}:{}),"
+  },
+  {
+    "find": "      CT.Coaster?.restore(this,s.coaster);",
+    "replace": "      CT.Coaster?.restore(this,s.coaster);\n      CT.Bill?.restore(this,s.bill);"
+  },
+  {
+    "find": "const amt = direct?.hitCat===c ? direct.directDamage : blastDamage(f,dmg);",
+    "replace": "// Splash fades with range like a direct hit, or a near miss would beat it.\n        const amt = direct?.hitCat===c ? direct.directDamage :\n          blastDamage(f,direct ? dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1)) : dmg);"
+  },
+  {
+    "find": "          this._liftRiders(rise);",
+    "replace": "          this._liftRiders(rise);\n          this._sinkDucks();"
+  },
+  {
+    "find": "    // A charm or opening guard only counts if it still finds dry land at the",
+    "replace": "    // Rubber ducks carry their riders until even the last solid terrain layer\n    // has flooded. Without this limit two crews can float above the whole map.\n    _sinkDucks() {\n      const t=this.terrain,sea=this.turn.waterLevel,ducks=[];\n      this.level.props?.forEach((p,i)=>{\n        if(p.kind==='duck' && !this.broken.includes(i) && !this.pendingBreaks.some(b=>b.i===i))ducks.push(i);\n      });\n      if(!ducks.length || ducks.some(i=>sea<=this.level.props[i].y))return;\n      const bottom=Math.max(0,Math.floor(sea/t.C));\n      for(let k=0;k<t.nz;k++){\n        const end=(k+1)*t.ny*t.nx;\n        for(let i=t.idx(0,bottom,k);i<end;i++)if(t.d[i]>=t.ISO)return;\n      }\n      this.broken.push(...ducks);\n      this.emit({e:'msg',text:'Land unter! Auch die Badeenten gehen unter.'});\n    }\n    // A charm or opening guard only counts if it still finds dry land at the"
+  },
+  {
+    "find": "  CT.breakChain=function(s,x,y,z,radius){",
+    "replace": "  // Match Levels.contact. The mooring stays on the terrain, the duck rises.\n  CT.raisedProp=(s,p)=>p.kind==='duck' && s.turn?.waterLevel>p.y ? {...p,y:s.turn.waterLevel} : p;\n  CT.breakChain=function(s,x,y,z,radius){"
+  },
+  {
+    "find": "if(seen.has(i)||CT.Levels.breakDistance(p,ox,oy,oz)>=r+p.r||!CT.Levels.supported(s,p))continue;\n        seen.add(i);queue.push(p);",
+    "replace": "const current=CT.raisedProp(s,p);\n        if(seen.has(i)||CT.Levels.breakDistance(current,ox,oy,oz)>=r+p.r||!CT.Levels.supported(s,p))continue;\n        seen.add(i);queue.push(current);"
+  },
+  {
+    "find": "    _crateFooting(x,z,top){\n      const t=ground(this);\n      for(let y=top+CAT_HIT-2;y<=top+CAT_HIT+8;y+=.5){\n        if(t.sphereHit(x,y,z,CAT_HIT))continue;\n        return t.sphereHit(x,y-2,z,CAT_HIT)&&t.sphereNormal(x,y,z,CAT_HIT+1.5)[1]>.58;",
+    "replace": "    _crateFooting(x,z,top){\n      const t=ground(this);\n      for(let y=top+CAT_HIT-2;y<=top+CAT_HIT+8;y+=.5){\n        if(t.sphereHit(x,y,z,CAT_HIT))continue;\n        if(!t.sphereHit(x,y-2,z,CAT_HIT)||t.sphereNormal(x,y,z,CAT_HIT+1.5)[1]<=.58)return false;\n        // Flat ground doesn't guarantee a clear path through bows, coral or overhanging\n        // counters. Only trace the descent once the cheaper checks have succeeded.\n        const surface=shotSurface(this);\n        for(let h=top+209;h>=top+20;h-=4)if(surface.sphereHit(x,h,z,9))return false;\n        return true;"
+  },
+  {
+    "find": "            this.supplySlots=Array.from({length:count},(_,i)=>\n              order[(T.round-2+Math.floor(i*order.length/count))%order.length]);",
+    "replace": "            // If the final crew was wiped out, there was nobody left to receive\n            // its drop. Bring it to the next live turn. Never accumulate a backlog\n            // from rounds with no dry landing sites.\n            const late=Math.min(count,(this.supplySlots||[]).filter(i=>!this.teams[i].alive).length);\n            this.supplySlots=Array(late).fill(next).concat(Array.from({length:count},(_,i)=>\n              order[(T.round-2+Math.floor(i*order.length/count))%order.length]));"
+  },
+  {
+    "find": "      if (c && c.state === 'swing') this._ropeOff(c);",
+    "replace": "      if (c && c.state === 'swing') this._ropeOff(c);\n      // Jet and rope let go above. An Ace without a pilot flies straight on\n      // instead of repeating the last key until its fuse runs out.\n      for (const o of this.objs) if (o.type === 'tomcatAce') o.steer = o.climb = 0;"
+  },
+  {
+    "find": "          spawn(aceLaunch(this,cat));",
+    "replace": "          // From here on every key belongs to the plane. A pull held on the rope\n          // would otherwise go on for the whole flight.\n          if(cat.swingIn)cat.swingIn=null;\n          spawn(aceLaunch(this,cat));"
+  },
+  {
+    "find": "        sphereNormal(x,y,z,r){\n          const n=CT.Levels.contact(s,x,y,z,r);",
+    "replace": "        sphereNormal(x,y,z,r,feet=0){\n          const n=CT.Levels.contact(s,x,y,z,r,null,null,feet);"
+  },
+  {
+    "find": "!c.wedged && T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5)[1] < 0.5",
+    "replace": "!c.wedged && T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5, CAT_HIT)[1] < 0.5"
+  },
+  {
+    "find": "        const contact=CT.Levels.contact(this,c.x,c.y,c.z,CAT_HIT);",
+    "replace": "        const contact=CT.Levels.contact(this,c.x,c.y,c.z,CAT_HIT,null,null,CAT_HIT);"
+  },
+  {
+    "find": "      } else if (!c.wedged && T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5, CAT_HIT)[1] < 0.5) {\n        c.grounded = false; c.wedgeT = 0;\n      } else return;",
+    "replace": "      } else if (T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5, CAT_HIT)[1] >= 0.5 ||\n                 CT.Levels.contact(this,c.x,c.y-CAT_HIT-2,c.z,0)) {\n        // A prop at our side can mask the flat lid right under both feet.\n        // On firm ground a previous wedge no longer protects us from sliding.\n        if(c.wedged)c.wedged=false;\n        return;\n      } else if (!c.wedged) {\n        c.grounded = false; c.wedgeT = 0;\n      } else return;"
+  },
+  {
+    "find": "    return makeAmmo(t.ammo||cfg.ammo||stock);",
+    "replace": "    const chosen=t.ammo||cfg.ammo,ammo=makeAmmo(chosen||stock);\n    // An open bill of Die Zeche can only change hands by paw. A rule set that\n    // comes without one gets the regular free paw, kits chosen on purpose do not.\n    if(!chosen && CT.Bill?.enabled(cfg))ammo.pawSwipe=W.pawSwipe.ammo;\n    return ammo;"
+  },
+  {"find":"  function makeAmmo(src) { const a = {}; for (const k of ORDER) a[k] = W[k].goldOnly ? 0 : k !== 'skip' && src && src[k] !== undefined ? src[k] : W[k].ammo; return a; }\n  CT.startAmmo=startAmmo;\n  function startAmmo(cfg,t={},scheme=SCHEMES[cfg.scheme]||SCHEMES.standard){\n    const stock=cfg.mission!=null && scheme===SCHEMES.standard ? base : scheme.ammo;\n    const chosen=t.ammo||cfg.ammo,ammo=makeAmmo(chosen||stock);\n    // An open bill of Die Zeche can only change hands by paw. A rule set that\n    // comes without one gets the regular free paw, kits chosen on purpose do not.","replace":"  function makeAmmo(src) { const a = {}; for (const k of ORDER) a[k] = W[k].goldOnly ? 0 : k !== 'skip' && src && src[k] !== undefined ? src[k] : W[k].ammo; return a; }\n  CT.startAmmo=startAmmo;\n  function startAmmo(cfg,t={},scheme=SCHEMES[cfg.scheme]||SCHEMES.standard){\n    // Mission 1 (index 0) teaches with the plain standard kit. Set it here and not\n    // through cfg.ammo, a kit chosen on purpose would also ban the gold crates.\n    const stock=cfg.mission>0 && scheme===SCHEMES.standard ? base : scheme.ammo;\n    const chosen=t.ammo||cfg.ammo,ammo=makeAmmo(chosen||stock);\n    // An open bill of Die Zeche can only change hands by paw. A rule set that\n    // comes without one gets the regular free paw, kits chosen on purpose do not."},
+  {"find":"        }\n      }\n      if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));\n      T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;\n      this._burst=null;\n      team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);","replace":"        }\n      }\n      if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));\n      if(T.fail)delete T.fail;\n      T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;\n      this._burst=null;\n      team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);"},
+  {"find":"    openingGuard(c) {\n      if (!c || this.teams[c.team].played) return false;\n      if (this.cfg.mode==='coop' && c.boss) return this.teams.length>=4;\n      return this.teams.length>=3 && (this.cfg.mode||'classic')==='classic' &&\n        this.cfg.mission==null && ['standard','quick','cratechaos'].includes(this.cfg.scheme) &&\n        !this.cats.some(q=>q.team===c.team && q!==c && q.alive && q.hp>0);\n    }","replace":"    openingGuard(c) {\n      if (!c || this.teams[c.team].played) return false;\n      if (this.cfg.mode==='coop' && c.boss) return this.teams.length>=4;\n      // A duel deserves the same first action as a full table. Only the last cat is sheltered.\n      return this.teams.length>=2 && (this.cfg.mode||'classic')==='classic' &&\n        this.cfg.mission==null && ['standard','quick','cratechaos'].includes(this.cfg.scheme) &&\n        !this.cats.some(q=>q.team===c.team && q!==c && q.alive && q.hp>0);\n    }"},
+  {"find":"          T.timer=Math.max(0,T.timer-dt);\n          this._control(dt,inp,inTime);\n          if(T.timer<=0 && !this._burst && !(T.charging && T.power<1) && T.phase==='aim'){\n            this.emit({ e: 'msg', text: 'Zeit abgelaufen!' });\n            this._endControl();\n          }\n          break;","replace":"          T.timer=Math.max(0,T.timer-dt);\n          this._control(dt,inp,inTime);\n          if(T.timer<=0 && !this._burst && !(T.charging && T.power<1) && T.phase==='aim'){\n            this._fail('Zeit abgelaufen!');\n            this._endControl();\n          }\n          break;"},
+  {"find":"          case 'cancelCharge': T.charging = false; T.power = 0; break;\n          case 'fireDown': {\n            if (!canFire || T.phase !== 'aim' || this._lastFireT === this.time || cat.state === 'jet' || T.charging || cat.digT > 0) break;\n            if (!(T.shots === 1 && T.weapon === 'clawShotgun') && !this._ropeChain(cat) && !this._canUse(T.team, T.weapon)) { this.emit({ e: 'msg', text: mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!' }); break; }\n            const info = W[T.weapon];\n            if (info.kind === 'target') { this.emit({ e: 'msg', text: 'Wähle ein Ziel auf der Karte.' }); break; }\n            if (info.needsTarget && !T.target) { this.emit({ e: 'msg', text: 'Setze zuerst den Laserpunkt auf der Karte.' }); break; }\n            if (info.kind === 'power') { T.charging = true; T.power = 0; } else this._trigger(cat, 1, poseUsed && a.atTrigger);\n            break;\n          }","replace":"          case 'cancelCharge': T.charging = false; T.power = 0; break;\n          case 'fireDown': {\n            if (!canFire || T.phase !== 'aim' || this._lastFireT === this.time || cat.state === 'jet' || T.charging || cat.digT > 0) break;\n            if (!(T.shots === 1 && T.weapon === 'clawShotgun') && !this._ropeChain(cat) && !this._canUse(T.team, T.weapon)) { this._fail(mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!'); break; }\n            const info = W[T.weapon];\n            if (info.kind === 'target') { this._fail('Wähle ein Ziel auf der Karte.'); break; }\n            if (info.needsTarget && !T.target) { this._fail('Setze zuerst den Laserpunkt auf der Karte.'); break; }\n            if (info.kind === 'power') { T.charging = true; T.power = 0; } else this._trigger(cat, 1, poseUsed && a.atTrigger);\n            break;\n          }"},
+  {"find":"        case 'teleport': {\n          const [tx, ty0, tz] = T.target, ty = ty0 + CAT_R + 2;\n          const problem=CT.teleportProblem(this,cat,T.target);\n          if(problem){this.emit({e:'msg',text:problem});T.target=null;return;}\n          this.emit({ e: 'teleport', catId: cat.id, x0: cat.x, y0: cat.y, z0: cat.z, x1: tx, y1: ty, z1: tz });\n          cat.x = tx; cat.y = ty; cat.z = tz; cat.vx = cat.vy = cat.vz = 0; cat.grounded = false; cat.state = 'air';\n          T.target = null; consume(); break;\n        }\n        case 'plank': {\n          const {problem,...box}=CT.plankPlan(this,cat,T.target);\n          if(problem){this.emit({e:'msg',text:problem});T.target=null;return;}\n          const {x,y,z,hx,hy,hz,yaw,pitch}=box;\n          this.terrain.addBox(x,y,z,hx,hy,hz,yaw,pitch,true);\n          this.emit({e:'build',...box,cardboard:true});","replace":"        case 'teleport': {\n          const [tx, ty0, tz] = T.target, ty = ty0 + CAT_R + 2;\n          const problem=CT.teleportProblem(this,cat,T.target);\n          if(problem){this._fail(problem);T.target=null;return;}\n          this.emit({ e: 'teleport', catId: cat.id, x0: cat.x, y0: cat.y, z0: cat.z, x1: tx, y1: ty, z1: tz });\n          cat.x = tx; cat.y = ty; cat.z = tz; cat.vx = cat.vy = cat.vz = 0; cat.grounded = false; cat.state = 'air';\n          T.target = null; consume(); break;\n        }\n        case 'plank': {\n          const {problem,...box}=CT.plankPlan(this,cat,T.target);\n          if(problem){this._fail(problem);T.target=null;return;}\n          const {x,y,z,hx,hy,hz,yaw,pitch}=box;\n          this.terrain.addBox(x,y,z,hx,hy,hz,yaw,pitch,true);\n          this.emit({e:'build',...box,cardboard:true});"},
+  {"find":"          consume(); break;\n        case 'yarnSwing': {\n          const hit = this._ropeCast(cat, a);\n          if (!hit) { this.emit({ e: 'ropeMiss', catId: cat.id, x: sx + a[0] * ROPE_MAX, y: sy + a[1] * ROPE_MAX, z: sz + a[2] * ROPE_MAX }); this.emit({ e: 'msg', text: 'Das Seil hat keinen Halt gefunden.' }); return; }\n          if (!this._ropeChain(cat)) { consume(); cat.ropeHooks = 0; }\n          cat.ropeHooks++;\n          const len = Math.max(ROPE_MIN, Math.hypot(hit[0] - cat.x, hit[1] - cat.y, hit[2] - cat.z));","replace":"          consume(); break;\n        case 'yarnSwing': {\n          const hit = this._ropeCast(cat, a);\n          if (!hit) { this.emit({ e: 'ropeMiss', catId: cat.id, x: sx + a[0] * ROPE_MAX, y: sy + a[1] * ROPE_MAX, z: sz + a[2] * ROPE_MAX }); this._fail('Das Seil hat keinen Halt gefunden.'); return; }\n          if (!this._ropeChain(cat)) { consume(); cat.ropeHooks = 0; }\n          cat.ropeHooks++;\n          const len = Math.max(ROPE_MIN, Math.hypot(hit[0] - cat.x, hit[1] - cat.y, hit[2] - cat.z));"},
+  {"find":"        this.emit({ e: 'splash', x: o.x, y: this.turn.waterLevel, z: o.z, big: o.type === 'milkBomb',\n          // A fast splash can precede the first snapshot of this projectile.\n          ...(o.kind==='proj'?{projectileId:o.id,weapon:o.type,sourceId:o.owner}:{}) });\n      }\n    }\n\n    _physics(dt) {\n      const T = ground(this), L = this.level, turn = this.turn;","replace":"        this.emit({ e: 'splash', x: o.x, y: this.turn.waterLevel, z: o.z, big: o.type === 'milkBomb',\n          // A fast splash can precede the first snapshot of this projectile.\n          ...(o.kind==='proj'?{projectileId:o.id,weapon:o.type,sourceId:o.owner}:{}) });\n        if(o.kind==='proj')this._missed(o,true);\n      }\n    }\n    // The HUD reads the last failed attempt from the turn, messages stay as they are.\n    _fail(text,silent) {\n      if(this.cfg.mission===0 && this.turn.team===0)this.turn.fail={text,at:this.time,catId:this.turn.catId};\n      if(!silent)this.emit({e:'msg',text});\n    }\n    // Why the cat's own throw hit nobody. Only facts of its flight, never where a rival hides.\n    _missed(o,water) {\n      if(this.cfg.mission!==0 || this.turn.team!==0)return;\n      const T=this.turn, p=PROJ[o.type]||{}, reach=p.boom?.[0]||0;\n      if(o.owner!==T.catId || o.type!==T.weapon || W[o.type]?.kind!=='power')return;\n      if(!water && this.cats.some(c=>c.alive && c.id!==o.owner && d3(c,o)<=reach+CAT_R))return;\n      const cat=this.catById(o.owner);\n      const text=water?'Der Schuss ist ins Wasser gefallen.':\n        T.power<.2?'Zu wenig Kraft. Halte Feuern länger gedrückt.':\n        cat && d3(cat,o)<reach?'Zu nah! Deine Katze war im Explosionsradius.':\n        // The drift the wind alone has added since the shot, larger than the blast.\n        p.impact && p.wind && .5*WIND_ACC*p.wind*Math.hypot(...T.wind)*o.age**2>reach?'Der Wind hat den Schuss abgetrieben.':'';\n      if(text)this._fail(text,true);\n    }\n\n    _physics(dt) {\n      const T = ground(this), L = this.level, turn = this.turn;"},
+  {"find":"      const p = PROJ[o.type];\n      if (dry) return 'boom';\n      o.dead = true;\n      if (o.type === 'sunbeam') { this._sunbeam(o); return 'boom'; }\n      if(o.type==='chainTuna'||o.type==='litter')CT.Arsenal.impact(this,o);\n      this.explode(o.x, o.y, o.z, p.boom[0], p.boom[1], o.owner>=0?o.owner:undefined, o.attack, o.type, o.id, o.shortFlight);","replace":"      const p = PROJ[o.type];\n      if (dry) return 'boom';\n      o.dead = true;\n      this._missed(o);\n      if (o.type === 'sunbeam') { this._sunbeam(o); return 'boom'; }\n      if(o.type==='chainTuna'||o.type==='litter')CT.Arsenal.impact(this,o);\n      this.explode(o.x, o.y, o.z, p.boom[0], p.boom[1], o.owner>=0?o.owner:undefined, o.attack, o.type, o.id, o.shortFlight);"}
+]

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang='de'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Clawtillery im Bildvergleich</title>
+<style>
+:root{color-scheme:dark;--gold:#e0b062;--text:#f3ecdf;--muted:#b8ac99}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto minmax(11rem,1fr) auto/minmax(0,1fr);gap:clamp(.5rem,2vh,1.2rem);padding:clamp(.5rem,2.4vh,1.6rem) clamp(.8rem,3vw,3rem);background:radial-gradient(circle at 50% 0,#2a2018,#0d0b0a 62%) fixed;color:var(--text);font:1rem/1.45 'Segoe UI',system-ui,sans-serif}
+header,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 2rem}
+h1{margin:0;font:400 clamp(1.2rem,2.4vw,1.8rem) Georgia,serif}
+nav,.links{display:flex;flex-wrap:wrap;gap:.4rem}
+button,a{display:inline-flex;align-items:center;min-height:2.6rem;padding:.3rem .85rem;border:1px solid #e0b06240;border-radius:2rem;background:#ffffff08;color:var(--text);font:inherit;font-size:.92rem;text-decoration:none;cursor:pointer}
+button:hover,a:hover{border-color:var(--gold)}
+button[aria-pressed=true]{background:var(--gold);color:#1a130a}
+:focus-visible{outline:3px solid #fff3d6;outline-offset:3px}
+/* Der Rahmen passt immer vollständig in Breite und Höhe */
+main{container-type:size;display:grid;place-items:center}
+.frame{width:min(100cqw,calc((100cqh - 2rem)*1.7778))}
+.labels{display:flex;height:2rem;align-items:center;color:var(--gold);letter-spacing:.06em}
+.labels span:last-child{margin-left:auto}
+.stage{--x:50%;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:.5rem;background:#000;box-shadow:0 1rem 3rem #000a;user-select:none}
+.compare{cursor:ew-resize;touch-action:pan-y pinch-zoom}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .25s}
+.busy img{opacity:0}
+.old{position:absolute;inset:0;background:#000;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.line{position:absolute;inset:0 auto 0 var(--x);width:2px;margin-left:-1px;background:var(--gold);pointer-events:none}
+.line::after{content:'‹ ›';position:absolute;top:50%;left:50%;display:grid;place-items:center;width:2.75rem;height:2.75rem;transform:translate(-50%,-50%);border:2px solid var(--gold);border-radius:50%;background:#0d0b0acc;color:var(--gold);font-size:1.2rem}
+#range:focus-visible+.line::after{outline:3px solid #fff3d6;outline-offset:3px}
+#error{position:absolute;inset:auto 1rem 1rem;margin:0;padding:.7rem 1rem;border-radius:.4rem;background:#0d0b0ae6;text-align:center}
+#note{flex:1 1 18rem;margin:0;color:var(--muted);font-size:.88rem}
+/* Flache Fenster brauchen schmale Knöpfe, damit alle neun Szenen möglichst in eine Zeile passen */
+@media(max-height:480px){h1{display:none}nav{gap:.25rem}nav button{padding:.2rem .55rem;font-size:.82rem}footer{flex-wrap:nowrap}.links{flex-wrap:nowrap}#note{font-size:.76rem}}
+@media(prefers-reduced-motion:reduce){img{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Clawtillery im Bildvergleich</h1><nav id='nav' aria-label='Szenen'></nav></header>
+<main><div class='frame'>
+<div class='labels'><span data-pair>Bisher</span><span>Neu</span></div>
+<div class='stage' id='stage'>
+<img id='neu' alt='' draggable='false'>
+<div class='old' data-pair><img id='alt' alt='' draggable='false'></div>
+<input id='range' data-pair type='range' min='0' max='100' value='50' aria-label='Bildvergleich verschieben'>
+<div class='line' data-pair></div>
+<p id='error' role='alert' hidden>Ein Bild fehlt. Neue Bilder liegen neben dieser Seite, bisherige im Ordner vorher.</p>
+</div>
+</div></main>
+<footer><p id='note'></p><div class='links'>
+<a id='openOld' data-pair target='_blank' rel='noopener'>Bisheriges Original</a>
+<a id='openNew' target='_blank' rel='noopener'>Neues Original</a>
+</div></footer>
+<script>
+'use strict';
+// Name, feste Bilddatei, bisheriges Gegenstück vorhanden, Hinweis zum Vergleichen
+const scenes=[
+['Marille spricht','offen.png',true,'Feste Testpose, vergleiche Mund und Mimik.'],
+['Ruhepose','zu.png',true,'Feste Testpose, vergleiche Gesicht und geschlossenen Mund.'],
+['Treffer','impact.png',true,'Vergleiche Feuer und Funken, nicht den genauen Augenblick.'],
+['Hafen','hafen.png',true,'Vergleiche Holz, Stein und Wasser.'],
+['Dächer','rooftops.png',true,'Vergleiche Dachflächen und Beleuchtung.'],
+['Schnee','winter.png',true,'Vergleiche Schneeflächen und Lichtstimmung.'],
+['Raumstation','orbit.png',true,'Vergleiche Metallflächen und Spiegelungen.'],
+['Aquarium','aquarium.png',true,'Vergleiche Riff und Wasserfarben.'],
+['Garten','backyard.png',true,'Vergleiche Rasen und Schatten.']
+];
+const $=id=>document.getElementById(id);
+const stage=$('stage'),neu=$('neu'),alt=$('alt'),range=$('range');
+let run=0;
+const buttons=scenes.map(([label],i)=>{
+const b=document.createElement('button');
+b.type='button';
+b.textContent=label;
+b.addEventListener('click',()=>show(i));
+$('nav').append(b);
+return b;
+});
+function cut(value){
+const v=Math.max(0,Math.min(100,value));
+stage.style.setProperty('--x',v+'%');
+range.value=v;
+range.setAttribute('aria-valuetext',Math.round(v)+' Prozent bisheriges Bild');
+}
+async function show(i){
+const [label,file,pair,hint]=scenes[i],id=++run;
+buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+document.querySelectorAll('[data-pair]').forEach(e=>{e.hidden=!pair;});
+stage.classList.toggle('compare',pair);
+stage.classList.add('busy');
+$('error').hidden=true;
+neu.src=file;
+neu.alt='Neue Aufnahme '+label;
+$('openNew').href=file;
+if(pair){
+alt.src='vorher/'+file;
+alt.alt='Bisherige Aufnahme '+label;
+$('openOld').href='vorher/'+file;
+}else alt.removeAttribute('src');
+$('note').textContent=hint+(pair?' Linie ziehen oder Pfeiltasten nutzen. Bewegtes kann je nach Aufnahmezeitpunkt abweichen.':' Zu dieser Szene gibt es nur die neue Aufnahme.');
+cut(50);
+// Erst zeigen, wenn alle Bilder der Szene bereit sind
+const done=await Promise.allSettled((pair?[neu,alt]:[neu]).map(p=>p.decode()));
+if(id!==run)return;
+stage.classList.remove('busy');
+$('error').hidden=done.every(r=>r.status==='fulfilled');
+}
+function drag(e){
+const r=stage.getBoundingClientRect();
+cut((e.clientX-r.left)/r.width*100);
+}
+range.addEventListener('input',()=>cut(Number(range.value)));
+// Verhindert, dass der Regler beim Klick den Fokus verliert
+stage.addEventListener('mousedown',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+if(!stage.classList.contains('compare')||!e.isPrimary||e.button!==0)return;
+stage.setPointerCapture(e.pointerId);
+range.focus({preventScroll:true});
+drag(e);
+});
+stage.addEventListener('pointermove',e=>{if(stage.hasPointerCapture(e.pointerId))drag(e);});
+show(0);
+</script>
+</body>
+</html>

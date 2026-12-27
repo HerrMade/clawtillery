@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "match": {
+    "map": "tavern",
+    "scheme": "standard",
+    "players": 4,
+    "cats": 4,
+    "bots": 0,
+    "skill": 2,
+    "crates": -1,
+    "tidePoints": false
+  },
+  "sensitivity": 1.0,
+  "voiceBank": "defamily",
+  "familyOnly": false,
+  "mixVoices": false,
+  "onlyMyLanguage": false,
+  "tipsy": false,
+  "speechVolume": 100,
+  "effectsVolume": 100,
+  "musicVolume": 100,
+  "ambienceVolume": 100,
+  "fieldOfView": 100,
+  "subtitles": false,
+  "calmCamera": false,
+  "noShake": false,
+  "graphics": "auto",
+  "teams": [
+    {
+      "name": "Donaukrallen",
+      "color": "#e8483f",
+      "cats": [
+        { "name": "Käpt'n Schorsch", "breed": 0, "fur": 0, "eyes": 0, "hat": 1, "body": 1, "outfit": 1, "personality": 0, "voice": 0, "dub": 0 },
+        { "name": "Mizzi Anker", "breed": 1, "fur": 3, "eyes": 2, "hat": 4, "body": 0, "outfit": 2, "personality": 1, "voice": 1, "dub": 0 },
+        { "name": "Poldi Poller", "breed": 2, "fur": 6, "eyes": 4, "hat": 7, "body": 2, "outfit": 0, "personality": 2, "voice": 2, "dub": 0 },
+        { "name": "Resi Reling", "breed": 3, "fur": 1, "eyes": 5, "hat": 10, "body": 3, "outfit": 3, "personality": 3, "voice": 3, "dub": 0 }
+      ]
+    },
+    {
+      "name": "Linzer Lotsen",
+      "color": "#3f86ee",
+      "cats": [
+        { "name": "Ferdl Flaute", "breed": 4, "fur": 2, "eyes": 1, "hat": 2, "body": 2, "outfit": 4, "personality": 1, "voice": 3, "dub": 0 },
+        { "name": "Vroni Welle", "breed": 5, "fur": 5, "eyes": 3, "hat": 5, "body": 0, "outfit": 1, "personality": 2, "voice": 0, "dub": 0 },
+        { "name": "Gustl Gaffel", "breed": 6, "fur": 7, "eyes": 0, "hat": 8, "body": 1, "outfit": 3, "personality": 3, "voice": 1, "dub": 0 },
+        { "name": "Zenzi Zille", "breed": 7, "fur": 4, "eyes": 2, "hat": 11, "body": 3, "outfit": 2, "personality": 0, "voice": 2, "dub": 0 }
+      ]
+    },
+    {
+      "name": "Wachau-Werft",
+      "color": "#45c46a",
+      "cats": [
+        { "name": "Marille", "breed": 1, "fur": 5, "eyes": 4, "hat": 0, "body": 0, "outfit": 3, "personality": 2, "voice": 1, "dub": 0 },
+        { "name": "Xandl Schraube", "breed": 3, "fur": 7, "eyes": 1, "hat": 3, "body": 1, "outfit": 4, "personality": 0, "voice": 2, "dub": 0 },
+        { "name": "Burgi Boje", "breed": 5, "fur": 0, "eyes": 5, "hat": 6, "body": 2, "outfit": 2, "personality": 1, "voice": 3, "dub": 0 },
+        { "name": "Seppi Säge", "breed": 7, "fur": 2, "eyes": 3, "hat": 9, "body": 3, "outfit": 1, "personality": 3, "voice": 0, "dub": 0 }
+      ]
+    },
+    {
+      "name": "Prater-Piraten",
+      "color": "#f5c542",
+      "cats": [
+        { "name": "Strizzi", "breed": 0, "fur": 6, "eyes": 3, "hat": 11, "body": 2, "outfit": 2, "personality": 3, "voice": 2, "dub": 0 },
+        { "name": "Fanny Flagge", "breed": 2, "fur": 4, "eyes": 0, "hat": 1, "body": 3, "outfit": 1, "personality": 0, "voice": 3, "dub": 0 },
+        { "name": "Schurli Schot", "breed": 4, "fur": 3, "eyes": 5, "hat": 7, "body": 0, "outfit": 4, "personality": 2, "voice": 0, "dub": 0 },
+        { "name": "Kathi Kajüte", "breed": 6, "fur": 1, "eyes": 2, "hat": 5, "body": 1, "outfit": 0, "personality": 1, "voice": 1, "dub": 0 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+CLAWTILLERY: EIGENE TEAMS UND KATZEN
+
+Alle eigenen Einstellungen stehen in einer einzigen Datei:
+
+    Clawtillery.json
+
+Sie liegt direkt neben ClawtilleryUE.exe. Beim ersten Start legt das Spiel sie
+als Kopie von Clawtillery.example.json an. Windows blendet die Endung .json je
+nach Einstellung aus.
+
+
+TEAMS ÄNDERN
+
+Am einfachsten geht es im Spiel in der Match-Einrichtung (F2) mit F1 unter "Team anpassen". Tab wechselt das
+Team, 1 bis 4 wählen die Katze, V spielt eine Hörprobe ab.
+Mit T oder „Probeschuss“ schießt die Katze in der Seitenansicht auf
+eine kleine Zielscheibe. Das ist eine Animation ohne Munitionsverbrauch.
+Q und E drehen das Porträt. R ändert nur die ausgewählte Katze,
+X stellt sie wieder her und Z macht die letzte Änderung rückgängig.
+Sie nutzt das Sprachpaket und die Stimme, die gerade im Editor eingestellt sind,
+auch vor dem Speichern. "Speichern" übernimmt
+die Änderungen ab dem nächsten Match. Sind Änderungen noch nicht gespeichert,
+fragt Esc nach. In dieser Abfrage speichert Enter, Entf verwirft die Änderungen
+und Esc führt zurück in den Editor. Online spielt jeder mit seinem eigenen
+Team 1.
+
+Von Hand geht es auch mit dem Windows-Editor.
+
+1. Das Spiel beenden.
+2. Clawtillery.json mit dem Windows-Editor öffnen.
+3. Namen, Farben und Zahlen ändern. Anführungszeichen, Kommas und Klammern
+   müssen stehen bleiben.
+4. Als UTF-8 speichern (Standard im Windows-Editor) und das Spiel starten.
+
+Beispiel für eine Katze:
+
+    { "name": "Mizzi Anker", "breed": 1, "fur": 3, "eyes": 2, "hat": 4,
+      "body": 0, "outfit": 2, "personality": 1, "voice": 1 }
+
+Beispiel für Name und Farbe eines Teams:
+
+    "name": "Donaukrallen",
+    "color": "#e8483f",
+
+
+NEUE SPIELVERSION
+
+Beim Versionsabgleich über die Lobby übernimmt das Spiel die lokale
+Clawtillery.json nach dem Beenden automatisch. Die bisherige Version samt
+Profil bleibt im Nachbarordner Clawtillery-Vorher-… . Die Datei wird für
+ein Update weder hochgeladen noch durch das Profil des Gastgebers ersetzt.
+Für den ersten manuellen Wechsel von einer Version ohne Updatefunktion
+
+Neuer Ordner: Die alte Clawtillery.json kopieren und neben die neue
+ClawtilleryUE.exe legen. Eine dort schon angelegte Datei dabei ersetzen.
+
+Gleicher Ordner: Die neue ZIP über den alten Ordner entpacken. Sie enthält nur
+die Vorlage Clawtillery.example.json, deine Clawtillery.json bleibt erhalten.
+
+Dieselbe Datei kannst du auch auf einen anderen Rechner mitnehmen.
+
+
+FELDER
+
+version         immer 1
+campaign        Automatisch gespeicherter Fortschritt der 32 Missionen
+graphics        auto, fluid oder ultra. Änderung nach Neustart wirksam.
+sensitivity     Mausempfindlichkeit für alle, 0.2 bis 3 (mit Punkt, nicht Komma)
+                Unter Team anpassen heißt die Zeile Maustempo
+speechVolume, effectsVolume, musicVolume, ambienceVolume
+                Lautstärke je Kanal von 0 bis 100
+fieldOfView     Sichtfeld beim Laufen in Prozent, 85 bis 115
+subtitles       Untertitel zur Aufnahme, true oder false
+calmCamera      Schwenks beruhigen und weniger Schnitte, true oder false
+noShake         Kamerawackeln abschalten, true oder false
+familyOnly      true erlaubt lokal nur die neun SFW-Pakete
+voiceBank       Eines der 36 Kürzel unten oder off für stumme Katzen
+mixVoices       true mischt freie Rollen pro Partie, sonst false
+onlyMyLanguage  true lässt nur die eigene Sprache zu, sonst false
+tipsy           true aktiviert den Kneipenmodus für erwachsene Stimmen
+                Nur auf der Karte tavern. Standard für alle Schalter ist false.
+                Diese Stimmeneinstellungen bleiben auf deinem Rechner.
+
+match           Vorauswahl für das nächste Match
+  map           random, backyard, kitchen, rooftops, harbor, lounge, market,
+                bath, aquarium, winter, orbit, pirates, tavern, abbey
+  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
+  players       Teams, 2 bis 4
+  cats          Katzen pro Team, 1 bis 4
+  bots          0 bis zur Zahl der Teams, Bots übernehmen die letzten Plätze
+  skill         Bot-Stärke: 1 leicht, 2 mittel, 3 schwer
+  crates        Kisten pro Runde, 0 bis 4, oder -1 für automatisch
+  tidePoints    true wertet die letzte Flut nach Katzen und LP, sonst Remis.
+  tavernBill    true aktiviert „Die Zeche“ in freien Partien auf tavern.
+                Ohne diesen Eintrag ist die Regel aus. Unabhängig von tipsy.
+
+teams           immer vier Teams mit je vier Katzen, auch wenn weniger mitspielen
+  name          Teamname, bis 20 Zeichen
+  color         Teamfarbe als #rrggbb, zum Beispiel #3f86ee
+  cats          die vier Katzen des Teams
+    name        Katzenname, bis 16 Zeichen
+    breed       Rasse, 0 bis 7
+    fur         Fell, 0 bis 7
+    eyes        Augen, 0 bis 5
+    hat         Hut, 0 bis 11
+    body        Körperbau, 0 bis 3
+    outfit      Kleidung, 0 bis 4
+    personality Charakter, 0 bis 3
+    voice       Stimmfarbe, 0 bis 3
+    dub         0 für das lokale Paket, 1 für eine zufällige Rolle oder
+                2 bis 25 für eine feste Rolle. Die Rolle reist mit dem Team.
+                Mit einem sicheren Paket hörst du nur sichere Ersatzrollen.
+
+SPRACHPAKETE · voiceBank, Rolle pro Katze und Altersfilter
+
+Deutsch
+defamily                 SFW   Familie
+decartoon                SFW   Comic-Kommando
+dedry                    18+   Trocken
+at                       18+   Österreich derb
+deundertaker    dub  2   18+   Wiener Bestattung
+deblock         dub  3   18+   Gemeindebau
+derescue        dub  4   18+   Tiroler Bergrettung
+deberlin        dub  5   18+   Berliner Schnauze
+dedrill         dub  6   18+   Bundeswehr
+deoffice        dub  7   18+   Deutsche Bürokratie
+defarm          dub  8   18+   Steirischer Bauernstammtisch
+defairy         dub  9   SFW   Märchenonkel
+English
+enfamily                 SFW   Family
+encartoon                SFW   Cartoon Command
+endry                    18+   Deadpan
+en                       18+   Pub Banter
+enroast         dub 10   18+   British Roast
+enscot          dub 11   18+   Scottish Pub Fight
+ennature        dub 12   18+   Nature Documentary
+enmob           dub 13   18+   New York Mob Cats
+entexas         dub 14   18+   Texas Rednecks
+envictor        dub 15   18+   Victorian Aristocats
+enmovie         dub 16   18+   Action Movie Rejects
+entoon          dub 17   SFW   Saturday Cartoons
+Español
+esfamily                 SFW   Familia
+escartoon                SFW   Comando Bigote
+esdry                    18+   Humor seco
+esrough                  18+   Sin filtro
+esmadrid        dub 18   18+   Barrio madrileño
+esandaluz       dub 19   18+   Andalucía
+esmexico        dub 20   18+   México callejero
+esargentina     dub 21   18+   Argentina porteña
+esnovela        dub 22   18+   Telenovela
+esgol           dub 23   18+   Fútbol latino
+espirate        dub 24   18+   Corsarios del Caribe
+estoon          dub 25   SFW   Dibujos animados
+
+Bei weniger Teams oder Katzen spielen jeweils die ersten in der Liste.
+
+
+WAS DAS SPIEL SELBST SPEICHERT
+
+"Match starten" in der Match-Einrichtung (F2) speichert die Werte unter "match".
+"Speichern" unter "Team anpassen" (F1) speichert Teams, Katzen,
+Mausempfindlichkeit und Sprachpaket. Eigene Zusatzfelder schreibt das Spiel nie
+um. F5 und F6 speichern nichts. Startparameter wie -ClawMap=harbor oder
+-ClawVoice=at gehen im Match vor.
+
+
+WENN ETWAS NICHT STIMMT
+
+Das Spiel zeigt dann eine rote Meldung.
+
+- Einzelne falsche oder fehlende Werte: Dafür gelten Standardwerte, zu lange
+  Namen werden im Spiel gekürzt. Die Meldung nennt die erste Stelle.
+- Datei beschädigt, größer als 128 KB oder aus einer neueren Fassung: Es gelten
+  Standardwerte. Die Datei bleibt unverändert und lässt sich reparieren.
+- Datei bei laufendem Spiel geändert: Das Spiel überschreibt sie nicht. Nach
+  einem Neustart gelten deine Änderungen.
+- Ordner schreibgeschützt: Das Spiel läuft, merkt sich aber nichts. Den Ordner
+  an einen beschreibbaren Ort verschieben, zum Beispiel nach Dokumente.
+
+Neu anfangen: Clawtillery.json umbenennen. Beim nächsten Start entsteht eine
+frische Kopie der Vorlage.

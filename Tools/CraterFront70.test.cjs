@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {Host}=require('../runtime/Host.cjs');
+for(const quality of ['low','ultra'])test('only the blast front draws over the crater after a barrel breaks / '+quality,t=>{
+ const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-front-'));
+ t.after(()=>fs.rmSync(cache,{recursive:true,force:true}));
+ const host=new Host(cache);
+ const play=(steps,extra)=>host.frame({steps,width:1280,height:720,inputs:[],...extra});
+ play(0,{init:{level:'tavern',seed:476,players:4,catsPerTeam:4,bots:0,voice:'off'},quality});
+ const s=host.match.sim,view=host.scene.view;
+ const f={type:'spill',x:457,y:152,z:1158,r:67.5,start:s.time-.33,until:s.time+.77};
+ s.arena.effects.push(f);
+ const rings=()=>view.toyNodes.filter(n=>n.visible&&n.mesh===view.toyMeshes.get('stroke'));
+ play(1);
+ assert.ok(s.arena.effects.includes(f),'the simulation keeps the effect');
+ assert.equal(rings().length,0,'a second flat ring would paint over the landing at +0.6 seconds');
+ f.type='life';
+ play(1);
+ assert.ok(rings().length>0,'an unrelated ring still shows');
+});

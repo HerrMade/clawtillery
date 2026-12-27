@@ -1,0 +1,184 @@
+'use strict';
+// Water, shore, broken cover and map edge as Unreal receives them, on low and on better graphics.
+// Runs the real Host and reads the records and geometry files that ClawStage.cpp draws.
+// The shore growth of ClawForeshore.cpp is native and cannot run here. The first test only holds
+// the contract it relies on: a flood arrives as one lifted water record, without any new terrain.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {Host}=require('../runtime/Host.cjs');
+const {RECORD}=require('../runtime/Scene.cjs');
+// Every option is fixed, so each run starts from the same island.
+const RULES={seed:476,players:4,catsPerTeam:4,bots:0,retreat:5,mode:'classic',scheme:'standard',weather:'auto',
+  sky:'auto',safeStart:false,tideRule:'draw',funLoot:false,crateRate:0,suddenDeath:1,voice:'off'};
+const WATER=1,TERRAIN=4;
+// Half the sea in game units. Twice that is SeaSpan in ClawHinterland.cpp, where the skyline stands.
+const HORIZON=11500;
+
+function open(t,level,quality) {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-scenery-')),host=new Host(dir);
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  // The calm camera skips the flight over the map, so small details near the cat are drawn as well.
+  const frame=(steps,more)=>host.frame({width:1280,height:720,quality,steps,calmCamera:true,...more});
+  frame(0,{init:{...RULES,level}});
+  const {scene,match:{sim}}=host;
+  return {dir,scene,view:scene.view,sim,frame};
+}
+const settle=({frame})=>{for(let i=0;i<20;i++)frame(4);};
+const flags=record=>record.readUInt32LE(76),keyOf=record=>record.readUInt32LE(4);
+const records=({scene},flag)=>[...scene.last].filter(([,record])=>flags(record)&flag);
+// The last record of a node, or null when Unreal does not draw it.
+const sent=({scene},node)=>scene.last.get(scene.instances.get(node))??null;
+function sea(game) {
+  const found=records(game,WATER);
+  assert.equal(found.length,1,'Unreal expects exactly one sea');
+  const [[id,record]]=found;
+  return {id,record,key:keyOf(record),level:record.readFloatLE(48)};
+}
+// Ids that a packet moves, adds or removes.
+function touched({instances}) {
+  const bytes=Buffer.from(instances,'base64'),ids=new Set();
+  for(let i=0;i<bytes.length;i+=RECORD)ids.add(bytes.readUInt32LE(i));
+  return ids;
+}
+// Calls visit(x,y,z) for each vertex of a geometry file, placed like Unreal places it.
+function vertices({dir},record,visit) {
+  const file=fs.readFileSync(path.join(dir,keyOf(record)+'.ctm'));
+  const data=new Float32Array(file.buffer.slice(file.byteOffset,file.byteOffset+file.length));
+  const m=Array.from({length:12},(_,i)=>record.readFloatLE(8+4*i));
+  const at=(i,j)=>m[j]*data[i]+m[3+j]*data[i+1]+m[6+j]*data[i+2]+m[9+j];
+  for(let i=0;i<data.length;i+=9)visit(at(i,0),at(i,1),at(i,2));
+}
+// Loose decoration that Unreal draws right now.
+const drawn=game=>[...game.view.props,...game.view.nearby].filter(p=>sent(game,p.node));
+// Nothing may stand in the sea or without ground right below its root.
+function rooted(game,when) {
+  const {terrain,turn}=game.sim,list=drawn(game);
+  assert.ok(list.length>0,`${when}: nothing left to check`);
+  for(const p of list) {
+    const label=`${when}: ${p.node.name} at ${[p.x,p.y,p.z].map(v=>v.toFixed(1))}`;
+    assert.ok(p.y>=turn.waterLevel-2,`${label} is under water, sea at ${turn.waterLevel}`);
+    assert.ok(Array.from({length:16},(_,k)=>p.y-k/5).some(y=>terrain.solid(p.x,y,p.z)),`${label} floats`);
+  }
+}
+// A free view from the sea on to low ground that the first flood takes, in Unreal units.
+function lookout({terrain},strip,water) {
+  const crowd=p=>strip.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<70).length;
+  const spots=strip.map(p=>({p,n:crowd(p)})).sort((a,b)=>b.n-a.n);
+  for(const {p} of spots)for(let k=0;k<16;k++) {
+    const a=k*Math.PI/8,eye=[p.x+110*Math.cos(a),water+45,p.z+110*Math.sin(a)];
+    const ray=[p.x-eye[0],p.y-eye[1],p.z-eye[2]],len=Math.hypot(...ray);
+    if(terrain.topAt(eye[0],eye[2])>=water||terrain.sphereHit(...eye,12))continue;
+    if(terrain.rayCast(eye,ray.map(v=>v/len),len-15))continue;
+    const deg=v=>(v*180/Math.PI).toFixed(0),[X,Z,Y]=eye.map(v=>(2*v).toFixed(0));
+    return `X=${X} Y=${Y} Z=${Z} Pitch=${deg(Math.asin(ray[1]/len))} Yaw=${deg(Math.atan2(ray[2],ray[0]))}`;
+  }
+  return 'none found';
+}
+
+test('harbor: a flood lifts the water and resends no terrain',t=>{
+  const game=open(t,'harbor','ultra'),{sim,frame}=game,{waterLevel:dry}=sim.level;
+  settle(game);
+  const before=sea(game),land=records(game,TERRAIN);
+  assert.equal(before.level,dry);
+  assert.ok(land.length>0);
+  for(let turns=0;sim.turn.round<2;turns++) {
+    assert.ok(turns<8,'the second round never starts');
+    sim.turn.phase='settle';sim._nextTurn();
+  }
+  const {waterLevel:wet}=sim.turn;
+  assert.ok(wet>dry,'no flood');
+  // Grass is planted from 15 Unreal units above the sea. The flood has to take some of that ground,
+  // otherwise this map would not show growth that stays behind.
+  const strip=sim.terrain.surfacePoints(20).filter(p=>p.ny>.7&&p.y>dry+7.5&&p.y<wet);
+  assert.ok(strip.length>0,'no planted ground below the new waterline');
+  t.diagnostic(`Camera for the visual check, harbor, seed ${RULES.seed}: ${lookout(sim,strip,dry)}`);
+
+  const packet=frame(1),after=sea(game),moved=touched(packet),keys=new Set([after.key]);
+  assert.equal(after.level,wet);
+  assert.deepEqual([after.id,after.key],[before.id,before.key],'the flood replaced the sea');
+  assert.ok(moved.has(after.id));
+  for(const [id,record] of land) {
+    keys.add(keyOf(record));
+    assert.ok(!moved.has(id),`the flood resent terrain part ${id}`);
+  }
+  assert.deepEqual(packet.assets.filter(key=>keys.has(key)),[],'the flood rebuilt geometry');
+  // A resting sea costs nothing.
+  assert.ok(!touched(frame(1)).has(after.id),'the resting sea is sent again');
+});
+
+for(const quality of ['low','ultra']) {
+  test(`harbor (${quality}): no loose decoration outlives its ground or stands in the sea`,t=>{
+    const game=open(t,'harbor',quality),{view,sim,frame}=game,{terrain}=sim;
+    settle(game);
+    rooted(game,'start');
+    const shown=()=>view.props.filter(p=>sent(game,p.node)),first=shown();
+    assert.ok(first.length>=8,`only ${first.length} props drawn`);
+
+    // One prop is hit. The ground of another one is dug away without a blast, like in sim._physics.
+    const hit=first[0],gap=p=>Math.hypot(p.x-hit.x,p.z-hit.z),dug=first.reduce((a,b)=>gap(b)>gap(a)?b:a);
+    assert.ok(gap(dug)>150);
+    sim.explode(hit.x,hit.y,hit.z,40,0);
+    terrain.carve(dug.x,dug.y-2,dug.z,24);
+    frame(1);
+    for(const [p,how] of [[hit,'blown up'],[dug,'dug out']]) {
+      assert.ok(!terrain.solid(p.x,p.y-2,p.z),`the ground is not ${how}`);
+      assert.equal(sent(game,p.node),null,`${p.node.name} stays although it was ${how}`);
+    }
+    rooted(game,'after the craters');
+
+    // The same field that a sudden death round raises. High enough to take half of the props.
+    const left=shown(),heights=left.map(p=>p.y).sort((a,b)=>a-b);
+    const level=heights[heights.length>>1]+4,sunk=left.filter(p=>p.y<level-2);
+    assert.ok(sunk.length>0&&sunk.length<left.length);
+    sim.turn.waterLevel=level;
+    frame(0);
+    assert.ok(Math.abs(sea(game).level-level)<1e-3);
+    for(const p of sunk)assert.equal(sent(game,p.node),null,`${p.node.name} stays below the flood`);
+    rooted(game,'after the flood');
+  });
+
+  test(`aquarium (${quality}): broken glass raises the sea at once and leaves no cover standing`,t=>{
+    const game=open(t,'aquarium',quality),{view,sim,frame}=game,{props,waterLevel:dry}=sim.level;
+    settle(game);
+    const bodies=view.stageDetails.props.map(root=>root.children[0]);
+    const i=props.findIndex((p,k)=>p.kind==='glass'&&sent(game,bodies[k])),p=props[i];
+    assert.ok(p,'no glass drawn');
+    assert.equal(sea(game).level,dry);
+    sim.explode(p.x,p.y+p.h/2,p.z,4,0);
+    // Fuse, chain reaction and the fall of .73 seconds.
+    for(let k=0;k<45;k++)frame(2);
+    assert.ok(sim.broken.includes(i));
+    assert.equal(sim.pendingBreaks.length,0);
+    assert.equal(sim.turn.round,1);
+    assert.ok(sim.turn.waterLevel>dry,'the glass held no water');
+    assert.equal(sea(game).level,sim.turn.waterLevel);
+    props.forEach((q,k)=>{
+      if(sim.broken.includes(k)||!CT.Levels.supported(sim,q))
+        assert.equal(sent(game,bodies[k]),null,`${q.kind} ${k} stays without a collider`);
+    });
+  });
+}
+
+test('harbor: every quality ends at the same horizon and hides the map edge under water',t=>{
+  let shore;
+  for(const quality of ['low','medium','high','ultra']) {
+    const game=open(t,'harbor',quality),{width,depth,waterLevel}=game.sim.level,{nx,nz,C}=game.sim.terrain;
+    const box=(list,visit)=>{
+      const low=[Infinity,Infinity,Infinity],high=low.map(v=>-v);
+      for(const [,record] of list)vertices(game,record,(...v)=>{
+        visit?.(...v);
+        for(let j=0;j<3;j++){low[j]=Math.min(low[j],v[j]);high[j]=Math.max(high[j],v[j]);}
+      });
+      return {low,high};
+    };
+    assert.deepEqual(box([[0,sea(game).record]]),{low:[width/2-HORIZON,waterLevel,depth/2-HORIZON],
+      high:[width/2+HORIZON,waterLevel,depth/2+HORIZON]},quality);
+    const right=(nx-1)*C,back=(nz-1)*C;
+    let rim=-Infinity;
+    const land=box(records(game,TERRAIN),(x,y,z)=>{if(Math.min(x,z,right-x,back-z)<C)rim=Math.max(rim,y);});
+    assert.ok(land.low[0]>=0&&land.low[2]>=0&&land.high[0]<=right&&land.high[2]<=back,`${quality}: terrain beyond the map`);
+    assert.ok(Number.isFinite(rim)&&rim<waterLevel,`${quality}: cut ground above the sea, ${rim}`);
+    shore??=land;
+    assert.deepEqual(land,shore,`${quality}: different coast`);
+  }
+});

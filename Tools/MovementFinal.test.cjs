@@ -1,0 +1,128 @@
+'use strict';
+// Run with: node --test Tools/MovementFinal.test.cjs
+// Turns that are still queued when a run or a shot starts in the same tick: a short tap on Q, the last mouse
+// travel before Q is released, the first step of the escape and a click that comes and goes within one tick.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {Match} = require('../runtime/Match.cjs');
+
+const STEP = 94 / 60, MOUSE = .003185, ORBIT = .004;
+const WAYS = [['W', 0], ['D', Math.PI / 2], ['S', Math.PI], ['A', -Math.PI / 2]];
+
+// ------------------------------------------------------------ helpers
+const near = (a, b, eps, label) => assert.ok(Math.abs(a - b) <= eps, `${label}: ${a}, expected ${b}`);
+const angle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const flips = events => events.filter(e => e.e === 'jump').map(e => !!e.flip);
+const fires = events => events.filter(e => e.e === 'fire').map(e => e.weapon);
+const down = (m, ...keys) => { for (const key of keys) m.input({key, down: true}); };
+const up = (m, ...keys) => { for (const key of keys) m.input({key, down: false}); };
+const tap = (m, k) => { down(m, k); up(m, k); };
+const run = (m, n) => {
+  const events = [];
+  for (let i = 0; i < n; i++) events.push(...m.step());
+  return events;
+};
+const until = (m, done, limit = 7200) => {
+  for (let i = 0; i < limit; i++) { if (done()) return; m.step(); }
+  assert.fail('state not reached within ' + limit + ' ticks');
+};
+
+// Flat floor at y=200 with the cats far apart, waiting in the aim phase. Same stage as in InputFeel.test.cjs.
+function flat() {
+  const m = new Match({level: 'backyard', seed: 11, scheme: 'mayhem', players: 2, catsPerTeam: 1,
+    crateRate: 0, suddenDeath: 999}), s = m.sim;
+  s.terrain.generate((x, y) => 200 - y);
+  Object.assign(s.level, {props: [], fixtures: []});
+  Object.assign(s, {objs: [], broken: [], pendingBreaks: []});
+  Object.assign(s.arena, {effects: [], gates: []});
+  s.cats.forEach((c, i) => {
+    const x = i % 2 ? 1200 : 400, z = 400;
+    Object.assign(c, {x, y: 212, z, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, state: 'air', grounded: false,
+      yaw: Math.atan2(800 - z, 800 - x), pitch: .35, wedgeT: 0, digT: 0, ice: 0, dizzy: 0, moved: false,
+      box: false, charm: false, diving: false, rope: null, ropeHooks: 0});
+  });
+  until(m, () => s.turn.phase === 'aim');
+  run(m, 20);
+  assert.ok(s.activeCat().grounded, 'cat stands on the flat floor');
+  return m;
+}
+
+// Every single tick has to run the given way at full speed, with the cat and the camera facing where they should.
+function runs(m, way, camera, ticks, label) {
+  const c = m.sim.activeCat();
+  for (let i = 1; i <= ticks; i++) {
+    const {x, z} = c, at = `${label}, tick ${i}`;
+    run(m, 1);
+    near(Math.hypot(c.x - x, c.z - z), STEP, .01, at + ': distance');
+    near(angle(Math.atan2(c.z - z, c.x - x), way), 0, .01, at + ': direction');
+    near(angle(c.yaw, way), 0, 1e-9, at + ': cat');
+    near(angle(m.ui.cameraYaw, camera), 0, 1e-9, at + ': camera');
+  }
+}
+
+// ------------------------------------------------------------ running
+for (const ticks of [0, 2]) for (const [k, side] of WAYS)
+  test(`a run with ${k} keeps its direction after a tap on Q that lasts ${ticks} ticks`, () => {
+    const m = flat(), {yaw} = m.sim.activeCat();
+    down(m, k);
+    runs(m, yaw + side, yaw, 10, 'before');
+    down(m, 'Q'); run(m, ticks); up(m, 'Q');
+    runs(m, yaw + side, yaw, 10, 'after');
+  });
+
+for (const [label, orbit] of [['', 0], [', the travel after it turns the camera', 50]])
+  test('mouse travel right before the release of Q stays in the run' + label, () => {
+    for (const [k, side] of WAYS) {
+      const m = flat(), {yaw} = m.sim.activeCat(), camera = yaw + 100 * MOUSE + orbit * ORBIT;
+      down(m, k); run(m, 10);
+      down(m, 'Q'); run(m, 2);
+      m.input({dx: 100, dy: 0}); up(m, 'Q');
+      if (orbit) m.input({dx: orbit, dy: 0});
+      runs(m, camera + side, camera, 10, k);
+    }
+  });
+
+test('the first step of the escape follows the mouse travel of the same tick', () => {
+  const m = flat(), c = m.sim.activeCat();
+  down(m, 'Q'); run(m, 1);
+  down(m, 'MOUSE1'); run(m, 25); up(m, 'MOUSE1');
+  assert.deepEqual(fires(run(m, 1)), ['yarnRocket']);
+  assert.equal(m.sim.turn.phase, 'retreat');
+  const camera = c.yaw + 100 * MOUSE;
+  m.input({dx: 100, dy: 0}); down(m, 'W');
+  runs(m, camera, camera, 5, 'escape');
+});
+
+// ------------------------------------------------------------ landing
+test('a tap on Q in mid-air neither turns the backward run nor the jump that waits for the ground', () => {
+  const m = flat(), c = m.sim.activeCat(), {yaw, y} = c;
+  down(m, 'S'); run(m, 5);
+  tap(m, 'SPACE');
+  assert.deepEqual(flips(run(m, 20)), [false]);
+  tap(m, 'Q'); run(m, 2);
+  near(angle(m.ui.cameraYaw, yaw), 0, 1e-9, 'camera');
+  until(m, () => c.vy < 0 && c.y < y + 12, 60);
+  assert.equal(c.grounded, false, 'still in mid-air');
+  tap(m, 'SPACE');
+  assert.deepEqual(flips(run(m, 10)), [false], 'one plain jump after touchdown');
+  assert.equal(c.grounded, false);
+  near(angle(Math.atan2(c.vz, c.vx), yaw + Math.PI), 0, .01, 'jump backwards');
+  near(angle(c.yaw, yaw + Math.PI), 0, 1e-9, 'cat');
+});
+
+// ------------------------------------------------------------ shots
+for (const [label, aim] of [['towards the camera heading', false], ['along the sight, with Q released as well', true]])
+  test('a click within one tick during a backward run fires ' + label, () => {
+    const m = flat(), s = m.sim, {yaw} = s.activeCat(), trigger = s._trigger, shots = [];
+    s._trigger = function (cat, ...rest) {
+      shots.push(cat.yaw);
+      return trigger.call(this, cat, ...rest);
+    };
+    down(m, 'S'); run(m, 5);
+    if (aim) { down(m, 'Q'); run(m, 2); }
+    tap(m, 'MOUSE1');
+    if (aim) up(m, 'Q');
+    assert.deepEqual(fires(run(m, 1)), ['yarnRocket']);
+    assert.equal(shots.length, 1);
+    near(angle(shots[0], yaw), 0, 1e-9, 'shot');
+  });

@@ -1,0 +1,17 @@
+[
+  {
+    "find": "      if(ny<.83)continue;",
+    "replace": "      if(ny<.83)continue;\n      // Fir sprigs only grow on snow, not on the ribbons or the woven tree skirt.\n      if(id==='winter' && (L.material(x,lo,z)!==0 || Math.hypot(x-800,z-800)<179))continue;"
+  },
+  {"find":"'FLEA PIT','NINE LIVES','RENT DUE'","replace":"'FLOHZIRKUS','NEUN LEBEN','KA GELD'"},
+  {"find":"'THE GRISTLE','FIVE STARS','FOR RATS'","replace":"'ZUM KNORPEL','FUENF STERN','FUER MAEUS'"},
+  {"find":"'THE DROP','LUXURY FLATS','NO FLOORS'","replace":"'FREIFALL','DACHWOHNUNG','OHNE BODEN'"},
+  {"find":"'SHIP FACED','FRESH FISH','LAST WEEK'","replace":"'SICHER BLAU','FRISCH WAR ER','GESTERN'"},
+  {"find":"'LAST LEGS','COMFORT','COSTS EXTRA'","replace":"'FAULPELZ','LIEGEN','KOST EXTRA'"},
+  {"find":"'HALF CUT','BUY TWO','PAY FOR THREE'","replace":"'GREISSLER','NIMM ZWEI','ZAHL DREI'"},
+  {"find":"'THE PLUG','HOT WATER','SOLD COLD'","replace":"'STOEPSEL','HEISSWASSER','NUR KALT'"},
+  {"find":"'TANKED','MEET OUR FISH','AT THE DELI'","replace":"'UNTER OEL','UNSER FISCH','IN DOSEN'"},
+  {"find":"'FROSTBITE','FREE HEAT','BRING COAL'","replace":"'EISBEIN','HEIZUNG FREI','HOLZ MITNEHM'"},
+  {"find":"'NO AIR','FREE OXYGEN','PLUS VAT'","replace":"'KA LUFT','ATMEN FREI','PLUS STEUER'"},
+  {"find":"'THE MUTINY','DEAD MEN','PAY NO TAX'","replace":"'MEUTEREI','KA SCHIFF','KA STEUER'"}
+]
