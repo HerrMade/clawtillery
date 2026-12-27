@@ -2197,7 +2197,8 @@ void AClawHUD::DrawWinner()
 	if (bWon)
 	{
 		const FString& TeamName = Teams[Winner].Name;
-		const FString Verb(TEXT("gewinnt!"));
+		// Team names can be plural ("Verandapfoten"), so no verb has to agree with them.
+		const FString Verb(TEXT("\u00B7 Sieg!"));
 		const float TitleX = L + 56.f, TitleW = InW - 56.f;
 		TeamMark(Winner, L + 22.f, Y + 45.f, 21.f, Tint, Cream);
 		float TitleSize = TitleMax;
