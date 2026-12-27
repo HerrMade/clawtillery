@@ -22,6 +22,9 @@
  *         tap. It keeps the meaning it was pressed with: a run held into Q does not drag the sight, a tilt
  *         does not walk off a ledge after Q, a run held into the map does not pan it. During the retreat
  *         every direction key runs, a fresh one even while Q is still held. Turn keys bend a WASD run.
+ * JET     On the ground a click only makes it ready (turn.jetReady). W, S, a jump or a click in mid-air start
+ *         it and spend the ammo. Until then A and D turn on the spot and a fresh Q still aims. BACKSPACE, the
+ *         weapon menu, another weapon, a lost focus and the end of the turn take it off again for free.
  * CAMERA snapshot().ui: cameraYaw null = behind the active cat, otherwise the orbit heading.
  *         cameraTilt is the orbit elevation offset. aimMode: over the shoulder along cat yaw/pitch,
  *         shots start at cat.y+4, scopeZoom applies to the sniper only. targetMode: free cursor,
@@ -127,6 +130,8 @@ class Match {
         inp = brain.input(DT);
         this.onPlan(this.turnKey, brain, Number(process.hrtime.bigint() - began) / 1e6);
       } else inp = brain.input(DT);
+      // Bots click and push in one tick. A jet that waits here was left behind by a player who dropped out.
+      if (sim.turn.jetReady) inp = {...inp, actions: [{a: 'cancelCharge'}, ...(inp.actions ?? [])]};
     } else {
       const held = this._human() ? this._held() : {}, actions = this.queue;
       this.queue = [];
@@ -218,6 +223,18 @@ class Match {
     const t = {...this.sim.turn};
     for (const a of this.queue) CT.previewSetup(this.sim, t, a);
     return t;
+  }
+  // Whether the jet waits for thrust, including a click that reaches the sim only in this tick. Its keys have
+  // to count at once: a push held during the click starts the jet in the very same tick.
+  _jetReady(c) {
+    if (!this.queue.length) return !!this.sim.turn.jetReady;
+    const {sim} = this, t = {...sim.turn};
+    for (const a of this.queue) {
+      if (a.a !== 'fireDown') CT.previewSetup(sim, t, a);
+      else if (t.weapon === 'jetpack' && t.phase === 'aim' && c.grounded && !(c.digT > 0) &&
+        sim._canUse(t.team, t.weapon)) t.jetReady = true;
+    }
+    return !!t.jetReady;
   }
   _release() {
     this.keys.clear();
@@ -511,33 +528,36 @@ class Match {
       return {left: has('A') || has('LEFT'), right: has('D') || has('RIGHT'),
         up: has('W') || has('UP'), down: has('S') || has('DOWN'), precise};
     }
-    if (c.state === 'jet') {
+    // The click for the jet puts the sight away like the flight itself, so W means thrust and not tilt.
+    const ready = this._jetReady(c), worn = ready && this.queue.some(a => a.a === 'fireDown');
+    if (c.state === 'jet' || worn) {
       this.keys.delete('Q');
       if (ui.aimMode) { ui.aimMode = false; this._recenter(); }
     }
     const x = has('D') - has('A'), z = has('W') - has('S');
     ui.followRetreat = t.phase === 'retreat' &&
       (ui.followRetreat || !!(x || z) || has('SPACE') || has('UP') || has('DOWN'));
-    const special = c.state === 'jet' || c.state === 'swing', aim = ui.aimMode && !special;
+    const flying = c.state === 'jet' || c.state === 'swing', aim = ui.aimMode && !flying;
+    const armed = ready && !flying && !aim, special = flying || armed; // a ready jet already has its flight keys
     const left = has('Z') || has('LEFT'), right = has('X') || has('RIGHT');
-    const keyTurn = !special && !aim && left !== right;
+    const keyTurn = !flying && !aim && left !== right;
     if (ui.targetMode) {
       const {width, depth} = sim.level;
       ui.panX = CT.clamp(ui.panX + x * 620 * DT, -width / 2, width / 2);
       ui.panZ = CT.clamp(ui.panZ - z * 620 * DT, -depth / 2, depth / 2);
-      if (special) return {};
+      if (flying) return {};
       if (keyTurn) ui.cameraYaw = null;
       return {precise, left, right, up: has('R') || has('UP'), down: has('F') || has('DOWN')};
     }
     // Rope and jet take every key. After aiming, a key from the sight stays silent until it is pressed again,
     // unless the finger was already rolling on to the run or the retreat has begun.
-    if (special) aimed.clear();
+    if (flying || worn) aimed.clear();
     else if (!aim) for (const [k, at] of aimed)
       if (t.phase === 'retreat' || (this.keys.has(k) && sim.time - at <= ROLL)) aimed.delete(k);
     const means = k => has(k) && aimed.has(k) === aim;
     const side = means('D') - means('A'), ahead = means('W') - means('S'), steer = special || aim;
     const held = {
-      precise: precise && !special,
+      precise: precise && !flying,
       left: left || (steer && side < 0), right: right || (steer && side > 0),
       up: has('R') || (aim && (ahead > 0 || means('UP'))), down: has('F') || (aim && (ahead < 0 || means('DOWN'))),
       fwd: !aim && (means('UP') || (special && ahead > 0)), back: !aim && (means('DOWN') || (special && ahead < 0)),
@@ -553,7 +573,9 @@ class Match {
       // On the ground the sim faces the heading first and then adds the queued turns, which it already contains.
       Object.assign(held, {moveYaw: ui.cameraYaw + Math.atan2(side, ahead) - (c.grounded ? queued : 0),
         fwd: true, back: false, left: false, right: false});
-    } else if (keyTurn) ui.cameraYaw = null;
+    } else if (keyTurn || (armed && side && !ahead && !held.jumpHeld)) {
+      ui.cameraYaw = null; // the view follows a turn on the spot, so W takes off into the picture
+    }
     return held;
   }
 }

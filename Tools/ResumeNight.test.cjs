@@ -300,3 +300,48 @@ test('4x4: a return after a shot, a death or a held trigger costs nothing and re
   for(const p of table)assert.deepEqual(p.fires,fires,'shots on seat '+p.net.seat);
   stock.forEach(({ammo},i)=>assert.deepEqual(ammo,{...full,parachute:full.parachute-(i===gunner?1:0)},'stock of seat '+i));
 });
+
+test('4x4: losing the line with a prepared jet cancels the launch without charge and preserves the parachute',LIMIT,async t=>{
+  const table=await gather(t),[host]=table;
+  host.ask({netAction:'start'},0);
+  await until(table,'first aim phase',()=>table.every(p=>p.net.state==='play'&&p.sim?.turn.phase==='aim'),{rest:2});
+  if(!host.sim.turn.team)await pass(table);
+  const seat=host.sim.turn.team,me=table[seat];
+  assert.ok(seat>0);
+  const stock=p=>p.sim.teams[seat].ammo.jetpack;
+  const before=stock(host);
+  assert.ok(before>0);
+  const chute=p=>p.sim.arena.effects.some(f=>f.type==='parachute'&&f.owner===p.sim.turn.catId&&f.until>p.sim.time);
+  await arm(table,'parachute');
+  await send(table,seat,CLICK);
+  await until(table,'wear the chute',()=>table.every(chute));
+  await arm(table,'jetpack');
+  const idle=host.sim.time;
+  await send(table,seat,CLICK);
+  await until(table,'wait two seconds without thrust',()=>host.sim.time>=idle+2.1);
+  await agree(table,'waiting at the edge');
+  for(const p of table){
+    assert.equal(p.sim.turn.jetReady,true);
+    assert.ok(p.sim.activeCat().grounded);
+    assert.equal(stock(p),before);
+    assert.deepEqual(p.fires,['parachute']);
+  }
+  await outage(t,table,[me],me,MASH,'while wearing a jet on the ground');
+  for(const p of table){
+    assert.ok(!p.sim.turn.jetReady);
+    assert.equal(stock(p),before);
+    assert.ok(chute(p));
+    assert.deepEqual(p.fires,['parachute']);
+  }
+  await send(table,seat,CLICK);
+  await until(table,'prepare again',()=>table.every(p=>p.sim.turn.jetReady),SLOW);
+  await send(table,seat,[down('SpaceBar')]);
+  await until(table,'first thrust',()=>table.every(p=>p.sim.activeCat()?.state==='jet'),SLOW);
+  await send(table,seat,[up('SpaceBar')]);
+  await agree(table,'after the fresh input');
+  for(const p of table){
+    assert.equal(stock(p),before-1);
+    assert.ok(!p.sim.turn.jetReady);
+    assert.deepEqual(p.fires,['parachute','jetpack']);
+  }
+});

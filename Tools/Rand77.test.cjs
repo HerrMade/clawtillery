@@ -261,11 +261,18 @@ test('Flucht an der Kante: der Fauch-Jet überquert die Schlucht, in der derselb
   drowned(walk, walk.cat);
 
   const st = stage('chasm', EDGE - 50, 1200), {s, cat} = st, {hp} = cat, before = stock(st, 'jetpack');
-  use(st, 'jetpack');
-  run(st, 24, {fwd: true, jumpHeld: true});
+  act(st, {a: 'select', w: 'jetpack'});
+  assert.equal(s.turn.weapon, 'jetpack');
+  act(st, {a: 'fireDown'});
+  const jets = () => st.log.filter(e => e.e === 'fire' && e.weapon === 'jetpack').length;
+  assert.deepEqual([st.m.snapshot().turn.jetReady, jets(), stock(st, 'jetpack')], [true, 0, before]);
+  run(st, 1, {fwd: true, jumpHeld: true});
+  assert.deepEqual([jets(), stock(st, 'jetpack')], [1, before - 1], 'erster Schub startet den Jet');
+  run(st, 23, {fwd: true, jumpHeld: true});
   run(st, 150, {fwd: true});
   stands(cat);
   assert.ok(cat.x > EDGE + 120, 'drüben gelandet');
+  assert.equal(jets(), 1, 'kein zweiter Start');
   assert.deepEqual([cat.hp, stock(st, 'jetpack')], [hp, before - 1]);
   assert.equal(s.turn.phase, 'aim', 'der Zug geht weiter');
 });

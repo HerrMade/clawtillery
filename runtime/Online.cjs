@@ -113,6 +113,8 @@ function checksum(sim) {
     sim.teams.map(team=>[team.alive,team.ammo,team.next,team.freshLoot,team.lootExpiry]),
     sim.objs.map(o=>[o.id,o.type,o.x,o.y,o.z]),
     sim.rng.state(),sim.lootRng.state(),sim.rewardRng.state(),sim.dialogueRng.state()];
+  // A prepared jet changes the meaning of the next movement, before it affects position or ammo.
+  if(t.jetReady)data.push('jetReady');
   if(CT.Bill?.enabled(sim.cfg,sim.level.id))data.push(CT.Bill.snapshot(sim));
   return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,16);
 }

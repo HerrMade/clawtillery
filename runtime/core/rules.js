@@ -770,7 +770,8 @@
       f.y=y;
     }
     if(f.y<w-2){f.until=s.time;f.busy=false;if(!dry)s.emit({e:'splash',...pos(f)});return;}
-    if(dog?(age>=5.2||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){
+    // s.time is a sum of 1/60 steps: 312 ticks may land a hair below 5.2.
+    if(dog?(age>=5.2-1e-6||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){
       const radius=dog?54:51,damage=dog?46:50;
       if(dry)return {...pos(f),radius,damage};
       f.until=s.time;f.busy=false;s.explode(f.x,f.y,f.z,radius,damage,f.owner,undefined,f.type);
