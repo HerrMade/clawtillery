@@ -1,0 +1,90 @@
+'use strict';
+// The HUD draws frame.notice (ClawHUD.cpp), but the host never sent it: outside of mission 1 a refused click,
+// an empty weapon and every crate stayed silent.
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {Host}=require('../runtime/Host.cjs');
+const CT=globalThis.CT;
+const SCREEN={width:1280,height:720};
+
+function open(t,init={}) {
+  const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-hint-'));
+  const host=new Host(cache);
+  t.after(()=>{host.scene?.closeTiles?.();fs.rmSync(cache,{recursive:true,force:true,maxRetries:3});});
+  host.frame({...SCREEN,steps:0,init:{level:'backyard',seed:11,players:2,catsPerTeam:1,bots:0,...init}});
+  const go=(steps,...inputs)=>host.frame({...SCREEN,steps,inputs});
+  const aim=()=>{let f;for(let i=0;i<120;i++){f=go(4);if(f.turn.phase==='aim')return f;}assert.fail('no aim phase');};
+  return {host,go,aim,sim:host.match.sim};
+}
+const click=[{key:'LeftMouseButton',down:true},{key:'LeftMouseButton',down:false}];
+
+test('an empty weapon says why nothing happens, and the line goes away again',t=>{
+  const {go,aim,sim}=open(t);
+  aim();
+  sim.turn.weapon='jetpack';sim.teams[sim.turn.team].ammo.jetpack=0;
+  assert.equal(go(1,...click).notice,'Keine Munition!');
+  assert.equal(go(8).notice,'Keine Munition!','the line stays readable');
+  let f;for(let i=0;i<25;i++)f=go(8);
+  assert.equal(f.notice,undefined,'and does not stick');
+});
+test('the ready jet explains how to take off',t=>{
+  const {go,aim,sim}=open(t);
+  aim();
+  sim.teams[sim.turn.team].ammo.jetpack=1;
+  go(1,{weapon:'jetpack'});
+  assert.match(go(1,...click).notice,/^Fauch-Jet bereit!/);
+});
+test('a pause holds the line',t=>{
+  const {go,aim,sim}=open(t);
+  aim();
+  sim.turn.weapon='jetpack';sim.teams[sim.turn.team].ammo.jetpack=0;
+  go(1,...click);go(0,{pause:true});
+  for(let i=0;i<60;i++)go(8);
+  assert.equal(go(0,{pause:false}).notice,'Keine Munition!');
+});
+test('refusals belong to the player, a find is news for everybody',t=>{
+  const {host}=open(t);
+  const find=[{e:'pickup',catId:1,what:'Thunfisch-TNT'},{e:'msg',text:'Mochi findet Thunfisch-TNT'}];
+  assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,false),'');
+  assert.equal(host.newsLine(find,1,false),'Mochi findet Thunfisch-TNT');
+  assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,true),'Keine Munition!');
+});
+test('the turn takes old lines along but keeps its own warning, without intro and callback',t=>{
+  const {host}=open(t);
+  host.newsLine([{e:'msg',text:'Keine Munition!'}],1,true);
+  const turn=(rivalry,...before)=>[...before,{e:'turn',team:1,catId:2,rivalry},
+    ...(rivalry?[{e:'msg',text:'Mochi an Tofu · Heut gehst du baden, Schatzerl.'}]:[]),{e:'msg',intro:true,text:'Tofu, du bist dran!'}];
+  assert.equal(host.newsLine(turn(false),1,true),'');
+  assert.equal(host.newsLine(turn(true,{e:'msg',text:'Balkonpfote im Anflug! Raus aus dem Ring.'}),1,false),'Balkonpfote im Anflug! Raus aus dem Ring.');
+});
+test('nothing covers the result, a late guest gets no old news',t=>{
+  const {host,sim}=open(t),said=[{e:'msg',text:'Keine Munition!'}];
+  assert.equal(host.newsLine(said,600,true),'');
+  host.newsLine(said,1,true);
+  sim.turn.phase='over';
+  assert.equal(host.newsLine([{e:'msg',text:'Rot gewinnt!'}],1,true),'');
+});
+test('mission 1 keeps its refusals in the panel of the coach',t=>{
+  const {go,aim,sim}=open(t,{story:1,level:undefined,players:undefined,catsPerTeam:undefined});
+  aim();
+  sim.turn.weapon='jetpack';sim.teams[0].ammo.jetpack=0;
+  const f=go(1,...click);
+  assert.equal(f.chapter.hint,'Keine Munition!');
+  assert.equal(f.notice,undefined);
+});
+test('H says how high a grenade jumps, and a kept choice shows up again',t=>{
+  const {host,go,aim,sim}=open(t);
+  const tap=k=>[{key:k,down:true},{key:k,down:false}],line=f=>f.notice;
+  aim();
+  assert.equal(line(go(1,...tap('H'))),undefined,'the rocket has no such setting');
+  assert.equal(line(go(1,{weapon:'hairball'})),undefined,'nothing to say about the usual jump');
+  assert.equal(line(go(1,...tap('H'))),'Abprall hoch · H ändert ihn');
+  assert.equal(line(go(1,...tap('H'))),'Abprall flach · H ändert ihn');
+  assert.equal(sim.turn.bounce,0);
+  assert.match(go(1,...tap('Tab')).weaponHint,/Abprall mit H: flach\.$/);
+  go(1,...tap('Tab'));
+  host.news=null;host.jumpSeen={turn:'earlier',at:0};
+  assert.equal(line(go(1)),'Abprall flach · H ändert ihn');
+  host.news=null;
+  assert.equal(line(go(1)),undefined,'only once per turn');
+});

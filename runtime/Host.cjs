@@ -68,7 +68,7 @@ function missionState(i,{arena},{cats,turn}) {
     win:[left,1-foes.length/m.cats],
     boss:[boss?`${m.boss}: ${Math.ceil(boss.hp)} LP${rounds}`:`${m.boss} besiegt`],
     race:[`Etappe ${Math.min(stage+1,legs)} von ${legs}`,turn?.phase==='over'&&turn.winner===0?1:stage/legs],
-    crown:[`${held} von ${m.limit} Zügen gehalten`,held/m.limit],
+    crown:[`${held} von ${m.limit} ${m.limit===1?'Zug':'Zügen'} gehalten`,held/m.limit],
     precision:[`${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
   }[m.goal];
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
@@ -211,6 +211,9 @@ function pawMeets(match,hidden) {
 }
 
 // "Die Zeche", see CT.Bill in core/rules.js. Everything here only reads the match.
+const NEWS=168; // ticks a message of the rules stays, as long as the coach of mission 1 repeats a refusal
+// H changes how high a grenade jumps, see restitution in core/sim.js. No other part of the screen shows it.
+const JUMPS=['flach','normal','hoch'];
 const BILL_NOTE=300,BILL_LEAST=120; // ticks a line stays, and the least that is worth starting it for
 // What a step of the bill means and what the landlord says to it. The fact comes first, so a
 // narrow screen can only ever cut off the quote. '' ends the line on screen.
@@ -300,7 +303,7 @@ class Host {
     this.clips=this.cast.base;this.spoken=new Map();this.lines=new Map();
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
-    this.billNote=null;this.billTold=new Set();this.heardPier=false;
+    this.billNote=null;this.billTold=new Set();this.heardPier=false;this.news=null;this.jumpSeen=null;
   }
   // Coach once per skill. Local presentation only, never advances the game or its random streams.
   coach() {
@@ -483,7 +486,7 @@ class Host {
     const [hurt,radius]=WEAPON_FORCE[id]||[],why=lockReason(sim,id);
     // Ignore stale pointer positions when inventory changes during a turn.
     const fits=at&&(all||Math.floor(at[0])===slotOf(id)&&Math.floor(at[1])===MENU_SLOTS.get(id).row);
-    return {arsenalRows:MENU_ROWS.map(({name})=>name),weaponHint:weapon.desc||'',
+    return {arsenalRows:MENU_ROWS.map(({name})=>name),weaponHint:(weapon.desc||'')+(weapon.fuse?` Abprall mit H: ${JUMPS[sim.turn.bounce??1]}.`:''),
       weaponMinRound:CT.unlockRound(sim,id),weaponFuse:fuseOf(id,weapon),
       ...(why?{weaponWhy:why[1]}:{}),...(hurt?{weaponHurt:hurt}:{}),...(radius?{weaponRadius:radius}:{}),
       arsenalView:{all,toggle:own,point:!!at&&this.lift>=MENU_LIFT.on,
@@ -700,6 +703,46 @@ class Host {
     note.shown=true;
     return {action:note.action,text:note.text,team:note.team};
   }
+  // The last message of the rules, or ''. The HUD draws it as frame.notice. Without it a refused click, an empty
+  // weapon or a crate says nothing at all. mine: this screen controls the cat. Refusals and hints are only
+  // for that player. What a cat finds and what a new turn brings (tide, balcony paw) is news for everybody.
+  newsLine(events,passed,mine) {
+    const {match:{sim},mission}=this,{turn}=sim;
+    if(this.news&&(this.news.left-=passed)<=0)this.news=null;
+    // On the result screen the HUD would take the message for the verdict.
+    if(turn.phase==='over'){this.news=null;return '';}
+    // Whoever rushes through missed ticks gets no old news.
+    if(passed<=LIVE_TICKS){
+      // The rules announce the dangers of a turn right before the turn itself, so the old line goes first.
+      const opens=events.some(e=>e.e==='turn');
+      if(opens)this.news=null;
+      let found=false,callback=false;
+      for(const e of events){
+        if(e.e==='turn')callback=e.rivalry;
+        if(e.e==='pickup')found=true;
+        // The top bar announces the turn, the team list and the tags show a loss.
+        if(e.e!=='msg'||!e.text||e.intro||e.obituary)continue;
+        const crate=found;
+        found=false;
+        // The voice already carries this line, see voiceKind.
+        if(callback&&/ an .+ · /.test(e.text)){callback=false;continue;}
+        // The coach of mission 1 shows its refusals in its own panel.
+        if(!mine&&!crate&&!opens||mission===0&&e.text===turn.fail?.text)continue;
+        this.news={text:e.text,left:NEWS};
+      }
+    }
+    const jump=this.jumpLine(mine);
+    if(jump)this.news={text:jump,left:NEWS};
+    return this.news?.text??'';
+  }
+  // The crew keeps its choice for the whole match, so a grenade that does not jump as usual says so once per turn.
+  jumpLine(mine) {
+    const {match:{sim,turnKey}}=this,{turn}=sim,at=turn.bounce??1;
+    if(!mine||!CT.WEAPONS[turn.weapon]?.fuse||turn.phase!=='start'&&turn.phase!=='aim')return '';
+    const seen=this.jumpSeen,fresh=seen?.turn!==turnKey;
+    this.jumpSeen={turn:turnKey,at};
+    return (fresh?at!==1:seen.at!==at)?`Abprall ${JUMPS[at]} · H ändert ihn`:'';
+  }
   // hidden: see pawMeets. Without an answer about the view nothing near the paw is claimed.
   aimState(ui,events,hidden=()=>true) {
     const m=this.match,{turn,objs}=m.sim;
@@ -793,6 +836,8 @@ class Host {
     }
     // Neither field exists without the house rule. bill is the state of this frame, billNote only news.
     const note='bill' in frame?this.billLine(events,played?.passed??count):null;
+    // Both use the same row of the HUD. The bill is rarer and comes first.
+    const news=this.newsLine(events,played?.passed??count,!m._isBot()&&!request.spectating);
     // Keep heavyweight snapshots inside the simulation process.
     const {cats,teams,turn,active,time,wind,arsenal,paused}=frame;
     const blast=events.find(e=>e.e==='boom');
@@ -811,7 +856,7 @@ class Host {
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),
       ...(voice?{voiceCat:this.voiceCat,...(this.cast.opts.familyOnly?{filtered:true}:{}),voiceTipsy:this.voiceTipsy,voiceTone:this.voiceTone,voiceText:this.voiceText,voiceScore:this.voiceScore}:{}),
       ...(fx.length?{fx}:{}),
-      ...('bill' in frame?{bill:billView(m.sim,frame.bill,cats)}:{}),...(note?{billNote:note}:{}),
+      ...('bill' in frame?{bill:billView(m.sim,frame.bill,cats)}:{}),...(note?{billNote:note}:news?{notice:news}:{}),
       ...(ui.menu?this.menuView(arsenal,!request.spectating):{}),
       // Local metadata for the title bar. Verify the signed package only at initialisation.
       ...(request.init?{book:missionBook(),localRelease:require('./Release.cjs').readLocal()?.release??''}:{}),

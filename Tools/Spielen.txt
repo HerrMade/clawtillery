@@ -211,6 +211,11 @@ WASD bewegt die Katze. Leertaste springt, zweimal kurz hintereinander
 macht einen Salto. Mit der Maus die Kamera drehen. Q zum Zielen halten,
 zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
 und zum Schießen loslassen. Rücktaste bricht das Laden ab.
+Bei Haarballgranate und Minz-Streubombe stellen 1 bis 5 oder B den Zünder ein.
+H wechselt den Abprall zwischen flach, normal und hoch. Beides gilt für dein
+Team, bis du es wieder änderst. U rüstet eine frisch gefundene Waffe aus.
+Ohne Maus drehen Pfeil links und rechts oder Z und X die Katze, R und F
+heben und senken das Ziel. C stellt die Kamera wieder hinter die Katze.
 Die Minikarte unten rechts zeigt Gelände, Kisten und die Katzen in ihren
 Teamfarben. Der goldene Ring markiert die aktive Katze.
 E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
@@ -353,5 +358,5 @@ Mit -ClawMap, -ClawScheme, -ClawBots, -ClawSkill, -ClawSeed oder
 -ClawMission beginnt das Match sofort ohne Einrichtung.
 
 Lokale Partien brauchen keine Netzwerkfreigabe.
-Zwischensequenzen und ein gespeicherter Kampagnenfortschritt sind in
-diesem Prototyp noch nicht enthalten.
+Der Kampagnenfortschritt wird in Clawtillery.json gespeichert. Zwischen-
+sequenzen sind in diesem Prototyp noch nicht enthalten.
