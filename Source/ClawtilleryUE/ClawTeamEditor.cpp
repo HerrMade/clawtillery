@@ -1643,11 +1643,12 @@ bool AClawHUD::DrawTeamEditor()
                 NameSize=Size;
                 Outline(ValueL-14.f,RowY+5.f,ValueR-ValueL+28.f,RowH-10.f,Gold,2.f);
             }
-            if (bType && Ed.bAll) Fill(DeepTeal,ValueL-3.f,RowY+10.f,TextWidth(Words,Size)+6.f,RowH-20.f);
-            Label(Words,ValueL,RowY+7.f,Size,Tone);
+            // The veil below hides whatever leaves the row, so every size shares the middle of the 26 in the other rows.
+            if (bType && Ed.bAll) Fill(DeepTeal,ValueL-3.f,RowY+7.f,TextWidth(Words,Size)+6.f,RowH-14.f);
+            Label(Words,ValueL,RowY+2.f+(26.f-Size)*.5f,Size,Tone);
             if (bType && !Ed.bAll && FMath::Fmod(FPlatformTime::Seconds(),1.)<.55)
-                Fill(Gold,ValueL+TextWidth(Words.Left(Ed.Caret),Size)+1.f,RowY+11.f,3.f,RowH-22.f);
-            Label(FString::Printf(TEXT("%d/%d"),Words.Len(),i==FEd::TeamName?20:16),ValueR,RowY+11.f,22.f,Muted,1.f,80.f);
+                Fill(Gold,ValueL+TextWidth(Words.Left(Ed.Caret),Size)+1.f,RowY+7.f,3.f,RowH-14.f);
+            Label(FString::Printf(TEXT("%d/%d"),Words.Len(),i==FEd::TeamName?20:16),ValueR,RowY+4.f,22.f,Muted,1.f,80.f);
         }
         else if (i==FEd::TeamColor)
         {
