@@ -2094,6 +2094,7 @@ void AClawHUD::DrawWinner()
 		const int32 Rest = bWon ? Teams[Winner].Alive : Cats.Num(), Crew = bWon ? Teams[Winner].Size : 0;
 		Message = TEXT("Das Match ist vorbei.");
 		if (!bWon) { Message = Rest > 0 ? TEXT("Niemand konnte sich durchsetzen.") : TEXT("Keine Katze steht mehr. Das ruft nach Revanche."); }
+		else if (MissionNo > 0 && Winner != 0 && !MissionWhy.IsEmpty()) { Message = MissionWhy + TEXT(" Gleich noch einmal?"); }
 		else if (MissionNo > 0) { Message = Winner == 0 ? TEXT("Mission geschafft!") : TEXT("Mission gescheitert. Gleich noch einmal?"); }
 		else if (Room.State != FClawNet::Off && Teams.IsValidIndex(Room.Seat))
 		{
