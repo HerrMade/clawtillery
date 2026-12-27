@@ -121,5 +121,5 @@ test('under the goal of a race or a crown the panel says where to go',t=>{
 test('every goal of the campaign fits into the mission panel',t=>{
   const {first}=open(t,{level:undefined,seed:undefined,players:undefined,catsPerTeam:undefined,bots:undefined,story:1});
   assert.equal(first.book.length,32);
-  for(const page of first.book)assert.ok([...page.aim].length<=48,`${page.title}: ${page.aim}`);
+  for(const page of first.book)assert.ok([...page.aim].length<=43,`${page.title}: ${page.aim}`);
 });

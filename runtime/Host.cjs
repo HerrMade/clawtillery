@@ -45,7 +45,7 @@ function missionConfig(i) {
     turnTime:m.goal==='race'?m.limit:60,suddenDeath:20};
 }
 function missionAim(m) {
-  const rounds=m.limit?` in höchstens ${m.limit} Runden`:'';
+  const rounds=m.limit?` in ${m.limit} Runden`:'';
   return {
     win:`Alle Gegner${rounds} besiegen`,
     boss:`${m.boss}${rounds} besiegen`,
