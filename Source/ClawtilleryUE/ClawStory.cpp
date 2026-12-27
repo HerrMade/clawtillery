@@ -403,6 +403,14 @@ void AClawHUD::DrawMission()
 		Panel(X, Y + H + 8.f, W, 78.f, Teal);
 		Paragraph(MissionTip, L, Y + H + 19.f, InW, 24.f, Cream);
 	}
+}
+
+// Belongs to the picture like the names of the cats, so the panels go on top of it.
+void AClawHUD::DrawGoal()
+{
+	using namespace ClawStoryUi;
+	bool bHeld = false;
+	if (Frame.IsValid()) { Frame->TryGetBoolField(TEXT("paused"), bHeld); }
 	if (!bMissionGoal || bOver || bHandoff || bHeld) { return; }
 	const FVector Spot(MissionGoal.X * 2.f, MissionGoal.Z * 2.f, (MissionGoal.Y + 40.f) * 2.f);
 	if (FVector::DotProduct(Spot - ViewLoc, ViewRot.Vector()) <= 10.f) { return; }

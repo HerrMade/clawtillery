@@ -310,6 +310,7 @@ private:
 	void DrawSetup();
 	void DrawStory();
 	void DrawMission();
+	void DrawGoal();
 	void DrawInvite(float X, float Y, float W);
 	void DrawTeamHint(float X, float Y, float W);
 	bool DrawTeamEditor();

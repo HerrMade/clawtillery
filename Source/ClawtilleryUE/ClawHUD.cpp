@@ -714,6 +714,7 @@ void AClawHUD::DrawHUD()
 	else
 	{
 		DrawCatTags();
+		DrawGoal();
 		if (!bOverview) { DrawReticle(); }
 		DrawTopBar();
 		DrawWind();
