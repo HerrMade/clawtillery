@@ -66,5 +66,9 @@
   {
     "find": "      }\n    }\n  }\n  CT.Arsenal={weapons,clearLine,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,batStrike,flame};\n  // Daily shots are local practice. The simulation owns the final score,\n  // the menu alone can write a record. Replays never count as attempts.\n  const dailySeeds={\n",
     "replace": "      }\n    }\n  }\n  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,batStrike,flame};\n  // Daily shots are local practice. The simulation owns the final score,\n  // the menu alone can write a record. Replays never count as attempts.\n  const dailySeeds={\n"
+  },
+  {
+    "find": "    if(dog?(age>=5.2||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){",
+    "replace": "    // s.time is a sum of 1/60 steps: 312 ticks may land a hair below 5.2.\n    if(dog?(age>=5.2-1e-6||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){"
   }
 ]

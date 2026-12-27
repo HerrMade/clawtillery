@@ -797,6 +797,10 @@ class Host {
     const {cats,teams,turn,active,time,wind,arsenal,paused}=frame;
     const blast=events.find(e=>e.e==='boom');
     const fitting=request.fitting&&!played&&!this.remote&&m.paused?this.fit(request.fitting):null;
+    if(turn.jetReady && turn.weapon==='jetpack' && !ui.menu && turn.phase==='aim'){
+      const pack=arsenal.find(item=>item.id==='jetpack');
+      if(pack)pack.name+=' bereit';
+    }
     const flight=m.sim.activeCat();
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;

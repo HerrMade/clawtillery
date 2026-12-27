@@ -54,6 +54,9 @@
   const CAT_R = 10, CAT_HIT = 9;
   const WALK = 94, BACK = 50, TURN = 2.4, PITCH = 1.3;
   const DECK_LEAD = 42;
+  // Slowest fall that can open a chute, and a speed that no landing at the
+  // take-off height reaches, not even after a boosted backflip (see landCat).
+  const CHUTE_FALL = 155, DEEP_FALL = 460;
   // Fine keys are applied identically to predicted and authoritative aim.
   const aimStep=(held,dt)=>held.precise?dt*.16:dt;
   const ROPE_MAX = 520, ROPE_MIN = 24, ROPE_CLIMB = 140, SWING_PUSH = 260;
@@ -81,7 +84,7 @@
     sunbeam: { name: "Sonnenstrahl", cat: 'Strikes', kind: 'target', ammo: 1, minRound: 3, desc: "Klick auf eine Stelle und ein glühender Sonnenstrahl bohrt sich senkrecht hinab. Sonnenbaden war nie tödlicher." },
     teleport: { name: "Schlafteleporter", cat: 'Utilities', kind: 'target', utility: true, ammo: 2, desc: "Klick auf eine freie Stelle und teleportier dich dorthin. Dein Zug geht danach weiter." },
     yarnSwing: { name: "Wollseil", cat: 'Utilities', kind: 'instant', utility: true, ammo: 3, desc: "Q halten und mit Linksklick einhaken. W/S klettern, A/D schwingen. Viermal gratis umhängen, solange du in der Luft bist. Leertaste zum Lösen." },
-    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "9 Sekunden Schub. Halte die Leertaste zum Steigen, lenke mit WASD. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
+    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Klick macht den Jet bereit. Starte mit Leertaste, W oder S. 9 Sekunden Schub. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
     plank: { name: "Kartonbrett", cat: 'Utilities', kind: 'target', utility: true, ammo: 3, desc: "Klick und bau ein Brett in Blickrichtung. Hebst oder senkst du das Ziel, kippt es mit. Dein Zug geht weiter." },
     scratchDig: { name: "Kratztunnel", cat: 'Utilities', kind: 'instant', ammo: 2, desc: "Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet." },
     skip: { name: "Zug auslassen", cat: 'Utilities', kind: 'instant', ammo: -1, desc: "Lass diesen Zug aus und roll dich ein. Die anderen bomben sich ruhig ohne dich in Grund und Boden." },
@@ -1091,6 +1094,7 @@
       }
       if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));
       if(T.fail)delete T.fail;
+      delete T.jetReady;
       T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;
       this._burst=null;
       team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);
@@ -1316,6 +1320,7 @@
       const T = this.turn, c = this.activeCat();
       if (T.phase === 'aim' || T.phase === 'retreat' || T.phase === 'start') { T.phase = 'settle'; T.phaseT = 0; }
       T.charging = false;
+      delete T.jetReady; // never started, never paid for
       if (c && c.state === 'jet') { c.state = 'air'; c.fuel = 0; }
       if (c && c.state === 'swing') this._ropeOff(c);
       // Jet and rope let go above. An Ace without a pilot flies straight on
@@ -1593,6 +1598,7 @@
       if (heading !== undefined && cat.grounded && !predicted && !lookOnly && !this._burst && !T.charging && cat.digT <= 0)
         cat.yaw = wrapA(heading);
       const finishingCharge=!canFire && T.phase==='aim' && T.charging;
+      let jetClick=false;
       for (const a of inp.actions || []) {
         if (a.a === 'aim') { if (!poseUsed)this._aimDelta(cat,a); continue; }
         if (this._burst) continue;
@@ -1604,7 +1610,7 @@
         }
         if (a.a === 'select') {
           if (!T.charging && !T.shots && cat.state !== 'jet' && typeof a.w === 'string' && Object.prototype.hasOwnProperty.call(W, a.w) && T.phase !== 'retreat') {
-            if (this._canUse(T.team, a.w)) { T.weapon = a.w; T.target = null; if (a.w !== 'skip') team.lastWeapon = a.w; }
+            if (this._canUse(T.team, a.w)) { if (a.w !== T.weapon) delete T.jetReady; T.weapon = a.w; T.target = null; if (a.w !== 'skip') team.lastWeapon = a.w; }
             else if (mintSpent(this,T.team,a.w)) this.emit({ e: 'msg', text: MINT_SPENT });
             else if (T.round < CT.unlockRound(this,a.w)) this.emit({ e: 'msg', text: `${W[a.w].name} gibt es ab Runde ${CT.unlockRound(this,a.w)}.` });
           }
@@ -1633,6 +1639,8 @@
           case 'jump':
           case 'backflip': {
             if (cat.state === 'swing') { this._ropeOff(cat); cat.vy += 90; this.emit({ e: 'jump', catId: cat.id }); break; }
+            // With a ready jet every jump is its paid take-off. No free hop on top of it.
+            if (T.jetReady && canFire) { this._fire(cat,1); break; }
             if (T.charging || cat.digT > 0 || cat.ice>0) break;
             if (cat.grounded) this._jump(cat, a.a === 'backflip');
             else if (cat.state === 'air' && !cat.flipped && this.time - cat.jumpAt <= 0.26) {
@@ -1644,14 +1652,20 @@
             break;
           }
           case 'endRetreat': if(T.phase==='retreat'&&!CT.activeVac(this)){this._endControl();return;} break;
-          case 'cancelCharge': T.charging = false; T.power = 0; break;
+          case 'cancelCharge':
+            T.charging = false; T.power = 0;
+            if (T.jetReady) { delete T.jetReady; this.emit({ e: 'msg', text: 'Fauch-Jet abgelegt.' }); }
+            break;
           case 'fireDown': {
             if (!canFire || T.phase !== 'aim' || this._lastFireT === this.time || cat.state === 'jet' || T.charging || cat.digT > 0) break;
             if (!(T.shots === 1 && T.weapon === 'clawShotgun') && !this._ropeChain(cat) && !this._canUse(T.team, T.weapon)) { this._fail(mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!'); break; }
             const info = W[T.weapon];
             if (info.kind === 'target') { this._fail('Wähle ein Ziel auf der Karte.'); break; }
             if (info.needsTarget && !T.target) { this._fail('Setze zuerst den Laserpunkt auf der Karte.'); break; }
-            if (info.kind === 'power') { T.charging = true; T.power = 0; } else this._trigger(cat, 1, poseUsed && a.atTrigger);
+            if (info.kind === 'power') { T.charging = true; T.power = 0; }
+            // On the ground a click only makes the jet ready, a second one changes nothing. In mid-air it starts at once.
+            else if (T.weapon === 'jetpack' && cat.grounded) { T.jetReady = jetClick = true; this._lastFireT = this.time; }
+            else this._trigger(cat, 1, poseUsed && a.atTrigger);
             break;
           }
           case 'fireUp':
@@ -1665,6 +1679,12 @@
         }
         if (T.phase !== 'aim' && T.phase !== 'retreat') return;
         if (T.weapon==='tomcatAce' && T.phase==='retreat')return;
+      }
+      // The first real push starts a ready jet and pays for it, also in the tick of the click itself.
+      // Turning costs no fuel and up is still the tilt of the view here, so neither of them takes off.
+      if (T.jetReady && canFire) {
+        if (held.jumpHeld || Boolean(held.fwd) !== Boolean(held.back)) this._fire(cat,1);
+        else if (jetClick) this.emit({ e: 'msg', text: 'Fauch-Jet bereit! Starte mit Leertaste, W oder S.' });
       }
       // turning & aiming is always allowed (also while charging)
       const turn = (held.right ? 1 : 0) - (held.left ? 1 : 0);
@@ -1893,6 +1913,7 @@
     }
     _fire(cat, power) {
       const T = this.turn, team = this.activeTeam(), id = T.weapon, info = W[id];
+      delete T.jetReady; // from here on it flies or it is refused, it never waits twice
       if (!(T.shots === 1 && id === 'clawShotgun') && !(id === 'yarnSwing' && this._ropeChain(cat)) && !this._canUse(T.team, id)) return;
       T.charging = false; this._lastFireT = this.time;
       // These effects can score after the caster's turn. A separate serial
@@ -2341,6 +2362,26 @@
       if (c.digT <= 0) { c.digT = 0; c.grounded = false; c.state = 'air'; c.vx = c.vy = c.vz = 0; }
     }
 
+    // Would this fall hurt or end in the water without the chute? Runs the
+    // regular air, ferry and landing steps on a copy, at most until the fall
+    // exceeds DEEP_FALL. A jump above its take-off height can still be steered
+    // back, so only its next step counts. The chute brakes within one step.
+    _needsChute(c,dt) {
+      const pull=gravity(this.level)*dt;
+      if(!(pull>0) || c.vy-pull >= -CHUTE_FALL)return false;
+      let hurt=false;
+      const f={...c}, probe=Object.assign(Object.create(this),{arena:null,emit(){},damage(cat,amount){if(amount>0)hurt=true;}});
+      const steps=c.jumpAt!=null && c.y>=c.jumpY ? 1 : Math.ceil((DEEP_FALL-CHUTE_FALL)/pull)+1;
+      for(let i=0;i<steps;i++){
+        probe._catAir(f,dt);
+        CT.Levels.ride?.(probe,f,dt);
+        if(hurt || f.y<this.turn.waterLevel-4 || f.vy< -DEEP_FALL)return true;
+        if(f.grounded)return false;
+        probe.time+=dt;
+      }
+      return false;
+    }
+
     _catAir(c, dt) {
       const T = ground(this);
       if (c.state === 'jet') {
@@ -2348,10 +2389,11 @@
         if (c.fuel <= 0) { c.state = 'air'; this.emit({ e: 'msg', text: 'Schub verbraucht!' }); }
       }
       if (c.state === 'swing') this._swing(c, dt);
+      const chute=c.state==='air' && this.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>this.time);
+      if(chute && !chute.open && this._needsChute(c,dt))chute.open=true;
       c.vy -= gravity(this.level) * dt;
-      const chute=this.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>this.time);
-      if(chute && c.state==='air' && (chute.open||c.vy< -155)){
-        chute.open=true;c.vy=Math.max(c.vy,-74);
+      if(chute && chute.open){
+        c.vy=Math.max(c.vy,-74);
         c.vx*=1-.56*dt;c.vz*=1-.56*dt;
       }
       const x0 = c.x, y0 = c.y, z0 = c.z;
@@ -3474,6 +3516,7 @@
       case 'select':
         if(t.charging || t.shots || state.activeCat()?.state==='jet' ||
            !Sim.prototype._canUse.call(state,t.team,a.w))return false;
+        if(a.w!==t.weapon)delete t.jetReady;
         t.weapon=a.w; t.target=null;return true;
       case 'fuse':
         if(!W[t.weapon]?.fuse || !Number.isFinite(a.v))return false;
@@ -3487,7 +3530,7 @@
         t.target=[CT.clamp(a.x,0,state.terrain.W),CT.clamp(a.y,-200,state.terrain.H+400),CT.clamp(a.z,0,state.terrain.D)];
         return true;
       case 'cancelCharge':
-        t.charging=false;t.power=0;return true;
+        t.charging=false;t.power=0;delete t.jetReady;return true;
       default:return false;
     }
   };

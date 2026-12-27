@@ -204,6 +204,8 @@ function use(lab, id, options = {}) {
   lab.begin();
   const target = o.target ? o.target(lab) : [victim.x, info.needsTarget ? victim.y : FLOOR + 1, victim.z];
   const press = {actions: [{a: 'fireDown'}]};
+  // The range measures a real take-off, including tests which sample the stock on the first tick.
+  if (id === 'jetpack') press.held = o.held;
   const fires = () => lab.log.filter(e => e.e === 'fire' && e.weapon === id);
   if (info.kind === 'target' || info.needsTarget)
     lab.step({actions: [{a: 'target', x: target[0], y: target[1], z: target[2]}]});

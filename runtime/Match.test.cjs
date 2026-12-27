@@ -247,6 +247,12 @@ test('every weapon fires exactly once through native input', () => {
       key(m, 'MOUSE1', true); seen.push(...run(m, 30));
       key(m, 'MOUSE1', false); seen.push(...run(m, 1));
     }
+    if (w === 'jetpack') {
+      assert.deepEqual(fires(seen), [], 'a click without thrust only prepares the jet');
+      assert.equal(s.teams[team].ammo[w], 1, 'fuel and stock wait for thrust');
+      key(m, 'SPACE', true); seen.push(...run(m, 10));
+      key(m, 'SPACE', false); seen.push(...run(m, 1));
+    }
     assert.deepEqual(fires(seen), [w]);
     assert.equal(s.teams[team].ammo[w], w === 'skip' ? 1 : 0, w + ' ammo');
     if (s.turn.phase === 'aim') s._endControl();
