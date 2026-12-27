@@ -354,10 +354,10 @@ class Match {
   }
   // Turns queued earlier in this tick are not part of the yaw of the cat yet.
   _queuedTurn() { return this.queue.reduce((sum, a) => a.a === 'aim' ? sum + a.dyaw : sum, 0); }
-  // Turn the cat to the orbit heading before aiming or firing.
+  // Turn the cat to the orbit heading before aiming or firing, in flight and on the rope before steering.
   _align() {
     const c = this.sim.activeCat();
-    if (!Number.isFinite(this.ui.cameraYaw) || !c || c.state === 'jet' || c.state === 'swing') return;
+    if (!Number.isFinite(this.ui.cameraYaw) || !c) return;
     this.look[0] = wrap(this.ui.cameraYaw - c.yaw - this._queuedTurn());
     this._flush();
   }
@@ -556,6 +556,9 @@ class Match {
       if (t.phase === 'retreat' || (this.keys.has(k) && sim.time - at <= ROLL)) aimed.delete(k);
     const means = k => has(k) && aimed.has(k) === aim;
     const side = means('D') - means('A'), ahead = means('W') - means('S'), steer = special || aim;
+    // A run or the mouse leaves the view beside the cat. Jet and rope push along the cat, so it first turns into
+    // the picture and the view then follows it. Otherwise W would fly out of the picture.
+    if (special && (side || ahead) && Number.isFinite(ui.cameraYaw)) { this._align(); ui.cameraYaw = null; }
     const held = {
       precise: precise && !flying,
       left: left || (steer && side < 0), right: right || (steer && side > 0),
