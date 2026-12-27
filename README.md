@@ -71,7 +71,7 @@ F10 und danach Enter verlässt die Online-Partie. Esc bricht die Abfrage ab.
 
 - Während des Hostens ist das Spiel über Tailscale Funnel auf Port 8443 öffentlich erreichbar. Die verschlüsselte Verbindung führt ausschließlich zum lokalen Spiel. Am Router ist keine Einstellung nötig.
 - Die Tailscale-Sperre Shields Up ist in dieser Zeit ausgeschaltet. Andere Geräte im Tailscale-Netz können den Rechner erreichen, soweit die Netzregeln es erlauben.
-- Am Ende schaltet das Spiel Shields Up ein. Nach einem Absturz erledigt das ein Hilfsprozess.
+- Am Ende schaltet das Spiel Shields Up ein. Nach einem Absturz versucht ein Hilfsprozess, die Freigabe zu schließen und Shields Up wieder einzuschalten. Prüfe danach in Tailscale, ob Shields Up aktiv und die Freigabe auf 8443 beendet ist.
 - Nach einem Stromausfall versucht das Spiel beim nächsten Start, Shields Up wieder einzuschalten. Danach in Tailscale prüfen, ob Shields Up eingeschaltet ist.
 
 ### Auf eine neue Version umsteigen
@@ -101,7 +101,7 @@ Beispiel für einen eigenen Engine-Pfad
 
 - Zwei bis vier lokale Teams mit je einer bis vier Katzen. Voreingestellt sind vier Teams zu vier Katzen. Die KI kann einzelne oder alle Teams übernehmen. Karte, Regelwerk und Teamgröße lassen sich mit F2 wählen. Befehlszeilenparameter stehen in [Spielen.txt](Tools/Spielen.txt).
 - Online spielen zwei bis vier Menschen mit je einem Team. Bots sind dabei ausgeschaltet.
-- Die Kampagne unter F3 enthält alle 32 Missionen. Der Fortschritt wird noch nicht gespeichert, Zwischensequenzen fehlen noch.
+- Die Kampagne unter F3 enthält alle 32 Missionen. Das Spiel speichert die zuletzt gewählte Mission, den Einstieg zum Weiterspielen und die gewonnenen Missionen im Abschnitt `campaign` von `Clawtillery.json`. Mit **P** setzt du nach einem Neustart die Kampagne fort. Nach einem Sieg führt **F5** zur nächsten Mission. Für den Umzug auf einen anderen Rechner nimm die Profildatei mit. Zwischensequenzen fehlen noch.
 - Die Kernmodule verwenden dieselben Quellen wie die Webversion. Der Abgleich prüft unveränderte Dateien sowie die hinterlegten Anpassungen für Spielregeln, KI, Darstellung, Porträts und Einschläge. Enthalten sind 50 Arsenalplätze einschließlich Auslassen, 13 Karten und 32 Missionen.
 - Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
 - Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Drei Texturen mit 2048 Pixeln ergänzen die sechs Materialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
@@ -121,7 +121,7 @@ Die drei Starts verwenden dasselbe Profil. Für Messungen auf dem Zielgerät gib
 
 Bei mehreren Spielinstanzen am selben PC begrenzt das Spiel zusätzliche Fenster im Hintergrund auf höchstens 60 FPS. Das erste Spiel und das aktive Fenster behalten ihre Bildrate. Mit `-ClawUncapped` lässt sich diese Begrenzung für das jeweilige Fenster ausschalten.
 
-Die drei PNG-Quelltexturen entstanden auf einer RTX 5090. Die Kontrollen im laufenden Spiel erfolgten in 4K auf einer RTX 4090. Auf einer RX 6600 XT und auf anderen Rechnern wurde das Spiel noch nicht getestet. Aussagen zur Leistung auf anderer Hardware sind deshalb nicht möglich.
+Die drei PNG-Quelltexturen entstanden auf einer RTX 5090. Automatisierte LAN-Partien in 4K liefen auf einer RTX 4090, einer RTX 5090 und einer RX 6800. Auf der RTX 4090 lief die letzte Messreihe mit einer lokalen Ansicht und einem Limit von 36 FPS. Eine RX 6600 XT wurde noch nicht vermessen. Die automatisierten Partien ersetzen weder eine vollständige Prüfung der Bedienung noch einen Internet-Spieltest mit menschlichen Spielern.
 
 ## Prüfungen
 

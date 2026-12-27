@@ -1073,8 +1073,9 @@
           for(const c of this.cats)if(c.alive && !c.diving && c.y<T.waterLevel-4)this._drown(c,true);
           for(let i=0;i<n;i++)this.teams[i].alive=this._teamAlive(i);
           alive=alive.filter(i=>this.teams[i].alive);
-          if(this.cfg.mode==='coop' && !this.teams[n-1].alive || alive.length<=1 && !soloRace)
-            return this._finish(alive[0]??-1);
+          if(this.cfg.mode==='coop' && !this.teams[n-1].alive)
+            return CT.Arcade.finishCoop(this,this.teams.map(team=>team.alive));
+          if(alive.length<=1 && !soloRace)return this._finish(alive[0]??-1);
           if(!this.teams[next].alive) next=alive.reduce((a,b)=>slot(a)<slot(b)?a:b);
         }
       }

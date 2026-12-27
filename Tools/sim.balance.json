@@ -311,5 +311,9 @@
   {
     "find": "        return true;\n      case 'cancelCharge':\n        t.charging=false;t.power=0;return true;\n      default:return false;\n    }\n",
     "replace": "        return true;\n      case 'cancelCharge':\n        t.charging=false;t.power=0;delete t.jetReady;return true;\n      default:return false;\n    }\n"
+  },
+  {
+    "find": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive || alive.length<=1 && !soloRace)\n            return this._finish(alive[0]??-1);",
+    "replace": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive)\n            return CT.Arcade.finishCoop(this,this.teams.map(team=>team.alive));\n          if(alive.length<=1 && !soloRace)return this._finish(alive[0]??-1);"
   }
 ]

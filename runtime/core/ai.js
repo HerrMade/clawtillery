@@ -325,7 +325,9 @@
     }
     // Rise of the water at the start of the next round (sudden death), 0 if calm.
     _rise() { const s = this.sim; return typeof CT.waterRise === 'function' && s.level ? CT.waterRise(s.cfg || {}, s.level, s.turn.round + 1,s.turn) || 0 : 0; }
-    _floodRisk(cat) { const r = this._rise(); return r > 0 && cat.y - CAT_R - this.sim.turn.waterLevel < r * 2 + 14; }
+    // A personal turn can be several rises away. Re-evaluate after deaths or a tide pause.
+    _floodRisk(cat) { return !!CT.tideForecast(this.sim,cat)?.first; }
+    _nextWater(cat) { return CT.tideForecast(this.sim,cat)?.level ?? this.sim.turn.waterLevel; }
 
     // ------------------------------------------------------------ terrain probing (cheap, no side effects)
     // ground height below (x, y0, z): null = water / bottomless, y0 + 999 = wall in the way
@@ -528,7 +530,8 @@
       }
       this.plan = p || this._fallback(cat);
       // Rising water: hop to high ground first (the turn goes on), then plan the shot from there.
-      if (this.plan.weapon !== 'teleport' && !(this.plan.score >= 70) && this._floodRisk(cat)) {
+      const urgent=this._floodRisk(cat);
+      if (this.plan.weapon !== 'teleport' && !(this.plan.score >= 70) && urgent) {
         const up = this._reposition(cat, true);
         if (up) { this.plan = up; this.stage = 'prep'; return; }
       }
@@ -543,7 +546,6 @@
         else if(this.plan.weapon==='skip')this.plan=this._clearCover(cat)||this.plan;
       }
       const t=this.sim.turn;
-      const urgent=this._rise()>0 && cat.y-CAT_R<=t.waterLevel+this._rise()+6;
       // Only trade a safe perch for a shorter shot when the water will reach
       // it within a few rounds and every rival is far away.
       const closeGap=!urgent && this._mode()==='classic' && this._rise()>0 &&
@@ -565,7 +567,7 @@
     *_jetRoute(cat,flood,closeGap=false){
       const s=this.sim,e=this._enemies(cat)[0];
       if(!e)return null;
-      const angle=Math.atan2(e.z-cat.z,e.x-cat.x),dry=s.turn.waterLevel+this._rise()*2+20;
+      const angle=Math.atan2(e.z-cat.z,e.x-cat.x),dry=Math.max(s.turn.waterLevel+20,this._nextWater(cat)+CAT_R+4);
       const brawl=s.cfg.scheme==='brawl' && !flood;
       const approach=closeGap || brawl && Math.hypot(cat.x-e.x,cat.z-e.z)>670;
       const routes=approach?[[64,14,79],[80,10,106],[51,17,58],[35,12,42]]:
@@ -612,7 +614,7 @@
       // coming level before spending it, and skip a cat with little to lose.
       if(!cat.charm && s._canUse(this.team,'life') && (last || cat.hp>=40) &&
          (flood || this._riskAt(cat.x,cat.y,cat.z)>=.35)){
-        const sea=Object.assign(Object.create(s),{turn:{...t,waterLevel:t.waterLevel+this._rise()}});
+        const sea=Object.assign(Object.create(s),{turn:{...t,waterLevel:flood?this._nextWater(cat):t.waterLevel+this._rise()}});
         if(CT.Arcade?.rescue(sea,{...cat,charm:true,spawn:cat}))return 'life';
       }
       // The carton swallows one hit of any size. Keep it for a cat that a
@@ -626,12 +628,12 @@
       }) ? 'hideBox' : null;
     }
     // A boxed-in crew can spend a real teleport to re-enter play, then re-plan after landing.
-    // flood: only accept spots well above the next sudden-death rise and above the current perch.
+    // Compare ground height with the forecast. Even a tactical move must stay dry until the next turn.
     _reposition(cat,flood=false) {
       const sim=this.sim, goal=this._goal(), t=sim.turn;
       if(this.portUsed || t.timer<(flood?14:9) || t.shots || !sim._canUse(this.team,'teleport'))return null;
       if(goal && this._inZone(cat,goal))return null;
-      const tr=sim.terrain, dry=t.waterLevel+(flood?Math.max(26,this._rise()*3+30):26);
+      const tr=sim.terrain, dry=Math.max(t.waterLevel+26,this._nextWater(cat)+6);
       // A cat can be marooned in a crater below the waterline, out of sight.
       // In Fortress, try dry ground near the opposing flag as a second choice.
       const goals=this._enemies(cat).slice(0,3);

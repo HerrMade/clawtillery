@@ -175,5 +175,33 @@
   {
     "find": "    }\n    // Giant yarn ball: follows the floor like the host effect, hits each rival once and carries it along.\n    _wool(ctx, cat, yaw) {\n      const s = this.sim, tr = s.terrain, wl = s.turn.waterLevel, dx = Math.cos(yaw), dz = Math.sin(yaw), dt = 1 / 60, hit = new Set();\n      let x = cat.x, y = cat.y, z = cat.z, speed = 210, gain = 0, loss = 0;\n      for (let t = 0; t < 3; t += dt) {\n        const nx = x + dx * speed * dt, nz = z + dz * speed * dt;\n        let floor = Math.min(tr.H - 4, y + 26);\n        const deck=CT.Levels.deckAt(s,nx,nz)?.y??-1;\n        while (floor > wl && !tr.solid(nx, floor, nz) && !(floor<=deck&&floor>deck-8)) floor -= 3;\n        const top = floor + 26;\n        if (floor <= wl || top >= y + 52) break;\n        speed = CT.clamp(speed + (y - top) * 0.9, 150, 365); x = nx; z = nz; y = top;\n        for (const c of s.cats) {\n          if (!c.alive || c.team === this.team || hit.has(c.id) || Math.hypot(c.x - x, c.y - y, c.z - z) > 43) continue;\n          if (!CT.Arsenal.clearLine(s,{x,y,z},c)) continue;\n          hit.add(c.id);\n          const v = this._knock(ctx, c, [dx * speed, 130, dz * speed], 26);\n          if (v < 0) loss -= v; else gain += v;\n        }\n      }\n      return { gain, loss };\n    }\n    // Can the cat walk clear of a blast at (x, z) within the retreat time?\n    _escape(cat, x, z, need) {\n",
     "replace": "    }\n    // Giant yarn ball: follows the floor like the host effect, hits each rival once and carries it along.\n    _wool(ctx, cat, yaw) {\n      const s=this.sim, dx=Math.cos(yaw), dz=Math.sin(yaw);\n      const f={x:cat.x,y:cat.y,z:cat.z,dx,dz,speed:210};\n      // Reject cats outside the swept strip before sampling a long lane.\n      const left=s.cats.filter(c=>c.alive&&c.team!==this.team&&\n        Math.abs((c.x-cat.x)*dz-(c.z-cat.z)*dx)<=43&&(c.x-cat.x)*dx+(c.z-cat.z)*dz>=-43);\n      let gain=0,loss=0;\n      const limit=Math.ceil(CT.Arsenal.woolLimit(s)*60);\n      for(let i=0;left.length&&i<limit;i++){\n        if(CT.Arsenal.rollWool(s,f,1/60))break;\n        for(let j=left.length-1;j>=0;j--){\n          const c=left[j];\n          if((c.x-f.x)*dx+(c.z-f.z)*dz < -43){left.splice(j,1);continue;}\n          if(Math.hypot(c.x-f.x,c.y-f.y,c.z-f.z)>43||!CT.Arsenal.clearLine(s,f,c))continue;\n          left.splice(j,1);\n          const v=this._knock(ctx,c,[dx*f.speed,130,dz*f.speed],26);\n          if(v<0)loss-=v;else gain+=v;\n        }\n      }\n      return {gain,loss};\n    }\n    // Can the cat walk clear of a blast at (x, z) within the retreat time?\n    _escape(cat, x, z, need) {\n"
+  },
+  {
+    "find": "    _floodRisk(cat) { const r = this._rise(); return r > 0 && cat.y - CAT_R - this.sim.turn.waterLevel < r * 2 + 14; }",
+    "replace": "    // A personal turn can be several rises away. Re-evaluate after deaths or a tide pause.\n    _floodRisk(cat) { return !!CT.tideForecast(this.sim,cat)?.first; }\n    _nextWater(cat) { return CT.tideForecast(this.sim,cat)?.level ?? this.sim.turn.waterLevel; }"
+  },
+  {
+    "find": "      if (this.plan.weapon !== 'teleport' && !(this.plan.score >= 70) && this._floodRisk(cat)) {",
+    "replace": "      const urgent=this._floodRisk(cat);\n      if (this.plan.weapon !== 'teleport' && !(this.plan.score >= 70) && urgent) {"
+  },
+  {
+    "find": "      const urgent=this._rise()>0 && cat.y-CAT_R<=t.waterLevel+this._rise()+6;\n",
+    "replace": ""
+  },
+  {
+    "find": "dry=s.turn.waterLevel+this._rise()*2+20;",
+    "replace": "dry=Math.max(s.turn.waterLevel+20,this._nextWater(cat)+CAT_R+4);"
+  },
+  {
+    "find": "waterLevel:t.waterLevel+this._rise()}});",
+    "replace": "waterLevel:flood?this._nextWater(cat):t.waterLevel+this._rise()}});"
+  },
+  {
+    "find": "    // flood: only accept spots well above the next sudden-death rise and above the current perch.",
+    "replace": "    // Compare ground height with the forecast. Even a tactical move must stay dry until the next turn."
+  },
+  {
+    "find": "dry=t.waterLevel+(flood?Math.max(26,this._rise()*3+30):26);",
+    "replace": "dry=Math.max(t.waterLevel+26,this._nextWater(cat)+6);"
   }
 ]
