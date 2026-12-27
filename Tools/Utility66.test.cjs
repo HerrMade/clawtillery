@@ -59,7 +59,19 @@ const others = ({s, cat}) => s.cats.filter(c => c !== cat)
   .map(({id, x, y, z, hp, alive, box, charm}) => ({id, x, y, z, hp, alive, box, charm}));
 const directHit = ({s, cat, rivals}) =>
   s.explode(cat.x, cat.y, cat.z, ...CT.WEAPONS.yarnRocket.boom, rivals[0].id, undefined, 'yarnRocket');
-const flood = ({s}) => { s.cfg.suddenDeath = 0; s.turn.waterLevel = 180; };
+// Two living cats mean two rises of 12 before the next personal turn.
+// On this floor 180 -> 204 is safe, while 192 -> 216 drowns the cat at y=210.
+function risingSea({s, cat}, water, island = true) {
+  s.cfg.suddenDeath = 0;
+  s.turn.waterLevel = water;
+  cat.spawn = {x: cat.x, y: cat.y, z: cat.z};
+  if (island) s.terrain.addBox(cat.x + 168, FLOOR + 36, cat.z, 42, 40, 42, 0, 0);
+  const forecast = CT.tideForecast(s, cat);
+  assert.equal(forecast.level, water + 24);
+  assert.equal(!!forecast.first, water === 192);
+}
+const flood = st => risingSea(st, 192);
+const safeRise = st => risingSea(st, 180);
 
 // ------------------------------------------------------------ audit
 // Everything a bot leaves in the bag, with the reason. A new entry in the planner has to leave this list.
@@ -147,11 +159,14 @@ for (const [label, options, expected, change] of [
     ({s}) => { s.terrain.addBox(EDGE - 75, FLOOR + 30, 880, 8, 60, 300, 0, 0); }],
   ['carton: the shot would hurt the own side', BOX, null, () => ({...ROCKET, loss: 5})],
   ['carton: useless against the coming tide', BOX, null, flood],
+  ['carton: rising water stays below the cat', BOX, 'hideBox', safeRise],
   ['carton: too little time', BOX, null, ({s}) => { s.turn.timer = 11; }],
   ['carton: beginners play without it', {...BOX, level: 1}, null],
   ['charm: next to the water', CHARM, 'life'],
   ['charm: inland', {...CHARM, land: 'open'}, null],
   ['charm: inland, but the tide is coming', {...CHARM, land: 'open'}, 'life', flood],
+  ['charm: inland with two safe rises', {...CHARM, land: 'open'}, null, safeRise],
+  ['charm: inland, the tide covers the entire map', {...CHARM, land: 'open'}, null, st => risingSea(st, 192, false)],
   ['charm: no dry land left for a rescue', CHARM, null, ({s}) => { s.turn.waterLevel = 201; }],
   ['charm: none left', {land: 'cliff'}, null],
   ['charm: already worn', CHARM, null, ({cat}) => { cat.charm = true; }],
