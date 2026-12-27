@@ -2716,12 +2716,17 @@ void AClawHUD::DrawGuide()
 	// A full charge goes off by itself, see _control in sim.js.
 	const FHint Load[] = {{TEXT("Maus links loslassen"), TEXT("Feuern")}, {TEXT("Volle Kraft"), TEXT("Feuert von selbst")},
 		{TEXT("R\u00FCcktaste"), TEXT("Abbrechen")}, Leave};
+	// In the overview the same keys move the map. Only a target weapon has something to mark, so its hint comes last.
+	const FHint Chart[] = {{TEXT("WASD"), TEXT("Karte bewegen")}, {TEXT("Mausrad"), TEXT("Zoom")}, {TEXT("E"), TEXT("Schlie\u00DFen")}, Leave,
+		{TEXT("Maus links"), TEXT("Ziel setzen")}};
+	const bool bChart = bOverview && !bWatch && !bSetup && !bOver && !bArsenal && IsMyTurn();
+	const SIZE_T ChartCount = UE_ARRAY_COUNT(Chart) - (GetFlag(Frame, TEXT("marking"), false) ? 0u : 1u);
 	const FHint* const Own = bLoad ? Load : bSight ? Sight : Walk;
 	const SIZE_T OwnCount = bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
 	const bool bBotTurn = !bNet && !bSetup && !bOver && !bArsenal && Teams.IsValidIndex(ActiveTeam) && Teams[ActiveTeam].bBot;
 	const FHint Spectate[] = {{TEXT("Bot am Zug"), TEXT("Zuschauen")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("F2"), TEXT("Menü")}};
-	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
-	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
+	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bChart ? Chart : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
+	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bChart ? ChartCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
 	if (Hints == Finish) BlockMenu(EClawLayer::Result);
 	if (Hints == NetWatch) BlockMenu(EClawLayer::Watch);

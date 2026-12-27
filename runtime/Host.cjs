@@ -293,7 +293,7 @@ class Host {
     this.scene?.closeTiles?.();
     this.scene=new Scene(match.sim,this.cache,quality);
     this.hotseat=hotseat===true&&index<0&&match.sim.teams.filter(t=>!t.cpu).length>1;
-    this.passTo=null;this.seatSeen=match.sim.turn.team;this.passSoon=false;
+    this.passTo=null;this.seatSeen=match.sim.turn.team;this.lastPlayer=null;this.passSoon=false;
     this.match=match;this.mission=index;this.names=names;this.choice=0;this.column=null;this.px=this.py=.5;this.events=[];
     this.menuAll=false;this.menuTurn=null;this.lift=0;this.introTips={};
     // Only -ClawFaceTest=voice asks for this one fixed clip. An empty string reports it as missing.
@@ -782,7 +782,9 @@ class Host {
     const m=this.match,t=m.sim.turn,prev=this.seatSeen;
     if(prev!==t.team){
       this.seatSeen=t.team;
-      this.passSoon=!!m.sim.teams[prev]&&!m.sim.teams[prev].cpu&&!m._isBot();
+      // A bot between two people changes nothing: the mouse is still with whoever played last.
+      if(m.sim.teams[prev]&&!m.sim.teams[prev].cpu)this.lastPlayer=prev;
+      this.passSoon=!m._isBot()&&this.lastPlayer!==null&&this.lastPlayer!==t.team;
     }
     if(t.phase==='over'){this.passSoon=false;return false;}
     if(this.passSoon&&(t.phase==='aim'||(t.phase==='start'&&t.phaseT<=.48))){
@@ -853,7 +855,7 @@ class Host {
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
     return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
-      tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
+      tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,...(ui.targetMode&&this.aimHelp().press==='mark'?{marking:true}:{}),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
       cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),
