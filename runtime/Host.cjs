@@ -71,8 +71,11 @@ function missionState(i,{arena},{cats,turn}) {
     crown:[`${held} von ${m.limit} ${m.limit===1?'Zug':'Zügen'} gehalten`,held/m.limit],
     precision:[`${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
   }[m.goal];
+  // The goal sits on top of the tree. Whoever stands below it is inside the ring of the map and sees nothing happen.
+  const me=cats.find(c=>c.id===turn?.catId),low=(m.goal==='race'||m.goal==='crown')&&a.goal&&me?.team===0&&turn.phase==='aim'&&
+    Math.hypot(me.x-a.goal.x,me.z-a.goal.z)<85&&a.goal.y-me.y>=75;
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
-  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status,share,mark};
+  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark};
 }
 
 const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,scatter:12,rapid:14,throw:12,swing:12,jet:30,beam:30,

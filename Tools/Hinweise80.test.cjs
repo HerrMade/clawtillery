@@ -106,3 +106,15 @@ test('the plain overview keeps quiet about such a click',t=>{
   host.scene.view.pickTerrain=()=>null;
   assert.equal(go(1,...click).notice,undefined);
 });
+test('under the goal of a race or a crown the panel says where to go',t=>{
+  for(const story of [4,5]){
+    const {go,aim,sim}=open(t,{level:undefined,seed:undefined,players:undefined,catsPerTeam:undefined,bots:undefined,story});
+    const plain=aim().chapter.status,g=sim.arena.goal,c=sim.activeCat();
+    assert.ok(!plain.includes('oben'),plain);
+    const stand=y=>{Object.assign(c,{x:g.x,z:g.z,y,vx:0,vy:0,vz:0});return go(0).chapter.status;};
+    assert.equal(stand(g.y-90),plain+' · Ziel ist oben!');
+    assert.equal(stand(g.y),plain,'nothing to add on top');
+    c.x+=300;
+    assert.equal(go(0).chapter.status,plain,'and nothing outside of the ring');
+  }
+});
