@@ -68,7 +68,7 @@ function missionState(i,{arena},{cats,turn}) {
     win:[left,1-foes.length/m.cats],
     boss:[boss?`${m.boss}: ${Math.ceil(boss.hp)} LP${rounds}`:`${m.boss} besiegt`],
     race:[`Etappe ${Math.min(stage+1,legs)} von ${legs}`,turn?.phase==='over'&&turn.winner===0?1:stage/legs],
-    crown:[`${held} von ${m.limit} Zügen gehalten`,held/m.limit],
+    crown:[`${held} von ${m.limit} ${m.limit===1?'Zug':'Zügen'} gehalten`,held/m.limit],
     precision:[`${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
   }[m.goal];
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
