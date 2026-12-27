@@ -11,10 +11,10 @@ function open(t,init={}) {
   const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-hint-'));
   const host=new Host(cache);
   t.after(()=>{host.scene?.closeTiles?.();fs.rmSync(cache,{recursive:true,force:true,maxRetries:3});});
-  host.frame({...SCREEN,steps:0,init:{level:'backyard',seed:11,players:2,catsPerTeam:1,bots:0,...init}});
+  const first=host.frame({...SCREEN,steps:0,init:{level:'backyard',seed:11,players:2,catsPerTeam:1,bots:0,...init}});
   const go=(steps,...inputs)=>host.frame({...SCREEN,steps,inputs});
   const aim=()=>{let f;for(let i=0;i<120;i++){f=go(4);if(f.turn.phase==='aim')return f;}assert.fail('no aim phase');};
-  return {host,go,aim,sim:host.match.sim};
+  return {host,first,go,aim,sim:host.match.sim};
 }
 const click=[{key:'LeftMouseButton',down:true},{key:'LeftMouseButton',down:false}];
 
@@ -117,4 +117,9 @@ test('under the goal of a race or a crown the panel says where to go',t=>{
     c.x+=300;
     assert.equal(go(0).chapter.status,plain,'and nothing outside of the ring');
   }
+});
+test('every goal of the campaign fits into the mission panel',t=>{
+  const {first}=open(t,{level:undefined,seed:undefined,players:undefined,catsPerTeam:undefined,bots:undefined,story:1});
+  assert.equal(first.book.length,32);
+  for(const page of first.book)assert.ok([...page.aim].length<=48,`${page.title}: ${page.aim}`);
 });

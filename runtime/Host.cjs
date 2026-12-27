@@ -49,7 +49,7 @@ function missionAim(m) {
   return {
     win:`Alle Gegner${rounds} besiegen`,
     boss:`${m.boss}${rounds} besiegen`,
-    race:`In ${m.limit} Sekunden ${m.route?'über alle Wegpunkte ':''}zum Baum in der Mitte`,
+    race:`In ${m.limit} Sekunden ${m.route?'über alle Wegpunkte zum Baum':'zum Baum in der Mitte'}`,
     crown:m.limit===1?'Einen eigenen Zug in der Mitte beenden':`${m.limit} eigene Züge in der Mitte beenden`,
     precision:`In 3 Zügen mindestens ${m.limit} Schaden anrichten`
   }[m.goal];
