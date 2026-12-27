@@ -70,5 +70,25 @@
   {
     "find": "    if(dog?(age>=5.2||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){",
     "replace": "    // s.time is a sum of 1/60 steps: 312 ticks may land a hair below 5.2.\n    if(dog?(age>=5.2-1e-6||prey&&gap(prey,f)<22):(!f.walking&&age>1.5&&prey&&gap(prey,f)<35)){"
+  },
+  {
+    "find": "if(f.type==='mintMist')c.dizzy=4;",
+    "replace": "if(f.type==='mintMist' && c.id!==f.owner && !CT.sameSide(s,c.team,f.team))c.dizzy=4;"
+  },
+  {
+    "find": "Saug Katzen und lose Teile in der Nähe zu dir heran und nies sie dann im hohen Bogen wieder raus.",
+    "replace": "Saugt Katzen und lose Teile an. Auch Teamkameraden können 14 LP verlieren und von der Karte fliegen."
+  },
+  {
+    "find": "  function beforeTurn(s) {",
+    "replace": "  function finishCoop(s,living) {\n    CT.Bill?.close(s);\n    finish(s,living.findIndex(Boolean),living.some(Boolean)?'Die Truppe hat die Duchess besiegt!':'Alle sind baden gegangen!');\n  }\n  function beforeTurn(s) {"
+  },
+  {
+    "find": "if(mode==='coop' && !living.at(-1))finish(s,living.findIndex(Boolean),living.some(Boolean)?'Die Truppe hat die Duchess besiegt!':'Alle sind baden gegangen!');",
+    "replace": "if(mode==='coop' && !living.at(-1)){finishCoop(s,living);return true;}"
+  },
+  {
+    "find": "protectedGoal,setup,beforeTurn,fire,rescue,respawn",
+    "replace": "protectedGoal,setup,beforeTurn,finishCoop,fire,rescue,respawn"
   }
 ]

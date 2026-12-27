@@ -5,7 +5,7 @@
   function toy(id,name,kind,ammo,desc,utility=false) {
     toys[id]={name,cat:'Toy box',kind,ammo,desc,utility};
   }
-  toy('hoover',"Saugmonster",'instant',2,"Saug Katzen und lose Teile in der Nähe zu dir heran und nies sie dann im hohen Bogen wieder raus.");
+  toy('hoover',"Saugmonster",'instant',2,"Saugt Katzen und lose Teile an. Auch Teamkameraden können 14 LP verlieren und von der Karte fliegen.");
   toy('mintMist',"Katzenminzwolke",'target',2,"Hüll Rivalen in Minznebel und vernebel ihnen die Sinne. Ihre Steuerung läuft kurz verkehrt herum. Einmal pro Zug, danach darfst du noch angreifen.",true);
   toy('wool',"Mega-Wollknäuel",'instant',2,"Rollt bis zur Wand, zum Wasser oder zum Rand. Bergab wird es schneller und trifft jede gegnerische Katze einmal.");
   toy('hideBox',"Kartonfestung",'instant',2,"Fängt einmal Schaden ab. Rückstoß und Eis wirken weiter. Verbirgt Namen und LP, der Teamring bleibt.",true);
@@ -191,11 +191,15 @@
     }
     return {owner:contested?null:team,contested,mask};
   }
+  function finishCoop(s,living) {
+    CT.Bill?.close(s);
+    finish(s,living.findIndex(Boolean),living.some(Boolean)?'Die Truppe hat die Duchess besiegt!':'Alle sind baden gegangen!');
+  }
   function beforeTurn(s) {
     const a=s.arena,t=s.turn,{mode,limit}=s.cfg,i=t.team;
     if(i<0)return false;
     const living=s.teams.map((_,j)=>s._teamAlive(j));
-    if(mode==='coop' && !living.at(-1))finish(s,living.findIndex(Boolean),living.some(Boolean)?'Die Truppe hat die Duchess besiegt!':'Alle sind baden gegangen!');
+    if(mode==='coop' && !living.at(-1)){finishCoop(s,living);return true;}
     const tree=mode==='crown'?perch(s):null;
     if(tree && (tree.mask & (1<<i))){
       if(tree.contested)say(s,'Baum umkämpft! Diesen Zug gibt es keinen Punkt.');
@@ -435,7 +439,7 @@
       for(const c of s.cats){
         if(!c.alive||gap(c,f)>f.r+10)continue;
         const d=Math.max(1,gap(c,f)),dx=(f.x-c.x)/d,dz=(f.z-c.z)/d;
-        if(f.type==='mintMist')c.dizzy=4;
+        if(f.type==='mintMist' && c.id!==f.owner && !CT.sameSide(s,c.team,f.team))c.dizzy=4;
         if(f.type==='dot' && c.team!==f.team && d>20 && c.grounded){
           const x=c.x,z=c.z;
           c.yaw=Math.atan2(dz,dx);s._walk(c,1,dt);
@@ -1191,5 +1195,5 @@
     return {route,drop};
   })();
 
-  CT.Arcade={toys,counterPaw,perch,reserved,protectedGoal,setup,beforeTurn,fire,rescue,respawn,blast,tick,snapshot};
+  CT.Arcade={toys,counterPaw,perch,reserved,protectedGoal,setup,beforeTurn,finishCoop,fire,rescue,respawn,blast,tick,snapshot};
 })(globalThis.CT);
