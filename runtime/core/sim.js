@@ -2718,8 +2718,16 @@
       const T = shotSurface(this);
       if (o.onGround) ferryCarry(this, o, dt, 7);
       if (!o.onGround) {
-        const hit = this._stepBody(o, dt, 7, 0.1, T);
-        if (hit || o.rest) { o.onGround = true; o.rest = false; o.vx = o.vy = o.vz = 0; }
+        const vy = o.vy - gravity(this.level) * dt, hit = this._stepBody(o, dt, 7, 0.1, T);
+        // The wall that called for the hop is touched in the first tick. Slide along it, up and down, instead of
+        // landing on it. Below an overhang the vacuum drops.
+        const y = o.y + vy * dt, slide = hit && o.hop && (vy > 0 || !T.solid(o.x, o.y - 8.5, o.z));
+        const free = slide && !T.sphereHit(o.x, y, o.z, 7);
+        if (free || (slide && vy > 0)) {
+          const f = fwd(o.yaw), push = free ? 60 : 0;
+          if (free) o.y = y;
+          o.vx = f[0] * push; o.vy = free ? vy : 0; o.vz = f[1] * push; o.rest = false;
+        } else if (hit || o.rest) { o.onGround = true; o.rest = o.hop = false; o.vx = o.vy = o.vz = 0; }
       } else {
         const f = fwd(o.yaw), nx = o.x + f[0] * 70 * dt, nz = o.z + f[1] * 70 * dt;
         let moved = false, top = null;
@@ -2730,7 +2738,7 @@
         if (!moved) {
           if (top === null) { // blocked: hop
             o.hopT = (o.hopT || 0) + dt;
-            if (o.hopT > 0.25) { o.hopT = 0; o.vy = 260; o.vx = f[0] * 60; o.vz = f[1] * 60; o.onGround = false; if (!dry) this.emit({ e: 'jump', vacId: o.id }); }
+            if (o.hopT > 0.25) { o.hopT = 0; o.vy = 260; o.vx = f[0] * 60; o.vz = f[1] * 60; o.onGround = false; o.hop = true; if (!dry) this.emit({ e: 'jump', vacId: o.id }); }
           } else { o.x = nx; o.z = nz; o.onGround = false; o.vx = f[0] * 70; o.vz = f[1] * 70; }
         }
       }

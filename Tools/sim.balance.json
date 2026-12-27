@@ -315,5 +315,13 @@
   {
     "find": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive || alive.length<=1 && !soloRace)\n            return this._finish(alive[0]??-1);",
     "replace": "          if(this.cfg.mode==='coop' && !this.teams[n-1].alive)\n            return CT.Arcade.finishCoop(this,this.teams.map(team=>team.alive));\n          if(alive.length<=1 && !soloRace)return this._finish(alive[0]??-1);"
-  }
+  },
+ {
+  "find": "      if (!o.onGround) {\n        const hit = this._stepBody(o, dt, 7, 0.1, T);\n        if (hit || o.rest) { o.onGround = true; o.rest = false; o.vx = o.vy = o.vz = 0; }\n",
+  "replace": "      if (!o.onGround) {\n        const vy = o.vy - gravity(this.level) * dt, hit = this._stepBody(o, dt, 7, 0.1, T);\n        // The wall that called for the hop is touched in the first tick. Slide along it, up and down, instead of\n        // landing on it. Below an overhang the vacuum drops.\n        const y = o.y + vy * dt, slide = hit && o.hop && (vy > 0 || !T.solid(o.x, o.y - 8.5, o.z));\n        const free = slide && !T.sphereHit(o.x, y, o.z, 7);\n        if (free || (slide && vy > 0)) {\n          const f = fwd(o.yaw), push = free ? 60 : 0;\n          if (free) o.y = y;\n          o.vx = f[0] * push; o.vy = free ? vy : 0; o.vz = f[1] * push; o.rest = false;\n        } else if (hit || o.rest) { o.onGround = true; o.rest = o.hop = false; o.vx = o.vy = o.vz = 0; }\n"
+ },
+ {
+  "find": "            if (o.hopT > 0.25) { o.hopT = 0; o.vy = 260; o.vx = f[0] * 60; o.vz = f[1] * 60; o.onGround = false; if (!dry) this.emit({ e: 'jump', vacId: o.id }); }\n",
+  "replace": "            if (o.hopT > 0.25) { o.hopT = 0; o.vy = 260; o.vx = f[0] * 60; o.vz = f[1] * 60; o.onGround = false; o.hop = true; if (!dry) this.emit({ e: 'jump', vacId: o.id }); }\n"
+ }
 ]

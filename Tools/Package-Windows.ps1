@@ -163,7 +163,7 @@ if (!$CheckOnly) {
         'DropLane70'
         'CraterFront70'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
-        'Flame78','Tempo78','Fallschirm79','JetStart79','Hound79','MintTide81','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight'
+        'Flame78','Tempo78','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-concurrency=3') + $ExtraTests)
 }
