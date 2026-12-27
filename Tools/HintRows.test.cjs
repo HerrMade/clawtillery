@@ -82,6 +82,30 @@ test('the trigger of the vacuum is announced exactly as long as it works', () =>
   }
 });
 
+test('the rope is announced while the cat hangs on it, with the hook as long as a throw is free', () => {
+  const {m, host} = turn(), s = m.sim, c = s.activeCat();
+  m.input({weapon: 'yarnSwing'});
+  m.step();
+  assert.equal(host.onRope(), null, 'on the ground');
+  s.terrain.addBox(c.x, c.y + 130, c.z, 60, 14, 60, 0, 0); // a ceiling to throw at
+  c.pitch = 1.4;
+  press(m, 'LeftMouseButton');
+  m.step();
+  assert.equal(c.state, 'swing', 'the hook holds');
+  assert.deepEqual(host.onRope(), {roped: true, hooks: 4});
+  c.ropeHooks = 5;
+  assert.deepEqual(host.onRope(), {roped: true}, 'no throw is left');
+  const before = c.ropeLen;
+  m.input({key: 'W', down: true});
+  for (let i = 0; i < 20; i++) m.step();
+  assert.ok(c.ropeLen < before - 5, 'W climbs');
+  m.input({key: 'W', down: false});
+  press(m, 'SpaceBar');
+  m.step();
+  assert.notEqual(c.state, 'swing', 'the jump lets go');
+  assert.equal(host.onRope(), null);
+});
+
 test('ClawHUD.cpp has rows of its own for the map, the flight, both remotes and the change of turns', () => {
   const code = fs.readFileSync(path.join(__dirname, '../Source/ClawtilleryUE/ClawHUD.cpp'), 'utf8').replace(/\r\n/g, '\n');
   const guide = code.slice(code.indexOf('void AClawHUD::DrawGuide()'), code.indexOf('void AClawHUD::DrawMouse()'));
@@ -94,7 +118,10 @@ test('ClawHUD.cpp has rows of its own for the map, the flight, both remotes and 
   assert.doesNotMatch(row('Fly') + row('Pass') + row('Pilot') + row('Remote'), /Feuern|Zielen|Arsenal/);
   // The rows and their lengths have to be picked by the same conditions in the same order.
   const order = name => guide.match(new RegExp(`const (?:FHint\\*|int32) ${name} = ([^\\n]*);`))[1];
-  const picks = text => [...text.matchAll(/\b(bBotTurn|bWatch|bMap|bAce|bVac|bSettle|bRun|bOwn|bSetup|bOver|bArsenal)\b(?= \?)/g)].map(m => m[1]);
+  const picks = text => [...text.matchAll(/\b(bBotTurn|bWatch|bMap|bAce|bVac|bSettle|bRope|bRun|bOwn|bSetup|bOver|bArsenal)\b(?= \?)/g)].map(m => m[1]);
   assert.deepEqual(picks(order('Hints')), picks(order('Count')));
-  assert.deepEqual(picks(order('Hints')).slice(0, 7), ['bBotTurn', 'bWatch', 'bMap', 'bAce', 'bVac', 'bSettle', 'bRun']);
+  assert.deepEqual(picks(order('Hints')).slice(0, 8), ['bBotTurn', 'bWatch', 'bMap', 'bAce', 'bVac', 'bSettle', 'bRope', 'bRun']);
+  assert.match(row('Rope'), /"W \/ S"[^{]*"Klettern"[\s\S]*"A \/ D"[^{]*"Schwingen"[\s\S]*"Leertaste"[^{]*"Loslassen"[\s\S]*"Maus links"[^{]*$/, 'the hook comes last');
+  // Every row gives way before it runs out of the window, the long one of the setup too.
+  assert.match(guide, /while \(Total > Right - Left && Last - First > 1\)/);
 });
