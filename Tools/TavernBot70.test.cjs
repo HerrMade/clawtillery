@@ -210,6 +210,20 @@ function former(mark) {
     text = text.replace(replace, () => find);
   }
   assert.equal(patch.slice(first).reduce((t, {find, replace}) => t.replace(find, () => replace), text), core);
+  // Compare only the bill logic. Apply the same weapon timing and rolling
+  // physics on both sides of the comparison, also for the historic bot.
+  const pace = patch.findIndex(p => p.replace.includes('Ease onto the last few degrees'));
+  assert.ok(pace>first);
+  for(const item of patch.slice(pace)){
+    // Trim unchanged context, since historical versions have a different
+    // planner either side of the same aiming code.
+    const a=item.find.split('\n'),b=item.replace.split('\n');
+    while(a.length>1&&a.at(-1)===b.at(-1)){a.pop();b.pop();}
+    while(a.length>1&&a[0]===b[0]){a.shift();b.shift();}
+    const find=a.join('\n'),replace=b.join('\n');
+    assert.equal(text.split(find).length,2,'shared AI update missing: '+find.slice(0,55));
+    text=text.replace(find,()=>replace);
+  }
   const {AI, AIPlanner} = CT;
   try {
     vm.runInThisContext(text, {filename: 'ai.former.js'});

@@ -122,7 +122,7 @@ const MENU_ROWS=[
 ].map(([name,ids])=>({name,ids:ids.split(' ')}));
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
-const MENU_TRAVEL={x:124,y:111},MENU_EDGE=.01;
+const MENU_TRAVEL={x:72,y:64},MENU_EDGE=.01;
 // The switch "Bereit / Alle" sits above the grid. The pointer has to push this far (in rows) beyond the upper
 // edge to reach it, so a small overshoot still ends on a weapon.
 const MENU_FILTER='f',MENU_LIFT={on:.35,most:.7};
@@ -282,6 +282,9 @@ class Host {
     const match=new Match({players:4,catsPerTeam:4,bots:0,retreat:5,
       mode:'classic',scheme:'standard',weather:'auto',sky:'auto',safeStart:false,tideRule:'draw',funLoot:false,
       ...config,level,seed});
+    // Let the establishing shot finish before spending any of the first turn.
+    // The local host and every replay client go through this same entry point.
+    if(match.sim.turn.phase==='start')match.sim.turn.phaseT=3.6;
     if(names)match.sim.teams?.forEach((t,i)=>{t.name=names[i];});
     this.lastChart=null;this.nextChart=0;
     this.scene?.closeTiles?.();
@@ -352,8 +355,11 @@ class Host {
     }
     if(!m.paused && !m.ui.menu && m.ui.targetMode && ('dx' in msg||'dy' in msg)){
       const c=this.remote||v.renderer.canvas;
-      this.px=CT.clamp(this.px+(msg.dx||0)/c.width,0,1);
-      this.py=CT.clamp(this.py+(msg.dy||0)/c.height,0,1);return;
+      // Raw deltas are independent of display resolution. Use a constant
+      // vertical span, including on a guest's differently shaped screen.
+      const speed=m.sensitivity*(m.keys.has('SHIFT')?.28:1)/900;
+      this.px=CT.clamp(this.px+(msg.dx||0)*speed*c.height/c.width,0,1);
+      this.py=CT.clamp(this.py+(msg.dy||0)*speed,0,1);return;
     }
     if((msg.dx||msg.dy)&&!m.ui.aimMode)this.calmAt=this.tick+VIEW_REST;
     if(msg.key==='LeftMouseButton'&&msg.down&&v.renderer.vp){
@@ -791,7 +797,10 @@ class Host {
     const {cats,teams,turn,active,time,wind,arsenal,paused}=frame;
     const blast=events.find(e=>e.e==='boom');
     const fitting=request.fitting&&!played&&!this.remote&&m.paused?this.fit(request.fitting):null;
-    return {cats,teams,turn,active,time,wind,arsenal,paused,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
+    const flight=m.sim.activeCat();
+    const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
+    const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
+    return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
       cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,

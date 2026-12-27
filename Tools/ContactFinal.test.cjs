@@ -112,7 +112,7 @@ test('the hair dryer pushes equally far in both gravities', t => {
 // ------------------------------------------------------------ wool ball
 test('the wool ball hits every rival once, spares its own crew and lets go again', t => {
   for (const level of WORLDS) {
-    const st = stage({level, mate: [470], rivals: [[520], [760]]}), {s, cat, pal, foes} = st, log = use(st, 'wool');
+    const st = stage({level, mate: [470], rivals: [[520], [760]]}), {s, cat, pal, foes} = st, log = use(st, 'wool', {ticks: Math.ceil(CT.Arsenal.woolLimit(s)*60)+2});
     assert.deepEqual(hits(log), foes.map(foe => hit(foe, cat, 26)), level + ': no second hit and no fall damage');
     assert.deepEqual([pal.hp, pal.x], [100, 470]);
     assert.ok(foes.every(c => c.grounded));
@@ -150,6 +150,23 @@ test('the AI only counts wool contacts on its side of a wall', () => {
 test('a thin wall stops the wool ball as well',
   () => assert.deepEqual(behind(480, 496), []));
 
+test('long lane: wool rolls past three seconds, hits once and stops at the distant wall', () => {
+  const st=stage({at:[320],walls:[[1296,1360]],rivals:[[1100],[1440]]});
+  const {s,cat,foes:[near,hidden]}=st;
+  const brain=new CT.AI(s,cat.team);brain._knock=()=>26;
+  assert.equal(brain._wool({cat},cat,0).gain,26,'the CPU sees the distant hit, not the one behind cover');
+  const log=use(st,'wool',{ticks:195});
+  assert.ok(s.arena.effects.some(f=>f.type==='wool' && f.x>900));
+  for(let i=0;i<320;i++)log.push(...st.m.step());
+  assert.deepEqual(hits(log),[hit(near,cat,26)]);
+  assert.equal(hidden.hp,100);
+  assert.ok(!s.arena.effects.some(f=>f.type==='wool'));
+});
+test('wool leaves the playing field without waiting on the settle timeout',()=>{
+  const st=stage({at:[320]}),{s}=st;
+  const f={x:s.level.width-1,z:LANE,y:FLOOR+26,dx:1,dz:0,speed:210};
+  assert.equal(CT.Arsenal.rollWool(s,f,1/60),'edge');
+});
 // ------------------------------------------------------------ shells and chain reactions
 test('a rocket that meets the water sinks and leaves the cat on the shore alone', () => {
   const water = FLOOR - 10, st = stage({land: 'cliff', water, at: [EDGE - 15], rivals: [[EDGE - 10, LANE + 60]]});

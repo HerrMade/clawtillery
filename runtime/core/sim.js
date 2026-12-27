@@ -5,6 +5,7 @@
 (function (global) {
   const CT = global.CT;
   CT.CHARGE_SECONDS = 1.15;
+  CT.JET_SECONDS = 9;
   // A new shove replaces both the source and any delayed attack, even
   // when the same cat pushed twice. A safe landing clears both together.
   CT.markKnock = (c, sourceId, attack) => {
@@ -80,7 +81,7 @@
     sunbeam: { name: "Sonnenstrahl", cat: 'Strikes', kind: 'target', ammo: 1, minRound: 3, desc: "Klick auf eine Stelle und ein glühender Sonnenstrahl bohrt sich senkrecht hinab. Sonnenbaden war nie tödlicher." },
     teleport: { name: "Schlafteleporter", cat: 'Utilities', kind: 'target', utility: true, ammo: 2, desc: "Klick auf eine freie Stelle und teleportier dich dorthin. Dein Zug geht danach weiter." },
     yarnSwing: { name: "Wollseil", cat: 'Utilities', kind: 'instant', utility: true, ammo: 3, desc: "Q halten und mit Linksklick einhaken. W/S klettern, A/D schwingen. Viermal gratis umhängen, solange du in der Luft bist. Leertaste zum Lösen." },
-    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Flieg 5 Sekunden lang. Leertaste gibt Schub, mit WASD lenkst du. Dein Zug geht danach weiter." },
+    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "9 Sekunden Schub. Halte die Leertaste zum Steigen, lenke mit WASD. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
     plank: { name: "Kartonbrett", cat: 'Utilities', kind: 'target', utility: true, ammo: 3, desc: "Klick und bau ein Brett in Blickrichtung. Hebst oder senkst du das Ziel, kippt es mit. Dein Zug geht weiter." },
     scratchDig: { name: "Kratztunnel", cat: 'Utilities', kind: 'instant', ammo: 2, desc: "Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet." },
     skip: { name: "Zug auslassen", cat: 'Utilities', kind: 'instant', ammo: -1, desc: "Lass diesen Zug aus und roll dich ein. Die anderen bomben sich ruhig ohne dich in Grund und Boden." },
@@ -488,7 +489,7 @@
   };
   function jetVelocity(c,dt) {
     const th = c.thrust || [0, 0, 0];
-    if (th[0] || th[1] || th[2]) c.fuel -= dt;
+    if (th[0] || th[1] || th[2]) c.fuel = c.fuel <= dt+1e-8 ? 0 : c.fuel-dt;
     c.vx += th[0] * 380 * dt; c.vz += th[2] * 380 * dt; c.vy += th[1] * 900 * dt;
     c.vx *= 1 - 1.2 * dt; c.vz *= 1 - 1.2 * dt; c.vy *= 1 - 0.6 * dt;
     const hs = Math.hypot(c.vx, c.vz); if (hs > 260) { c.vx *= 260 / hs; c.vz *= 260 / hs; }
@@ -1418,7 +1419,7 @@
         case 'retreat': T.retreat -= dt; this._control(dt, inp, false); if (T.retreat <= 0) this._endControl(); break;
         case 'settle':
           T.phaseT += dt;
-          if ((this._quiet() && T.phaseT > 0.5) || T.phaseT > 20) {
+          if ((this._quiet() && T.phaseT > 0.5) || (T.phaseT > 20 && !this.arena?.effects.some(f=>f.type==='wool' && f.until>this.time))) {
             if(this._holdForExit())break;
             // The bill comes after every hit and knockout of the turn. A fatal
             // one goes through the same farewell before the next turn.
@@ -1531,7 +1532,7 @@
     }
 
     _startJet(c) {
-      c.jumpAt=undefined;c.state='jet';c.fuel=5;c.grounded=false;c.vy=140;c.thrust=[0,0,0];
+      c.jumpAt=undefined;c.state='jet';c.fuel=CT.JET_SECONDS;c.grounded=false;c.vy=230;c.thrust=[0,0,0];
     }
     _steerJet(c,held) {
       const f=fwd(c.yaw),push=(held.fwd?1:0)-(held.back?1:0);

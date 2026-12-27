@@ -902,6 +902,14 @@ function loadBlocks({objs,level,time},head,lens) {
 }
 // Seconds in which the slider for the field of view fades when the view changes. See Scene.frame.
 const SLIDER=.1;
+// Jet of the flamethrower for ClawPyro.cpp, see Scene.torches. rings and spokes are the places along
+// and around the jet where its free room is measured, up to reach and in steps of step. spots is the
+// number of places on the surface that glow on, spread the distance of them from the hit. most is the
+// number of jets at once, rest the seconds that the glow outlives the fire. hush is how long the
+// cardboard flames of core/signatures.js stay out. Lengths are world units.
+const TORCH={rings:6,spokes:8,reach:26,step:3,spots:8,spread:[6,16],most:3,rest:{low:1,high:1.7},hush:.42};
+// Events that put other pieces into the mesh of core/signatures.js.
+const CONFETTI=new Set(['fire','shot','boom','crateBreak','rope','teleport','build']);
 class Scene {
   // Nine contact samples follow broken terrain. Cache only on the rendering side.
   groundOf(c) {
@@ -925,6 +933,7 @@ class Scene {
    // Keep the recently edited tiles open across successive stages of a crater.
    if(process.platform==='win32'&&process.argv.includes('--geometry-tail'))this.tileWriters=new Map();
    this.view.nativeCut=true; // the UE material itself lights and stratifies the cut wall
+   this.view.nativeFlame=true; // ClawPyro.cpp draws the flamethrower, see torches()
    this.cache=cache;
    this.quality=String(quality||'ultra').toLowerCase();
    this.geometry=new WeakMap(); this.instances=new WeakMap();
@@ -1229,8 +1238,9 @@ class Scene {
      if(i.kind==='shard'||i.kind==='flash')fragments.set(i.n,i);
      else if(i.kind==='fire'||i.kind==='dust')legacy.add(i.n);
    }
+   const hushed=this.hushed(events,steps/60);
    for(const {n,m,cat,coat} of nodes) {
-     if(legacy.has(n)) continue;
+     if(legacy.has(n)||Scene.mockFlame(n)||hushed&&n.name==='weapon signatures') continue;
      if(!n.mesh?.count || n.alpha<.06) continue;
      let id=this.instances.get(n);
      if(!id){id=++this.nextNode;this.instances.set(n,id);}
@@ -1369,6 +1379,116 @@ class Scene {
    fish:[[.5,.86,1],3.4,0],sprat:[[.4,.78,1],2.2,0],chainTuna:[[.5,.88,1],3.4,0],sardineSwarm:[[1,.36,.3],3.6,.5],
    litter:[[.62,1,.1],3,0],fishbone:[[1,.72,.16],2.6,0],saintBell:[[1,.72,.2],3.4,.2],tomcatAce:[[.6,.9,1],3,.3]
  };
+ // The solid flames of core/toyart.js and their round embers, which nothing else draws with this glow.
+ // Only the shader of the browser turns them into fire, Unreal would show white cones and balls.
+ static mockFlame(n) {return n.name==='arena'&&(!!n.userData.flame||n.emissive===1.32);}
+ // Is the mesh of core/signatures.js down to the red cutouts that leave the nozzle with a shot? All
+ // weapons share that mesh, so it is back as soon as anything else happens.
+ hushed(events,dt) {
+   this.hush=Math.max(0,(this.hush||0)-dt);
+   for(const e of events) {
+     if(e.e==='fire'&&e.weapon==='flamethrower')this.hush=TORCH.hush;
+     else if(CONFETTI.has(e.e))this.hush=0;
+   }
+   return this.hush>0;
+ }
+ // Tip of the drawn weapon, or a point in front of the cat while the weapon is out of the picture.
+ nozzle(f,r) {
+   const v=this.view,dir=[f.dx,f.dy,f.dz],gap=Math.min(9,.24*r),near=[f.x,f.y,f.z].map((x,i)=>x+gap*dir[i]);
+   const drawn=!!v.cats?.get(f.owner)?.pivot?.visible;
+   return v.muzzlePoint?.(f.owner,f.type,near,dir,Math.max(0,r-9),drawn)??near;
+ }
+ // Everything about a jet that never changes while it burns. The end is the one of the core, so the
+ // fire shows the true reach, and the room around the axis keeps it out of cover and floors.
+ torch(f) {
+   const {state}=this.view,{waterLevel}=state.turn,surface=CT.aimSurface(state),solid=p=>!!surface.solid(...p);
+   const along=(p,d,s)=>p.map((x,i)=>x+s*d[i]),dir=unit([f.dx,f.dy,f.dz]),at=[f.x,f.y,f.z];
+   const struck=f.r<CT.Arsenal.flame.range,back=dir.map(x=>-x);
+   // The core walks in steps of two. Find the surface between the last two of them.
+   let r=f.r;
+   if(struck&&!solid(along(at,dir,r-2))) {
+     let free=r-2;
+     for(let i=0;i<6;i++){const m=(free+r)/2;if(solid(along(at,dir,m)))r=m;else free=m;}
+     r=free;
+   }
+   const end=along(at,dir,r),from=this.nozzle(f,r),long=Math.max(1,Math.hypot(...minus(end,from))),way=unit(minus(end,from));
+   let face=[0,0,0];
+   if(struck) {
+     for(let i=0;i<27;i++) {
+       if(i===13)continue;
+       const d=unit([i%3-1,Math.floor(i/3)%3-1,Math.floor(i/9)-1]);
+       if(solid(along(end,d,5)))face=minus(face,d);
+     }
+     face=Math.hypot(...face)>.5?unit(face):back;
+     if(dot3(face,dir)>-.02)face=back;
+   }
+   // The same two axes as in FTorch of ClawPyro.cpp, because the spokes count from them.
+   const flat=Math.hypot(way[0],way[2]),side=flat>1e-3?[-way[2]/flat,0,way[0]/flat]:[1,0,0],rise=cross3(side,way);
+   const ring=(u,w,a)=>u.map((x,i)=>x*Math.cos(a)+w[i]*Math.sin(a)),room=[],spots=[];
+   for(let k=0;k<TORCH.rings;k++)for(let s=0;s<TORCH.spokes;s++) {
+     const p=along(from,way,long*(k+.5)/TORCH.rings),d=ring(side,rise,2*Math.PI*s/TORCH.spokes);
+     let free=0;
+     if(!solid(p))while(free<TORCH.reach&&!solid(along(p,d,free+TORCH.step)))free+=TORCH.step;
+     room.push(within(free,1,TORCH.reach));
+   }
+   const hash=43758.5453*Math.sin(12.9898*f.start+78.233*(Number(f.owner)||0)+3.7),seed=hash-Math.floor(hash);
+   if(struck) {
+     const u=unit(cross3(face,Math.abs(face[1])>.9?[1,0,0]:[0,1,0])),w=cross3(face,u),spread=within(5+.1*r,...TORCH.spread);
+     const lifted=along(end,face,3),root=solid(lifted)?along(end,face,.5):lifted;
+     for(let k=0;k<TORCH.spots;k++) {
+       const d=ring(u,w,2*Math.PI*(k+.7*seed)/TORCH.spots),far=spread*(k%2?.58:1);
+       let s=0,spot=null;
+       while(s+1.5<=far&&!solid(along(root,d,s+1.5)))s+=1.5;
+       const p=along(root,d,s);
+       // An inner corner stops the fire there. Past an outer one there is no surface to glow.
+       if(s+1.5<=far)spot=p;
+       else for(let h=.5;h<=8&&!spot;h+=.5)if(solid(along(p,face,-h)))spot=along(p,face,.5-h);
+       if(spot&&spot[1]<waterLevel)spot=null;
+       spots.push(...(spot||end),spot?Math.max(1.5,s):0);
+     }
+   } else for(let k=0;k<TORCH.spots;k++) {
+     // A free jet only singes the floor below its far half, if there is one within its width.
+     const p=along(along(from,way,long*(.5+.06*k)),side,(k%2?1:-1)*(2+9*((k*.618+seed)%1)));
+     let spot=null;
+     if(!solid(p))for(let h=1;h<=12&&!spot;h++)if(solid([p[0],p[1]-h,p[2]]))spot=[p[0],p[1]-h+1,p[2]];
+     if(spot&&spot[1]<waterLevel)spot=null;
+     spots.push(...(spot||end),spot?3:0);
+   }
+   return {from,end,dir,r,face,seed,room,spots,age:0,burn:f.until-f.start,rest:TORCH.rest[this.view.quality==='low'?'low':'high']};
+ }
+ // The jets for ClawPyro.cpp, 96 floats each in the order of FJet there. While the effect of the core
+ // lives, its own clock sets the age. After that simulated time runs on for smoke and glow, which stay
+ // where the jet has hit, however far the cat walks. So a pause or a repeated picture changes nothing.
+ torches(dt) {
+   const {cats,state:{arena,time,turn}}=this.view,list=this.flames??=new Map(),wind=turn.wind||[0,0],out=[];
+   for(const t of list.values())t.live=false;
+   for(const f of arena?.effects||[]) {
+     const age=time-f.start,burn=f.until-f.start;
+     if(f.type!=='flamethrower'||!(age>=0&&age<burn)||![f.x,f.y,f.z,f.dx,f.dy,f.dz,f.r].every(Number.isFinite))continue;
+     const key=f.owner+'|'+f.start;
+     let t=list.get(key);
+     if(!t) {
+       if(list.size>=TORCH.most) {
+         const old=[...list].find(([,x])=>x.over);
+         if(!old)continue;
+         list.delete(old[0]);
+       }
+       list.set(key,t=this.torch(f));
+     } else if(cats?.get(f.owner)?.equipped===f.type)t.from=this.nozzle(f,t.r);
+     t.age=age;t.live=true;
+   }
+   for(const [key,t] of list) {
+     if(!t.live) {
+       // An effect that the core drops early takes its fire along. The last tick is no such case.
+       if(!t.over&&t.burn-t.age>.15)t.burn=t.age;
+       t.over=true;
+       if((t.age+=dt)>=t.burn+t.rest){list.delete(key);continue;}
+     }
+     const from=dot3(minus(t.end,t.from),t.dir)>=1?t.from:t.end.map((x,i)=>x-t.dir[i]),ray=minus(t.end,from);
+     out.push(...from,Math.hypot(...ray),...unit(ray),t.age,...t.face,t.burn,wind[0],wind[1],t.seed,t.rest,...t.room,...t.spots);
+   }
+   return out;
+ }
  // Input for ClawPyro.cpp. Presentation only: it reads events and view state and
  // never writes to them. It ages in simulated time, so a pause also holds the smoke.
  // swift: the fast fragments of lit, which Scene.frame has already sorted out.
@@ -1450,7 +1570,7 @@ class Scene {
      flecks[k++]=p.r;flecks[k++]=p.g;flecks[k++]=p.b;flecks[k++]=p.a;
      flecks[k++]=p.vx;flecks[k++]=p.vy;flecks[k++]=p.vz;
    }
-   return {bursts:pack(burn),ribbons:pack(cord),flecks:Buffer.from(flecks.buffer).toString('base64'),calm:!!(ui.aimMode||ui.myTurn&&turn.phase==='aim')};
+   return {bursts:pack(burn),ribbons:pack(cord),jets:pack(this.torches(dt)),flecks:Buffer.from(flecks.buffer).toString('base64'),calm:!!(ui.aimMode||ui.myTurn&&turn.phase==='aim')};
  }
 }
 module.exports={Scene,RECORD};

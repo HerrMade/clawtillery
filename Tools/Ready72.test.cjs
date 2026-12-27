@@ -88,14 +88,14 @@ test('the key switches once per press and leads back to a usable weapon', () => 
 
 test('the pointer reaches the switch above the grid, and that click never equips', () => {
   const {host, look, match, press, tick, picked} = opened(), click = down => host.input({key: 'LeftMouseButton', down});
-  host.input({dx: 0, dy: -60});
+  host.input({dx: 0, dy: -35});
   assert.deepEqual([look().point, look().menuPoint], [false, [.5, 0]], 'the upper edge still belongs to the weapons');
-  host.input({dx: 0, dy: -60});
+  host.input({dx: 0, dy: -35});
   assert.deepEqual([look().point, picked()], [true, 'yarnRocket']);
   click(true); click(true);
   assert.deepEqual([look().all, look().point, match.ui.menu], [true, true, true], 'one click, one switch');
   click(false);
-  host.input({dx: 124, dy: 160});
+  host.input({dx: 72, dy: 92});
   assert.deepEqual([look().point, picked()], [false, 'clawShotgun']);
   click(true); click(false); tick(2);
   assert.deepEqual([match.ui.menu, match.sim.turn.weapon], [false, 'clawShotgun']);
@@ -130,7 +130,7 @@ test('used up in hand, nothing left at all, and a find under the open arsenal', 
   assert.equal(empty.match.ui.menu, true, 'nothing can be equipped');
 
   const find = opened();
-  find.host.input({dx: 248, dy: 0});
+  find.host.input({dx: 144, dy: 0});
   assert.equal(find.picked(), 'alleySMG');
   find.ammo.clawShotgun = 0;
   assert.deepEqual([find.picked(), find.look().menuPoint], ['alleySMG', undefined], 'the choice stays, the pointer waits');
@@ -162,7 +162,7 @@ test('remote players can filter, while spectators see the exact same weapon and 
 
   const own = opened();
   own.press('F');
-  own.host.input({dx: 3 * 124, dy: 0});
+  own.host.input({dx: 3 * 72, dy: 0});
   assert.equal(own.picked(), 'sniper');
   const copy = opened();
   copy.host.readShelf(own.host.shelfState());
@@ -226,7 +226,7 @@ const INSIDE = {
   bigPaw: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},f.sourceId`]],
   royalClaw: [RULES, (n, r) => [`v.z-z)>${r})continue;`, `s.damage(v,${n[0]},f.owner);air(v,f.dx*143`]],
   hoover: [RULES, (n, r) => [`effect(s,id,c,1.2,${r},team)`, `s.damage(c,${n[0]},f.owner);}`]],
-  wool: [RULES, (n, r) => [`effect(s,id,c,3,${r},team)`, `s.damage(c,${n[0]},f.owner);f.hit.push`]],
+  wool: [RULES, (n, r) => [`effect(s,id,c,woolLimit(s),${r},team)`, `s.damage(c,${n[0]},f.owner);f.hit.push`]],
   mintMist: [RULES, (n, r) => [`effect(s,id,p,3,${r},team)`]],
   dot: [RULES, (n, r) => [`effect(s,id,p,2.1,${r},team)`]],
   magnet: [RULES, (n, r) => [`mark(s,id,p,600,${r},c,`]],

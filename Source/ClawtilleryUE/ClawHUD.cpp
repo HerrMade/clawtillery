@@ -1115,7 +1115,16 @@ void AClawHUD::DrawTopBar()
 	else if (Phase == TEXT("retreat")) { PhaseIcon = EClawIcon::Shield; }
 
 	const int32 Started = ShotsLeft < ShotsMax ? ShotsLeft : 0;
-	const FString Status = FString::Printf(TEXT("Runde %d \u00B7 %s"), RoundNo, *PhaseText(Phase, bCharging, bOverview, Started, Mark));
+	FString Activity = PhaseText(Phase, bCharging, bOverview, Started, Mark);
+	if (Phase == TEXT("aim") && !bCharging)
+	{
+		const FString Action = GetStr(Frame, TEXT("botAction"));
+		if (GetNum(Frame, TEXT("jetMax")) > 0.f) { Activity = TEXT("Im Flug"); }
+		else if (Action == TEXT("prep") || Action == TEXT("shot2")) { Activity = TEXT("Legt an"); }
+		else if (Action == TEXT("move")) { Activity = TEXT("In Bewegung"); }
+		else if (Action == TEXT("think") || Action == TEXT("rescue")) { Activity = TEXT("Plant den Zug"); }
+	}
+	const FString Status = FString::Printf(TEXT("Runde %d \u00B7 %s"), RoundNo, *Activity);
 	const float StatusW = FMath::Min(TextWidth(Status, 24.f) + 2.f, 250.f);
 	const float StripY = TopY + 49.f, StripH = 35.f;
 	if (!bCall)
@@ -1341,6 +1350,17 @@ void AClawHUD::DrawWeapon()
 	const float Left = bArt ? 108.f : 18.f;
 	Label(Item.IsValid() ? GetStr(Item, TEXT("name")) : FString(TEXT("Keine Waffe")), X + Left, Y + 10.f, 34.f, Cream, 0.f, CardW - Left - 15.f);
 	const float StockW = CardW - Left - 15.f - (bCharging ? 108.f : 0.f);
+	const float JetMax = GetNum(Frame, TEXT("jetMax"));
+	const float JetFuel = FMath::Clamp(GetNum(Frame, TEXT("jetFuel")), 0.f, JetMax);
+	if (JetMax > 0.f)
+	{
+		const float W = CardW - 36.f;
+		const FLinearColor FuelColor = JetFuel <= 2.f ? Alarm : Teal;
+		Label(FString::Printf(TEXT("Schub %.1f s"), JetFuel).Replace(TEXT("."), TEXT(",")), X + Left, Y + 50.f, 26.f, FuelColor, 0.f, StockW);
+		Fill(Slot, X + 18.f, Y + 98.f, W, 10.f);
+		Fill(FuelColor, X + 18.f, Y + 98.f, W * JetFuel / JetMax, 10.f);
+		return;
+	}
 	if (Item.IsValid()) { Label(StockText(FMath::RoundToInt(GetNum(Item, TEXT("ammo"))), true), X + Left, Y + 50.f, 26.f, Gold, 0.f, StockW); }
 	if (bCharging) { Label(FString::Printf(TEXT("Kraft %d %%"), FMath::RoundToInt(Power * 100.f)), X + CardW - 15.f, Y + 50.f, 26.f, Cream, 1.f, 102.f); }
 
@@ -1364,6 +1384,11 @@ void AClawHUD::DrawWeapon()
 			Badge(EClawIcon::Clock, StripX + 12.f, Y + 101.f, 28.f);
 			Label(FuseText(FuseSeconds), StripX + 32.f, TextY, 24.f, Cream, 0.f, 150.f);
 			if (IsMyTurn()) { Label(TEXT("Tasten 1 bis 5"), StripR, TextY + 2.f, 21.f, Muted, 1.f, 120.f); }
+			return;
+		}
+		if (WeaponId == TEXT("jetpack") && IsMyTurn() && GetNum(Item, TEXT("ammo")) != 0.f)
+		{
+			Label(TEXT("Leertaste halten + WASD"), StripX, TextY, 24.f, Cream, 0.f, CardW - 36.f);
 			return;
 		}
 		if (WeaponId == TEXT("pawSwipe"))

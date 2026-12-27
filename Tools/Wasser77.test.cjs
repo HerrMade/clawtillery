@@ -10,8 +10,9 @@ const init={"players":4,"catsPerTeam":4,"bots":4,"botLevel":2,"scheme":"standard
 for(const quality of ['low','ultra'])test('market splash stays on the drowned cat during the first 0.3 s on '+quality,t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-wasser-')),h=new Host(dir);
  t.after(()=>{h.scene?.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
- let tick=0,seen=0;
- for(let step=0;step<148;step++){
+ // The recording was made with 1.2 s of intro. Keep the shot on the same aiming tick.
+ let tick=-144,seen=0;
+ for(let step=0;step<196;step++){
    const f=h.frame({width:1920,height:1080,quality,steps:step?3:0,inputs:[],...(!step?{init}:{})});
    if(!step){
      for(let id=0;id<4;id++)h.match.ai.set(id,{input:()=>({held:{},actions:[]})});

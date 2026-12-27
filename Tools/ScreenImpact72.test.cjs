@@ -378,7 +378,7 @@ test('a real blast never moves the lens of the core',t=>{
  frame([],0,{init:{level:'tavern',seed:476,players:4,catsPerTeam:4}});
  let f=frame([down('Tab'),up('Tab'),down('Right'),up('Right')]);
  f=frame([down('Left'),up('Left'),down('Enter'),up('Enter')]);
- for(let i=0;i<15&&f.turn.phase!=='aim';i++)f=frame([],8);
+ for(let i=0;i<32&&f.turn.phase!=='aim';i++)f=frame([],8);
  assert.equal(f.turn.phase,'aim');
  frame([down('Q'),{dx:0,dy:520}],7);
  frame([down('LeftMouseButton')],8);

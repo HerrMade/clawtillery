@@ -206,10 +206,10 @@ test('WASD follows the camera, Q aims, SHIFT is fine aim', () => {
   near(angle(c.yaw, yaw + .4), 0, 1e-9, 'Q takes over the orbit heading');
   const pitch = c.pitch;
   m.input({dx: 100, dy: -50}); run(m, 1);
-  near(angle(c.yaw, yaw + .7185), 0, 1e-9, 'aim yaw');
-  near(c.pitch, pitch + .15925, 1e-9, 'aim pitch');
+  near(angle(c.yaw, yaw + .87775), 0, 1e-9, 'aim yaw');
+  near(c.pitch, pitch + .238875, 1e-9, 'aim pitch');
   key(m, 'LeftShift', true); m.input({dx: 100, dy: 0}); run(m, 1);
-  near(angle(c.yaw, yaw + .7835), 0, 1e-9, 'fine aim');
+  near(angle(c.yaw, yaw + .94275), 0, 1e-9, 'fine aim');
   key(m, 'Q', false);
   assert.equal(m.snapshot().ui.aimMode, false);
 });
@@ -359,8 +359,8 @@ test('a target map opened from the weapon menu starts with a centred cursor', ()
   press('T'); run(m, 1);
   assert.ok(m.ui.targetMode, 'map is open');
   host.input({dx: 300, dy: -200});
-  near(host.px, .8, 1e-9, 'cursor x');
-  near(host.py, .3, 1e-9, 'cursor y');
+  near(host.px, .5+300/900, 1e-9, 'cursor x');
+  near(host.py, .5-200/900, 1e-9, 'cursor y');
   press('T'); run(m, 1);
   press('RightMouseButton'); run(m, 1);
   assert.ok(m.ui.menu, 'weapon menu is open');
@@ -479,10 +479,10 @@ test('a zoomed scope keeps its mouse precision, without zoom it aims at normal s
   key(m, 'Q', true); run(m, 1);
   const travel = () => aimed(m, () => m.input({dx: 100, dy: 0}))[0];
   assert.equal(m.ui.scopeZoom, 4);
-  near(travel(), .245 * 1.06 / 4, 1e-9, 'zoom 4');
+  near(travel(), .33 * 1.06 / 4, 1e-9, 'zoom 4');
   m.input({wheel: -1}); m.input({wheel: -1});
   assert.equal(m.ui.scopeZoom, 1);
-  near(travel(), .3185, 1e-9, 'zoom 1');
+  near(travel(), .47775, 1e-9, 'zoom 1');
 });
 
 // Travel of a held key per tick in the sim.
@@ -523,7 +523,7 @@ for (const [label, act, yaw] of [
 });
 
 test('mouse and keys add up when they pull against each other, also at the pitch limits', () => {
-  const m = aiming(), c = m.sim.activeCat(), yaw = 1.3 * TURN - .0637, pitch = 1.3 * TILT - .0637;
+  const m = aiming(), c = m.sim.activeCat(), yaw = 1.3 * TURN - .09555, pitch = 1.3 * TILT - .09555;
   key(m, 'D', true); key(m, 'W', true);
   moved(aimed(m, () => m.input({dx: -20, dy: 20})), yaw, pitch, 'free');
   c.pitch = 1.5;
@@ -534,7 +534,7 @@ test('mouse and keys add up when they pull against each other, also at the pitch
   key(m, 'S', false); key(m, 'W', true);
   c.pitch = 1.5; run(m, 5);
   near(c.pitch, 1.5, 1e-9, 'W stops at the limit');
-  moved(aimed(m, () => { key(m, 'W', false); m.input({dx: 0, dy: 10}); }), 1.3 * TURN, -.03185, 'leaving the limit');
+  moved(aimed(m, () => { key(m, 'W', false); m.input({dx: 0, dy: 10}); }), 1.3 * TURN, -.047775, 'leaving the limit');
 });
 
 test('a shot leaves along the shown aim plus the mouse, a charge halves the key turn', () => {
@@ -552,7 +552,7 @@ test('a shot leaves along the shown aim plus the mouse, a charge halves the key 
   m.input({dx: 10, dy: 0});
   key(m, 'MOUSE1', false); run(m, 1);
   assert.equal(shots.length, 1);
-  near(angle(shots[0][0], yaw), .03185, 1e-9, 'shot yaw');
+  near(angle(shots[0][0], yaw), .047775, 1e-9, 'shot yaw');
   near(shots[0][1], pitch, 1e-9, 'shot pitch');
 });
 
@@ -633,7 +633,7 @@ for (const [label, leave] of [
   moved(aimed(m, () => m.input({dx: 100, dy: 0})), .065, 0, 'fine mouse');
   moved(aimed(m, () => key(m, 'D', true)), .16 * TURN, 0, 'fine key');
   key(m, 'D', false); key(m, 'LeftShift', false);
-  moved(aimed(m, () => m.input({dx: 100, dy: 0})), .3185, 0, 'SHIFT released');
+  moved(aimed(m, () => m.input({dx: 100, dy: 0})), .47775, 0, 'SHIFT released');
 });
 
 test('SHIFT released inside the weapon menu does not keep the aim fine', () => {
@@ -643,7 +643,7 @@ test('SHIFT released inside the weapon menu does not keep the aim fine', () => {
   key(m, 'LeftShift', false);
   tap(m, 'ESCAPE'); run(m, 1);
   assert.equal(m.ui.aimMode, true);
-  moved(aimed(m, () => m.input({dx: 100, dy: 0})), .3185, 0, 'mouse');
+  moved(aimed(m, () => m.input({dx: 100, dy: 0})), .47775, 0, 'mouse');
 });
 
 test('mouse and wheel follow a weapon picked in the same tick', () => {
@@ -653,8 +653,8 @@ test('mouse and wheel follow a weapon picked in the same tick', () => {
     assert.ok(m.input({weapon}), weapon + ' selected');
     m.input({dx: 100, dy: 0});
   });
-  moved(swap('sniper'), .245 * 1.06 / 4, 0, 'to the scope');
-  moved(swap('hairball'), .3185, 0, 'away from the scope');
+  moved(swap('sniper'), .33 * 1.06 / 4, 0, 'to the scope');
+  moved(swap('hairball'), .47775, 0, 'away from the scope');
   assert.ok(m.input({weapon: 'sniper'}));
   assert.equal(m.input({wheel: 1}), true);
   assert.equal(m.ui.scopeZoom, 6);

@@ -564,7 +564,8 @@ const below=({Min,Max},points)=>points.filter(p=>p.u>Min.X&&p.u<Max.X&&p.v>Min.Y
 function reported(t) {
   const f=start(t,{level:'winter',seed:1216,players:4,catsPerTeam:4,bots:0,voice:'off'},'low',{});
   let frame;
-  for(let i=0;i<45;i++)frame=f.play([],4);
+  // Match the old shoulder view 1.35 s after the establishing shot.
+  for(let i=0;i<57;i++)frame=f.play([],4);
   assert.equal(f.sim.activeCat().name,'Rascal');
   return {f,frame};
 }

@@ -155,7 +155,7 @@ test('the way back from a projectile is one cut, then steady, and a head over an
 
 test('a half turn in Q beside a wall changes the shoulder and keeps shooter and target in sight',t=>{
  // Half a turn of the mouse in one message. The wall beside the cat changes from its right to its left.
- const HALF=Math.PI/.003185,script={0:[down('Q')],60:[{dx:HALF,dy:0}],120:[{dx:HALF,dy:0}]};
+ const HALF=Math.PI/.0047775,script={0:[down('Q')],60:[{dx:HALF,dy:0}],120:[{dx:HALF,dy:0}]};
  const DEPTH={60:150,120:450,180:150};
  const [slow,base,fast]=RATES.map(hz=>{
    const {h,s,v,cat,frame,director}=world(t,{build:terrain=>{

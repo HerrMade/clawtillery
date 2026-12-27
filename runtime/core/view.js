@@ -1466,6 +1466,7 @@
     }
   }
 
+  const INTRO_SECONDS=2.45;
   class Director {
     constructor(view) {
       this.view=view;
@@ -1473,7 +1474,7 @@
       this.center=[w/2,135,d/2];
       this.camera={pos:[w/2+650,1080,d/2+1020],target:this.center.slice(),near:1.6,far:11500,fov:.89};
       this.eye=this.camera.pos.slice(); this.focus=this.center.slice();
-      this.zoom=1; this.trauma=0; this.intro=1.65;
+      this.zoom=1; this.trauma=0; this.intro=INTRO_SECONDS;
       this.boomLength=Infinity;
     }
     orbit(dx,dy) {
@@ -1893,7 +1894,7 @@
         eye=V.add(target,[0,distance,distance*.115]);
         fov=.91; rate=6;
       } else if(this.intro>0) {
-        mode='intro'; const u=1-this.intro/1.65, angle=1.02+u*.88;
+        mode='intro'; const u=1-this.intro/INTRO_SECONDS, angle=1.02+u*.88;
         eye=along(this.center,aim(angle,.66),1650-u*580);
         target=V.lerp(this.center,pivot,smooth(.25,1,u)); rate=5;
       } else if(winner) {
@@ -3247,9 +3248,10 @@
       this.env.flash=[...p,r];
       this.env.flashColor=color;
     }
-    muzzlePoint(id,weapon,origin,dir,range=Infinity){
+    // held: is the weapon in the picture? This lens is inside the head in Q, the one of Unreal is not.
+    muzzlePoint(id,weapon,origin,dir,range=Infinity,held=!this.aiming){
       const rig=this.cats.get(id);
-      if(this.aiming || !rig?.item || rig.equipped!==weapon || !barrels[weapon])return origin;
+      if(!held || !rig?.item || rig.equipped!==weapon || !barrels[weapon])return origin;
       const tip=M4.point(rig.item.worldMatrix(),barrels[weapon]),delta=V.sub(tip,origin);
       // Never show a flash on the far side of the traced impact.
       if(V.len(delta)>45 || V.dot(dir,delta)>range-1)return origin;
@@ -3258,6 +3260,8 @@
     shot(e){
       const ray=e.e==='shot', weapon=e.weapon||'clawShotgun';
       if(!ray && !['laserMissile','yarnRocket','iceCannon','sniper','flamethrower'].includes(weapon))return;
+      // Unreal draws this jet from the nozzle on, see Scene.torches. No solid flare on top of it.
+      if(weapon==='flamethrower' && this.nativeFlame)return;
       const start=ray?[e.x0,e.y0,e.z0]:xyz(e);
       const end=ray?[e.x1,e.y1,e.z1]:null,delta=ray?V.sub(end,start):aim(e.yaw,e.pitch);
       if(!Number.isFinite(V.len(delta))||V.len(delta)<.01)return;

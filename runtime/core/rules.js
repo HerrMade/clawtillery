@@ -7,7 +7,7 @@
   }
   toy('hoover',"Saugmonster",'instant',2,"Saug Katzen und lose Teile in der Nähe zu dir heran und nies sie dann im hohen Bogen wieder raus.");
   toy('mintMist',"Katzenminzwolke",'target',2,"Hüll Rivalen in Minznebel und vernebel ihnen die Sinne. Ihre Steuerung läuft kurz verkehrt herum. Einmal pro Zug, danach darfst du noch angreifen.",true);
-  toy('wool',"Mega-Wollknäuel",'instant',2,"Roll ein Riesenknäuel los. Bergab wird es immer schneller und nimmt jede Katze auf dem Weg mit.");
+  toy('wool',"Mega-Wollknäuel",'instant',2,"Rollt bis zur Wand, zum Wasser oder zum Rand. Bergab wird es schneller und trifft jede gegnerische Katze einmal.");
   toy('hideBox',"Kartonfestung",'instant',2,"Fängt einmal Schaden ab. Rückstoß und Eis wirken weiter. Verbirgt Namen und LP, der Teamring bleibt.",true);
   toy('dot',"Jag den Punkt",'target',2,"Setz den roten Punkt auf trockenen Boden. Neugierige Rivalen laufen darauf zu, auch über eine Kante.");
   toy('life',"Neuntes Leben",'instant',1,"Ein Glücksbringer holt dich einmal aus dem Wasser zurück. Sag dem Tod, er soll noch kurz warten.",true);
@@ -276,7 +276,7 @@
         }
         break;
       }
-      case 'wool': Object.assign(effect(s,id,c,3,33,team),{dx,dz,speed:210,hit:[],owner:c.id});break;
+      case 'wool': Object.assign(effect(s,id,c,woolLimit(s),33,team),{dx,dz,speed:210,hit:[],owner:c.id});break;
       case 'hoover': Object.assign(effect(s,id,c,1.2,200,team),{owner:c.id,dx,dz});break;
       case 'dot':effect(s,id,p,2.1,220,team).owner=c.id;break;
       case 'mintMist':
@@ -358,7 +358,7 @@
         a.splits.push(Math.round(100*(cfg.turnTime-t.timer)));
         a.goal=a.stops[++a.stage]||a.finish;
         s.teams[0].ammo.jetpack=1;
-        if(c.state==='jet')c.fuel=5;
+        if(c.state==='jet')c.fuel=CT.JET_SECONDS;
         effect(s,'zoomies',p,.72,42,0);
         s.emit({e:'pickup',checkpoint:true,catId:c.id,x:p.x,y:p.y,z:p.z,what:'Fauch-Jet aufgetankt'});
         say(s,'Fisch '+a.stage+' von '+a.stops.length+'! Fauch-Jet aufgetankt.');
@@ -420,15 +420,11 @@
         }
       }
       if(f.type==='wool'){
-        const x=f.x+f.dx*f.speed*dt,z=f.z+f.dz*f.speed*dt;
-        let floor=Math.min(s.terrain.H-4,f.y+26);
-        // A ferry deck is eight units thick, so the scan cannot skip it.
-        const deck=CT.Levels.deckAt(s,x,z)?.y??-1;
-        while(floor>t.waterLevel&&!s.terrain.solid(x,floor,z)&&!(floor<=deck&&floor>deck-8))floor-=3;
-        const top=floor+26;
-        if(floor<=t.waterLevel||top>=f.y+52){f.until=s.time;continue;}
-        f.speed=CT.clamp(f.speed+(f.y-top)*.9,150,365);
-        Object.assign(f,{x,z,y:top});
+        const stop=rollWool(s,f,dt);
+        if(stop){
+          if(stop==='water')s.emit({e:'splash',x:f.x,y:t.waterLevel,z:f.z,big:true});
+          f.until=s.time;continue;
+        }
       }
       if(f.type==='hoover' && age<.88){
         for(const o of s.objs)if(o.kind!=='proj' && gap(o,f)<f.r){
@@ -579,6 +575,22 @@
   }
   const forward=(c)=>({dx:Math.cos(c.pitch)*Math.cos(c.yaw),dy:Math.sin(c.pitch),dz:Math.cos(c.pitch)*Math.sin(c.yaw)});
   const along=(f,d)=>({x:f.x+d*f.dx,y:f.y+d*f.dy,z:f.z+d*f.dz});
+  // It always rolls in a straight line at >= 150 units/s. The diagonal is
+  // a corruption guard, never a lifetime shorter than a playable trajectory.
+  const woolLimit=s=>Math.hypot(s.level.width,s.level.depth)/150+1;
+  function rollWool(s,f,dt){
+    const x=f.x+f.dx*f.speed*dt,z=f.z+f.dz*f.speed*dt;
+    if(!(x>=0 && z>=0 && x<s.level.width && z<s.level.depth))return 'edge';
+    const floorStart=f.y+26, water=s.turn.waterLevel, surface=CT.aimSurface(s);
+    let floor=Math.min(s.terrain.H-4,floorStart);
+    // The same solid surface includes intact props and the moving ferry decks.
+    while(floor>water&&!surface.solid(x,floor,z))floor-=3;
+    if(floor<=water)return 'water';
+    if(floor>=floorStart)return 'wall';
+    f.speed=CT.clamp(f.speed+(f.y-floor-26)*.9,150,365);
+    f.x=x;f.z=z;f.y=floor+26;
+    return null;
+  }
   function clearLine(s,p,q){
     const len=gap(p,q),surface=CT.aimSurface(s);
     for(let i=3;i<len-3;i+=3){
@@ -896,7 +908,7 @@
       }
     }
   }
-  CT.Arsenal={weapons,clearLine,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,batStrike,flame};
+  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,batStrike,flame};
   // Daily shots are local practice. The simulation owns the final score,
   // the menu alone can write a record. Replays never count as attempts.
   const dailySeeds={

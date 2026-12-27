@@ -33,6 +33,23 @@ Der erste Abend
 
 Was sich geändert hat
 
+Der Fauch-Jet hat neun Sekunden Schub. Gleitflug spart Treibstoff.
+Im Rennen füllt jeder Fisch den Tank wieder ganz. Bei leerem Tank
+droht Fallschaden, also heb dir etwas für die Landung auf.
+
+Das Mega-Wollknäuel rollt auf freier Bahn bis ans Wasser, an ein
+Hindernis oder an den Spielfeldrand. Es trifft jede Katze höchstens einmal.
+
+Die erste Kamerafahrt lässt dir mehr Zeit zum Orientieren. Die Bots
+zeigen vor dem Schuss länger, welche Waffe sie wählen und wohin sie zielen.
+Beim Zielen und im Waffenmenü reagiert die Maus schneller. Mit Umschalt
+kannst du weiter fein zielen.
+
+Der Flammenwerfer zeigt den Feuerstrahl mit Glut und Rauch. Die Musik
+im Menü ist um 6 dB lauter. Deine Regler bleiben unverändert.
+
+Frühere Änderungen
+
 Die Kamera zeigt mehr von der aktiven Waffe und bleibt nach einer Bruchlandung
 kurz beim Opfer. Für zwei Teams ist die letzte Katze vor dem ersten Zug auf
 Standard, Schnell und Kistenchaos geschützt, wenn sie sich retten lässt.

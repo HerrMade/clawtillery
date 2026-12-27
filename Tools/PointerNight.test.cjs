@@ -100,7 +100,7 @@ function game() {
 }
 
 for (const [weapon, travel, label] of [
-  ['yarnRocket', 0, 'only closes it'], ['yarnRocket', 1, 'keeps the rocket'], ['clawShotgun', 124, 'takes the shotgun'],
+  ['yarnRocket', 0, 'only closes it'], ['yarnRocket', 1, 'keeps the rocket'], ['clawShotgun', 72, 'takes the shotgun'],
 ]) for (const late of [false, true])
   test(`arsenal: a double click that ${label} does not shoot${late ? ', also before the closing is on screen' : ''}`, () => {
     const g = game(), {host, match} = g;

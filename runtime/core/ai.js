@@ -51,7 +51,18 @@
     constructor(sim, team) { this.sim = sim; this.team = team; this.turnCat = null; this.persona = pickPersona(sim, team); this.reset(); }
     _roll() { return this.dice ? this.dice() : Math.random(); }
     get personaName() { return (PERSONAS[this.persona] || PERSONAS.trickster).name; }
+    // Ease onto the last few degrees instead of snapping to the firing line.
+    // The planner, charge curve, projectile speed and retreat keep their own clocks.
+    _lineUp(out,dy,dp,dt,urgent) {
+      if(Math.abs(dy)<=1e-7 && Math.abs(dp)<=1e-7)return true;
+      const limit=urgent?3.6:1.42,step=limit*dt;
+      const share=Math.max(Math.abs(dy),Math.abs(dp))<.006?1:Math.min(1,dt*(urgent?60:9),step/Math.max(Math.abs(dy),Math.abs(dp)*1.25));
+      out.actions.push({a:'aim',dyaw:dy*share,dpitch:dp*share});
+      this.steadyAt=0;
+      return false;
+    }
     reset() {
+      this.presented=null;this.steadyAt=0;this.showAt=0;
       this.job=null;this.replans=0;this.candidates=0;this.probes=0;
       this.dodge=null;this.rescue=null;this.jetUsed=false;this.flanked=false;this.portUsed=false;this.waitPort=0;this.axis=null;this.trackAt=0;this.pilotAim=null;this.geared=false;this.gearT=0;this.holds=0;this.noShell=false;
       this.plan = null; this.gen = null; this.t = 0; this.stage = 'think'; this.walkT = 0; this.fired = false;
@@ -144,19 +155,28 @@
           this.geared=true;
           const gear=this._gear(cat,p);
           if(gear){
-            this.gearT=this.t+.6; // long enough to see what was put on
+            this.gearT=this.t+(T.timer>7?1.15:.35); // long enough to see what was put on
             out.actions.push({a:'select',w:gear},{a:'fireDown'});
             return out;
           }
         }
         if(this.t<this.gearT)return out;
+        if(this.presented!==p){
+          this.presented=p;this.showAt=this.t;this.steadyAt=0;
+        }
         if (T.weapon !== p.weapon) out.actions.push({ a: 'select', w: p.weapon });
         if (p.fuse) out.actions.push({ a: 'fuse', v: p.fuse });
         // A novice takes a first sight, then makes one small correction.
         const adjust=p.sight && this.t<p.sight.until && T.timer>6;
         const dy = CT.angDiff(cat.yaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch;
-        if (Math.abs(dy) > 0.004 || Math.abs(dp) > 0.004) { out.actions.push({ a: 'aim', dyaw: CT.clamp(dy, -0.06, 0.06), dpitch: CT.clamp(dp, -0.05, 0.05) }); return out; }
-        if (this.t < (p.sight && T.timer>6?p.sight.until+.24:1.5)) return out;
+        const urgent=T.timer<=5;
+        if(!this._lineUp(out,dy,dp,dt,urgent))return out;
+        if(!this.steadyAt)this.steadyAt=this.t;
+        if(!urgent){
+          const beat=((T.round+this.team*3)%5)*.11;
+          if(adjust || this.t<4.2+beat || this.t-this.showAt<2.1 ||
+             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95))return out;
+        }
         if (!cat.grounded && this.airT < 2) { this.airT += dt; return out; } // let a walk/jump land first
         // A moving waterline or a collapsing prop can invalidate a pending marker.
         if(p.weapon==='dot' && CT.dotProblem(sim,p.target)){
@@ -204,10 +224,12 @@
       }
       if (this.stage === 'shot2') {
         const since = this.t - this.shot1T, tc = p.tid != null ? sim.catById(p.tid) : null;
-        if (since < 0.8 || (live(tc) && !tc.grounded && since < 2.4)) return out; // let the target land
-        if (!this.aim2) this.aim2 = this._reaim(cat, p);
+        if (since < (T.timer>3?1.25:.5) || (live(tc) && !tc.grounded && since < 2.4 && T.timer>3)) return out; // let the target land
+        if (!this.aim2) { this.aim2 = this._reaim(cat, p); this.steadyAt=0; }
         const a = this.aim2, dy = CT.angDiff(cat.yaw, a.yaw), dp = a.pitch - cat.pitch;
-        if (Math.abs(dy) > 0.004 || Math.abs(dp) > 0.004) { out.actions.push({ a: 'aim', dyaw: CT.clamp(dy, -0.06, 0.06), dpitch: CT.clamp(dp, -0.05, 0.05) }); return out; }
+        if(!this._lineUp(out,dy,dp,dt,T.timer<=3))return out;
+        if(!this.steadyAt)this.steadyAt=this.t;
+        if(T.timer>3 && this.t-this.steadyAt<.6)return out;
         // The same last look for shell two, along the very line it will take. It
         // has to be fired, so turn away instead of waiting for the clock.
         if(a.exact)out.actions.push({a:'aim',dyaw:dy,dpitch:dp});
@@ -1184,25 +1206,25 @@
     }
     // Giant yarn ball: follows the floor like the host effect, hits each rival once and carries it along.
     _wool(ctx, cat, yaw) {
-      const s = this.sim, tr = s.terrain, wl = s.turn.waterLevel, dx = Math.cos(yaw), dz = Math.sin(yaw), dt = 1 / 60, hit = new Set();
-      let x = cat.x, y = cat.y, z = cat.z, speed = 210, gain = 0, loss = 0;
-      for (let t = 0; t < 3; t += dt) {
-        const nx = x + dx * speed * dt, nz = z + dz * speed * dt;
-        let floor = Math.min(tr.H - 4, y + 26);
-        const deck=CT.Levels.deckAt(s,nx,nz)?.y??-1;
-        while (floor > wl && !tr.solid(nx, floor, nz) && !(floor<=deck&&floor>deck-8)) floor -= 3;
-        const top = floor + 26;
-        if (floor <= wl || top >= y + 52) break;
-        speed = CT.clamp(speed + (y - top) * 0.9, 150, 365); x = nx; z = nz; y = top;
-        for (const c of s.cats) {
-          if (!c.alive || c.team === this.team || hit.has(c.id) || Math.hypot(c.x - x, c.y - y, c.z - z) > 43) continue;
-          if (!CT.Arsenal.clearLine(s,{x,y,z},c)) continue;
-          hit.add(c.id);
-          const v = this._knock(ctx, c, [dx * speed, 130, dz * speed], 26);
-          if (v < 0) loss -= v; else gain += v;
+      const s=this.sim, dx=Math.cos(yaw), dz=Math.sin(yaw);
+      const f={x:cat.x,y:cat.y,z:cat.z,dx,dz,speed:210};
+      // Reject cats outside the swept strip before sampling a long lane.
+      const left=s.cats.filter(c=>c.alive&&c.team!==this.team&&
+        Math.abs((c.x-cat.x)*dz-(c.z-cat.z)*dx)<=43&&(c.x-cat.x)*dx+(c.z-cat.z)*dz>=-43);
+      let gain=0,loss=0;
+      const limit=Math.ceil(CT.Arsenal.woolLimit(s)*60);
+      for(let i=0;left.length&&i<limit;i++){
+        if(CT.Arsenal.rollWool(s,f,1/60))break;
+        for(let j=left.length-1;j>=0;j--){
+          const c=left[j];
+          if((c.x-f.x)*dx+(c.z-f.z)*dz < -43){left.splice(j,1);continue;}
+          if(Math.hypot(c.x-f.x,c.y-f.y,c.z-f.z)>43||!CT.Arsenal.clearLine(s,f,c))continue;
+          left.splice(j,1);
+          const v=this._knock(ctx,c,[dx*f.speed,130,dz*f.speed],26);
+          if(v<0)loss-=v;else gain+=v;
         }
       }
-      return { gain, loss };
+      return {gain,loss};
     }
     // Can the cat walk clear of a blast at (x, z) within the retreat time?
     _escape(cat, x, z, need) {

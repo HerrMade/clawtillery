@@ -180,7 +180,7 @@ function heading(t,level,seed,last) {
  cat.pitch=.35;
  let f;
  for(let k=0;k<=last;k++) {
-   if(k)frame(1,{inputs:[{dx:Math.PI/4/.003185,dy:0}]});
+   if(k)frame(1,{inputs:[{dx:Math.PI/4/.0047775,dy:0}]});
    for(let i=0;i<9;i++)f=frame(5);
  }
  return {f,frame,scene,v,rig,cat};

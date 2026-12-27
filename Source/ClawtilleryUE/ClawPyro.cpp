@@ -1965,6 +1965,632 @@ namespace ClawPyro
         }
     }
 
+    // One jet of the flamethrower from Scene.torches. The age counts from the shot, Life is when the
+    // fuel runs out and Rest what smoke and glow get after that. Room holds the free distance around
+    // the axis in six rings of eight spokes, Spots eight places on the surface and how far each lies
+    // from the hit. A distance of zero means that there is no surface.
+    struct FJet { float From[3],Length,Way[3],Age,Face[3],Life,Wind[2],Seed,Rest,Room[48],Spots[8][4]; };
+    static_assert(sizeof(FJet)==384,"Jet protocol mismatch");
+    // How fast the fire runs along a jet, in Unreal units per second.
+    constexpr double JetPace=760.0;
+    constexpr float FireCore[3]={1.f,.74f,.34f};
+    constexpr float FireBody[3]={1.f,.36f,.055f};
+    // M_Pyro adds light of its own to a hot layer, so its fire starts from a deeper orange.
+    constexpr float FireRoll[3]={1.f,.26f,.036f};
+    constexpr float FireEdge[3]={1.f,.17f,.022f};
+
+    // The shape that all layers of a jet share: one bending axis, one uneven width and one front and
+    // tail. Every wave runs from the nozzle to the end, so the layers move as a single fire.
+    struct FTorch
+    {
+        const FJet* Jet;
+        FVector Root,End,Way,Side,Up,Face,Breeze;
+        double Long=1.0,Age=0.0,Life=1.0,Rest=1.0,Seed=0.0;
+        // Where the fire ends on its way out, and where it begins once the fuel is cut.
+        double Front=1.0,Cut=0.0;
+        double Power=0.0;
+        bool bHit=false;
+
+        explicit FTorch(const FJet& Source) : Jet(&Source)
+        {
+            Root=Place(Source.From);
+            Way=FVector(Source.Way[0],Source.Way[2],Source.Way[1]).GetSafeNormal(UE_SMALL_NUMBER,FVector::ForwardVector);
+            Long=FMath::Max(2.0,2.0*Source.Length);
+            End=Root+Way*Long;
+            // Spokes count from Side towards Up, see Scene.torch.
+            const double Flat=FMath::Sqrt(Way.X*Way.X+Way.Y*Way.Y);
+            Side=Flat>1.e-3 ? FVector(-Way.Y/Flat,Way.X/Flat,0.0) : FVector::ForwardVector;
+            Up=Flat>1.e-3 ? FVector(-Way.X*Way.Z/Flat,-Way.Y*Way.Z/Flat,Flat) : FVector(0.0,Way.Z,-Way.Y);
+            Face=FVector(Source.Face[0],Source.Face[2],Source.Face[1]);
+            bHit=Face.SizeSquared()>.25;
+            Breeze=FVector(Source.Wind[0],Source.Wind[1],0.0);
+            Age=FMath::Max(0.0,static_cast<double>(Source.Age));
+            Life=FMath::Max(.1,static_cast<double>(Source.Life));
+            Rest=FMath::Max(.1,static_cast<double>(Source.Rest));
+            Seed=Source.Seed;
+            const double Lead=FMath::Min(1.0,Age/.1);
+            Front=Long*(.3+.7*Lead*(2.0-Lead));
+            Cut=Long*(1.3*Smooth(Life-.16,Life+.1,Age)-.15);
+            Power=(.6+.4*Smooth(0.0,.05,Age))*(1.0-Smooth(Life-.04,Life+.14,Age));
+        }
+        // Free distance from the axis at a share of the length, in one direction around it.
+        double Clearance(double Share,double Angle) const
+        {
+            const double Row=FMath::Clamp(6.0*Share-.5,0.0,5.0);
+            const int32 Ring=FMath::Min(static_cast<int32>(Row),4);
+            const double Turn=8.0*FMath::Frac(Angle/Tau);
+            const int32 Spoke=static_cast<int32>(Turn)&7;
+            const int32 Next=(Spoke+1)&7;
+            const double Part=FMath::Frac(Turn);
+            const auto Free=[&](int32 First)
+            {
+                return 2.0*((1.0-Part)*Jet->Room[First+Spoke]+Part*Jet->Room[First+Next]);
+            };
+            return FMath::Lerp(Free(8*Ring),Free(8*Ring+8),Row-Ring);
+        }
+        // The same for the tightest direction.
+        double Narrow(double Share) const
+        {
+            double Least=Clearance(Share,0.0);
+            for (int32 Spoke=1;Spoke<8;++Spoke) Least=FMath::Min(Least,Clearance(Share,.125*Tau*Spoke));
+            return Least;
+        }
+        FVector Around(double Angle) const
+        {
+            return Side*FMath::Cos(Angle)+Up*FMath::Sin(Angle);
+        }
+        // Half width of the fire without its waves. It stays inside the cone that the core tests.
+        double Girth(double D) const
+        {
+            return 2.6+31.0*FMath::Pow(FMath::Clamp(D/284.0,0.0,1.1),.8);
+        }
+        double Radius(double D) const
+        {
+            const double Flow=D-JetPace*Age;
+            return Girth(D)*(1.0+.15*FMath::Sin(.045*Flow+Tau*Seed)+.09*FMath::Sin(.083*Flow+9.0*Seed));
+        }
+        // The middle of the fire. It swings around the line of the shot and is tied to it at the nozzle.
+        FVector Axis(double D) const
+        {
+            const double Share=FMath::Clamp(D/Long,0.0,1.1);
+            const double Loose=FMath::Min(9.0,.045*D)*(bHit ? 1.0-.55*Share : 1.0);
+            const double Flow=D-JetPace*Age;
+            const double X=Loose*(.64*FMath::Sin(.031*Flow+Tau*Seed)+.36*FMath::Sin(.067*Flow+11.0*Seed));
+            const double Y=.8*Loose*(.64*FMath::Sin(.027*Flow+5.0*Seed+1.7)+.36*FMath::Sin(.073*Flow+17.0*Seed))+5.0*Share*Share;
+            const double Off=FMath::Sqrt(X*X+Y*Y);
+            const double Fit=Off>.01 ? FMath::Min(1.0,.8*Clearance(Share,FMath::Atan2(Y,X))/Off) : 1.0;
+            return Root+Way*D+Side*(X*Fit)+Up*(Y*Fit);
+        }
+        // How much fire there is at a distance from the nozzle. A free jet frays out at its front. One
+        // that has reached a surface burns on right up to it.
+        double Fill(double D) const
+        {
+            const double Quiver=bHit ? 0.0 : .04*Long*FMath::Sin(29.0*Age+Tau*Seed);
+            const double Stop=Front+(bHit ? .5*Long*Smooth(.8,1.0,Front/Long) : Quiver);
+            return Power*Smooth(Cut-.12*Long,Cut+.12*Long,D)*(1.0-Smooth(.68*Stop,Stop,D));
+        }
+    };
+
+    // Fire thins out before it fills the lens and in front of a cat in plain view. At least two
+    // thirds stay there, because the usual target stands right behind the end of the jet.
+    static double Clearly(const FLens& Lens,const FVector& At,double Size)
+    {
+        return Smooth(10.0,70.0,FVector::DotProduct(At-Lens.Eye,Lens.Ahead))*(.6+.4*Sidestep(Lens,At,.5*Size));
+    }
+    static void Blend(const float* From,const float* To,double Share,float (&Out)[3])
+    {
+        const float Part=static_cast<float>(FMath::Clamp(Share,0.0,1.0));
+        for (int32 Channel=0;Channel<3;++Channel) Out[Channel]=FMath::Lerp(From[Channel],To[Channel],Part);
+    }
+    static void Patch(FBatch& Batch,const FVector& At,const FVector& X,const FVector& Y,const FColor& Colour,const FVector2D& Tone)
+    {
+        Batch.Add(At-X-Y,Colour,FVector2D(0.0,0.0),Tone);
+        Batch.Add(At+X-Y,Colour,FVector2D(1.0,0.0),Tone);
+        Batch.Add(At+X+Y,Colour,FVector2D(1.0,1.0),Tone);
+        Batch.Add(At-X+Y,Colour,FVector2D(0.0,1.0),Tone);
+    }
+    // Half of a cross section that faces the lens. Each side only takes the room that it has, so a
+    // jet along a wall or over a floor flattens on that side and never shows behind the cover. Broad
+    // falls to zero when the lens looks along the jet, where a band has no width to show.
+    static FVector Fitted(const FTorch& Torch,const FLens& Lens,double D,double Half,FVector& At,double& Broad)
+    {
+        const FVector Run=(Torch.Axis(D+5.0)-Torch.Axis(FMath::Max(0.0,D-5.0))).GetSafeNormal(UE_SMALL_NUMBER,Torch.Way);
+        const FVector Sight=At-Lens.Eye;
+        Broad=1.0-Smooth(.965,.997,FMath::Abs(FVector::DotProduct(Run,Sight.GetSafeNormal())));
+        const FVector Out=FVector::CrossProduct(Run,Sight).GetSafeNormal();
+        const double Turn=FMath::Atan2(FVector::DotProduct(Out,Torch.Up),FVector::DotProduct(Out,Torch.Side));
+        const double Plus=FMath::Min(Half,Torch.Clearance(D/Torch.Long,Turn)+2.0);
+        const double Minus=FMath::Min(Half,Torch.Clearance(D/Torch.Long,Turn+.5*Tau)+2.0);
+        At+=Out*(.5*(Plus-Minus));
+        return Out*(.5*(Plus+Minus));
+    }
+
+    // One soft strand of M_Spark along the whole jet.
+    struct FBand
+    {
+        const float* Near;
+        const float* Far;
+        // Width as a share of the fire, length as a share of the jet, and how far it narrows.
+        double Wide,Extent,Point;
+        double White,Alpha,Gain,Heat;
+        // Phase of a strand that slips around inside the fire. Zero stays on the axis.
+        double Slip;
+    };
+    static void Stream(const FTorch& Torch,const FLens& Lens,const FBand& Band,int32 Steps,double Shown,FBatch& Batch)
+    {
+        const double Stop=Torch.Front*Band.Extent;
+        TArray<FNode> Nodes;
+        Nodes.SetNum(Steps+1);
+        for (int32 I=0;I<=Steps;++I)
+        {
+            const double Q=static_cast<double>(I)/Steps;
+            // Shorter steps near the nozzle, where the jet opens.
+            const double D=Stop*FMath::Pow(Q,1.2);
+            const double Flow=D-1.1*JetPace*Torch.Age;
+            const double Full=Torch.Radius(D);
+            FNode& Node=Nodes[I];
+            Node.At=Torch.Axis(D);
+            if (Band.Slip!=0.0)
+            {
+                Node.At+=(Torch.Side*FMath::Sin(.057*Flow+Band.Slip)+Torch.Up*FMath::Cos(.046*Flow+2.3*Band.Slip))
+                    *(.2*FMath::Min(Full,Torch.Narrow(D/Torch.Long))*Smooth(0.0,.35,Q));
+            }
+            Node.Half=Full*Band.Wide*(1.0-Band.Point*Smooth(.35,1.0,Q));
+            double Broad=1.0;
+            Node.Side=Fitted(Torch,Lens,D,Node.Half,Node.At,Broad);
+            float Hue[3];
+            Blend(Band.Near,Band.Far,Smooth(.1,.85,Q),Hue);
+            Node.Colour=Tinted(Hue,Band.White*(1.0-Q)*(1.0-Q),Band.Alpha*Torch.Fill(D)*Broad*Clearly(Lens,Node.At,Node.Half)*Shown);
+            Node.Tone=FVector2D(Band.Gain,Band.Heat*(1.0-.45*Q));
+        }
+        Strip(Batch,Nodes);
+    }
+
+    // Tongues that peel off the body, run along with it and curl away at their tips. Each one lives for
+    // less than half a second and starts and ends unseen, so nothing pops.
+    static void Licks(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,FBatch& Batch)
+    {
+        constexpr int32 Counts[4]={5,8,11,15};
+        constexpr int32 Joints[4]={4,5,7,8};
+        const int32 Steps=Joints[Detail];
+        TArray<FNode> Nodes;
+        Nodes.SetNum(Steps+1);
+        for (int32 I=0;I<Counts[Detail];++I)
+        {
+            const double Cycle=(2.2+1.1*Dice(Torch.Seed,I,50))*Torch.Age+Dice(Torch.Seed,I,51);
+            const int32 Lap=FMath::FloorToInt32(Cycle);
+            const double F=Cycle-Lap;
+            const double A=Dice(Torch.Seed,I+37*Lap,52);
+            const double B=Dice(Torch.Seed,I+37*Lap,53);
+            const double C=Dice(Torch.Seed,I+37*Lap,54);
+            const double Start=Torch.Long*(.02+.58*A+.26*F);
+            const double Span=Torch.Long*(.2+.16*B);
+            const double Curl=(B<.5 ? 1.0 : -1.0)*(.5+.9*A);
+            const double Swell=FMath::Sin(UE_DOUBLE_PI*F);
+            for (int32 K=0;K<=Steps;++K)
+            {
+                const double Q=static_cast<double>(K)/Steps;
+                const double D=FMath::Min(Start+Span*Q,Torch.Long);
+                const double Share=D/Torch.Long;
+                const double Full=Torch.Radius(D);
+                const double Angle=Tau*C+Curl*Q+.35*FMath::Sin(9.0*Torch.Age+5.0*Q+Tau*A);
+                const double Off=FMath::Min(Full*(.3+(.5+.45*A)*Q),.9*Torch.Clearance(Share,Angle));
+                FNode& Node=Nodes[K];
+                Node.At=Torch.Axis(D)+Torch.Around(Angle)*Off;
+                Node.Half=Full*(.2+.12*B)*Smooth(-.1,.3,Q)*FMath::Pow(1.0-Q,.65);
+                float Hue[3];
+                Blend(FireBody,FireEdge,Q+.3*Share,Hue);
+                const double Wall=Torch.bHit ? 1.0-Smooth(.9,1.0,Share) : 1.0;
+                Node.Colour=Tinted(Hue,.28*(1.0-Q)*(1.0-Share),
+                    .78*Swell*Torch.Fill(D)*(1.0-.3*Q)*Wall*Clearly(Lens,Node.At,Node.Half)*Shown);
+                Node.Tone=FVector2D(1.45-.15*Q,.7-.4*Q);
+            }
+            Ribbon(Batch,Nodes,Lens.Eye);
+        }
+    }
+
+    // Light at the nozzle, and a soft glow for the view along the jet, where all bands are edge on.
+    static void Muzzle(const FTorch& Torch,const FLens& Lens,double Shown,FBatch& Batch)
+    {
+        const FVector Tip=Torch.Root+Torch.Way*3.0;
+        const double Lit=Torch.Fill(0.0)*Clearly(Lens,Tip,8.0)*Shown;
+        const double Beat=FMath::Sin(41.0*Torch.Age+Tau*Torch.Seed);
+        for (int32 I=0;I<3;++I)
+        {
+            const double D=Torch.Front*(.72-.26*I);
+            const double Size=FMath::Min(.85*Torch.Radius(D),Torch.Narrow(D/Torch.Long)+6.0);
+            FVector At=Torch.Axis(D);
+            double Broad=1.0;
+            Fitted(Torch,Lens,D,Size,At,Broad);
+            const double Alpha=.46*(1.0-Broad)*Torch.Fill(D)*Clearly(Lens,At,Size)*Shown;
+            if (Alpha>.01) Dot(Batch,Lens,At,Size,Tinted(I==0 ? FireEdge : FireBody,.08*I,Alpha),FVector2D(1.25,.5));
+        }
+        if (Lit<.01) return;
+        Dot(Batch,Lens,Tip,17.0+2.0*Beat,Tinted(FireBody,0.0,.26*Lit),FVector2D(1.1,.7));
+        Dot(Batch,Lens,Tip,6.0+1.2*Beat,Tinted(FireCore,.5,.85*Lit),FVector2D(1.5,.9));
+    }
+
+    // Fire that has met a surface runs along it, only to places that the host has found free.
+    static void Splash(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,FBatch& Batch,TArray<FPuff>* Puffs)
+    {
+        const double Strength=Torch.Fill(Torch.Long)*Smooth(.85,1.0,Torch.Front/Torch.Long);
+        if (!Torch.bHit || Strength<.02) return;
+        constexpr int32 Counts[4]={4,7,9,12};
+        constexpr int32 Joints[4]={4,5,6,7};
+        const int32 Steps=Joints[Detail];
+        TArray<FNode> Nodes;
+        Nodes.SetNum(Steps+1);
+        for (int32 I=0;I<Counts[Detail];++I)
+        {
+            const double Cycle=(2.4+1.2*Dice(Torch.Seed,I,55))*Torch.Age+Dice(Torch.Seed,I,56);
+            const int32 Lap=FMath::FloorToInt32(Cycle);
+            const double F=Cycle-Lap;
+            const float* Spot=Torch.Jet->Spots[(3*I+5*Lap)&7];
+            if (Spot[3]<=0.f) continue;
+            const double A=Dice(Torch.Seed,I+37*Lap,57);
+            const double B=Dice(Torch.Seed,I+37*Lap,58);
+            const double Reach=2.0*Spot[3];
+            const FVector Goal=Place(Spot)-Torch.End;
+            const FVector Across=FVector::CrossProduct(Torch.Face,Goal).GetSafeNormal();
+            const double Far=(.5+.4*F)*(.8+.3*A);
+            const double Swell=FMath::Sin(UE_DOUBLE_PI*F);
+            for (int32 K=0;K<=Steps;++K)
+            {
+                const double Q=static_cast<double>(K)/Steps;
+                FNode& Node=Nodes[K];
+                Node.At=Torch.End+Goal*(Far*Q)+Torch.Face*(3.0+(5.0+9.0*B)*Q*Q)
+                    +Across*(.16*Reach*Q*FMath::Sin(11.0*Torch.Age+4.0*Q+Tau*A));
+                Node.Half=FMath::Max(3.0,.26*Reach)*Smooth(-.25,.25,Q)*FMath::Pow(1.0-Q,.6);
+                float Hue[3];
+                Blend(FireBody,FireEdge,1.2*Q,Hue);
+                Node.Colour=Tinted(Hue,.35*(1.0-Q)*(1.0-Q),.8*Swell*Strength*(1.0-.35*Q)*Clearly(Lens,Node.At,Node.Half)*Shown);
+                Node.Tone=FVector2D(1.45-.2*Q,.7-.4*Q);
+            }
+            Ribbon(Batch,Nodes,Lens.Eye);
+            if (!Puffs || I>=2*Detail) continue;
+            FPuff Puff;
+            Puff.Half=FMath::Clamp(.75*Reach,7.0,20.0)*(.6+.55*F);
+            Puff.At=Torch.End+Goal*(.6*Far)+Torch.Face*(.35*Puff.Half+8.0*F);
+            Puff.Part=.45;
+            Puff.Tone=FVector2D(.28,1.0-.55*F);
+            Puff.Flow=FVector2D(3.0*A-1.5,3.0*B-1.5-.8*F);
+            Puff.Drift=FVector2D(3.0*B-1.5+.6*F,.15+.5*F);
+            Release(Lens,*Puffs,Puff,FireRoll,.62*Swell*Strength*Shown);
+        }
+    }
+
+    // Rolling fire inside the jet. From the side it only fills the gaps of the sheath. For a lens
+    // behind the shooter, which looks along the jet, it is the body of the fire.
+    static void Rolling(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,TArray<FPuff>& Puffs)
+    {
+        const FVector Sight=(Torch.Axis(.5*Torch.Long)-Lens.Eye).GetSafeNormal();
+        const double Along=Smooth(.86,.985,FMath::Abs(FVector::DotProduct(Sight,Torch.Way)));
+        const int32 Count=Detail>2 ? 18 : Detail>1 ? 13 : 8;
+        for (int32 I=0;I<Count;++I)
+        {
+            const double Cycle=(1.9+.9*Dice(Torch.Seed,I,60))*Torch.Age+Dice(Torch.Seed,I,61);
+            const int32 Lap=FMath::FloorToInt32(Cycle);
+            const double F=Cycle-Lap;
+            const double A=Dice(Torch.Seed,I+41*Lap,62);
+            const double B=Dice(Torch.Seed,I+41*Lap,63);
+            const double C=Dice(Torch.Seed,I+41*Lap,64);
+            const double Share=.1+.56*A+.3*F;
+            const double D=Share*Torch.Long;
+            const double Full=Torch.Radius(D);
+            const double Angle=Tau*C+1.5*F;
+            FPuff Puff;
+            Puff.At=Torch.Axis(D)+Torch.Around(Angle)*FMath::Min(.42*B*Full,.5*Torch.Clearance(Share,Angle));
+            Puff.Half=FMath::Min(Full*(.85+.4*C)*(.7+.45*F),1.5*Torch.Narrow(Share)+6.0);
+            Puff.Part=.45;
+            Puff.Tone=FVector2D(.28,1.0-.5*F*Share);
+            Puff.Flow=FVector2D(3.0*A-1.5,3.0*B-1.5-.9*F);
+            Puff.Drift=FVector2D(3.0*C-1.5+.7*F,.14+.5*F*F);
+            Release(Lens,Puffs,Puff,FireRoll,FMath::Sin(UE_DOUBLE_PI*F)*Torch.Fill(D)*(.3+.5*Along)*Shown);
+        }
+    }
+
+    // Smoke leaves the far half of the jet, rises and drifts off with the wind. Some more comes from
+    // the hot surface once the fuel is out. Plain is the version for M_Spark, a few dim soft dots.
+    static void Reek(const FTorch& Torch,const FLens& Lens,int32 Detail,bool bPlain,double Shown,TArray<FPuff>& Puffs)
+    {
+        constexpr float Grey[3]={.5f,.44f,.4f};
+        constexpr float Dull[3]={.13f,.115f,.11f};
+        const int32 Early=bPlain ? 3 : Detail>2 ? 14 : Detail>1 ? 10 : 6;
+        const int32 Late=!Torch.bHit ? 0 : bPlain ? 1 : 1+Detail;
+        for (int32 I=0;I<Early+Late;++I)
+        {
+            const bool bWall=I>=Early;
+            const double A=Dice(Torch.Seed,I,65);
+            const double B=Dice(Torch.Seed,I,66);
+            const double C=Dice(Torch.Seed,I,67);
+            const double Birth=bWall ? Torch.Life-.2+.35*(I-Early+B)/Late : .1+(Torch.Life-.14)*(I+.8*B)/Early;
+            const double Time=Torch.Age-Birth;
+            const double Span=.62+.2*A;
+            const double T=Time/Span;
+            if (T<=0.0 || T>=1.0) continue;
+            const double Share=bWall ? .97 : .4+.55*C;
+            const double Open=1.0-FMath::Exp(-2.4*Time);
+            const double Roof=Torch.Clearance(Share,.25*Tau);
+            const double Climb=(bWall ? 6.0 : .5*Torch.Girth(Share*Torch.Long))+34.0*Time+38.0*Time*Time;
+            FPuff Puff;
+            Puff.At=Torch.Root+Torch.Way*(Torch.Long*Share)+Torch.Around(Tau*B)*FMath::Min(6.0*Open,.5*Torch.Narrow(Share))
+                +FVector(0.0,0.0,Roof<50.0 ? FMath::Min(Climb,.8*Roof) : Climb)+Torch.Breeze*(34.0*Time*Time);
+            // Forward with the jet as long as nothing is in the way, else back from the surface.
+            Puff.At+=Torch.bHit ? Torch.Face*(14.0*Open*Share) : Torch.Way*(26.0*Open);
+            Puff.Half=(8.0+27.0*Open)*(.6+.4*Share)*(bWall ? .75 : 1.0)*(.85+.3*C);
+            Puff.Part=.75;
+            Puff.Settled=Smooth(.08,.35,Time);
+            const double Left=Smooth(0.0,.14,Time)*(1.0-T*T)*Shown;
+            if (bPlain)
+            {
+                Puff.Tone=FVector2D(1.0,0.0);
+                Puff.Flow=FVector2D::ZeroVector;
+                Puff.Drift=FVector2D::ZeroVector;
+                Release(Lens,Puffs,Puff,Dull,.3*Left);
+                continue;
+            }
+            Puff.Tone=FVector2D(.24+.1*A,.3*(1.0-Smooth(0.0,.22,Time)));
+            Puff.Flow=FVector2D(3.0*A-1.5,3.0*B-1.5-.5*Time);
+            Puff.Drift=FVector2D(3.0*C-1.5+.6*Time,.18+.6*T);
+            Release(Lens,Puffs,Puff,Grey,.42*Left);
+        }
+    }
+
+    // What the fire leaves on the surface: scorched ground, coals that cool from orange to deep red,
+    // a few last flames and rising embers. All of it stays exactly where the jet has hit.
+    static void Coals(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,FBatch& Batch)
+    {
+        const double Came=Smooth(.1,.42,Torch.Age)*(Torch.bHit ? 1.0 : .5);
+        const double After=FMath::Clamp((Torch.Age-Torch.Life)/Torch.Rest,0.0,1.0);
+        if (Came<=0.0 || After>=1.0) return;
+        const FVector Normal=Torch.bHit ? Torch.Face : FVector::UpVector;
+        const int32 Layers=Detail>2 ? 3 : Detail>0 ? 2 : 1;
+        FVector X,Y;
+        Square(Normal,X,Y);
+        for (int32 I=0;I<(Torch.bHit ? 9 : 8);++I)
+        {
+            // The ninth place is the hit itself.
+            if (I<8 && Torch.Jet->Spots[I][3]<=0.f) continue;
+            const FVector Base=I<8 ? Place(Torch.Jet->Spots[I]) : Torch.End+Normal;
+            const FVector Lift=(Lens.Eye-Base).GetSafeNormal()*2.0;
+            for (int32 J=Detail>0 ? 0 : 1;J<=Layers;++J)
+            {
+                const double A=Dice(Torch.Seed,4*I+J,70);
+                const double B=Dice(Torch.Seed,4*I+J,71);
+                const double C=Dice(Torch.Seed,4*I+J,72);
+                const FVector Run=X*FMath::Cos(Tau*C)+Y*FMath::Sin(Tau*C);
+                const FVector Breadth=FVector::CrossProduct(Normal,Run);
+                const FVector At=Base+Lift+(J>1 ? Breadth*(5.0*A) : FVector::ZeroVector);
+                const double Clear=Clearly(Lens,At,8.0)*Shown;
+                if (J==0)
+                {
+                    const double Size=9.0+6.0*A;
+                    Patch(Batch,At,Breadth*(.7*Size),Run*Size,Tinted(Ink,0.0,.32*Came*(1.0-Smooth(.4,1.0,After))*Clear),FVector2D(1.0,0.0));
+                    continue;
+                }
+                const double Cold=FMath::Min(1.0,After/(.55+.45*B));
+                const double Heat=(1.0-Cold)*(1.0-Cold);
+                const double Breath=.84+.16*FMath::Sin((5.0+4.0*A)*Torch.Age+Tau*C);
+                const double Size=(J==1 ? 5.0+5.0*A : 2.6+3.0*A)*(.8+.2*Heat);
+                float Hue[3];
+                Ember(FireBody,Heat,Hue);
+                Patch(Batch,At,Breadth*(.6*Size),Run*Size,Tinted(Hue,.3*Heat*Heat,.85*Came*Breath*(1.0-Cold*Cold)*Clear),
+                    FVector2D(1.2+.3*Heat,.25+.5*Heat));
+            }
+        }
+        // Flames do not hang from a ceiling.
+        if (Normal.Z<-.3) return;
+        constexpr int32 Counts[4]={2,3,4,6};
+        const int32 Steps=Detail>1 ? 6 : 4;
+        TArray<FNode> Nodes;
+        Nodes.SetNum(Steps+1);
+        for (int32 I=0;I<Counts[Detail];++I)
+        {
+            const float* Spot=Torch.Jet->Spots[(5*I+static_cast<int32>(8.0*Torch.Seed))&7];
+            const double A=Dice(Torch.Seed,I,73);
+            const double B=Dice(Torch.Seed,I,74);
+            const double T=FMath::Max(0.0,After/(.4+.35*A));
+            const double Born=Smooth(Torch.Life-.3,Torch.Life-.05,Torch.Age);
+            if (Spot[3]<=0.f || T>=1.0 || Born<=0.0) continue;
+            const double Size=Born*FMath::Pow(1.0-T,.7)*(Torch.bHit ? 1.0 : .7);
+            const double High=(12.0+11.0*B)*Size*(.88+.12*FMath::Sin(13.0*Torch.Age+Tau*A));
+            for (int32 K=0;K<=Steps;++K)
+            {
+                const double Q=static_cast<double>(K)/Steps;
+                FNode& Node=Nodes[K];
+                Node.At=Place(Spot)+Normal*(1.5+2.5*Q)+FVector(0.0,0.0,High*Q)
+                    +X*(.2*High*Q*Q*FMath::Sin(8.0*Torch.Age-3.5*Q+Tau*B))+Torch.Breeze*(4.0*Q*Q);
+                Node.Half=(2.6+1.6*A)*Size*Smooth(-.35,.3,Q)*FMath::Pow(1.0-Q,.7);
+                float Hue[3];
+                Blend(FireBody,FireEdge,Q+.5*T,Hue);
+                Node.Colour=Tinted(Hue,.4*(1.0-Q)*(1.0-T),.85*FMath::Min(1.0,2.0*Size)*(1.0-.4*Q)*Clearly(Lens,Node.At,Node.Half)*Shown);
+                Node.Tone=FVector2D(1.4,.65-.3*Q);
+            }
+            Ribbon(Batch,Nodes,Lens.Eye);
+        }
+        const int32 Motes=2*Detail;
+        for (int32 I=0;I<Motes;++I)
+        {
+            const float* Spot=Torch.Jet->Spots[(3*I+1)&7];
+            const double A=Dice(Torch.Seed,I,75);
+            const double B=Dice(Torch.Seed,I,76);
+            const double Time=Torch.Age-(Torch.Life-.2+.45*Torch.Rest*(I+B)/Motes);
+            const double T=Time/(.5+.3*A);
+            if (Spot[3]<=0.f || T<=0.0 || T>=1.0) continue;
+            const FVector At=Place(Spot)+Normal*(2.0+10.0*Time)+FVector(0.0,0.0,(26.0+30.0*B)*Time)
+                +X*(3.0*FMath::Sin(5.0*Time+Tau*A))+Torch.Breeze*(34.0*Time*Time);
+            float Hue[3];
+            Ember(FireBody,1.0-.8*T,Hue);
+            Dot(Batch,Lens,At,(1.0+.7*B)*(1.0-.4*T),Tinted(Hue,.3*(1.0-T),.9*Smooth(0.0,.15,T)*(1.0-Smooth(.5,1.0,T))*Clearly(Lens,At,2.0)*Shown),
+                FVector2D(1.5,.7*(1.0-T)));
+        }
+    }
+
+    // Sparks fly with the jet and rebound from a surface. They join the flecks of the core, so they
+    // stretch and thin out by the same rules. Past the range of the weapon there are none.
+    static void Sprinkle(const FTorch& Torch,int32 Detail,double Shown,TArray<FFleck>& List)
+    {
+        constexpr int32 Counts[4]={6,12,20,30};
+        FVector X,Y;
+        Square(Torch.bHit ? Torch.Face : Torch.Way,X,Y);
+        for (int32 I=0;I<Counts[Detail];++I)
+        {
+            const double Rate=1.8+1.1*Dice(Torch.Seed,I,80);
+            const double Cycle=Rate*Torch.Age+Dice(Torch.Seed,I,81);
+            const int32 Lap=FMath::FloorToInt32(Cycle);
+            const double F=Cycle-Lap;
+            const double Time=F/Rate;
+            const double Born=Torch.Age-Time;
+            const bool bBounce=Torch.bHit && I%2==0;
+            if (Born<(bBounce ? .08 : 0.0) || Born>Torch.Life-.1) continue;
+            const double A=Dice(Torch.Seed,I+43*Lap,82);
+            const double B=Dice(Torch.Seed,I+43*Lap,83);
+            const double C=Dice(Torch.Seed,I+43*Lap,84);
+            const FVector Out=bBounce ? X*FMath::Cos(Tau*C)+Y*FMath::Sin(Tau*C) : Torch.Around(Tau*C);
+            const double Start=Torch.Long*(.08+.5*A);
+            const FVector Origin=bBounce ? Torch.End+Torch.Face*2.0
+                : Torch.Root+Torch.Way*Start+Out*FMath::Min(.4*Torch.Girth(Start),.5*Torch.Clearance(Start/Torch.Long,Tau*C));
+            const FVector Throw=bBounce ? Torch.Face*(70.0+170.0*A)+Out*(60.0+170.0*B)+FVector(0.0,0.0,40.0)
+                : Torch.Way*(240.0+300.0*B)+Out*(20.0+60.0*A);
+            const auto Path=[&](double At)
+            {
+                return Origin+Throw*((1.0-FMath::Exp(-2.6*At))/2.6)-FVector(0.0,0.0,150.0*At*At);
+            };
+            const FVector Here=Path(Time);
+            double Alpha=.95*(1.0-F*F)*Smooth(0.0,.03,Time)*Shown;
+            if (!bBounce)
+            {
+                const FVector Offset=Here-Torch.Root;
+                const double Along=FVector::DotProduct(Offset,Torch.Way);
+                const double Right=FVector::DotProduct(Offset,Torch.Side);
+                const double High=FVector::DotProduct(Offset,Torch.Up);
+                const double Free=Torch.Clearance(Along/Torch.Long,FMath::Atan2(High,Right));
+                Alpha*=1.0-Smooth(.92,Torch.bHit ? .99 : 1.03,Along/Torch.Long);
+                Alpha*=1.0-Smooth(.9*Free,Free+3.0,FMath::Sqrt(Right*Right+High*High));
+            }
+            if (Alpha<.02) continue;
+            const FVector Speed=(Path(Time+.01)-Here)/.01;
+            FFleck Fleck;
+            // The inverse of Place.
+            Fleck.At[0]=static_cast<float>(.5*Here.X);
+            Fleck.At[1]=static_cast<float>(.5*Here.Z);
+            Fleck.At[2]=static_cast<float>(.5*Here.Y);
+            Fleck.Speed[0]=static_cast<float>(.5*Speed.X);
+            Fleck.Speed[1]=static_cast<float>(.5*Speed.Z);
+            Fleck.Speed[2]=static_cast<float>(.5*Speed.Y);
+            Fleck.Size=static_cast<float>((.4+.4*B)*(1.0-.4*F));
+            Blend(FireCore,FireEdge,1.1*F,Fleck.Hue);
+            Fleck.Alpha=static_cast<float>(Alpha);
+            List.Add(Fleck);
+        }
+    }
+
+    // Everything of a jet that burns in M_Spark, from the surface up to the hot core. Without M_Pyro
+    // two wide strands are the body of the fire, else they are only its glow.
+    static void Burn(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,FBatch& Batch,TArray<FPuff>* Puffs)
+    {
+        constexpr int32 Joints[4]={7,9,13,17};
+        const int32 Steps=Joints[Detail];
+        Coals(Torch,Lens,Detail,Shown,Batch);
+        if (Torch.Power<=0.0) return;
+        const double Turn=1.0+Tau*Torch.Seed;
+        if (Puffs)
+        {
+            Stream(Torch,Lens,FBand{FireEdge,FireEdge,1.6,1.0,.15,0.0,.2,1.0,.7,0.0},Steps,Shown,Batch);
+        }
+        else
+        {
+            Stream(Torch,Lens,FBand{FireBody,FireEdge,1.35,1.0,.15,.05,.8,1.15,.35,0.0},Steps,Shown,Batch);
+            Stream(Torch,Lens,FBand{FireBody,FireBody,.8,.92,.45,.12,.6,1.2,.55,Turn+2.0},Steps,Shown,Batch);
+        }
+        Licks(Torch,Lens,Detail,Shown,Batch);
+        Splash(Torch,Lens,Detail,Shown,Batch,Puffs);
+        // In front of a near surface the core reaches all the way.
+        const double Extent=Torch.bHit ? FMath::Lerp(1.0,.74,Smooth(80.0,220.0,Torch.Long)) : .74;
+        Stream(Torch,Lens,FBand{FireCore,FireBody,.46,Extent,.85,.6,.9,1.55,.85,Turn},Steps,Shown,Batch);
+        if (Detail>1) Stream(Torch,Lens,FBand{FireCore,FireCore,.24,.8*Extent,.9,.75,.8,1.6,.9,Turn+3.1},Steps,Shown,Batch);
+        Muzzle(Torch,Lens,Shown,Batch);
+    }
+
+    // The body of the jet above Low: one unbroken band of M_Pyro whose noise streams away from the
+    // nozzle. Four columns let the middle stay closed while the rims tear open. Call it after Emit, so
+    // the fire covers its own smoke.
+    static void Sheath(const FTorch& Torch,const FLens& Lens,int32 Detail,double Shown,FBatch& Batch)
+    {
+        if (Torch.Power<=0.0) return;
+        struct FRow
+        {
+            FVector At[4];
+            FColor Colour[4];
+            FVector2D Tone[4],Flow[4],Drift[4];
+        };
+        constexpr double Lanes[4]={-1.0,-.42,.42,1.0};
+        const int32 Steps=Detail>2 ? 26 : Detail>1 ? 18 : 12;
+        const int32 Layers=Detail>1 ? 2 : 1;
+        // Once the fuel is cut, the rest of the fire breaks up instead of only fading.
+        const double Torn=.4*Smooth(-.15,.7,Torch.Cut/Torch.Long);
+        TArray<FRow> Rows;
+        Rows.SetNum(Steps+1);
+        for (int32 Layer=0;Layer<Layers;++Layer)
+        {
+            const double A=Dice(Torch.Seed,Layer,90);
+            const double B=Dice(Torch.Seed,Layer,91);
+            const double Pace=JetPace*(Layer==0 ? 1.0 : 1.18);
+            for (int32 I=0;I<=Steps;++I)
+            {
+                const double D=Torch.Front*FMath::Pow(static_cast<double>(I)/Steps,1.2);
+                const double Share=D/Torch.Long;
+                const double Half=Torch.Radius(D)*(Layer==0 ? 1.4 : .95);
+                FVector Middle=Torch.Axis(D);
+                double Broad=1.0;
+                const FVector Out=Fitted(Torch,Lens,D,Half,Middle,Broad);
+                const double Seen=(Layer==0 ? .92 : .8)*Torch.Fill(D)*Broad*Clearly(Lens,Middle,Half)*Shown;
+                const double Worn=(Torch.bHit ? .12 : .34)*Share*Share+Torn;
+                FRow& Row=Rows[I];
+                for (int32 J=0;J<4;++J)
+                {
+                    const bool bRim=J==0 || J==3;
+                    Row.At[J]=Middle+Out*Lanes[J];
+                    Row.Colour[J]=Tinted(bRim ? FireEdge : FireRoll,0.0,Seen);
+                    Row.Tone[J]=FVector2D(.3,bRim ? .86-.34*Share : 1.0-.2*Share);
+                    // Small enough for half floats, see Billow. The noise is stretched along the jet.
+                    Row.Flow[J]=FVector2D(Lanes[J]*Out.Size()/21.0+4.0*A-2.0,(D-Pace*Torch.Age)/58.0+5.0+B);
+                    Row.Drift[J]=FVector2D(3.0*B-1.5+1.1*Torch.Age,FMath::Min(.92,(bRim ? .36 : .05)+Worn));
+                }
+            }
+            const auto Corner=[&](const FRow& Row,int32 J)
+            {
+                Batch.Add(Row.At[J],Row.Colour[J],FVector2D(.5+.5*Lanes[J],.5),Row.Tone[J]);
+                Batch.Flow.Add(Row.Flow[J]);
+                Batch.Drift.Add(Row.Drift[J]);
+            };
+            for (int32 I=1;I<=Steps;++I)
+            {
+                for (int32 J=0;J<3;++J)
+                {
+                    Corner(Rows[I-1],J);
+                    Corner(Rows[I-1],J+1);
+                    Corner(Rows[I],J+1);
+                    Corner(Rows[I],J);
+                }
+            }
+        }
+    }
+
+    // Brightness of the shared light, first from the middle of the jet and then from the coals.
+    static float Blaze(const FTorch& Torch,bool bLow,FVector& Where)
+    {
+        const double After=FMath::Max(0.0,Torch.Age-Torch.Life);
+        const double Fire=(bLow ? 360.0 : 460.0)*Torch.Power;
+        const double Coal=Torch.bHit ? 110.0*Smooth(.1,.4,Torch.Age)*FMath::Exp(-2.4*After)*(1.0-Smooth(.5,.95,After/Torch.Rest)) : 0.0;
+        Where=FMath::Lerp(Torch.End+Torch.Face*18.0,Torch.Root+Torch.Way*(.55*Torch.Long)+FVector(0.0,0.0,10.0),Fire/(Fire+Coal+1.0));
+        return static_cast<float>(Fire+Coal);
+    }
+    static float Flicker(const FTorch& Torch)
+    {
+        return static_cast<float>(.9+.06*FMath::Sin(23.0*Torch.Age+Tau*Torch.Seed)+.04*FMath::Sin(37.0*Torch.Age+9.0*Torch.Seed));
+    }
+
     static void Emit(TArray<FPuff>& Puffs,const FLens& Lens,FBatch& Batch)
     {
         // Half the width of a puff in noise space, about three lobes across.
@@ -2744,6 +3370,105 @@ bool FClawPyroStagingTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Red thread stays red"),FMath::IsNearlyEqual(Out[1],Red[1],.001f) && FMath::IsNearlyEqual(Out[2],Red[2],.001f));
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClawPyroFlameTest,"Clawtillery.Pyro.Flame",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+bool FClawPyroFlameTest::RunTest(const FString& Parameters)
+{
+    // A level shot along X that ends at a wall, with a floor close below the axis.
+    ClawPyro::FJet Jet{};
+    Jet.Length=120.f;
+    Jet.Way[0]=1.f;
+    Jet.Face[0]=-1.f;
+    Jet.Life=.84f;
+    Jet.Rest=1.7f;
+    Jet.Seed=.37f;
+    for (int32 I=0;I<48;++I) Jet.Room[I]=I%8==6 ? 6.f : (I%8==5 || I%8==7) ? 8.5f : 26.f;
+    for (int32 I=0;I<8;++I)
+    {
+        const double Turn=ClawPyro::Tau*I/8.0;
+        Jet.Spots[I][0]=119.5f;
+        Jet.Spots[I][1]=static_cast<float>(5.0*FMath::Sin(Turn));
+        Jet.Spots[I][2]=static_cast<float>(14.0*FMath::Cos(Turn));
+        Jet.Spots[I][3]=12.f;
+    }
+    // From the side, from behind the shooter and right along the shot.
+    const FVector Eyes[3]={FVector(120.0,-420.0,60.0),FVector(-150.0,-20.0,70.0),FVector(-160.0,0.0,0.0)};
+    const FVector Middle(120.0,0.0,0.0);
+    int32 MostLow=0;
+    int32 MostHigh=0;
+    int32 Left=0;
+    int32 Glowing=0;
+    bool bSame=true;
+    bool bFinite=true;
+    bool bWhole=true;
+    bool bShort=true;
+    bool bAbove=true;
+    for (const FVector& Eye:Eyes)
+    {
+        ClawPyro::FLens Lens;
+        Lens.Eye=Eye;
+        Lens.Ahead=(Middle-Eye).GetSafeNormal();
+        Lens.Right=FVector::CrossProduct(FVector::UpVector,Lens.Ahead).GetSafeNormal();
+        Lens.Up=FVector::CrossProduct(Lens.Ahead,Lens.Right);
+        Lens.Slope=.6;
+        for (int32 Detail=0;Detail<4;++Detail)
+        {
+            Lens.bLow=Detail==0;
+            Jet.Rest=Lens.bLow ? 1.f : 1.7f;
+            for (int32 Step=0;Step<=160;++Step)
+            {
+                Jet.Age=Step/60.f;
+                const auto Build=[&](ClawPyro::FBatch& Bands,ClawPyro::FBatch& Smoke,TArray<ClawPyro::FFleck>& Sparks)
+                {
+                    const ClawPyro::FTorch Torch(Jet);
+                    TArray<ClawPyro::FPuff> Puffs;
+                    ClawPyro::Burn(Torch,Lens,Detail,1.0,Bands,Detail>0 ? &Puffs : nullptr);
+                    ClawPyro::Reek(Torch,Lens,Detail,Detail==0,1.0,Puffs);
+                    ClawPyro::Sprinkle(Torch,Detail,1.0,Sparks);
+                    if (Detail==0)
+                    {
+                        ClawPyro::Feather(Puffs,Lens,Bands);
+                        return;
+                    }
+                    ClawPyro::Rolling(Torch,Lens,Detail,1.0,Puffs);
+                    ClawPyro::Emit(Puffs,Lens,Smoke);
+                    ClawPyro::Sheath(Torch,Lens,Detail,1.0,Smoke);
+                };
+                ClawPyro::FBatch One,Two,Fumes,Again;
+                TArray<ClawPyro::FFleck> Sparks,Others;
+                Build(One,Fumes,Sparks);
+                Build(Two,Again,Others);
+                bSame=bSame && One.Points==Two.Points && One.Colours==Two.Colours && Fumes.Points==Again.Points
+                    && Fumes.Colours==Again.Colours && Sparks.Num()==Others.Num();
+                bWhole=bWhole && One.Points.Num()%4==0 && Fumes.Points.Num()%4==0 && One.Points.Num()==One.Colours.Num()
+                    && Fumes.Points.Num()==Fumes.Flow.Num() && Fumes.Points.Num()==Fumes.Drift.Num();
+                for (const FVector& Point:One.Points) bFinite=bFinite && !Point.ContainsNaN();
+                for (const FVector& Point:Fumes.Points) bFinite=bFinite && !Point.ContainsNaN();
+                for (const FVector2D& Flow:Fumes.Flow) bShort=bShort && Flow.GetAbsMax()<16.0;
+                const int32 Quads=One.Points.Num()/4+Sparks.Num();
+                int32& Most=Detail==0 ? MostLow : MostHigh;
+                Most=FMath::Max(Most,Quads);
+                if (Jet.Age>=Jet.Life+Jet.Rest) Left+=Quads+Fumes.Points.Num();
+                if (FMath::IsNearlyEqual(Jet.Age,Jet.Life+.3f,.01f)) Glowing+=One.Points.Num()>0 ? 1 : 0;
+                // The tongue may touch the floor, but it does not reach through it.
+                const ClawPyro::FTorch Torch(Jet);
+                for (int32 K=0;K<=12;++K) bAbove=bAbove && Torch.Axis(20.0*K).Z>-12.5;
+            }
+        }
+    }
+    TestTrue(TEXT("A repeated frame gives the same fire"),bSame);
+    TestTrue(TEXT("Every quad is complete"),bWhole);
+    TestTrue(TEXT("Every point is finite, also for a lens on the line of the shot"),bFinite);
+    TestTrue(TEXT("Noise coordinates stay small"),bShort);
+    TestTrue(TEXT("The axis stays above the floor"),bAbove);
+    TestTrue(TEXT("Low draws at most 130 quads"),MostLow>0 && MostLow<=130);
+    TestTrue(TEXT("Ultra draws at most 600 quads"),MostHigh>MostLow && MostHigh<=600);
+    TestTrue(TEXT("The hit glows on after the fire"),Glowing>0);
+    TestEqual(TEXT("Nothing is left at the end"),Left,0);
+    return true;
+}
 #endif
 
 void AClawStage::SetupPyro()
@@ -2777,8 +3502,9 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
     TArray<ClawPyro::FBurst> Bursts;
     TArray<ClawPyro::FKnot> Knots;
     TArray<ClawPyro::FFleck> Flecks;
+    TArray<ClawPyro::FJet> Jets;
     if (!ClawPyro::Unpack(Frame,TEXT("bursts"),Bursts) || !ClawPyro::Unpack(Frame,TEXT("ribbons"),Knots)
-        || !ClawPyro::Unpack(Frame,TEXT("flecks"),Flecks)) return false;
+        || !ClawPyro::Unpack(Frame,TEXT("flecks"),Flecks) || !ClawPyro::Unpack(Frame,TEXT("jets"),Jets)) return false;
     FString Grade;
     Frame.TryGetStringField(TEXT("quality"),Grade);
     ClawPyro::FLens Lens;
@@ -2796,8 +3522,15 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
         if (Angle>.2 && Angle<2.4) Lens.Slope=FMath::Tan(.5*Angle);
     }
     ClawPyro::Watch(Frame,Lens);
-    if (Bursts.IsEmpty() && Knots.IsEmpty() && Flecks.IsEmpty()) Lens.Figures.Reset();
+    if (Bursts.IsEmpty() && Knots.IsEmpty() && Flecks.IsEmpty() && Jets.IsEmpty()) Lens.Figures.Reset();
     ClawPyro::Rims(Bursts,Lens);
+    // A jet is the shot of the moment, so aiming dims it a little instead of opening the sight line.
+    ClawPyro::FLens Plain=Lens;
+    Plain.bCalm=false;
+    const double Bright=Lens.bCalm ? .8 : 1.0;
+    const int32 Detail=Lens.bLow ? 0 : Grade==TEXT("medium") ? 1 : Grade==TEXT("high") ? 2 : 3;
+    TArray<ClawPyro::FTorch,TInlineAllocator<4>> Torches;
+    for (const ClawPyro::FJet& Jet:Jets) Torches.Emplace(Jet);
 
     FString Site;
     Frame.TryGetStringField(TEXT("level"),Site);
@@ -2845,6 +3578,16 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
         Pulse=1.f;
         Kindle(Touch.At+FVector(0.0,0.0,20.0),FLinearColor(1.f,.86f,.6f),380.f);
     }
+    // So does a jet, and later the glow that it leaves on a surface.
+    for (const ClawPyro::FTorch& Torch:Torches)
+    {
+        FVector Where=Torch.End;
+        const float Level=ClawPyro::Blaze(Torch,Lens.bLow,Where);
+        if (Level<1.f || Level<=FlashLevel) continue;
+        FlashLevel=Level;
+        Pulse=ClawPyro::Flicker(Torch);
+        Kindle(Where,FLinearColor(1.f,.45f,.13f),520.f);
+    }
     FlashLevel*=Pulse;
     Flash->SetIntensity(FlashLevel);
 
@@ -2877,6 +3620,7 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
     {
         // First in the batch, so fronts, arcs and chips draw over the haze.
         for (const ClawPyro::FBurst& Burst:Bursts) ClawPyro::Haze(Burst,Lens,Puffs);
+        for (const ClawPyro::FTorch& Torch:Torches) ClawPyro::Reek(Torch,Plain,Detail,true,Bright,Puffs);
         Dissolve();
         ClawPyro::Feather(Puffs,Lens,Bands);
         Puffs.Reset();
@@ -2896,6 +3640,14 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
     for (int32 I=0;I<Bursts.Num();++I) ClawPyro::Pin(Bursts,I,Lens,Bands);
     for (const ClawPyro::FTouch& Touch:Touches) ClawPyro::Impact(Touch,Lens,Matter,Bands,bSmoke ? &Puffs : nullptr);
     ClawPyro::Trails(Knots,Lens,Bands,bSmoke ? &Puffs : nullptr);
+    for (const ClawPyro::FTorch& Torch:Torches)
+    {
+        ClawPyro::Burn(Torch,Plain,Detail,Bright,Bands,bSmoke ? &Puffs : nullptr);
+        ClawPyro::Sprinkle(Torch,Detail,Bright,Flecks);
+        if (!bSmoke) continue;
+        ClawPyro::Rolling(Torch,Plain,Detail,Bright,Puffs);
+        ClawPyro::Reek(Torch,Plain,Detail,false,Bright,Puffs);
+    }
     // Ground dust comes last and newest first. If a volley fills the puff budget, old dust
     // is dropped before any fireball or projectile trail.
     if (bSmoke)
@@ -2906,7 +3658,7 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
         Dissolve();
     }
     ClawPyro::Flecks(Flecks,Lens,Bands);
-    if (!Puffs.IsEmpty())
+    if (bSmoke && (!Puffs.IsEmpty() || !Torches.IsEmpty()))
     {
         // Shade the relief from the side of the screen where the sun stands.
         const FVector Sunlit=-Sun->GetForwardVector();
@@ -2916,6 +3668,7 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
         Fumes->SetVectorParameterValue(TEXT("Key"),ClawPyro::Light(Frame,TEXT("light"),.45f,1.25f));
         Fumes->SetVectorParameterValue(TEXT("Fill"),ClawPyro::Light(Frame,TEXT("fog"),.25f,.7f));
         ClawPyro::Emit(Puffs,Lens,Smoke);
+        for (const ClawPyro::FTorch& Torch:Torches) ClawPyro::Sheath(Torch,Plain,Detail,Bright,Smoke);
     }
     ClawPyro::Upload(*Streaks,Bands,256);
     ClawPyro::Upload(*Plumes,Smoke,64);

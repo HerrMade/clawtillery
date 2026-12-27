@@ -76,7 +76,7 @@ function stage(t){
  }
  const f=play([],0,{init:{level:'tavern',seed:476,players:4,catsPerTeam:4}});
  assert.equal(f.cats.length,16);assert.ok(land.size);
- for(let i=0;i<15&&h.match.sim.turn.phase!=='aim';i++)play();
+ for(let i=0;i<32&&h.match.sim.turn.phase!=='aim';i++)play();
  assert.equal(h.match.sim.turn.phase,'aim');
  const opening=since();
  assert.ok(opening.opened>0,'the meter sees no file at all');

@@ -78,6 +78,18 @@ namespace ClawTune
         return int16(FMath::Clamp<int32>(FMath::RoundToInt(Value),-32768,32767));
     }
 
+    // Apply the menu trim once on the loader thread. Keep the shared
+    // output gain, crossfade headroom and speech ducking unchanged.
+    static void TrimMenu(FClawMusicTrack& Track)
+    {
+        if (Track.Id!=0) return;
+        constexpr float MenuGain=1.995262315f; // +6 dB
+        int32 Peak=1;
+        for (const int16 Sample:Track.Samples) Peak=FMath::Max(Peak,FMath::Abs(int32(Sample)));
+        const float Gain=FMath::Min(MenuGain,32760.f/float(Peak));
+        for (int16& Sample:Track.Samples) Sample=Pack(float(Sample)*Gain);
+    }
+
     static FClawTrackPtr Read(const FString& Path, int32 Id)
     {
         const TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*Path,FILEREAD_Silent));
@@ -89,6 +101,7 @@ namespace ClawTune
         Track->Samples.SetNumUninitialized(int32(Bytes/2));
         File->Serialize(Track->Samples.GetData(),Bytes);
         if (!File->Close()) return nullptr;
+        TrimMenu(*Track);
         return Track;
     }
 }
@@ -568,6 +581,17 @@ bool UClawMusic::SelfTest(FString& Problem)
     if (!Pass(ClawTune::Resolve(3,0u)==3 && ClawTune::Resolve(3,1u<<3)==0 && ClawTune::Resolve(3,(1u<<3)|1u)==INDEX_NONE
         && ClawTune::Resolve(INDEX_NONE,1u)==INDEX_NONE && !ClawTune::Read(ClawTune::PathOf(0)+TEXT(".missing"),0).IsValid(),
         TEXT("Ersatz fuer fehlende Musik ist falsch."))) return false;
+
+    FClawMusicTrack Trim;
+    Trim.Samples={10000,-10000,0,500};
+    Trim.Id=1;
+    ClawTune::TrimMenu(Trim);
+    if (!Pass(Trim.Samples[0]==10000 && Trim.Samples[1]==-10000,TEXT("Kartenpegel hat sich geaendert."))) return false;
+    Trim.Id=0;
+    ClawTune::TrimMenu(Trim);
+    if (!Pass(Trim.Samples[0]==19953 && Trim.Samples[1]==-19953 && Trim.Samples[2]==0,TEXT("Menuepegel muss +6 dB sein."))) return false;
+    ClawTune::TrimMenu(Trim);
+    if (!Pass(Trim.Samples[0]<=32760 && Trim.Samples[1]>=-32760,TEXT("Menuepegel uebersteuert."))) return false;
 
     const auto Make=[](int32 Id,int32 Frames)
     {

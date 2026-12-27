@@ -179,7 +179,7 @@ const PROOFS = {
   jetpack({cat, origin}) {
     assert.equal(cat.state, 'jet');
     assert.ok(cat.y > origin.y + 40, 'climbs');
-    assert.ok(cat.fuel > 0 && cat.fuel < 5, 'burns fuel');
+    assert.ok(cat.fuel > 8 && cat.fuel < 9, 'burns fuel');
   },
   plank(r) {
     const [build] = events(r, 'build');

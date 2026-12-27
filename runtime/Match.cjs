@@ -44,7 +44,7 @@ const ALIAS = {
 const STEP_KEYS = new Set(['W', 'A', 'S', 'D', 'UP', 'DOWN']); // walk, or move the sight while Q is held
 const HOLD_KEYS = new Set([...STEP_KEYS, 'LEFT', 'RIGHT', 'R', 'F', 'Z', 'X', 'SPACE']); // act for as long as held
 const ZOOM = [1, 2, 4, 6];
-const AIM = .003185, SCOPED = .00245, FINE = .00065; // radians per mouse pixel
+const AIM = .0047775, SCOPED = .0033, FINE = .00065; // radians per mouse pixel
 const TURN = 2.4, PITCH = 1.3; // key rates in radians per second, same as in core/sim.js
 const KEY_GAIN = .3; // extra key speed while aiming, on top of the rate of the sim
 const FINE_KEY = .16; // share of the key rate that SHIFT leaves, same as in core/sim.js
