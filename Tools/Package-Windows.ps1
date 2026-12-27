@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$EngineRoot = $env:UE_ROOT,
     [switch]$TestsOnly,
@@ -33,6 +33,9 @@ $EffectPrefix = 'Clawtillery/ClawtilleryUE/runtime/Effects/'
 $GuardSource = Join-Path $PSScriptRoot 'ClawGuard.cs'
 $Guard = Join-Path $Root 'runtime\ClawGuard.exe'
 $GuardStamp = Join-Path $Root 'Saved\ClawGuard.txt'
+$UpdateExe = Join-Path $Root 'Saved\Clawtillery-Update.exe'
+$UpdateInputs = @('UpdatePack.cs','UpdateFenster.cs','Update.manifest') | ForEach-Object {Join-Path $PSScriptRoot $_}
+$UpdateRefs = @('/r:System.dll','/r:System.Core.dll','/r:System.Web.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll')
 $Csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 function Invoke-ClawStep([string]$File, [string[]]$Arguments) {
     & $File @Arguments
@@ -121,11 +124,22 @@ if (-not (Test-Path -LiteralPath $Node) -or -not (Test-Path -LiteralPath $Licens
     throw 'Missing runtime/node. Run Tools\Get-Node.ps1 first.'
 }
 if ((Get-FileHash $Node -Algorithm SHA256).Hash -ne '86FC4785327DB5F5C7558DC6156C543B433C313E813A222E088086222AB4AFA6') { throw 'Unexpected node.exe. Run Tools\Get-Node.ps1.' }
-foreach ($file in $Csc,$GuardSource) {
+foreach ($file in (@($Csc,$GuardSource,(Join-Path $Root "runtime\CheckUpdate.cjs")) + $UpdateInputs)) {
     if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
 }
 if (!$CheckOnly) {
     Update-ClawGuard
+    # Standalone updater uses the packaged Node runtime to verify the existing signed inventory.
+    New-Item (Split-Path $UpdateExe) -ItemType Directory -Force | Out-Null
+    Invoke-ClawStep $Csc (@('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',"/out:$UpdateExe","/win32manifest:$($UpdateInputs[2])") + $UpdateRefs + $UpdateInputs[0..1])
+    Invoke-ClawStep $Node @('--no-addons','--check',(Join-Path $Root 'runtime\CheckUpdate.cjs'))
+    $PackTests = Join-Path $Root 'Saved\UpdatePack-tests.exe'
+    Invoke-ClawStep $Csc (@('/nologo','/target:exe','/platform:x64','/optimize+','/codepage:65001','/main:Clawtillery.UpdatePackTests',"/out:$PackTests") + $UpdateRefs + @($UpdateInputs[0],(Join-Path $PSScriptRoot 'UpdatePack.test.cs')))
+    Invoke-ClawStep $PackTests @($Root)
+    $WindowTests = Join-Path $Root 'Saved\UpdateFenster-tests.exe'
+    Invoke-ClawStep $Csc (@('/nologo','/target:exe','/platform:x64','/optimize+','/codepage:65001','/main:Clawtillery.FensterTests',"/out:$WindowTests") + $UpdateRefs + $UpdateInputs[0..1] + @((Join-Path $PSScriptRoot 'UpdateFenster.test.cs')))
+    Invoke-ClawStep $WindowTests @()
+    Invoke-ClawStep $Node @('--no-addons','--test','Tools\CheckUpdate.test.cjs','Tools\UpdateMenue.test.cjs')
     # Compile a separate offline harness. It never opens a tunnel or changes preferences.
     $GuardTests = Join-Path $Root 'Saved\ClawGuard-tests.exe'
     New-Item (Split-Path $GuardTests) -ItemType Directory -Force | Out-Null
@@ -224,7 +238,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
-    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','Fitting.cjs','ClawGuard.exe',
+    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',
     'core\aftermath.js',
@@ -330,6 +344,7 @@ $CodeFiles = @(
     'vendor\ws\lib\websocket.js'
 )
 $ProtectedFiles = @{}
+Copy-Item -LiteralPath $UpdateExe -Destination (Join-Path $Pack 'Clawtillery-Update.exe') -ErrorAction Stop
 foreach ($part in $CodeFiles) {
     $from = Join-Path $Root "runtime\$part"
     $target = Join-Path $Loose $part
@@ -337,7 +352,7 @@ foreach ($part in $CodeFiles) {
     Copy-Item -LiteralPath $from -Destination $target -Force
     $ProtectedFiles[$CodePrefix + $part.Replace('\','/')] = (Get-FileHash -LiteralPath $from -Algorithm SHA256).Hash
 }
-foreach ($binaryPath in 'ClawtilleryUE.exe','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe') {
+foreach ($binaryPath in 'ClawtilleryUE.exe','Clawtillery-Update.exe','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe') {
     $ProtectedFiles["Clawtillery/$binaryPath"] = (Get-FileHash -LiteralPath (Join-Path $Pack $binaryPath) -Algorithm SHA256).Hash
 }
 $Music = Join-Path $Loose 'Music'
@@ -436,7 +451,7 @@ Write-Host "Verified $($ProtectedFiles.Count) code and runtime files in the port
 # An update unpacked over an older folder must never replace the player's own file.
 if ($entries -contains 'Clawtillery/Clawtillery.json') { throw 'Zip must not contain a real Clawtillery.json' }
 if ($entries -notcontains 'Clawtillery/Clawtillery-Nativ.cmd') { throw 'Zip is missing the native resolution launcher' }
-foreach ($need in 'ClawtilleryUE.exe','Clawtillery.release','Clawtillery-Low.cmd','Spielen.txt','Teams.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe','ClawtilleryUE/runtime/Host.cjs','ClawtilleryUE/runtime/node/node.exe','ClawtilleryUE/runtime/node/LICENSE','ClawtilleryUE/runtime/Acting.cjs','ClawtilleryUE/runtime/Room.cjs','ClawtilleryUE/runtime/Online.cjs','ClawtilleryUE/runtime/Fitting.cjs','ClawtilleryUE/runtime/ClawGuard.exe','ClawtilleryUE/runtime/vendor/ws/index.js','ClawtilleryUE/runtime/vendor/ws/LICENSE') {
+foreach ($need in 'ClawtilleryUE.exe','Clawtillery-Update.exe','ClawtilleryUE/runtime/CheckUpdate.cjs','Clawtillery.release','Clawtillery-Low.cmd','Spielen.txt','Teams.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe','ClawtilleryUE/runtime/Host.cjs','ClawtilleryUE/runtime/node/node.exe','ClawtilleryUE/runtime/node/LICENSE','ClawtilleryUE/runtime/Acting.cjs','ClawtilleryUE/runtime/Room.cjs','ClawtilleryUE/runtime/Online.cjs','ClawtilleryUE/runtime/Fitting.cjs','ClawtilleryUE/runtime/ClawGuard.exe','ClawtilleryUE/runtime/vendor/ws/index.js','ClawtilleryUE/runtime/vendor/ws/LICENSE') {
     if ($entries -notcontains "Clawtillery/$need") { throw "Zip is missing Clawtillery/$need" }
 }
 $zipTracks = @($entries | Where-Object { $_ -like "$MusicPrefix*" })

@@ -1507,16 +1507,18 @@ void AClawHUD::DrawTeamHint(float X,float Y,float W)
     Fill(Srgb(27,42,70),X,Y,W,76.f);
     Fill(Gold,X,Y,5.f,76.f);
     Badge(EClawIcon::Teams,X+54.f,Y+38.f,68.f);
+    // Two lines, the row is shared with the card for updates.
+    const float TextX=X+104.f, TextW=W-204.f;
     if (TeamEditor.IsValid() && FPlatformTime::Seconds()<TeamEditor->FlashUntil)
     {
-        Label(TeamEditor->Flash,X+104.f,Y+21.f,30.f,Teal,0.f,W-208.f);
+        Paragraph(TeamEditor->Flash,TextX,Y+(TextWidth(TeamEditor->Flash,24.f)<=TextW?26.f:10.f),TextW,24.f,Teal);
     }
     else
     {
-        Label(TEXT("Team anpassen"),X+104.f,Y+16.f,38.f,Cream,0.f,288.f);
+        Label(TEXT("Team anpassen"),TextX,Y+7.f,36.f,Cream,0.f,TextW);
         // Names the level of this session, so nobody has to look for the reason behind a simpler picture.
         static const bool bFluid=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"));
-        Label(bFluid?TEXT("Ton, Kamera, Grafik: Flüssig"):TEXT("Ton, Kamera, Grafik: Ultra"),X+407.f,Y+25.f,25.f,Muted,0.f,W-519.f);
+        Label(bFluid?TEXT("Ton, Kamera, Grafik: Flüssig"):TEXT("Ton, Kamera, Grafik: Ultra"),TextX,Y+46.f,22.f,Muted,0.f,TextW);
     }
     Fill(Gold,X+W-88.f,Y+18.f,68.f,40.f);
     Label(TEXT("F1"),X+W-54.f,Y+22.f,30.f,Solid,.5f);

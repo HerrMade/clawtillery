@@ -13,6 +13,18 @@ Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf Gi
 
 **Entwicklungsstand vom 27. Dezember 2026** · Die portable Win64-Ausgabe läuft als Shipping-Build mit Unreal Engine 5.7.4. Die Regressionstests für Match und Kampagne sind mit allen 32 Missionen bestanden. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
+## Eine neue Version bekommen
+
+Öffne mit **F2** die Einrichtung und klicke rechts neben „Team anpassen“ auf **Updates** oder drücke **U**. Außerhalb des Spiels startest du **Clawtillery-Update.exe** im Spielordner.
+
+| Du hast … | So geht es |
+| --- | --- |
+| eine Einladung vom Gastgeber | Der Lobby beitreten und bei Bedarf **Version laden** wählen. Das funktioniert ohne GitHub-Konto. |
+| eine Windows-ZIP vom Gastgeber | **Clawtillery-Update.exe** im bisherigen Spielordner öffnen und die ZIP auswählen. Dieser Weg funktioniert offline. |
+| Internetzugang | Im Updater **Nach Updates suchen** wählen. Das funktioniert ohne Konto. Alternativ die ZIP unter [Releases](https://github.com/demarc7/clawtillery/releases) laden und lokal auswählen. |
+
+Nach der Prüfung schließt du das Spiel und bestätigst die Installation. Das Spiel behält deine Teams und Einstellungen. Hat dein Ordner noch keinen Updater, aktualisiere einmal über die Lobby oder übernimm das Profil wie in der [Anleitung](Tools/Versionen.md) beschrieben.
+
 ## Spielen
 
 Die ZIP-Datei vollständig entpacken und `ClawtilleryUE.exe` starten. Der Unterordner `ClawtilleryUE\runtime` muss dabei bleiben. Eine Installation ist nicht nötig. Steuerung und Startparameter stehen in [Spielen.txt](Tools/Spielen.txt).

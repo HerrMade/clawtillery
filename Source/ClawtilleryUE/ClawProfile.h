@@ -88,6 +88,8 @@ struct FClawProfile
     void Apply(FJsonObject& Init, int32 Seats, int32 PerSeat) const;
     // Start options for the stored or detected graphics level. Only reads the file. Empty if the player's own options decide.
     static FString StartFlags();
+    // Full path of a file beside the launcher exe. False in the editor and in a source tree, which have no such folder.
+    static bool PackFile(const TCHAR* Name, FString& File);
     // False for control and invisible characters, which a stored name never keeps.
     static bool AllowsLetter(TCHAR Letter);
     static void EscapeNonAscii(FString& Json);

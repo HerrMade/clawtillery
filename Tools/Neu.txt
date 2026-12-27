@@ -1,5 +1,21 @@
 Clawtillery für Windows · Hinweise zu dieser Testfassung
 
+Spiel aktualisieren
+
+Im Spiel F2 und dann U drücken oder rechts neben „Team anpassen“ auf
+„Updates“ klicken. Auch Clawtillery-Update.exe im Ordner öffnet das Fenster.
+
+- Ohne Konto kannst du eine Clawtillery-Win64.zip vom Gastgeber auswählen.
+  Die ZIP dabei geschlossen lassen. Die Prüfung beginnt vor der Installation.
+- Mit „Nach Updates suchen“ findest du die öffentlichen Spielversionen
+  auf GitHub. Du brauchst dafür kein Konto und keine Zusatzprogramme.
+- In der Online-Lobby funktioniert der Abgleich mit dem Gastgeber auch
+  ohne GitHub. Eine ältere Version lädt über „Version laden“ vom Gastgeber.
+
+Schließe alle laufenden Spiele aus dem Ordner vor der Installation.
+Die bisherige Version bleibt neben der neuen als Sicherung erhalten.
+Deine Teams und Einstellungen in Clawtillery.json werden mitgenommen.
+
 Der erste Abend
 
 1. Entpacke die ganze ZIP in einen beschreibbaren Ordner. Öffne

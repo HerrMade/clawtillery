@@ -102,6 +102,10 @@ private:
     void StartFromSetup();
     bool bAskQuit=false;
     bool TickEnd(bool bMenu);
+    // The separate update program, key U in the setup. The handle only tells whether its window is still open.
+    FProcHandle Updater;
+    bool UpdaterOpen();
+    void OpenUpdater();
     TSharedPtr<FClawTeamEditor> TeamEditor;
     bool bTeamKeyFree=false;
     bool TeamsOpen() const;

@@ -207,6 +207,8 @@ public:
 	double NextShieldPoll=0., ShieldPendingSince=-1.;
 	bool bShieldWarning=false, bShieldInSetup=false;
 	bool bAskQuit = false;
+	/** The separate update program is running. Its card in the setup then points to that window. */
+	bool bUpdaterOpen = false;
 	/** Mouse sensitivity panel. The speed is also shown in the setup and the pause menu. */
 	bool bMouse = false, bMouseFailed = false;
 	double MouseSpeed = 1.;

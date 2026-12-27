@@ -846,6 +846,13 @@ FString FClawProfile::StartFlags()
     return GraphicsFlags(FCommandLine::Get(),Stored.Graphics,FPlatformMisc::GetPrimaryGPUBrand());
 }
 
+bool FClawProfile::PackFile(const TCHAR* Name,FString& File)
+{
+    bool bSource=false;
+    File=FPaths::ConvertRelativePathToFull(ClawProfileUtil::HomeFolder(bSource)/Name);
+    return !bSource;
+}
+
 FString FClawProfile::GraphicsFlags(const TCHAR* Args,int32 Level,const FString& Card)
 {
     for (const TCHAR* Own:{TEXT("ClawLow"),TEXT("ClawUltra"),TEXT("ClawNative")})

@@ -216,6 +216,47 @@ namespace
         return true;
     }
 
+    // What the key U does in the setup. Automated runs, rooms and a window that is already open never start anything.
+    enum class EClawUpdaterStep : uint8 { None, Source, Missing, Start };
+
+    struct FClawUpdaterState
+    {
+        bool bProbe=false,bOnline=false,bOpen=false,bPack=false,bFound=false;
+    };
+
+    EClawUpdaterStep NextClawUpdaterStep(const FClawUpdaterState& At)
+    {
+        if (At.bProbe || At.bOnline || At.bOpen) return EClawUpdaterStep::None;
+        if (!At.bPack) return EClawUpdaterStep::Source;
+        return At.bFound?EClawUpdaterStep::Start:EClawUpdaterStep::Missing;
+    }
+
+    bool ProbeUpdaterTest(FString& Problem)
+    {
+        for (int32 Bits=0;Bits<32;++Bits)
+        {
+            FClawUpdaterState At;
+            At.bProbe=(Bits&1)!=0;
+            At.bOnline=(Bits&2)!=0;
+            At.bOpen=(Bits&4)!=0;
+            At.bPack=(Bits&8)!=0;
+            At.bFound=(Bits&16)!=0;
+            const EClawUpdaterStep Step=NextClawUpdaterStep(At);
+            const bool bFree=!At.bProbe && !At.bOnline && !At.bOpen;
+            const bool bRight=(Step==EClawUpdaterStep::Start)==(bFree && At.bPack && At.bFound)
+                && (Step==EClawUpdaterStep::Missing)==(bFree && At.bPack && !At.bFound)
+                && (Step==EClawUpdaterStep::Source)==(bFree && !At.bPack);
+            if (bRight) continue;
+            Problem=FString::Printf(TEXT("Die Update-Taste reagiert falsch (Fall %d)."),Bits);
+            return false;
+        }
+        // The update program lies beside the launcher, so a packaged game has to find that folder.
+        FString Launcher;
+        if (!FClawProfile::PackFile(TEXT("ClawtilleryUE.exe"),Launcher) || IFileManager::Get().FileExists(*Launcher)) return true;
+        Problem=TEXT("Der Spielordner mit ClawtilleryUE.exe wird nicht gefunden.");
+        return false;
+    }
+
     void ClearKeysAndHold(TArray<TSharedPtr<FJsonValue>>& Queue, bool bHold)
     {
         Queue.Reset();
@@ -462,7 +503,7 @@ void AClawController::BeginPlay()
     if (bProbe && FParse::Param(Args,TEXT("ClawProfileTest")))
     {
         FString TestProblem;
-        if (FClawProfile::SelfTest(TestProblem) && UClawLines::SelfTest(TestProblem,this) && UClawMusic::SelfTest(TestProblem) && UClawEffects::SelfTest(TestProblem) && FClawTeamEditor::SelfTest(TestProblem) && ProbeFrameTest(TestProblem) && ProbeRenderConfigTest(TestProblem) && ProbeEarlyEndTest(TestProblem) && ProbeEndKeyTest(TestProblem) && ProbeHoldTest(TestProblem) && ProbeSetupTest(TestProblem) && ProbeMouseTest(TestProblem) && ProbeStoryTest(TestProblem) && AClawStage::TerrainFileSelfTest(TestProblem)) FinishProbe(42);
+        if (FClawProfile::SelfTest(TestProblem) && UClawLines::SelfTest(TestProblem,this) && UClawMusic::SelfTest(TestProblem) && UClawEffects::SelfTest(TestProblem) && FClawTeamEditor::SelfTest(TestProblem) && ProbeFrameTest(TestProblem) && ProbeRenderConfigTest(TestProblem) && ProbeEarlyEndTest(TestProblem) && ProbeEndKeyTest(TestProblem) && ProbeUpdaterTest(TestProblem) && ProbeHoldTest(TestProblem) && ProbeSetupTest(TestProblem) && ProbeMouseTest(TestProblem) && ProbeStoryTest(TestProblem) && AClawStage::TerrainFileSelfTest(TestProblem)) FinishProbe(42);
         else Fail(TestProblem);
         return;
     }
@@ -677,6 +718,8 @@ void AClawController::EndPlay(const EEndPlayReason::Type Why)
     EndTeamText(false);
     if (bOnline) SayFarewell();
     Shutdown();
+    // Only the own handle. The update window waits for the end of this game and has to outlive it.
+    if (Updater.IsValid()) FPlatformProcess::CloseProc(Updater);
     if (auto* Music=FindComponentByClass<UClawMusic>()) Music->Halt();
     Super::EndPlay(Why);
 }
@@ -2002,6 +2045,41 @@ bool AClawController::TickEnd(bool bMenu)
     }
 }
 
+bool AClawController::UpdaterOpen()
+{
+    if (!Updater.IsValid()) return false;
+    if (FPlatformProcess::IsProcRunning(Updater)) return true;
+    FPlatformProcess::CloseProc(Updater);
+    return false;
+}
+
+// The other program checks, loads and installs. Here the match just keeps waiting behind the setup,
+// and nobody but the player closes the game.
+void AClawController::OpenUpdater()
+{
+    FString File;
+    FClawUpdaterState At;
+    At.bProbe=bProbe;
+    At.bOnline=bOnline;
+    At.bOpen=UpdaterOpen();
+    At.bPack=FClawProfile::PackFile(TEXT("Clawtillery-Update.exe"),File);
+    At.bFound=At.bPack && IFileManager::Get().FileExists(*File);
+    const EClawUpdaterStep Step=NextClawUpdaterStep(At);
+    if (Step==EClawUpdaterStep::None) return;
+    ClearNetNotice();
+    if (Step==EClawUpdaterStep::Start)
+    {
+        // The same start as a double click in the game folder: a visible window, no arguments, no shell, no pipes.
+        FPaths::MakePlatformFilename(File);
+        Updater=FPlatformProcess::CreateProc(*File,TEXT(""),true,false,false,nullptr,0,*FPaths::GetPath(File),nullptr);
+        if (Updater.IsValid()) return;
+    }
+    NetNotice=Step==EClawUpdaterStep::Source?TEXT("Updates gibt es nur im fertigen Spielpaket, nicht im Editor oder Quellprojekt."):
+        Step==EClawUpdaterStep::Missing?TEXT("Clawtillery-Update.exe fehlt im Spielordner. Bitte das Spielpaket neu entpacken und Clawtillery.json mitnehmen."):
+        TEXT("Das Update-Fenster startet nicht. Bitte Clawtillery-Update.exe im Spielordner von Hand starten.");
+    if (auto* HUD=Cast<AClawHUD>(GetHUD())) HUD->Problem=NetNotice;
+}
+
 bool AClawController::TickSetup(float DeltaSeconds)
 {
     bool bConsumed=bSetupOpen;
@@ -2027,6 +2105,7 @@ bool AClawController::TickSetup(float DeltaSeconds)
     {
         // The room keys and the hosting question come before the ordinary setup keys.
     }
+    else if (Pressed(EKeys::U)) OpenUpdater();
     else if (Pressed(EKeys::T))
     {
         Draft.bTidePoints=!Draft.bTidePoints;
@@ -2099,6 +2178,7 @@ bool AClawController::TickSetup(float DeltaSeconds)
         HUD->Setup=Draft;
         HUD->bAskHost=bSetupOpen && bAskHost;
         HUD->bAskQuit=bSetupOpen && bAskQuit;
+        HUD->bUpdaterOpen=bSetupOpen && UpdaterOpen();
     }
     return bConsumed || bSetupOpen;
 }

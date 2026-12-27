@@ -2631,8 +2631,20 @@ void AClawHUD::DrawSetup()
 		Label(CountText, TextR, SeatMid + 7.f, 28.f, Cream, 1.f);
 	}
 
-	DrawTeamHint(RX, HintY, ColW);
-	Button(EKeys::F1, RX, HintY, ColW, 76.f);
+	// Updates belong to no match and no room. The card stays in place while a message covers the shortcuts at the top.
+	constexpr float UpdateW = 268.f, CrewW = ColW - UpdateW - 12.f;
+	DrawTeamHint(RX, HintY, CrewW);
+	Button(EKeys::F1, RX, HintY, CrewW, 76.f);
+	const float UpdateX = RX + ColW - UpdateW;
+	Fill(Srgb(17, 34, 58), UpdateX, HintY, UpdateW, 76.f);
+	Fill(Teal, UpdateX, HintY, UpdateW, 4.f);
+	Badge(EClawIcon::Restart, UpdateX + 38.f, HintY + 40.f, 50.f);
+	Label(TEXT("Updates"), UpdateX + 72.f, HintY + 10.f, 32.f, Cream, 0.f, UpdateW - 136.f);
+	Label(bUpdaterOpen ? TEXT("Offen · Alt+Tab") : TEXT("Neue Version suchen"), UpdateX + 72.f, HintY + 46.f, 21.f,
+		bUpdaterOpen ? Teal : Muted, 0.f, UpdateW - 84.f);
+	Fill(Teal, UpdateX + UpdateW - 52.f, HintY + 10.f, 36.f, 32.f);
+	Label(TEXT("U"), UpdateX + UpdateW - 34.f, HintY + 13.f, 26.f, Solid, .5f);
+	Button(EKeys::U, UpdateX, HintY, UpdateW, 76.f);
 	DrawInvite(RX, GoY, ColW);
 	DrawGuide();
 }

@@ -4,6 +4,14 @@
 
 Alle Spieler entpacken einmal die vollständige Windows-ZIP. Eine ältere lokale `Clawtillery.json` gehört neben die neue `ClawtilleryUE.exe`. Die Datei enthält die eigenen Teams, das Aussehen und die persönlichen Einstellungen. Beim Aktualisieren mit `Tools/Update-Aktuell.ps1` wird sie automatisch übernommen.
 
+## Update außerhalb einer Partie
+
+**Ohne Konto** kannst du dir die unveränderte Datei `Clawtillery-Win64.zip` vom Gastgeber geben lassen. Öffne aus deinem bisherigen Spielordner **Clawtillery-Update.exe** und wähle die ZIP aus. Für diese Prüfung brauchst du keine Internetverbindung. Eine alte Version ohne separates Programm bekommt den Updater zuerst mit einem regulären Lobby-Update oder über die vollständige Windows-ZIP.
+
+**Über GitHub** sucht der Updater auf Wunsch im öffentlichen Projekt demarc7/clawtillery nach einer neueren Testversion. Du brauchst weder ein GitHub-Konto noch zusätzliche Software. Falls der Dienst gerade keine Anfragen annimmt, kannst du die [Release-Seite](https://github.com/demarc7/clawtillery/releases) im Browser öffnen und das Windows-Paket danach lokal auswählen.
+
+Eine neuere Version wird zuerst in einem separaten Ordner vorbereitet. Schließe vor der Installation alle laufenden Spiele aus diesem Ordner. Bestätige erst dann den Wechsel. Die bisherige Ausgabe bleibt mit ihrem Profil neben der neuen erhalten. Bei einem Fehler den angezeigten Hinweis lesen und die bisherige Ausgabe behalten.
+
 ## Spielabend
 
 Der Gastgeber startet die neueste Ausgabe und öffnet wie gewohnt den Raum. Nur eingeladene Gäste können während der Lobby eine aktuellere Ausgabe vom Gastgeber laden. Beide Seiten brauchen dazu bereits die Updatefunktion. Der Gast wählt **Version laden**, wartet auf die Prüfung und bestätigt **Installieren und schließen**. Für beide Aktionen funktionieren Maus und U. Der Gast tritt nach dem Neustart mit derselben Einladung wieder bei. Der Gastgeber bleibt im Raum. Bei identischer Version erfolgt der normale Beitritt.
@@ -25,6 +33,14 @@ Ist der Gast neuer als der Host, muss zuerst der Host aktualisieren. Über eine 
 Der private Build-Schlüssel ist nicht exportierbar. Nur der öffentliche Prüfschlüssel liegt in `runtime/Release.cjs`. Bei einem Verlust des Schlüsselprofils ist eine neue, manuell verteilte vertrauenswürdige Basis erforderlich. Ein Schlüsselwechsel darf nicht stillschweigend über den Spielhost erfolgen.
 
 Die Signatur schützt das Spiel-Inventar für das Lobby-Update. Sie ist keine Windows-Authenticode-Signatur der EXE. Beim ersten Bezug die ZIP aus einer vertrauenswürdigen Quelle verwenden. Keine selbst angepassten Pakete als offizielles Update weitergeben.
+
+### GitHub für Spieler ohne Konto
+
+Im Spiel **F2 → Updates** oder **F2 → U** verwenden. Das Fenster öffnet sich ohne Netzabfrage. Erst der Klick auf **Nach Updates suchen** liest die öffentliche Liste. Vor dem Installieren das Spiel normal schließen. Die Prüfung und der Wechsel laufen über die lokal mitgelieferten Komponenten.
+
+Für die Veröffentlichung das vollständige geprüfte Paket als Asset mit dem exakten Namen `Clawtillery-Win64.zip` unter dem Tag `v<Projektversion>-<Build>` ablegen. Ein Beispiel für das Format ist `v0.1.0-20261227-091649`. Vorabversionen zählen mit, Entwürfe bleiben ausgenommen. Nur die beiden festen Adressen des Projekts werden für die Liste verwendet. Bei einer nicht erreichbaren API dient `updates/windows.json` im Hauptzweig als Ersatz. Der Download bezieht sich stets auf dasselbe Repository und das geprüfte Tag.
+
+Nach dem Hochladen für den Ersatzweg mit der von GitHub gemeldeten SHA-256-Prüfsumme im Projektordner `runtime\node\node.exe Tools\UpdateIndex.cjs Dist\<Build> sha256:<Prüfsumme>` ausführen und die erzeugte Datei `updates/windows.json` in den Hauptzweig übernehmen. Das Werkzeug prüft die lokale Buildkennung und den ZIP-Hash. Es lädt selbst keine Dateien hoch. Vor einer öffentlichen Ausgabe die ZIP auf Nutzerpfade und persönliche Dateien prüfen und aus einem neutral benannten Buildordner bauen.
 
 ## Wartung
 
