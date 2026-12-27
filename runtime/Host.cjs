@@ -369,6 +369,9 @@ class Host {
       const c=v.renderer.canvas,x=m.ui.targetMode?this.across():.5,y=m.ui.targetMode?this.py:.5;
       const p=v.pickTerrain(x*c.width,y*c.height,true);
       if(p) msg={...msg,target:p};
+      // Water and sky take no mark. Without a word the click would look lost.
+      else if(m.ui.targetMode&&m._active()&&!this.remote&&this.aimHelp().press==='mark')
+        this.news={text:'Hier ist kein Boden. Markiere Land oder eine Katze.',left:NEWS};
     }
     const menu=m.ui.menu,map=m.ui.targetMode;
     if(!m.input(msg)&&!this.remote&&msg.wheel&&m._active()&&!m.ui.targetMode&&!m.ui.aimMode)

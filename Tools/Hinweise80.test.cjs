@@ -88,3 +88,21 @@ test('H says how high a grenade jumps, and a kept choice shows up again',t=>{
   host.news=null;
   assert.equal(line(go(1)),undefined,'only once per turn');
 });
+test('a click on open water in the overview says why nothing is marked',t=>{
+  const {host,go,aim,sim}=open(t);
+  aim();
+  sim.teams[sim.turn.team].ammo.dot=1;
+  assert.equal(go(1,{weapon:'dot'}).overview,true);
+  host.scene.view.pickTerrain=()=>null;
+  const f=go(1,...click);
+  assert.equal(f.notice,'Hier ist kein Boden. Markiere Land oder eine Katze.');
+  assert.equal(f.overview,true,'the overview stays open for another try');
+  assert.equal(sim.teams[sim.turn.team].ammo.dot,1);
+});
+test('the plain overview keeps quiet about such a click',t=>{
+  const {host,go,aim}=open(t);
+  aim();
+  assert.equal(go(1,{key:'T',down:true},{key:'T',down:false}).overview,true);
+  host.scene.view.pickTerrain=()=>null;
+  assert.equal(go(1,...click).notice,undefined);
+});
