@@ -736,7 +736,8 @@ void AClawHUD::DrawHUD()
 		const FClawCatView* Who=Cats.FindByPredicate([&TalkerId](const FClawCatView& V){return V.Id==TalkerId;});
 		const FString Words=Who?Who->Name+TEXT("   ")+VoiceChannel->CurrentSubtitle:VoiceChannel->CurrentSubtitle;
 		const float W=FMath::Min(ViewW*.65f,TextWidth(Words,32.f)+72.f);
-		const float X=(ViewW-W)*.5f,Y=bOver?ViewH*.71f:ViewH*.75f;
+		// The result panel fills the lower part, so the winner speaks from the free row at the top.
+		const float X=(ViewW-W)*.5f,Y=bOver?NewsY:ViewH*.75f;
 		Fill(FLinearColor(.007f,.016f,.024f,.91f),X,Y,W,54.f);
 		Fill(Who?TeamTint(Who->Team):Gold,X,Y,7.f,54.f);
 		Label(Words,ViewW*.5f,Y+8.f,32.f,Cream,.5f,W-42.f);
@@ -2201,7 +2202,8 @@ void AClawHUD::DrawWinner()
 	else if (bWon)
 	{
 		const FString& TeamName = Teams[Winner].Name;
-		const FString Verb(TEXT("gewinnt!"));
+		// Team names can be plural ("Verandapfoten"), so no verb has to agree with them.
+		const FString Verb(TEXT("\u00B7 Sieg!"));
 		const float TitleX = L + 56.f, TitleW = InW - 56.f;
 		TeamMark(Winner, L + 22.f, Y + 45.f, 21.f, Tint, Cream);
 		float TitleSize = TitleMax;
