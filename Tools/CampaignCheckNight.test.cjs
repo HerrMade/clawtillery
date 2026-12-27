@@ -150,3 +150,26 @@ test('a lost race names the reason, every other ending keeps the winner',t=>{
   assert.match(winner,/if \(bClock\) \{ Label\(MissionLost,/);
   assert.match(winner,/if \(bClock\) \{ Stats\.Add\([^\n]*MissionStatus/,'the way takes the place of cats and health');
 });
+
+// The rivals win these with cats of their own. DrawWinner keeps their name and adds this reason to the note.
+test('a lost mission says why the rivals win, unless the last cat of the player fell',t=>{
+  const h=table(t),first=goal=>CT.MISSIONS.findIndex(m=>m.goal===goal&&(goal!=='win'||m.limit))+1;
+  const end=(story,change,winner=1)=>{
+    open(h,{...SETTINGS,story});
+    aim(h);
+    assert.equal('why' in play(h,1).chapter,false,'still running');
+    change(h.match.sim);
+    Object.assign(h.match.sim.turn,{phase:'over',winner});
+    return play(h,1).chapter;
+  };
+  const crown=first('crown'),shots=first('precision'),rounds=first('win'),{limit}=CT.MISSIONS[crown-1];
+  assert.equal(end(crown,s=>{s.arena.points=[0,limit];}).why,'Der Gegner hat sich die Mitte geholt.');
+  assert.equal(end(shots,s=>{s.arena.damage=12.6;}).why,`Nur 12 von ${CT.MISSIONS[shots-1].limit} Schaden geschafft.`);
+  assert.equal(end(rounds,()=>{}).why,'Die letzte Runde ist vorbei.');
+  assert.equal('why' in end(rounds,s=>{for(const c of s.cats)if(c.team===0)Object.assign(c,{hp:0,alive:false});}),false,'nobody left');
+  assert.equal('why' in end(4,()=>{}),false,'a race has its own headline');
+  assert.equal('why' in end(crown,()=>{},0),false,'a won mission');
+  const read=file=>fs.readFileSync(path.join(__dirname,'../Source/ClawtilleryUE',file),'utf8');
+  assert.match(read('ClawStory.cpp'),/MissionWhy\.Reset\(\);[\s\S]*TEXT\("why"\), MissionWhy/);
+  assert.match(read('ClawHUD.cpp'),/Winner != 0 && !MissionWhy\.IsEmpty\(\)\) \{ Message = MissionWhy/);
+});

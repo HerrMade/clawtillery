@@ -77,7 +77,13 @@ function missionState(i,{arena},{cats,turn}) {
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
   // The rival of a race is only the clock, see rules.js. The reason stands in for a winner.
   const lost=m.goal==='race'&&turn?.phase==='over'&&turn.winner!==0?(a.reason||'Mission gescheitert').replace(/!*$/,'!'):null;
-  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark,...(lost?{lost}:{})};
+  // Every other lost mission has a winner. Unless the last cat of the player fell, only the rules know why it won.
+  const why=m.goal!=='race'&&turn?.phase==='over'&&turn.winner===1&&cats.some(c=>c.team===0&&c.alive!==false&&c.hp>0)?{
+    crown:points[1]>=m.limit?'Der Gegner hat sich die Mitte geholt.':'',
+    precision:`Nur ${Math.floor(damage)} von ${m.limit} Schaden geschafft.`,
+    win:'Die letzte Runde ist vorbei.',boss:'Die letzte Runde ist vorbei.'
+  }[m.goal]:'';
+  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark,...(lost?{lost}:{}),...(why?{why}:{})};
 }
 
 const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,scatter:12,rapid:14,throw:12,swing:12,jet:30,beam:30,
