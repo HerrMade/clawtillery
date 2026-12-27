@@ -1829,9 +1829,10 @@
       return c.grounded && c.y>=this.turn.waterLevel-4;
     }
 
-    _walk(cat, dir, dt) {
+    _walk(cat, dir, dt, along) {
       const T = ground(this), f = fwd(cat.yaw), speed = (dir > 0 ? WALK : BACK) * dir * (cat.zoom ? 1.85 : 1) * (cat.ice>0?.33:1), sp = speed * dt;
-      let nx = cat.x + f[0] * sp, nz = cat.z + f[1] * sp;
+      const go = along || [f[0] * sp, f[1] * sp];
+      let nx = cat.x + go[0], nz = cat.z + go[1];
       const side=CT.Levels.contact(this,nx,cat.y,nz,CAT_HIT);
       if(side && side[1]<.5){
         const q=side[0]*side[0]+side[2]*side[2];
@@ -1854,6 +1855,7 @@
       }
       // Assist only a short step with a clear landing, never a continuous cliff.
       if (top === null) {
+        if(along)return;
         const ahead = Math.sign(sp) * 8;
         for (let h=3; h<=6; h++) {
           if (T.sphereHit(nx, cat.y+h, nz, CAT_HIT) ||
@@ -1861,13 +1863,21 @@
           if (!T.sphereHit(nx+f[0]*ahead,cat.y+h-3,nz+f[1]*ahead,CAT_HIT)) continue;
           cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;
         }
+        // Slide along a wall of terrain the way props already allow. Head-on the cat still stops.
+        const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];
+        const inward=q<.001?0:(go[0]*n[0]+go[1]*n[2])/q;
+        if(inward<0){
+          const off=Math.abs(sp)*.1/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
+          const way=Math.hypot(x,z), fit=Math.min(1,Math.abs(sp)/way);
+          if(way>Math.abs(sp)*.25)this._walk(cat,dir,dt,[x*fit,z*fit]);
+        }
         return;
       }
       // On a moving deck, ride() adds the displacement of the ferry after walking.
       if(onDeck(this,cat,nx,nz)){cat.x=nx;cat.z=nz;cat.moved=true;return;}
       if(T.sphereHit(nx,cat.y,nz,CAT_HIT))return;
       cat.x = nx; cat.z = nz; cat.grounded = false; cat.state = 'air';
-      cat.vx = f[0] * speed; cat.vz = f[1] * speed; cat.vy = 0; cat.moved = true;
+      cat.vx = go[0] / dt; cat.vz = go[1] / dt; cat.vy = 0; cat.moved = true;
     }
 
     // ------------------------------------------------------------ firing
