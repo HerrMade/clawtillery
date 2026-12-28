@@ -2412,7 +2412,13 @@
         }
       }
       const previousEye=cam.pos;
-      cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);
+      // The flight to a cat, as at the start of a match, comes from far away and ends beside her.
+      const away=V.len(V.sub(this.eye,eye));
+      this.arriving=mode==='follow' && (away>300 || (this.arriving && away>4));
+      // A hill may pass in between on the way. Clipping there would drop the lens into her fur.
+      const flying=close && this.arriving && away>60 && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&
+        shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);
+      cam.pos=flying || (highShot && shaken[1]>level.height+5) ? shaken : this.safe(shaken,anchor,turn.waterLevel);
       // The lens still lags a little behind its free place. The post may already be in between.
       if(mode==='swing' && V.len(V.sub(cam.pos,pivot))<60) {
         const free=this.safe(eye.slice(),pivot,turn.waterLevel,Infinity);
@@ -2447,7 +2453,10 @@
       if(close && mode==='follow' && this.mode==='follow' && this.lastSubject===rig && dt>0) {
         const before=V.sub(previousEye,pivot), length=V.len(before);
         const now=V.sub(cam.pos,pivot), current=V.len(now);
-        const budget=max(4,dt*820);
+        // That flight draws in by itself. Only what goes beyond that is a collision, otherwise the lens
+        // would keep its distance and pass far over the cat.
+        const drawn=this.arriving && this.eyeWas ? max(0,V.len(V.sub(this.eyeWas,pivot))-V.len(V.sub(this.eye,pivot))) : 0;
+        const budget=max(4,dt*820)+drawn;
         if(length-current>budget && length<510) {
           const radius=length-budget;
           const from=V.norm(before),to=V.norm(now);

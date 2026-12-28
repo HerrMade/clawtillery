@@ -161,6 +161,14 @@
     "replace": "          if(r>score) { score=r; best=b; }\n        }\n      }\n      if(thin) return this.followEye(pivot,eye);\n"
   },
   {
+    "find": "      const previousEye=cam.pos;\n      cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);\n      // The lens still lags a little behind its free place. The post may already be in between.\n",
+    "replace": "      const previousEye=cam.pos;\n      // The flight to a cat, as at the start of a match, comes from far away and ends beside her.\n      const away=V.len(V.sub(this.eye,eye));\n      this.arriving=mode==='follow' && (away>300 || (this.arriving && away>4));\n      // A hill may pass in between on the way. Clipping there would drop the lens into her fur.\n      const flying=close && this.arriving && away>60 && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&\n        shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);\n      cam.pos=flying || (highShot && shaken[1]>level.height+5) ? shaken : this.safe(shaken,anchor,turn.waterLevel);\n      // The lens still lags a little behind its free place. The post may already be in between.\n"
+  },
+  {
+    "find": "        const now=V.sub(cam.pos,pivot), current=V.len(now);\n        const budget=max(4,dt*820);\n        if(length-current>budget && length<510) {\n",
+    "replace": "        const now=V.sub(cam.pos,pivot), current=V.len(now);\n        // That flight draws in by itself. Only what goes beyond that is a collision, otherwise the lens\n        // would keep its distance and pass far over the cat.\n        const drawn=this.arriving && this.eyeWas ? max(0,V.len(V.sub(this.eyeWas,pivot))-V.len(V.sub(this.eye,pivot))) : 0;\n        const budget=max(4,dt*820)+drawn;\n        if(length-current>budget && length<510) {\n"
+  },
+  {
     "find": "        eye=this.followEye(pivot,eye);\n        // Watch for the underside",
     "replace": "        eye=this.followEye(pivot,eye,true);\n        // Watch for the underside"
   },
