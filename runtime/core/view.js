@@ -2391,7 +2391,7 @@
       }
       // The opening flight ends far above the map. From there the lens sets off gently, comes round the cat instead
       // of passing over her head, and settles behind her. It hurries once she walks.
-      if(mode!=='follow' || this.descent?.rig!==rig || this.descent.u===1)this.descent=null;
+      if(mode!=='follow' || !this.descent || this.descent.rig!==rig || this.descent.u===1)this.descent=null;
       if(mode==='follow' && this.mode==='intro' && !this.calm)
         this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};
       if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {
@@ -2412,7 +2412,11 @@
         d.u=min(1,d.u+dt/DESCENT_SECONDS*(walks?1.4:1));
         const w=smooth(0,1,d.u);
         this.focus=V.lerp(d.focus,target,smooth(0,.7,d.u));
-        this.eye=along(pivot,aim(d.from.yaw+wrapped(goal.yaw-d.from.yaw)*w,lerp(d.from.pitch,goal.pitch,w)),
+        // Unwrap only the change in heading. Re-selecting the shortest arc each frame
+        // flips the flight to the other side when the mouse crosses the opposite bearing.
+        const last=d.yaw??d.from.yaw;
+        d.yaw=last+wrapped(goal.yaw-last);
+        this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),
           lerp(d.from.reach,goal.reach,w));
       } else {
         this.focus=V.lerp(this.focus,target,alpha);

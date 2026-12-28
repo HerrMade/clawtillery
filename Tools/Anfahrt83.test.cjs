@@ -46,3 +46,20 @@ test('where the lens rests close to the first cat it stands beside her shoulder 
  const core=h.scene.view.camera;
  assert.ok(Math.hypot(...c.pos.map((v,i)=>v-core.pos[i]))>10,'the crosshair lies on the cat');
 });
+for(const [level,start] of [['rooftops',16],['abbey',28]])test('turning with the mouse during descent keeps one arc on '+level,t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-turn-')),h=new Host(dir);
+ t.after(()=>{h.scene?.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true});});
+ h.init({voice:'off',level,seed:476,scheme:'mayhem',players:4,catsPerTeam:4,bots:3},'low');
+ let prev,frames=0,peak=0;
+ for(let i=0;i<240&&frames<60;i++){
+  const inputs=frames>start&&frames<54?[{dx:-14,dy:0}]:[];
+  const c=h.frame({width:1920,height:1080,steps:1,inputs}).camera;
+  if(h.scene.view.director.mode==='follow'){
+   if(frames>start)peak=Math.max(peak,turned(prev,c));
+   frames++;
+  }
+  prev={pos:c.pos.slice(),target:c.target.slice()};
+ }
+ assert.equal(frames,60);
+ assert.ok(peak<14,'one frame turned '+peak.toFixed(1)+' degrees');
+});
