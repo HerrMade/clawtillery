@@ -536,21 +536,29 @@ for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run alon
   Object.assign(cat,{x,z,y:sim.terrain.topAt(x,z)+9.5,vx:0,vy:0,vz:0,grounded:true,state:'idle'});
   step(30);
   step(1,{inputs:[{key:'W',down:true}]});
-  let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded;const y=[];
+  let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded,slips=0,blinks=0,place,way;const y=[];
   const cadence=beat(hz);
   for(let i=0;i<hz*1.5;i++) {
     const frame=step(cadence[i%cadence.length]);
     if(i<hz*.5){ground=cat.grounded;continue;}
     hops+=cat.grounded!==ground;ground=cat.grounded;
     thuds+=(frame.fx||[]).filter(e=>e.id==='land').length;
-    const drawn=host.scene.view.cats.get(cat.id).p[1];
-    off=Math.max(off,Math.abs(drawn-cat.y));
+    const [px,drawn,pz]=host.scene.view.cats.get(cat.id).p,seen=frame.cats.find(c=>c.id===cat.id);
+    off=Math.max(off,Math.hypot(px-cat.x,pz-cat.z),Math.abs(drawn-cat.y));
+    if(!seen.covered)blinks+=seen.ground?.[0]==null;
+    if(place&&Math.hypot(px-place[0],pz-place[1])>.3){
+      const next=[px-place[0],pz-place[1]];
+      slips+=!!way&&next[0]*way[0]+next[1]*way[1]<0;way=next;
+    }
+    place=[px,pz];
     const n=y.push(drawn);
     if(n>2&&(y[n-1]-y[n-2])*(y[n-2]-y[n-3])<0&&Math.max(Math.abs(y[n-1]-y[n-2]),Math.abs(y[n-2]-y[n-3]))>.15)turns++;
   }
-  t.diagnostic(`${hops} contacts lost or found, ${turns} jerks, ${thuds} landings, at most ${off.toFixed(2)} off`);
+  t.diagnostic(`${hops} contacts lost or found, ${turns} jerks, ${slips} slips, ${thuds} landings, ${blinks} pictures without a ring, at most ${off.toFixed(2)} off`);
   assert.ok(hops>=6,'the slope no longer makes the cat hop, so this test shows nothing');
   assert.ok(turns<=3,`the body jerks ${turns} times in a second`);
+  assert.ok(slips<=2,`the body slips back ${slips} times in a second`);
+  assert.equal(blinks,0,'the ring below the cat blinks');
   assert.equal(thuds,0);
   assert.ok(off<1.6,'the drawn cat leaves its real place');
 });
