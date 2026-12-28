@@ -145,6 +145,7 @@ if (!$CheckOnly) {
     New-Item (Split-Path $GuardTests) -ItemType Directory -Force | Out-Null
     Invoke-ClawStep $Csc @('/nologo','/target:exe','/platform:x64','/optimize+','/main:Clawtillery.GuardTests','/r:System.Web.Extensions.dll',"/out:$GuardTests",$GuardSource,(Join-Path $PSScriptRoot 'ClawGuard.test.cs'))
     Invoke-ClawStep $GuardTests @()
+    Invoke-ClawStep $Node @('--no-addons','--test','Tools\Laserkante82.test.cjs')
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
     foreach ($name in 'Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','CameraFinal','ContactFinal','SeatsFinal','StageFinal',

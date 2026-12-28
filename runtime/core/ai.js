@@ -1823,9 +1823,18 @@
         for(const t of targets.filter(t=>t.c).slice(0,2)) {
           const dx=t.x-ox,dz=t.z-oz,d=Math.hypot(dx,dz);
           if(d<145 || d>1850)continue;
-          const yaw=Math.atan2(dz,dx), target=[t.x,t.y,t.z];
+          const yaw=Math.atan2(dz,dx), marks=[[t.x,t.y,t.z]];
+          // A hit in the middle mostly throws the rival up. A strong bot also tries a marker beside it, away from the water.
+          if(lvl>=3){
+            let side=null, most=.15;
+            for(let k=0;k<8;k++){
+              const x=t.x+Math.cos(k*Math.PI/4)*18, z=t.z+Math.sin(k*Math.PI/4)*18, risk=this._risk(ctx,t.c,x,z);
+              if(risk>most){most=risk;side=[x,t.y,z];}
+            }
+            if(side)marks.push(side);
+          }
           const blocked=!!sim.terrain.rayCast([ox,oy,oz],[dx,t.y-oy,dz].map(v=>v/Math.hypot(dx,t.y-oy,dz)),Math.max(1,d-14));
-          for(const pitch of [.12,.87]) {
+          for(const target of marks)for(const pitch of [.12,.87]) {
             const power=52/69;
             const r=sim.traceShot(cat,'laserMissile',yaw,pitch,power,7,target);
             yield;
