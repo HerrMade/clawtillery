@@ -2369,14 +2369,15 @@
         const delta=V.sub(shaken,pivot);
         const length=V.len(delta), dir=V.norm(delta), terrain=view.state.terrain;
         const last=V.len(V.sub(cam.pos,pivot));
-        const anticipate=origin=>{
-          const hit=terrain.rayCast(origin,dir,length);
-          if(hit && hit.dist>4) this.boomLength=min(this.boomLength,max(32,last-720*dt,hit.dist-4));
-        };
-        anticipate(V.add(pivot,[0,6,0]));
         const side=V.norm([dir[2],0,-dir[0]]);
-        anticipate(along(pivot,side,5));
-        anticipate(along(pivot,side,-5));
+        let near=Infinity;
+        for(const origin of [V.add(pivot,[0,6,0]),along(pivot,side,5),along(pivot,side,-5)]) {
+          const hit=terrain.rayCast(origin,dir,length);
+          if(hit && hit.dist>4) near=min(near,hit.dist-4);
+        }
+        // An edge often brushes the boom for a single picture. Gather speed, or the lens twitches each time.
+        this.brush=clamp((this.brush||0)+(near<Infinity?dt:-dt)/.05,0,1);
+        if(near<Infinity) this.boomLength=min(this.boomLength,max(32,last-720*this.brush**2*dt,near));
       }
       const previousEye=cam.pos;
       cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);
