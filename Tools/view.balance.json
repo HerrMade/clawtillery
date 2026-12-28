@@ -49,6 +49,10 @@
     "replace": "            if(surface.sphereHit(...sample,15-9*alongAxis) || (crown && V.len(V.sub(sample,crown))<39-9*alongAxis))obscured++;\n"
   },
   {
+    "find": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n",
+    "replace": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n        // In a corner or across a tunnel every height ends up in the fur and looks straight down. Step aside\n        // there, first a little above the cat, then level, because a tunnel only has room lengthwise. The\n        // chosen side stays while the place is tight, so the picture does not flip when the cat turns.\n        const room=V.len(V.sub(cam.pos,pivot)),aside=this.dodge;\n        this.dodge=null;\n        if(room<(aside?24:15))for(const way of aside?[aside]:[.45,.1].flatMap(a=>[.5,-.5,1,-1,1.5,-1.5].map(pan=>[pan,a]))) {\n          const alt=this.safe(along(pivot,aim(yaw+way[0],way[1]),34),pivot,turn.waterLevel,34);\n          if(V.len(V.sub(alt,pivot))<(aside?26:31))continue;\n          cam.pos=alt;this.dodge=way;\n          break;\n        }\n"
+  },
+  {
     "find": "          eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);\n          target=along(target,aim(heading,proj.pitch||0),proj.type==='roboVac'?10:22);",
     "replace": "          eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);\n          // A shot that lies on a slope has the ground right ahead and often\n          // behind it. Look at the shot itself and lift the eye off the bank.\n          const still=1-smooth(20,90,Math.hypot(proj.vx||0,proj.vy||0,proj.vz||0));\n          if(still>0)eye=V.lerp(eye,this.restEye(target,eye),still);\n          target=along(target,aim(heading,proj.pitch||0),(proj.type==='roboVac'?10:22)*(1-still));"
   },
@@ -59,9 +63,5 @@
   {
     "find": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n",
     "replace": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n"
-  },
-  {
-    "find": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n",
-    "replace": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n        // In a corner or across a tunnel every height ends up in the fur and looks straight down. Step aside\n        // there, first a little above the cat, then level, because a tunnel only has room lengthwise. The\n        // chosen side stays while the place is tight, so the picture does not flip when the cat turns.\n        const room=V.len(V.sub(cam.pos,pivot)),aside=this.dodge;\n        this.dodge=null;\n        if(room<(aside?24:15))for(const way of aside?[aside]:[.45,.1].flatMap(a=>[.5,-.5,1,-1,1.5,-1.5].map(pan=>[pan,a]))) {\n          const alt=this.safe(along(pivot,aim(yaw+way[0],way[1]),34),pivot,turn.waterLevel,34);\n          if(V.len(V.sub(alt,pivot))<(aside?26:31))continue;\n          cam.pos=alt;this.dodge=way;\n          break;\n        }\n"
   }
 ]
