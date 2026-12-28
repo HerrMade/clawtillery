@@ -84,6 +84,16 @@ const modules=files.map(name=>{
   if(Object.keys(base).sort().join()!==Object.keys(sculpt).sort().join())throw Error('Changed Blender mesh list');
   source=Buffer.from(text.replace(match[0],'  const data='+JSON.stringify(sculpt)+';'));
  }
+ // Normals at the poles of spheres, capsules and turned shapes.
+ if(name==='engine/gl')source=Buffer.from(applyPatch(toLf(source),[
+   {no:2,find:`      const N = (u, v) => {
+        const e = 1e-3,`,replace:`      const N = (u, v, inner = false) => {
+        const e = 1e-3,`},
+   {no:3,find:`        if (V3.len(n) < 1e-9) { const q = fn(u, v); n = q; }
+`,replace:`        // At a pole the ring shrinks to a point. Step beside it, so its normal agrees with the surface around it.
+        if (V3.len(n) < 1e-9) return inner ? xf.n(fn(u, v)) : N(u, v < 0.5 ? v + 0.01 : v - 0.01, true);
+`}
+ ]));
  if(name===patchedName) {
   const result=patchAftermath(toLf(source),patch);
   alreadyPatched=result.already;
