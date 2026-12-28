@@ -114,5 +114,17 @@
   {
     "find": "!living[0]?'Landung verpatzt!':",
     "replace": "!living[0]?s.cats.some(c=>c.team===0&&c.state==='drown')?'Ins Wasser gefallen!':'Landung verpatzt!':"
+  },
+  {
+    "find": "      let near=false;\n      for(const gate of a.gates){\n",
+    "replace": "      let near=false;\n      // One trip per landing. With no ground left below the exit, a cat above its own entrance would\n      // fall from door to door for ever, and no turn could end before its time limit.\n      if(c.grounded||c.state==='jet'||c.state==='swing')c.gateFall=false;\n      for(const gate of a.gates){\n"
+  },
+  {
+    "find": "        if(!c.exitGate && !s.terrain.sphereHit(p.x,p.y,p.z,9)",
+    "replace": "        if(!c.exitGate && !c.gateFall && !s.terrain.sphereHit(p.x,p.y,p.z,9)"
+  },
+  {
+    "find": "          Object.assign(c,p);air(c,0,45,0);effect(s,'flap',p,.5,20,c.team);\n",
+    "replace": "          Object.assign(c,p);air(c,0,45,0);c.gateFall=true;effect(s,'flap',p,.5,20,c.team);\n"
   }
 ]

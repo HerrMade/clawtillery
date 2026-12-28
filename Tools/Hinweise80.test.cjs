@@ -165,6 +165,21 @@ test('a cat that opens its flap learns how to use it',t=>{
   [c.x,c.z]=from;go(4);
   assert.equal(gate(),true,'coming back in leads to the exit');
 });
+test('a flap whose exit has lost its floor right above the entrance does not catch a cat for ever',t=>{
+  const {go,aim,sim}=open(t);
+  aim();
+  // The floor below the exit is gone, so whoever comes out falls straight back into the entrance.
+  const c=sim.cats.find(o=>o!==sim.activeCat()),a={x:c.x,y:c.y,z:c.z};
+  sim.arena.gates=[{a,b:{...a,y:a.y+95},team:c.team}];
+  const high=()=>c.y>a.y+60;
+  c.exitGate=false;go(2);
+  assert.ok(high(),'the entrance leads up to the exit');
+  for(let i=0;i<40;i++)go(4);
+  assert.ok(c.grounded&&c.y<a.y+15,`the cat lands below: ${(c.y-a.y).toFixed(0)}`);
+  // On the ground the flap works again for whoever comes in from outside.
+  c.x+=30;go(4);assert.ok(!high(),'outside');
+  c.x=a.x;go(4);assert.ok(high(),'coming back in leads up again');
+});
 test('the tomcat ace says when a click sets it off, and only then',t=>{
   const {host,go,aim,sim}=open(t);
   aim();
