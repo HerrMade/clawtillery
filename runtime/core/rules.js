@@ -402,12 +402,15 @@
       if(c.ice>0)c.ice=Math.max(0,c.ice-eased);
       if(c.dizzy>0)c.dizzy=Math.max(0,c.dizzy-eased);
       let near=false;
+      // One trip per landing. With no ground left below the exit, a cat above its own entrance would
+      // fall from door to door for ever, and no turn could end before its time limit.
+      if(c.grounded||c.state==='jet'||c.state==='swing')c.gateFall=false;
       for(const gate of a.gates){
         const p=gap(c,gate.a)<22?gate.b:gap(c,gate.b)<22?gate.a:null;
         if(!p)continue;
         near=true;
-        if(!c.exitGate && !s.terrain.sphereHit(p.x,p.y,p.z,9) && !CT.Levels.contact(s,p.x,p.y,p.z,9)){
-          Object.assign(c,p);air(c,0,45,0);effect(s,'flap',p,.5,20,c.team);
+        if(!c.exitGate && !c.gateFall && !s.terrain.sphereHit(p.x,p.y,p.z,9) && !CT.Levels.contact(s,p.x,p.y,p.z,9)){
+          Object.assign(c,p);air(c,0,45,0);c.gateFall=true;effect(s,'flap',p,.5,20,c.team);
           break;
         }
       }
