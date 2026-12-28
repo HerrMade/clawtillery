@@ -395,5 +395,9 @@
   {
     "find": "  // Predict the next turn of a specific cat, including the rest of the\n",
     "replace": "  // The bath floods from round two on and drowns all teams at once far more often than any\n  // other map. Unless the player chose a rule, its last tide is scored, elsewhere it is a draw.\n  CT.tideRule = (wish,level) => wish==='points' || wish==='draw' ? wish : level==='bath' ? 'points' : 'draw';\n  // Predict the next turn of a specific cat, including the rest of the\n"
+  },
+  {
+    "find": "        c.x = px; c.y = py; c.z = pz;\n        const n = contact || T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5), speed = Math.hypot(c.vx, c.vy, c.vz);\n",
+    "replace": "        const up = c.y;\n        c.x = px; c.y = py; c.z = pz;\n        const n = contact || T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5), speed = Math.hypot(c.vx, c.vy, c.vz);\n        // At a ledge the cat touches the floor and the wall at once. Together they look like a slope to\n        // stand on, and the jump would end where it began. So rise along the wall first, a little off it\n        // where it leans over. The push forward stays and carries the cat over the edge.\n        if (c.state === 'air' && c.vy > 0 && this.time - c.jumpAt < 0.3) {\n          const off = [0, 0.7, 1.4].find(d => {\n            const x = px + n[0] * d, z = pz + n[2] * d;\n            return !this.terrain.sphereHit(x, up, z, CAT_HIT) && !CT.Levels.contact(this,x,up,z,CAT_HIT,null,null,CAT_HIT);\n          });\n          if (off !== undefined) { c.x += n[0] * off; c.y = up; c.z += n[2] * off; continue; }\n        }\n"
   }
 ]
