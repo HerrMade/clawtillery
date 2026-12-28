@@ -947,19 +947,20 @@
     const c=view.state.cats.find(k=>k.id===view.state.turn.catId);
     if(!c)return false;
     const vx=c.x-eye[0],vy=c.y+4-eye[1],vz=c.z-eye[2];
-    const t=(dx*vx+dz*vz)/Math.max(.001,vx*vx+vz*vz);
-    if(t>=1 || t<=0)return false;
-    const Y=eye[1]+t*vy;
-    if(Y<=y-8 || Y>=y+h+8 || (dx-vx*t)**2+(dz-vz*t)**2>=(r+9)**2)return false;
-    const L=view.state.level;
+    const t=(dx*vx+dz*vz)/Math.max(.001,vx*vx+vz*vz), n=Math.max(0,t);
+    if(t>=1 || (dx-vx*n)**2+(dz-vz*n)**2>=(r+9)**2)return false;
+    const L=view.state.level, Y=eye[1]+t*vy;
     const p=index===null?null:L.props[index]||L.fixtures[index-L.props.length];
-    if(!p || !thin.has(p.kind))return true;
+    // Looking steeply down past a raised prop, its middle can be behind the lens or
+    // below the line while its rim still covers the cat. Only its real shape counts then.
+    const beside=t<=0 || Y<=y-8 || Y>=y+h+8;
+    if(!beside && !thin.has(p?.kind))return true;
     // The circle is only a broad phase for panes and shelves. Stay below the
     // cat's own clearance so that walking alongside does not hide them.
-    const steps=Math.ceil(Math.hypot(vx,vy,vz)/6);
+    const steps=Math.ceil(Math.hypot(vx,vy,vz)/6), pad=beside && index<L.props.length?4:8;
     for(let k=1;k<steps;k++){
-      const u=k/steps;
-      if(CT.Levels.contact(view.state,eye[0]+vx*u,eye[1]+vy*u,eye[2]+vz*u,8,null,index))return true;
+      const u=k/steps, X=eye[0]+vx*u, H=eye[1]+vy*u, Z=eye[2]+vz*u;
+      if(p ? CT.Levels.contact(view.state,X,H,Z,pad,null,index) : H>y && H<y+h && Math.hypot(X-x,Z-z)<r)return true;
     }
     return false;
   }
