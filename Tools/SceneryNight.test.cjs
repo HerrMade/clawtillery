@@ -252,3 +252,25 @@ test('the bows on the presents are round and closed',t=>{
   const hole=[...edges.values()].filter(e=>e.n===1&&e.x>16&&e.length>1);
   assert.equal(hole.length,0,`${hole.length} open edges at the end of the ribbon`);
 });
+test('bath: the tap above the rim never covers the cat below it',t=>{
+  const {view,sim,frame}=open(t,'bath','low');
+  for(let i=0;i<75;i++)frame(3);
+  const cat=sim.activeCat(),tap=view.root.find('tap-1'),[x,y,z]=tap.pos;
+  let covered=0,shown=0;
+  for(const [dx,dz] of [[0,-59],[60,0],[0,59],[-59,0]])for(let turn=0;turn<8;turn++) {
+    Object.assign(cat,{x:x+dx,z:z+dz,y:sim.terrain.topAt(x+dx,z+dz)+9.5,vx:0,vy:0,vz:0,grounded:true,state:'idle',yaw:turn*Math.PI/4});
+    let eye;for(let i=0;i<16;i++)eye=frame(3).camera.pos;
+    if(sim.turn.catId!==cat.id||sim.turn.phase!=='aim')break;
+    // The round base and the cross of the tap, a little smaller than drawn.
+    let hit=false;
+    for(let k=1;k<200;k++) {
+      const u=k/200,a=Math.abs(eye[0]+u*(cat.x-eye[0])-x),b=Math.abs(eye[2]+u*(cat.z-eye[2])-z),h=eye[1]+u*(cat.y+4-eye[1])-y;
+      hit||=h>1&&h<13&&Math.hypot(a,b)<37||h>15&&h<27&&(a<42&&b<10||b<42&&a<10);
+    }
+    if(hit){covered++;assert.equal(tap.visible,false,`tap hides the cat at ${dx},${dz} heading ${turn}`);}
+    else shown+=tap.visible;
+  }
+  assert.ok(covered>0,'no view had the tap in the way');
+  assert.ok(shown>0,'the tap is never drawn');
+  t.diagnostic(covered+' covered views, tap drawn in '+shown);
+});
