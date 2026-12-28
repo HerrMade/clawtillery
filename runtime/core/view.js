@@ -10,6 +10,11 @@
   const aim = (yaw,pitch=0) => [cos(yaw)*cos(pitch),sin(pitch),sin(yaw)*cos(pitch)];
   const along = (p,d,s) => V.add(p,V.scale(d,s));
   const uniform = (n,s) => n.scale.fill(s);
+  // Where the lens stands as seen from the cat, the inverse of along(p,aim(yaw,pitch),reach).
+  const orbit = (p,eye) => {
+    const d=V.sub(eye,p), reach=V.len(d)||1;
+    return {yaw:Math.atan2(d[2],d[0]),pitch:Math.asin(clamp(d[1]/reach,-1,1)),reach};
+  };
   const approach = (rate,dt) => 1-exp(-rate*dt);
   // Network angles can be many revolutions outside the principal range.
   const wrapped = a => Math.atan2(sin(a),cos(a));
@@ -1485,7 +1490,7 @@
     }
   }
 
-  const INTRO_SECONDS=2.45;
+  const INTRO_SECONDS=2.45, DESCENT_SECONDS=.9;
   class Director {
     constructor(view) {
       this.view=view;
@@ -2384,6 +2389,11 @@
       if(this.calm && mode==='follow' && (this.lastSubject!==rig || this.mode==='intro')) {
         this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;
       }
+      // The opening flight ends far above the map. From there the lens sets off gently, comes round the cat instead
+      // of passing over her head, and settles behind her. It hurries once she walks.
+      if(mode!=='follow' || this.descent?.rig!==rig || this.descent.u===1)this.descent=null;
+      if(mode==='follow' && this.mode==='intro' && !this.calm)
+        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};
       if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {
         const u=(t-this.returnAt)/1.02;
         rate=lerp(2.1,10,smooth(0,.82,u));
@@ -2397,8 +2407,17 @@
         this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;this.arc=0;
       }
       const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);
-      this.focus=V.lerp(this.focus,target,alpha);
-      this.eye=V.lerp(this.eye,eye,alpha);
+      if(this.descent) {
+        const d=this.descent, goal=orbit(pivot,eye), walks=Math.hypot(active?.vx||0,active?.vz||0)>20;
+        d.u=min(1,d.u+dt/DESCENT_SECONDS*(walks?1.4:1));
+        const w=smooth(0,1,d.u);
+        this.focus=V.lerp(d.focus,target,smooth(0,.7,d.u));
+        this.eye=along(pivot,aim(d.from.yaw+wrapped(goal.yaw-d.from.yaw)*w,lerp(d.from.pitch,goal.pitch,w)),
+          lerp(d.from.reach,goal.reach,w));
+      } else {
+        this.focus=V.lerp(this.focus,target,alpha);
+        this.eye=V.lerp(this.eye,eye,alpha);
+      }
       // Avoid dragging the camera through a cliff when the look-ahead
       // point is across it. Clip from the subject in settled follow shots.
       const close=V.len(V.sub(this.focus,pivot))<52 && (mode==='follow'||mode==='aim'||mode==='knockback');
@@ -2636,7 +2655,8 @@
         // Use the collision-clipped eye. A little hysteresis avoids flicker on ledges.
         const r=V.len(V.sub(cam.pos,pivot))/(cat.boss?1.35:1);
         rig.hideTail=r<(rig.hideTail?88:79);
-        rig.hideBody=r<(rig.hideBody?58:49);
+        // Where the opening flight comes to rest the wider limit counts, so a tight spot starts beside her shoulder.
+        rig.hideBody=r<(rig.hideBody||this.descent?58:49);
         if(rig.hideTail && rig.nodes?.tail)rig.nodes.tail.visible=false;
         if(rig.hideBody)rig.pivot.visible=false;
       } else if(mode==='dig' && rig && V.len(V.sub(cam.pos,pivot))<19)rig.pivot.visible=false;
