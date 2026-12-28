@@ -2460,11 +2460,20 @@
         // stand on, and the jump would end where it began. So rise along the wall first, a little off it
         // where it leans over. The push forward stays and carries the cat over the edge.
         if (c.state === 'air' && c.vy > 0 && this.time - c.jumpAt < 0.3) {
-          const off = [0, 0.7, 1.4].find(d => {
-            const x = px + n[0] * d, z = pz + n[2] * d;
-            return !this.terrain.sphereHit(x, up, z, CAT_HIT) && !CT.Levels.contact(this,x,up,z,CAT_HIT,null,null,CAT_HIT);
-          });
+          const free = (x, y, z) => !this.terrain.sphereHit(x, y, z, CAT_HIT) && !CT.Levels.contact(this,x,y,z,CAT_HIT,null,null,CAT_HIT);
+          const off = [0, 0.7, 1.4].find(d => free(px + n[0] * d, up, pz + n[2] * d));
           if (off !== undefined) { c.x += n[0] * off; c.y = up; c.z += n[2] * off; continue; }
+          // The wall leans over the head. If the way up is open a few units aside, step out there first.
+          // The way of the jump comes first, then the way off the wall.
+          const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;
+          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q]].find(([x, z]) => {
+            for (let d = 1; d <= 9; d++) {
+              if (!free(px + x * d, py, pz + z * d)) return false;
+              if (free(px + x * d, up, pz + z * d)) return true;
+            }
+            return false;
+          });
+          if (out) { c.x += out[0]; c.z += out[1]; continue; }
         }
         // land on walkable ground (< ~53 deg), when slow on anything but a wall, or when wedged
         // on the yarn: touching ground does not end the swing, the cat scrapes along it (Enter lets go)

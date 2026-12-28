@@ -339,6 +339,21 @@ test('open water on harbor drowns a cat at the surface', () => {
   assert.ok(cat.y > water - 4 - radius * 1.5, `the water caught the cat only at ${at(cat)}`);
 });
 
+test('a jump beside a wall that leans over the cat gets off the ground', () => {
+  // By the harbor. The first bit of the way up touched the wall, which already counted as landing.
+  const {match, sim, terrain} = playing('harbor', 601), cat = sim.activeCat(), start = {x: 689.8, y: 102.1, z: 569.8};
+  assert.ok(terrain.sphereHit(start.x, start.y + 4, start.z, 9), 'the wall leans over the cat');
+  let risen = 0;
+  for (let i = 0; i < 12; i++) {
+    Object.assign(cat, REST, start, {yaw: i * Math.PI / 6, jumpAt: undefined, edgeAt: undefined});
+    let top = cat.y;
+    match.step({held: {}, actions: [{a: 'jump'}]});
+    for (let k = 0; k < 24 && !cat.grounded; k++) { top = Math.max(top, cat.y); match.step({held: {}, actions: []}); }
+    if (top - start.y > 15) risen++;
+  }
+  assert.ok(risen >= 8, `only ${risen} of 12 headings left the ground`);
+});
+
 test('a cat slides along a wall of terrain instead of freezing', () => {
   // Between the snow platform and the presents. Walking stopped dead here at every angle towards the platform.
   const world = open('winter', 476), start = {x: 430.901, y: 128.593, z: 785.693};
