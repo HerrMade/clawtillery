@@ -59,5 +59,9 @@
   {
     "find": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n",
     "replace": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n"
+  },
+  {
+    "find": "      const shaken=V.add(this.eye,[sin(t*54)*q,cos(t*47)*q*.74,sin(t*39)*q*.45]);\n",
+    "replace": "      const shaken=V.add(this.eye,[sin(t*54)*q,cos(t*47)*q*.74,sin(t*39)*q*.45]);\n      // The plane starts ahead of its pilot. On the way there the lens rises over the cat instead of\n      // passing through its head.\n      if(mode==='chase' && proj?.type==='tomcatAce' && rig && shaken[1]>pivot[1]-20) {\n        const room=36**2-(shaken[0]-pivot[0])**2-(shaken[2]-pivot[2])**2;\n        if(room>0)shaken[1]=max(shaken[1],pivot[1]+Math.sqrt(room));\n      }\n"
   }
 ]
