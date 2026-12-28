@@ -1074,7 +1074,8 @@ class Scene {
    }
    // Too cramped: cut to the original eye and leave the body hidden, as the core wants it.
    // A free shoulder then has to last for a moment, so the cat does not blink between two posts.
-   s.rest=!s.shown?0:s.pick?Math.max(0,(s.rest||0)-dt):CLOSE.rest;
+   // A lens that stands aside, as in a tunnel, has the cat beside the line of fire. There it stays in sight.
+   s.rest=!s.shown||director.dodge&&gap<40&&!s.pick?0:s.pick?Math.max(0,(s.rest||0)-dt):CLOSE.rest;
    if(s.rest>0){rig.pivot.visible=false;s.shift=[0,0,0];return camera;}
    const goal=s.pick||[0,0,0];
    // Simulated time, so a pause holds the framing.

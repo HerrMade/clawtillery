@@ -228,5 +228,7 @@ test('looking across a tunnel moves the lens along it, not into the fur',t=>{
    const at=[cat.x,cat.y+8,cat.z],room=far(shown.pos,at);
    assert.ok(room>25,`heading ${yaw.toFixed(2)}: ${room.toFixed(1)} units from the cat`);
    assert.ok(unit(sub(shown.target,shown.pos))[1]>-.8,`heading ${yaw.toFixed(2)}: looks straight down`);
+   // Beside the line of fire the cat may stay in sight, and only she shows which way the shot will go.
+   assert.ok(h.scene.last.has(h.scene.instances.get(h.scene.view.cats.get(cat.id).cat.find('head'))),`heading ${yaw.toFixed(2)}: the cat is hidden`);
  }
 });
