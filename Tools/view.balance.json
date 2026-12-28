@@ -255,5 +255,13 @@
   {
     "find": "          }\n          this.carry=lerp(this.mode==='follow'&&this.lastSubject===rig?this.carry||0:0,carry,approach(10,dt));\n          const offset=this.lean*min(42,radius*.34)+this.carry;\n",
     "replace": "          }\n          this.carry=lerp(fresh?0:this.carry||0,carry,fresh?1:approach(10,dt));\n          const offset=this.lean*min(42,radius*.34)+this.carry;\n"
+  },
+  {
+    "find": "    }\n    // Track all surviving fish and the burst points as one moving group.\n",
+    "replace": "    }\n    // A short scratch, or one that climbs, has the floor right behind the cat. From there the lens would\n    // sit in her fur until the end of the turn, so the tunnel view waits for some length behind her.\n    tunnelRoom(p){\n      const hit=this.view.state.terrain.rayCast(V.add(p,[0,2,0]),V.scale(this.tunnel.axis,-1),50);\n      return !hit || hit.dist>(this.mode==='dig'?42:49);\n    }\n\n    // Track all surviving fish and the burst points as one moving group.\n"
+  },
+  {
+    "find": "      } else if(active?.alive && this.tunnel?.id===active.id && this.tunnel.axis &&\n                (active.digT>0 || (turn.phase==='retreat' && V.len(V.sub(rig.p,this.tunnel.p))<22))) {\n        // The usual off-axis follow camera looks into a tunnel wall. Follow\n",
+    "replace": "      } else if(active?.alive && this.tunnel?.id===active.id && this.tunnel.axis &&\n                (active.digT>0 || (turn.phase==='retreat' && V.len(V.sub(rig.p,this.tunnel.p))<22)) &&\n                this.tunnelRoom(rig.p)) {\n        // The usual off-axis follow camera looks into a tunnel wall. Follow\n"
   }
 ]
