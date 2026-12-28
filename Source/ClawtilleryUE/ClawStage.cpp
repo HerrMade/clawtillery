@@ -942,7 +942,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("lounge"),TEXT("Felt"),60.f,.8f,.75f,1.12f,0.f,.12f,0.f,0.f},
         {TEXT("aquarium"),TEXT("Reef"),66.f,.9f,.5f,.78f,.3f,.4f,0.f,0.f},
         {TEXT("orbit"),TEXT("Alloy"),168.f,.7f,.85f,.6f,.04f,.5f,.3f,0.f},
-        {TEXT("winter"),TEXT("Frost"),88.f,.95f,.85f,.8f,.35f,.45f,0.f,1.f},
+        {TEXT("winter"),TEXT("Frost"),88.f,.6f,.85f,.8f,.35f,.45f,0.f,1.f},
     };
     const FSkin* Own=nullptr;
     for (const FSkin& Row:Skins) if (Venue.Contains(Row.Site)) { Own=&Row; break; }
@@ -952,6 +952,15 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     if (!Picture) Own=nullptr; // Missing asset: use the shared sand, stone or timber below.
     const auto Set=[Paint](const TCHAR* Knob,float Value){Paint->SetScalarParameterValue(Knob,Value);};
     // Always written, because a venue change reuses the instances.
+    // Picture and relief always change together.
+    const auto Lay=[Paint](UTexture* Image)
+    {
+        if (!Image) return;
+        Paint->SetTextureParameterValue(TEXT("Surface"),Image);
+        const FString Name=Image->GetName()+TEXT("_Form");
+        if (UTexture* Form=LoadObject<UTexture>(nullptr,*FString::Printf(TEXT("/Game/Claw/%s.%s"),*Name,*Name)))
+            Paint->SetTextureParameterValue(TEXT("Form"),Form);
+    };
     Set(TEXT("Cover"),Own ? 1.f : 0.f);
     Set(TEXT("Grit"),Own ? Own->Grit : 1.f);
     Set(TEXT("Gloss"),Own ? Own->Gloss : .3f);
@@ -966,7 +975,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     };
     if (Own)
     {
-        Paint->SetTextureParameterValue(TEXT("Surface"),Picture);
+        Lay(Picture);
         Set(TEXT("Tile"),1.f/Own->Width);
         Set(TEXT("Plank"),0.f);
         Set(TEXT("Relief"),Own->Relief);
@@ -986,7 +995,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     const bool bPave=!bPlank && Stone && Any({TEXT("abbey"),TEXT("market"),TEXT("urban"),TEXT("city"),TEXT("castle"),TEXT("town")});
     const bool bSnow=!bPlank && !bPave && Any({TEXT("winter"),TEXT("snow"),TEXT("frost"),TEXT("christmas")});
     UTexture* Skin=bPlank ? Timber.Get() : bPave ? Stone.Get() : Grain.Get();
-    if (Skin) Paint->SetTextureParameterValue(TEXT("Surface"),Skin);
+    Lay(Skin);
     Paint->SetScalarParameterValue(TEXT("Tile"),bPlank ? 1.f/104.f : bPave ? 1.f/112.f : 1.f/54.f);
     Paint->SetScalarParameterValue(TEXT("Plank"),bPlank ? 1.f : 0.f);
     Paint->SetScalarParameterValue(TEXT("Relief"),bPlank ? 1.3f : bPave ? 1.1f : bSnow ? .5f : .7f);

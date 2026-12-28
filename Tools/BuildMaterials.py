@@ -137,6 +137,10 @@ def pyro(name):
     u.log('Clawtillery generated ' + key)
 
 
+grounds = 'Timber', 'Stone', 'Grain', 'Slate', 'Lawn', 'Reef', 'Enamel', 'Alloy', 'Frost', 'Felt'
+STEEP = 1.5  # Slope at the ends of the relief pictures, the same number as in RenderSurfaces.py.
+
+
 def surface(name):
     key = folder + '/T_' + name
     project = u.Paths.convert_relative_path_to_full(u.Paths.project_dir())
@@ -164,8 +168,11 @@ def surface(name):
     if not isinstance(texture, u.Texture2D):
         u.log_warning('Clawtillery surface unavailable, using fallback: ' + name)
         return None
-    for k, v in (('srgb', True), ('virtual_texture_streaming', False), ('never_stream', True),
-                 ('address_x', u.TextureAddress.TA_MIRROR), ('address_y', u.TextureAddress.TA_MIRROR),
+    # RenderSurfaces.py makes the ground pictures seamless. Mirroring would turn every second shingle over.
+    relief = name.endswith('_Form')
+    edge = u.TextureAddress.TA_WRAP if relief or name in grounds else u.TextureAddress.TA_MIRROR
+    for k, v in (('srgb', not relief), ('virtual_texture_streaming', False), ('never_stream', True),
+                 ('address_x', edge), ('address_y', edge),
                  ('filter', u.TextureFilter.TF_DEFAULT), ('lod_group', u.TextureGroup.TEXTUREGROUP_WORLD),
                  ('mip_gen_settings', u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE),
                  ('compression_settings', u.TextureCompressionSettings.TC_BC7)):
@@ -366,7 +373,7 @@ skins = {}
 # Same names as $Surfaces in Package-Windows.ps1. The last three are the skies of Brief30.json.
 labels = ('Timber', 'Stone', 'Grain', 'Lawn', 'Enamel', 'Slate', 'Felt', 'Reef', 'Alloy', 'Frost',
           'Sunset', 'Day', 'Night', 'Pelt',
-          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_screens')
+          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_screens') + tuple(name + '_Form' for name in grounds)
 for label in labels:
     loaded = surface(label)
     if loaded:
@@ -509,7 +516,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
     material.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT if (spark or edge) else
                                  u.MaterialShadingModel.MSM_DEFAULT_LIT)
     material.set_editor_property('dither_opacity_mask', not (water or spark or solid))
-    textured = ground and not lite and 'Grain' in skins
+    textured = ground and not lite and 'Grain' in skins and 'Grain_Form' in skins
     material.set_editor_property('tangent_space_normal', not (water or textured))
     column = {}
 
@@ -852,11 +859,21 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                         attrs['const_mip_value'] = level
                     return link(coords, node('TextureSampleParameter2D' if label else 'TextureSample', -1800, **attrs))
 
-                def bumps(coords, step, centre, mean, label=None):
+                def form(coords):
+                    # Slope along both picture axes and, in blue, the roughness.
+                    return link(coords, node('TextureSampleParameter2D', -1800, parameter_name='Form',
+                                             texture=skins['Grain_Form'],
+                                             sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                                             sampler_source=u.SamplerSourceMode.SSM_FROM_TEXTURE_ASSET))
+
+                def tilt(shot):
+                    return mul(add(pick(shot, 'rg'), number(-.5)), number(2 * STEEP), -1200)
+
+                def bumps(coords, step, centre, mean):
                     pair = node('AppendVector', -1000)
                     for slot, dx, dy in (('A', step, 0.0), ('B', 0.0, step)):
                         moved = add(coords, node('Constant2Vector', -2600, r=dx, g=dy), -2000)
-                        link(binary('Subtract', grey(tap(moved, label)), centre, -1200), pair, slot)
+                        link(binary('Subtract', grey(tap(moved)), centre, -1200), pair, slot)
                     return binary('Divide', pair, mean, -900)
 
                 world = node('WorldPosition', -2900)
@@ -891,6 +908,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 main = tap(wide, 'Surface')
                 north, east = tap(lane, 'Surface'), tap(file, 'Surface')
                 wall = blend(north, east, turn)
+                under, ahead, aside = form(wide), form(lane), form(file)
                 body = blend(binary('Divide', wall, mean, -1200),
                              blend(binary('Divide', main, mean, -1200), stray, mul(mix, mul(wild, number(.75)))), top)
                 nap = blend(vec(1, 1, 1), blend(binary('Divide', tap(drape), calm, -1200), stray, mix), top)
@@ -981,18 +999,20 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 # Snow glints reuse the grit sample, so mipmaps fade them out before they can shimmer.
                 glint = mul(mul(sat(mul(add(gritty, number(-1.25)), number(5))), top), param('Glint', 0))
                 worn = limit(add(coarse, mul(add(height, mul(gritty, number(.3))), number(-.12))), .2, 1.0)
+                polish = blend(blend(pick(ahead, 'b'), pick(aside, 'b'), turn), pick(under, 'b'), top)
+                worn = blend(worn, polish, mul(hard, number(.75)))
                 worn = blend(worn, number(.3), sat(add(mul(glint, number(.6)), mul(wet, number(.65)))))
                 shine = add(mul(sat(mul(height, number(.9))), param('Gloss', .3)), mul(glint, number(.2)))
                 output(param('Metal', 0), 'METALLIC')
                 output(sat(add(mul(height, number(.55)), number(.5))), 'AMBIENT_OCCLUSION')
 
-                slope = add(mul(bumps(wide, .0012, grey(main), grey(mean), 'Surface'), mul(param('Relief', .7), hard)),
+                slope = add(mul(tilt(under), mul(param('Relief', .7), hard)),
                             mul(bumps(fine, .002, grit, grey(calm)), mul(loose, number(.22))))
                 dunes = mul(node('Constant2Vector', -2600, r=.85, g=.52), mul(mul(lean, ripple), number(.16)))
-                level = binary('AppendVector', limit(add(slope, dunes), -.7, .7), number(0), -700)
+                level = binary('AppendVector', limit(add(slope, dunes), -1.3, 1.3), number(0), -700)
                 carve = mul(mul(param('Relief', .7), hard), add(number(.9), mul(rock, number(-.4))))
-                lanes = limit(mul(bumps(lane, .0012, grey(north), grey(mean), 'Surface'), carve), -.6, .6)
-                files = limit(mul(bumps(file, .0012, grey(east), grey(mean), 'Surface'), carve), -.6, .6)
+                lanes = limit(mul(tilt(ahead), carve), -1.1, 1.1)
+                files = limit(mul(tilt(aside), carve), -1.1, 1.1)
                 lanes = binary('AppendVector', binary('AppendVector', pick(lanes, 'r'), number(0), -800), pick(lanes, 'g'), -700)
                 files = binary('AppendVector', number(0), files, -700)
                 shelf = mul(add(thin, number(-.5)), mul(mul(rock, ledge), number(-.4)))

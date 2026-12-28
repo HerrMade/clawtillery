@@ -15,6 +15,8 @@ $Project = Join-Path $Root 'ClawtilleryUE.uproject'
 $Node = Join-Path $Root 'runtime\node\node.exe'
 $License = Join-Path $Root 'runtime\node\LICENSE'
 $Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_screens'
+# Relief and roughness of the ground pictures.
+$Surfaces += 'Timber','Stone','Grain','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt' | ForEach-Object { "${_}_Form" }
 $Stamp = Join-Path $Root 'Saved\ClawSurfaces.txt'
 $Tracks = 'menu','harbor','tavern','pirates','aquarium','rooftops','market','bath','winter','lounge','backyard','orbit','kitchen','abbey'
 $TrackSecond = 48000 * 2 * 2
@@ -165,7 +167,7 @@ if (!$CheckOnly) {
         'DropLane70','Minzstreuung82'
         'CraterFront70','GoalMark'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
-        'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82'
+        'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-concurrency=3') + $ExtraTests)
 }
@@ -220,6 +222,7 @@ if ($ImportSurfaces -or (Get-ClawSurfaceGaps)) {
 }
 $gaps = @(Get-ClawSurfaceGaps)
 if ($gaps) { throw "Surfaces not imported: $($gaps -join ', ')" }
+foreach ($name in $Surfaces) { if (!(Test-Path (Join-Path $Root "Content\Claw\T_$name.uasset"))) { throw "Asset T_$name not generated" } }
 # From UE 5.9 on a commandlet compiles materials only with a renderer.
 Invoke-ClawStep $Editor @($Project,'-run=pythonscript',"-script=$($Script.Replace('\','/'))",'-unattended','-nop4','-nosplash','-stdout','-NoSound','-AllowCommandletRendering','-RenderOffscreen')
 foreach ($asset in 'M_Paint','M_Solid','M_CrewRim','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_screens') {
