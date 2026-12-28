@@ -1,0 +1,3 @@
+[
+  {"find": "      S.ball(x, y, z, r * 1.1, r * .82, r, greens[i % 4], 10, 7, [0, i, 0], true);\n", "replace": "      if (CT.flora) { CT.flora.crown(S.b, [x, y, z], [r * 1.2, r * .95, r * 1.1], i, col(greens[i % 4])); return; }\n      S.ball(x, y, z, r * 1.1, r * .82, r, greens[i % 4], 10, 7, [0, i, 0], true);\n"}
+]

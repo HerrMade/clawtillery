@@ -471,6 +471,7 @@
     return root;
   }
   function palm(b,x,y,z,h){
+    if(CT.flora)return CT.flora.palm(b,[x,y,z],h,x*.013+z);
     const lean=h*.19;
     line(b,[[x,y,z],[x-8,y+h*.54,z],[x+lean,y+h,z]],h*.053,oak);
     for(let j=0;j<7;j++){
@@ -1611,7 +1612,8 @@
         const a=tau*k/11, Y=250+(k%4)*69;
         line(b,[[x,189,z],[x+cos(a)*89,Y,z+sin(a)*87]],4,pine);
         const center=[x+116*cos(a),Y+29,z+113*sin(a)];
-        b.sphere(1,rgb(k%2?'489d72':'78b55a'),{pos:center,scale:[78,29,39],rot:[0,-a,.55],seg:8,ring:4});
+        if(CT.flora)CT.flora.leaf(b,[x+cos(a)*89,Y,z+sin(a)*87],a,137,61,43,rgb(k%2?'3f8a5e':'5c9a4c'),rgb(k%2?'7cc492':'aed47c'),'broad');
+        else b.sphere(1,rgb(k%2?'489d72':'78b55a'),{pos:center,scale:[78,29,39],rot:[0,-a,.55],seg:8,ring:4});
       }
     }
     bunting(b,-980,952,-307,1960,177,28,l,false);

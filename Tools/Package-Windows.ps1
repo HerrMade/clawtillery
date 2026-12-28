@@ -244,7 +244,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
-    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
+    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',
     'core\aftermath.js',

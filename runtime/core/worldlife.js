@@ -682,6 +682,7 @@
       [-172, 362, -84, 70], [60, 452, -92, 82], [-60, 452, -72, 84], [0, 482, -30, 64], [150, 412, -100, 70], [104, 300, 26, 46], [182, 292, 88, 38]];
     const greens = ['3d7436', '4c8a3a', '2f6331', '5f9e42'];
     crown.slice(0, t1 ? 8 : crown.length).forEach(([x, y, z, r], i) => {
+      if (CT.flora) { CT.flora.crown(S.b, [x, y, z], [r * 1.2, r * .95, r * 1.1], i, col(greens[i % 4])); return; }
       S.ball(x, y, z, r * 1.1, r * .82, r, greens[i % 4], 10, 7, [0, i, 0], true);
       if (hi) S.ball(x + r * .12, y + r * .38, z + r * .18, r * .62, r * .4, r * .56, i % 2 ? '79b54e' : '8cc257', 8, 5, [0, i * 2, 0], true);
     });

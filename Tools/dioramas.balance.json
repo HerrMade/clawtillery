@@ -13,5 +13,10 @@
   {"find":"'TANKED','MEET OUR FISH','AT THE DELI'","replace":"'UNTER OEL','UNSER FISCH','IN DOSEN'"},
   {"find":"'FROSTBITE','FREE HEAT','BRING COAL'","replace":"'EISBEIN','HEIZUNG FREI','HOLZ MITNEHM'"},
   {"find":"'NO AIR','FREE OXYGEN','PLUS VAT'","replace":"'KA LUFT','ATMEN FREI','PLUS STEUER'"},
-  {"find":"'THE MUTINY','DEAD MEN','PAY NO TAX'","replace":"'MEUTEREI','KA SCHIFF','KA STEUER'"}
+  {"find":"'THE MUTINY','DEAD MEN','PAY NO TAX'","replace":"'MEUTEREI','KA SCHIFF','KA STEUER'"},
+  {"find": "    const p=(a,h,d)=>[x+a,y+h,z+d];\n    return {\n      box:", "replace": "    const p=(a,h,d)=>[x+a,y+h,z+d];\n    return {\n      mesh:b,at:p,\n      box:"},
+  {"find": "  function leaf(m,x,y,z,a,r,h,w,c,light){\n", "replace": "  function leaf(m,x,y,z,a,r,h,w,c,light){\n    if(CT.flora)return CT.flora.leaf(m.mesh,m.at(x,y,z),a,r,h,w,rgb(c),rgb(light));\n"},
+  {"find": "    const h=241*s;\n", "replace": "    const h=241*s;\n    if(CT.flora)return CT.flora.palm(m.mesh,m.at(x,0,z),h,x*.013+z);\n"},
+  {"find": "  function pine(m,x,z,s,snow){\n", "replace": "  function pine(m,x,z,s,snow){\n    if(CT.flora)return CT.flora.fir(m.mesh,m.at(x,0,z),243*s,x*.017+z,snow);\n"},
+  {"find": "const pair=[ground(id,0),ground(id,1)];", "replace": "const pair=[0,1].map(k=>CT.flora?.sprout(id,k)||ground(id,k));"}
 ]

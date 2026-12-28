@@ -3,6 +3,7 @@
 // terrain meshing. The GPU and all draw calls belong to Unreal.
 global.window=globalThis;
 for (const name of 'gl art coats forge util matinee express dredge levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath'.split(' ')) require('./core/'+name);
+const {flora,dress}=require('./Flora.cjs');
 const skip=()=>{};
 const MESHER=Symbol('native mesher'),STAGE=Symbol('native stage details');
 // Every entry of level.props goes off when a blast reaches it, see Arcade.blast in core/rules.js.
@@ -139,7 +140,10 @@ function createView(sim,quality='ultra') {
   const renderer={project:CT3D.Renderer.prototype.project,canvas:{clientWidth:1920,clientHeight:1080,width:1920,height:1080},cinematic:quality==='ultra',
     gl:{createTexture:()=>({}),bindTexture:skip,texParameteri:skip,texStorage2D:skip,texSubImage2D:skip,deleteTexture:skip,pixelStorei:skip},
     disposeMesh:skip,disposePost:skip};
+  // Read by leaf(), palm() and pine() of the core while the stage is built.
+  CT.flora=quality==='ultra'?flora:null;
   const v=new NativeView(renderer,sim,{quality});
+  if(v.ultra)dress(v);
   v.mesher.update(v.camera.pos,Infinity);
   v.ready=true;
   return v;

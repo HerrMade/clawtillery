@@ -30,8 +30,8 @@ struct FClawTurf
 
 namespace ClawShore
 {
-    constexpr int32 TileLimit=24000;
-    constexpr int32 SiteLimit=240000;
+    constexpr int32 TileLimit=32000;
+    constexpr int32 SiteLimit=320000;
     constexpr double BedHeight=34.0;
     constexpr double FullTurn=6.283185307179586;
     constexpr double DampFloor=2.7;
@@ -369,36 +369,84 @@ namespace ClawShore
         if (Unit(Dice,9)<.5f*Garden*Green) Thrift(Sheet,Here,Wind,Dice,Grown,Low,Style);
     }
 
+    // Weathered stone: a rounded lump with smooth normals, dented by the dice. The skirt sinks into the ground.
     static void Boulder(FSheet& Sheet,const FCorner& Here,const FVector& Axis,uint32 Dice,double Wide,double Tall,float Wet,const FStyle& Style,float Chalk=1.f)
     {
+        constexpr int32 MaxSides=10,MaxRings=4;
         const double Turn=FullTurn*Unit(Dice,20);
         const FVector Guide=FMath::Abs(Axis.Z)<.85 ? FVector::UpVector : FVector(FMath::Cos(Turn),FMath::Sin(Turn),0.0);
         const FVector Along=FVector::CrossProduct(Axis,Guide).GetSafeNormal();
         const FVector Across=FVector::CrossProduct(Along,Axis);
         const FLinearColor Flank=Blend(Here.Dye,Style.Strata[(Dice>>4)%3u],.64f*Chalk)*Wet;
         const FLinearColor Cap=Blend(Flank,Style.Crest*Wet,Style.Dust*Chalk);
-        const int32 Sides=5+static_cast<int32>(Dice&1u);
-        const double Slim=.58+.3*Unit(Dice,21);
-        const FVector Core=Here.Spot-Axis*(.3*Wide);
-        FVector Low[6],High[6];
-        FVector Crown=FVector::ZeroVector;
-        for (int32 K=0;K<Sides;++K)
+        // Chips stay cheap, only stones that are seen from close by get the full outline.
+        const bool bLarge=Wide>4.0;
+        const int32 Sides=bLarge ? MaxSides : 7;
+        const int32 Rings=bLarge ? MaxRings : 3;
+        const double Slim=.62+.3*Unit(Dice,21);
+        const double Lift=Tall*(.95+.35*Unit(Dice,22));
+        const double Waves[3]={FullTurn*Unit(Dice,23),FullTurn*Unit(Dice,24),FullTurn*Unit(Dice,25)};
+        const FVector Lean=(Along*(Unit(Dice,26)-.5)+Across*(Unit(Dice,27)-.5))*(.3*Wide);
+        FVector Spots[MaxRings][MaxSides],Normals[MaxRings][MaxSides];
+        const FVector Crown=Here.Spot+Axis*Lift+Lean;
+        for (int32 J=0;J<Rings;++J)
         {
-            const double Angle=Turn+FullTurn*(K+.55*Unit(Dice,30+K))/Sides;
-            const FVector Arm=(Along*FMath::Cos(Angle)+Across*(Slim*FMath::Sin(Angle)))*(Wide*(.78+.32*Unit(Dice,40+K)));
-            Low[K]=Core+Arm;
-            High[K]=Here.Spot+Arm*(.6+.24*Unit(Dice,50+K))+Axis*(Tall*(.6+.5*Unit(Dice,60+K)));
-            Crown+=High[K]/static_cast<double>(Sides);
+            // Quarter circle, flattened a little on top. The lowest ring lies below the surface.
+            const double Pitch=J==0 ? -.35 : .5*UE_DOUBLE_PI*(J-.55)/(Rings-.55);
+            const double Girth=J==0 ? .96 : FMath::Pow(FMath::Cos(Pitch),.75);
+            const double Height=J==0 ? -.3*Wide : Lift*FMath::Pow(FMath::Sin(Pitch),.85);
+            for (int32 K=0;K<Sides;++K)
+            {
+                const double Angle=Turn+FullTurn*(K+.5*(J&1))/Sides;
+                const double Dent=1.0+.13*FMath::Sin(2.0*Angle+Waves[0])+.08*FMath::Sin(3.0*Angle+Waves[1]+1.7*J)+.05*FMath::Sin(5.0*Angle+Waves[2]-2.3*J);
+                Spots[J][K]=Here.Spot+(Along*FMath::Cos(Angle)+Across*(Slim*FMath::Sin(Angle)))*(Wide*.92*Girth*Dent)
+                    +Axis*(Height*(1.0+.14*FMath::Sin(Angle+Waves[1])))+Lean*FMath::Max(0.0,Height/Lift);
+                Normals[J][K]=FVector::ZeroVector;
+            }
         }
-        Crown+=Axis*(.1*Tall);
+        FVector Peak=FVector::ZeroVector;
+        const auto Press=[](const FVector& A,const FVector& B,const FVector& C,const FVector& Out)
+        {
+            const FVector Side=FVector::CrossProduct(B-A,C-A);
+            return FVector::DotProduct(Side,Out)<0.0 ? -Side : Side;
+        };
         for (int32 K=0;K<Sides;++K)
         {
             const int32 L=(K+1)%Sides;
-            const FVector Wall[4]={Low[K],Low[L],High[L],High[K]};
-            const FVector Roof[3]={High[K],High[L],Crown};
-            const float Tone=.86f+.24f*Unit(Dice,70+K);
-            Sheet.Facet(Wall,4,(Low[K]+High[L])*.5-Core,Flank*Tone);
-            Sheet.Facet(Roof,3,Axis,Cap*(.5f+.5f*Tone));
+            for (int32 J=1;J<Rings;++J)
+            {
+                const FVector Out=Spots[J][K]-Here.Spot+Axis*(.2*Wide);
+                const FVector Wall=Press(Spots[J-1][K],Spots[J-1][L],Spots[J][K],Out)+Press(Spots[J-1][L],Spots[J][L],Spots[J][K],Out);
+                Normals[J-1][K]+=Wall; Normals[J-1][L]+=Wall;
+                Normals[J][K]+=Wall; Normals[J][L]+=Wall;
+            }
+            const FVector Roof=Press(Spots[Rings-1][K],Spots[Rings-1][L],Crown,Axis);
+            Normals[Rings-1][K]+=Roof; Normals[Rings-1][L]+=Roof;
+            Peak+=Roof;
+        }
+        const auto Put=[&](const FVector& Spot,const FVector& Raw,float Tone)
+        {
+            const FVector Normal=Raw.GetSafeNormal(UE_SMALL_NUMBER,Axis);
+            // Dust gathers on top, the foot stays dark where the stone meets the ground.
+            const float Top=FMath::SmoothStep(.25f,.95f,static_cast<float>(FVector::DotProduct(Normal,Axis)));
+            const float Foot=FMath::SmoothStep(-.25f,.45f,static_cast<float>(FVector::DotProduct(Spot-Here.Spot,Axis)/Lift));
+            const FLinearColor Dye=Blend(Flank,Cap,Top)*(Tone*(.62f+.38f*Foot));
+            return Sheet.Point(Spot,Normal,Sheet.bSoak ? Soak(Dye,Sheet.Weed,Damp(Spot,Sheet.Tide)) : Dye);
+        };
+        int32 Ids[MaxRings][MaxSides];
+        for (int32 J=0;J<Rings;++J)
+            for (int32 K=0;K<Sides;++K) Ids[J][K]=Put(Spots[J][K],Normals[J][K],.88f+.2f*Unit(Dice,40+K+MaxSides*J));
+        const int32 Tip=Put(Crown,Peak,1.f);
+        for (int32 K=0;K<Sides;++K)
+        {
+            const int32 L=(K+1)%Sides;
+            for (int32 J=1;J<Rings;++J)
+            {
+                const FVector Out=Normals[J-1][K]+Normals[J][K]+Normals[J][L];
+                Sheet.Tri(Ids[J-1][K],Ids[J-1][L],Ids[J][L],Out);
+                Sheet.Tri(Ids[J-1][K],Ids[J][L],Ids[J][K],Out);
+            }
+            Sheet.Tri(Ids[Rings-1][K],Ids[Rings-1][L],Tip,Axis);
         }
     }
 

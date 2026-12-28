@@ -14,6 +14,7 @@
   function atelier(b,x=0,y=0,z=0){
     const p=(a,h,d)=>[x+a,y+h,z+d];
     return {
+      mesh:b,at:p,
       box:(a,h,d,w,H,D,c,rot)=>b.box(w,H,D,rgb(c),{pos:p(a,h,d),rot}),
       pot:(a,h,d,r,R,H,c,seg=10,rot)=>b.cylinder(r,R,H,rgb(c),{pos:p(a,h,d),seg,rot}),
       ball:(a,h,d,w,H,D,c,seg=8,ring=5)=>b.sphere(1,rgb(c),{pos:p(a,h,d),seg,ring,scale:[w,H,D]}),
@@ -24,6 +25,7 @@
   }
   // Folded, double-sided blades keep the foliage readable from grazing angles.
   function leaf(m,x,y,z,a,r,h,w,c,light){
+    if(CT.flora)return CT.flora.leaf(m.mesh,m.at(x,y,z),a,r,h,w,rgb(c),rgb(light));
     const dx=cos(a), dz=sin(a), point=(d,H,t)=>[x+dx*d-dz*t,y+H,z+dz*d+dx*t];
     const root=point(0,0,0), tip=point(r,h,0), mid=point(r*.42,h*.68,0);
     for(const s of [-1,1]){
@@ -46,6 +48,7 @@
   }
   function palm(m,x,z,s){
     const h=241*s;
+    if(CT.flora)return CT.flora.palm(m.mesh,m.at(x,0,z),h,x*.013+z);
     m.wire([[x,0,z],[x-24*s,h*.55,z],[x,h,z]],13*s,nut);
     for(let k=0;k<8;k++){
       const a=k*tau/8;
@@ -54,6 +57,7 @@
     }
   }
   function pine(m,x,z,s,snow){
+    if(CT.flora)return CT.flora.fir(m.mesh,m.at(x,0,z),243*s,x*.017+z,snow);
     m.pot(x,-15,z,14*s,9*s,149*s,nut,6);
     for(let j=0;j<4;j++){
       const h=(33+39*j)*s,r=(64-10*j)*s;
@@ -2222,7 +2226,7 @@ function dressDistrict(id,u){
   CT.gardens=function(view,id){
     if(!layout[id])return;
     const rng=CT.rng(17881), terrain=view.state.terrain, L=view.state.level;
-    const pair=[ground(id,0),ground(id,1)];
+    const pair=[0,1].map(k=>CT.flora?.sprout(id,k)||ground(id,k));
     for(const mesh of pair)view.meshes.add(mesh);
     // Reuse the already sampled, prop-free neighbourhoods. Reproject every
     // offset to the actual solid surface, including overhangs and islands.
