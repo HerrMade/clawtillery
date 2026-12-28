@@ -111,6 +111,57 @@ test('a jump pressed too early is forgotten', () => {
   assert.equal(m.sim.activeCat().grounded, true);
 });
 
+// A running cat in the given number of ticks after its feet have left a high ledge.
+const past = (ticks, start = 2) => {
+  const m = flat(), c = m.sim.activeCat();
+  m.sim.terrain.generate((x, y) => (x < 440 ? 200 : 80) - y);
+  Object.assign(c, {x: 415, yaw: 0});
+  run(m, start); down(m, 'W');
+  until(m, () => !c.grounded, 60);
+  run(m, ticks);
+  assert.equal(c.grounded, false);
+  return m;
+};
+test('a jump pressed up to a tenth of a second after running off a ledge still counts, once', () => {
+  for (const late of [0, 2, 5]) for (const [key, flip] of [['SPACE', false], ['PERIOD', true]]) {
+    const m = past(late), c = m.sim.activeCat(), y = c.y, label = key + ' after ' + late;
+    tap(m, key);
+    assert.deepEqual(flips(run(m, 1)), [flip], label);
+    assert.ok(c.vy > 200, label + ': a full jump');
+    let top = c.y;
+    for (let i = 0; i < 40; i++) { run(m, 1); top = Math.max(top, c.y); }
+    assert.ok(top > y + 30, label + ': rises above the ledge');
+    tap(m, 'SPACE');
+    assert.deepEqual(flips(run(m, 5)), [], label + ': no second jump in mid-air');
+  }
+  // Six simulation ticks can add up to slightly more than 0.1 seconds.
+  for (const late of [5, 6]) {
+    const m = past(late, 480);
+    tap(m, 'SPACE');
+    assert.deepEqual(flips(run(m, 1)), late === 5 ? [false] : [], 'sixth tick is last, even later in the turn');
+  }
+  const twice = past(2);
+  tap(twice, 'SPACE'); const seen = run(twice, 4);
+  tap(twice, 'SPACE'); seen.push(...run(twice, 1));
+  assert.deepEqual(flips(seen), [false, true], 'the quick backflip stays possible');
+});
+
+test('no late jump after a longer fall, a hit or a finished jump', () => {
+  const long = past(8);
+  tap(long, 'SPACE');
+  assert.deepEqual(flips(run(long, 4)), [], 'too late');
+
+  const hit = past(1), c = hit.sim.activeCat();
+  hit.sim.damage(c, 5, c.id);
+  tap(hit, 'SPACE');
+  assert.deepEqual(flips(run(hit, 3)), [], 'after a hit');
+
+  const shoved = flat(), s = shoved.sim.activeCat();
+  Object.assign(s, {grounded: false, state: 'air', vx: 60, vy: 0, y: s.y + 60});
+  run(shoved, 1); tap(shoved, 'SPACE');
+  assert.deepEqual(flips(run(shoved, 3)), [], 'after a shove');
+});
+
 test('a double tap or PERIOD before touchdown becomes one backflip', () => {
   const twice = falling(6);
   tap(twice, 'SPACE'); run(twice, 3); tap(twice, 'SPACE');

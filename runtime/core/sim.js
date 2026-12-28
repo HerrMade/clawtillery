@@ -56,6 +56,7 @@
   const WIND_ACC = 170;   // accel at |wind| = 1 and windFactor = 1
   const CAT_R = 10, CAT_HIT = 9;
   const WALK = 94, BACK = 50, TURN = 2.4, PITCH = 1.3;
+  const LATE_JUMP = 0.1; // seconds after running off a ledge in which a jump still works
   const DECK_LEAD = 42;
   // Slowest fall that can open a chute, and a speed that no landing at the
   // take-off height reaches, not even after a boosted backflip (see landCat).
@@ -1496,6 +1497,7 @@
       cat.vy = (flip ? 335 : 240) * (cat.zoom ? 1.32 : 1);
       // An upgrade in mid-air still belongs to the original take-off height.
       if (cat.grounded) cat.jumpY = cat.y;
+      cat.edgeAt = undefined;
       cat.grounded = false; cat.state = 'air'; cat.wedged = false;
       cat.jumpAt = this.time; cat.flipped = flip;
       cat.flipLaunchY=flip && cat.zoom ? cat.jumpY : undefined;
@@ -1647,6 +1649,11 @@
             if (T.jetReady && canFire) { this._fire(cat,1); break; }
             if (T.charging || cat.digT > 0 || cat.ice>0) break;
             if (cat.grounded) this._jump(cat, a.a === 'backflip');
+            // A run off a ledge still allows the jump that was meant for its last step.
+            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP + 1e-9) {
+              cat.jumpY = cat.edgeY;
+              this._jump(cat, a.a === 'backflip');
+            }
             else if (cat.state === 'air' && !cat.flipped && this.time - cat.jumpAt <= 0.26) {
               // Upgrade the original jump, without granting a second full jump from mid-air.
               const elapsed = this.time - cat.jumpAt;
@@ -1719,8 +1726,11 @@
       if (cat.grounded && cat.digT <= 0 && !predNow && !held.airWalk) {
         const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);
         if (mv) this._walk(cat, mv, dt);
+        if (!cat.grounded) this._leftEdge(cat);
       }
     }
+    // Remember where the feet of a runner left the ground. A shove, a hit or a jump never counts.
+    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }
 
     // ------------------------------------------------------------ yarn swing
     _ropeChain(cat) { return this.turn.weapon==='yarnSwing' && CT.freeHooks(cat)>0; }
@@ -2135,7 +2145,7 @@
       if (!c.alive || c.hp<=0 || amt <= 0) return;
       if (c.box) { c.box=false; this.emit({e:'msg',text:'Schaden abgefangen!'}); return; }
       if (this.cfg.mode==='precision' && this.turn.team===0 && c.team!==0) this.arena.damage+=Math.min(c.hp,amt);
-      c.jumpAt = undefined;
+      c.jumpAt = c.edgeAt = undefined;
       if (amt>=c.hp && this.openingGuard(c)) {
         amt=Math.max(0,c.hp-1);
         if (!amt) return;
@@ -2323,6 +2333,7 @@
         else if (c.grounded) {
           this._checkFooting(c,T);
           if(c.grounded){ c.state = c.moved ? 'walk' : 'idle'; c.moved = false; }
+          else if(c.moved && c.lureStep==null && c===this.activeCat())this._leftEdge(c);
         }
         // A forced step can lose its footing one tick later on a rounded
         // ledge. Credit only that step, never a later voluntary fall.
