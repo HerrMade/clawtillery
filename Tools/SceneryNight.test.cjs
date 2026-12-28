@@ -7,6 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
 const {RECORD}=require('../runtime/Scene.cjs');
+const {CT,CT3D}=globalThis;
 // Every option is fixed, so each run starts from the same island.
 const RULES={seed:476,players:4,catsPerTeam:4,bots:0,retreat:5,mode:'classic',scheme:'standard',weather:'auto',
   sky:'auto',safeStart:false,tideRule:'draw',funLoot:false,crateRate:0,suddenDeath:1,voice:'off'};
@@ -74,6 +75,48 @@ function lookout({terrain},strip,water) {
   }
   return 'none found';
 }
+
+test('tubes keep their width through every bend, and the coral branches are closed',t=>{
+  // The narrowest place between two rings, as a share of the radius. A half turn between them pinches it to zero.
+  const waist=(path,seg=5)=>{
+    const v=new CT3D.MeshBuilder().tube(path,1,[1,1,1],{seg}).build().data;
+    let least=1;
+    for(let i=0;i<path.length-1;i++) {
+      const p=path[i],q=path[i+1],mid=p.map((c,k)=>(c+q[k])/2),n=q.map((c,k)=>c-p[k]),l=Math.hypot(...n);
+      for(let k=0;k<seg;k++) {
+        // The first triangle of each side runs from corner k of one ring to corner k + 1 of the next.
+        const at=(i*seg+k)*54,a=[v[at],v[at+1],v[at+2]],d=[v[at+45],v[at+46],v[at+47]];
+        const m=a.map((c,j)=>(c+d[j])/2-mid[j]),along=m.reduce((s,c,j)=>s+c*n[j]/l,0);
+        least=Math.min(least,Math.hypot(...m.map((c,j)=>c-along*n[j]/l)));
+      }
+    }
+    return least;
+  };
+  for(const s of [-1,1])assert.ok(waist([[s*17,2,0],[s*29,28,5],[s*43,38,7],[s*44,61,9]])>.8,'coral branch pinched');
+  const rng=CT.rng(5);
+  for(let k=0;k<400;k++) {
+    // Bends of up to a quarter turn in any direction, the vertical included.
+    const path=[[0,0,0]];
+    let d=[rng()-.5,rng()-.5,rng()-.5];
+    for(let i=0;i<7;i++) {
+      const l=Math.hypot(...d)||1;
+      d=d.map(c=>c/l+(rng()-.5)*.7);
+      path.push(path[i].map((c,j)=>c+d[j]*9));
+    }
+    assert.ok(waist(path)>.7,`tube ${k} is pinched to ${waist(path).toFixed(2)}`);
+  }
+  const game=open(t,'aquarium','ultra'),found=[];
+  game.view.root.traverse(n=>{if(n.name.startsWith('sponge branch'))found.push(n);});
+  assert.equal(found.length,8);
+  for(const {mesh:{data:v}} of found) {
+    let top=0;
+    for(let i=0;i<v.length;i+=9)top=Math.max(top,v[i+1]);
+    // The tip of a closed branch is a point, that of an open one a ring.
+    const tip=[];
+    for(let i=0;i<v.length;i+=9)if(v[i+1]>top-1&&v[i]>0)tip.push(v[i]);
+    assert.ok(Math.max(...tip)-Math.min(...tip)<1,'coral branch open at the top');
+  }
+});
 
 test('harbor: a flood lifts the water and resends no terrain',t=>{
   const game=open(t,'harbor','ultra'),{sim,frame}=game,{waterLevel:dry}=sim.level;

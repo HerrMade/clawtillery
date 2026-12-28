@@ -74,7 +74,24 @@ const modules=files.map(name=>{
    {no:1,find:'    return function () {\n      s = (s + 0x6D2B79F5) | 0;',replace:'    const draw = function () {\n      s = (s + 0x6D2B79F5) | 0;'},
    {no:2,find:' / 4294967296;\n    };\n  };',replace:' / 4294967296;\n    };\n    draw.state = () => s >>> 0;\n    return draw;\n  };'}
  ]));
- if(name==='engine/gl')source=Buffer.from(applyPatch(toLf(source),[{no:1,find:'const capacity=28;',replace:'const capacity=32;'}]));
+ if(name==='engine/gl')source=Buffer.from(applyPatch(toLf(source),[
+   {no:1,find:'const capacity=28;',replace:'const capacity=32;'},
+   {no:2,find:`const seg = o.seg || 8, xf = makeXf(o), rings = [];
+      for (let i = 0; i < path.length; i++) {
+        const p = path[i], t =`,replace:`const seg = o.seg || 8, xf = makeXf(o), rings = [];
+      let side = null, carried = false;
+      for (let i = 0; i < path.length; i++) {
+        const p = path[i], t =`},
+   {no:3,find:`        const a = V3.norm(V3.cross(t, up)), b = V3.cross(a, t), r = Array.isArray(radius) ? radius[i] : radius, ring = [];`,replace:`        let a = V3.norm(V3.cross(t, up));
+        // Near the vertical, up changes and the ring would jump by up to half a turn and pinch the tube.
+        // From then on each ring keeps the direction of the one before it.
+        if (side) {
+          const kept = V3.sub(side, V3.scale(t, V3.dot(side, t)));
+          if (V3.len(kept) > 0.1 && (carried || V3.dot(V3.norm(kept), a) < 0.75)) { a = V3.norm(kept); carried = true; }
+        }
+        side = a;
+        const b = V3.cross(a, t), r = Array.isArray(radius) ? radius[i] : radius, ring = [];`}
+ ]));
  if(name==='art/art')source=Buffer.from(applyPatch(toLf(source),[...portrait,{"no":0,"find":"    const eyes=pick('eyes')||profile.eye,hat=pick('hat'),glasses=pick('glasses'),outfit=pick('outfit');","replace":"    const eyes=pick('eyes')||profile.eye,hat=pick('hat'),glasses=pick('glasses'),outfit=pick('outfit');\n    // Record the resolved portrait on this clone, never on a shared mesh or in the simulation.\n    const shade=LOOKS.fur.findIndex(k=>k.toLowerCase()===style);\n    n.userData.portrait={breed,fur:Math.max(0,shade),eyes:eyes||(style==='siamese'?4:v+1),hat};"}]));
  if(name==='art/art'||name==='game/scenery')source=Buffer.from(require('./Badges72.cjs')(name,toLf(source)));
  if(name==='art/coats'){

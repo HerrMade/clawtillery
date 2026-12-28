@@ -16,6 +16,10 @@
     "replace": "n.emissive=id==='orbit'?.46:id==='market'?.025:.12"
   },
   {
+    "find": "              line(b,[[s*17,2,0],[s*29,28,5],[s*43,38,7],[s*44,61,9]],6,'fe8d88');\n              line(b,[[s*32,29,6],[s*30,47,19]],5,'fdb498');",
+    "replace": "              // Tubes are open at the end, so each branch closes in a round tip.\n              line(b,[[s*17,2,0],[s*29,28,5],[s*43,38,7],[s*44,59,9],[s*44,64,9],[s*44,66,9]],[6,6,6,6,4,.2],'fe8d88');\n              line(b,[[s*32,29,6],[s*30,45,18],[s*29.6,48,20],[s*29.4,49.5,21]],[5,5,3.3,.2],'fdb498');"
+  },
+  {
     "find": "478d83 373850 ab4346 d2b26e c4733d c5ced0 1d2448 4a8a98 4f6f86 1f3f4c ffe0c0 8499a8 4a5f6c",
     "replace": "367676 342c4b 933646 c99044 ba6938 b0c1c6 171638 33557c 343a62 142c42 e4c0a9 7984a1 4a4260"
   }

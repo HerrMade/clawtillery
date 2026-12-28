@@ -274,10 +274,19 @@
     tube(path, radius, col, o) {
       o = o || {};
       const seg = o.seg || 8, xf = makeXf(o), rings = [];
+      let side = null, carried = false;
       for (let i = 0; i < path.length; i++) {
         const p = path[i], t = V3.norm(V3.sub(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)]));
         let up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-        const a = V3.norm(V3.cross(t, up)), b = V3.cross(a, t), r = Array.isArray(radius) ? radius[i] : radius, ring = [];
+        let a = V3.norm(V3.cross(t, up));
+        // Near the vertical, up changes and the ring would jump by up to half a turn and pinch the tube.
+        // From then on each ring keeps the direction of the one before it.
+        if (side) {
+          const kept = V3.sub(side, V3.scale(t, V3.dot(side, t)));
+          if (V3.len(kept) > 0.1 && (carried || V3.dot(V3.norm(kept), a) < 0.75)) { a = V3.norm(kept); carried = true; }
+        }
+        side = a;
+        const b = V3.cross(a, t), r = Array.isArray(radius) ? radius[i] : radius, ring = [];
         for (let k = 0; k <= seg; k++) {
           const th = k / seg * Math.PI * 2, n = V3.add(V3.scale(a, Math.cos(th)), V3.scale(b, Math.sin(th)));
           ring.push([xf.p(V3.add(p, V3.scale(n, r))), xf.n(n)]);
