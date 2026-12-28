@@ -2310,17 +2310,27 @@
           }
           if(overhead) {this.underUntil=t+.24;this.underRig=rig;}
           if(t<this.underUntil && this.underRig===rig){
-            const r=min(55,radius);
-            let best=-Infinity;
+            const r=min(55,radius), high=eye;
+            let best=-Infinity, room=0;
             for(let a=.12;a>-.94;a-=.08){
               const axis=aim(heading+PI,a);
               const ray=terrain.rayCast(pivot,axis,r+6);
               const reach=ray ? max(0,ray.dist-6) : r;
               const gain=min(reach,34)-abs(a-.06)*14;
               if(gain>best){
-                best=gain;
+                best=gain; room=reach;
                 eye=along(pivot,axis,r);
                 if(reach>=34 && a<=.06)break;
+              }
+            }
+            // With a wall right behind the cat there is no way through down there, and the lens would end in
+            // the fur. Stay with a free view from above, and do not leave it again at the next gap.
+            const held=this.highRig===rig && t<this.highUntil;
+            if(room<34 || held){
+              const ray=V.sub(high,pivot), length=V.len(ray), hit=terrain.rayCast(pivot,V.norm(ray),length+6);
+              if((hit ? hit.dist-6 : length)>(held ? 60 : room+30)){
+                eye=high; this.underUntil=0;
+                if(room<34){this.highRig=rig;this.highUntil=t+.4;}
               }
             }
           }

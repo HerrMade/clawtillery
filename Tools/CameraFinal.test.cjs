@@ -382,6 +382,16 @@ test('a cat that falls back into its crater is seen all the way down, without a 
  }
 });
 
+for(const [gap,rim] of [[14,8],[26,8]])
+test(`a wall with a rim ${gap} units behind the cat leaves the view from above`,t=>{
+ // The rim looks like the start of a passage, but behind the cat there is only the wall.
+ const face=800-gap,{v,cat,frame}=world(t,terrain=>{
+   terrain.addBox(face-30,FLOOR+17.5,800,30,17.5,90);terrain.addBox(face-30+rim/2,FLOOR+39,800,30+rim/2,5,90);
+ });
+ for(let i=0;i<120;i++)frame(1);
+ const reach=far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+ assert.ok(reach>100,`the lens sits ${reach.toFixed(0)} units from the cat`);
+});
 test('a bottle right behind the cat sends the lens to where it can see past it',()=>{
  const bottle={kind:'bottle',x:370,y:100,z:400,r:18,h:83};
  const {state,run}=bench((x,y)=>100-y,{props:[bottle]}),level=()=>[0,0];

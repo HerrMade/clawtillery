@@ -1,5 +1,13 @@
 [
   {
+    "find": "          if(overhead) {this.underUntil=t+.24;this.underRig=rig;}\n          if(t<this.underUntil && this.underRig===rig){\n            const r=min(55,radius);\n            let best=-Infinity;\n            for(let a=.12;a>-.94;a-=.08){\n              const axis=aim(heading+PI,a);\n",
+    "replace": "          if(overhead) {this.underUntil=t+.24;this.underRig=rig;}\n          if(t<this.underUntil && this.underRig===rig){\n            const r=min(55,radius), high=eye;\n            let best=-Infinity, room=0;\n            for(let a=.12;a>-.94;a-=.08){\n              const axis=aim(heading+PI,a);\n"
+  },
+  {
+    "find": "              const gain=min(reach,34)-abs(a-.06)*14;\n              if(gain>best){\n                best=gain;\n                eye=along(pivot,axis,r);\n                if(reach>=34 && a<=.06)break;\n              }\n            }\n          }\n        }\n",
+    "replace": "              const gain=min(reach,34)-abs(a-.06)*14;\n              if(gain>best){\n                best=gain; room=reach;\n                eye=along(pivot,axis,r);\n                if(reach>=34 && a<=.06)break;\n              }\n            }\n            // With a wall right behind the cat there is no way through down there, and the lens would end in\n            // the fur. Stay with a free view from above, and do not leave it again at the next gap.\n            const held=this.highRig===rig && t<this.highUntil;\n            if(room<34 || held){\n              const ray=V.sub(high,pivot), length=V.len(ray), hit=terrain.rayCast(pivot,V.norm(ray),length+6);\n              if((hit ? hit.dist-6 : length)>(held ? 60 : room+30)){\n                eye=high; this.underUntil=0;\n                if(room<34){this.highRig=rig;this.highUntil=t+.4;}\n              }\n            }\n          }\n        }\n"
+  },
+  {
     "find": "const q=this.trauma*(1-.88*dive);",
     "replace": "const q=this.trauma*(1-.88*dive)*(this.motionScale??1);"
   },
