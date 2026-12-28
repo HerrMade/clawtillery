@@ -308,3 +308,32 @@ test(`a blast on a slope ${name} is seen from a distance, not from inside its sm
  assert.ok(settled.length>15,`the blast was shown for only ${reach.length} pictures`);
  assert.ok(Math.min(...settled)>100,`the lens sits ${Math.min(...settled).toFixed(0)} units from the blast`);
 });
+// A shelf right beside the shot used to send the lens straight up, where it showed only the shelf.
+test('a charge and its blast beside a tall shelf are seen past its side, not from above',t=>{
+ const {s,v,cat,frame}=world(t,terrain=>terrain.addBox(1050,FLOOR+90,1150,14,90,60)),{turn,terrain}=s;
+ turn.round=9;turn.weapon='tunaTnt';s.teams[turn.team].ammo.tunaTnt=1;s._fire(cat,1);
+ const can=s.objs.find(o=>o.type==='tunaTnt');
+ Object.assign(can,{x:1080,z:1150,vx:0,vy:0,vz:0,yaw:0});
+ can.y=terrain.topAt(can.x,can.z)+6;
+ const seen={chase:[],impact:[]};
+ let last=null;
+ const look=()=>{
+   const {pos}=v.director.camera,{mode}=v.director;
+   if(!seen[mode])return;
+   const at=mode==='impact'?v.director.impact.p:[can.x,can.y+3,can.z],ray=sub(at,pos);
+   const step=last&&last.mode===mode?far(last.pos,pos):0;
+   last={mode,pos:pos.slice()};
+   seen[mode].push({steep:Math.asin(-ray[1]/size(ray))*180/Math.PI,step,hidden:!!terrain.rayCast(pos,unit(ray),size(ray)-7)});
+ };
+ for(let i=0;s.objs.includes(can);i++){assert.ok(i<400,'the can never went off');frame(1);look();}
+ for(let i=0;i<150;i++){frame(1);look();}
+ for(const [mode,list] of Object.entries(seen)) {
+   // The first pictures are still on their way there.
+   const settled=list.slice(mode==='chase'?100:20);
+   assert.ok(settled.length>15,`${mode} was shown for only ${list.length} pictures`);
+   assert.ok(settled.every(p=>p.steep<60),`${mode} looks down at ${Math.max(...settled.map(p=>p.steep)).toFixed(0)} degrees`);
+   assert.ok(!settled.some(p=>p.hidden),`the shelf hides the shot in ${mode}`);
+   // It keeps to the side it has chosen.
+   assert.ok(settled.every(p=>p.step<12),`${mode} swings about by ${Math.max(...settled.map(p=>p.step)).toFixed(0)} units a picture`);
+ }
+});

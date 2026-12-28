@@ -1510,15 +1510,29 @@
     // also clears the scenery in between. Below a roof followEye has to find a way.
     restEye(at,eye) {
       const {state}=this.view, ray=V.sub(eye,at);
-      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray);
-      let first=null, limit=1.45;
-      for(let a=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));a<limit;a+=.07) {
-        const dir=aim(yaw,a), p=along(at,dir,length);
-        if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;
-        if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return p;
-        if(!first){first=p;limit=min(limit,a+.6);}
+      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray), low=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));
+      const climb=(turn,limit)=>{
+        let first=null;
+        for(let a=low;a<limit;a+=.07) {
+          const dir=aim(yaw+turn,a), p=along(at,dir,length);
+          if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;
+          if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return {p,a,clear:true};
+          if(!first){first={p,a};limit=min(limit,a+.6);}
+        }
+        return first;
+      };
+      // Next to a tall shelf only a view from the top is left, and that shows little more than the
+      // shelf. Step aside first, and keep to that side while the shot stays where it is.
+      const last=this.restTurn, kept=last && V.len(V.sub(last.at,at))<24 ? climb(last.turn,.95) : null;
+      if(kept?.clear)return kept.p;
+      this.restTurn=null;
+      const ahead=climb(0,1.45);
+      if(ahead?.clear && ahead.a<.95)return ahead.p;
+      for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {
+        const side=climb(turn,.95);
+        if(side?.clear){this.restTurn={at:at.slice(),turn};return side.p;}
       }
-      return first||this.followEye(at,eye);
+      return ahead?.p||this.followEye(at,eye);
     }
     followEye(pivot,eye) {
       const terrain=this.view.state.terrain, delta=V.sub(eye,pivot);
