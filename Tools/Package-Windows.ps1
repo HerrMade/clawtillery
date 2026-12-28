@@ -219,7 +219,8 @@ if ($ImportSurfaces -or (Get-ClawSurfaceGaps)) {
 }
 $gaps = @(Get-ClawSurfaceGaps)
 if ($gaps) { throw "Surfaces not imported: $($gaps -join ', ')" }
-Invoke-ClawStep $Editor @($Project,'-run=pythonscript',"-script=$($Script.Replace('\','/'))",'-unattended','-nop4','-nosplash','-stdout','-NoSound')
+# From UE 5.9 on a commandlet compiles materials only with a renderer.
+Invoke-ClawStep $Editor @($Project,'-run=pythonscript',"-script=$($Script.Replace('\','/'))",'-unattended','-nop4','-nosplash','-stdout','-NoSound','-AllowCommandletRendering','-RenderOffscreen')
 foreach ($asset in 'M_Paint','M_Solid','M_CrewRim','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_screens') {
     if (!(Test-Path (Join-Path $Root "Content\Claw\$asset.uasset"))) { throw "Asset $asset not generated" }
 }
