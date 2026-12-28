@@ -46,3 +46,12 @@ test('league: pickups and two shells do not offer the same weapon twice per turn
   assert.equal(b.offered.clawShotgun, 1);
   assert.deepEqual(b.faults, []);
 });
+test('league: the last tide is judged as in a fresh local game', () => {
+  const seen = {};
+  for (let i = 0; i < 13; i++) {
+    const spec = fixture(i, 42180);
+    seen[spec.level] = new Bout(spec).sim.cfg.tideRule;
+  }
+  assert.equal(seen.bath, 'points');
+  assert.equal(seen.harbor, 'draw');
+});

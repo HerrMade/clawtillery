@@ -2489,8 +2489,8 @@ void AClawHUD::DrawSetup()
 	Plate(Ink, X, HintY, ColW, 76.f);
 	Fill(Teal, X, HintY + 8.f, 6.f, 60.f);
 	Badge(Setup.Row >= 0 && Setup.Row < RowNum ? RowIcons[Setup.Row] : EClawIcon::Play, X + 52.f, HintMid, 54.f);
-	// A house rule needs two lines, everything else fits into one.
-	if (Setup.Row == FClawSetup::Bill) { Paragraph(Setup.Hint(), X + 96.f, HintMid - 29.f, ColW - 120.f, 25.f, Cream); }
+	// A house rule and the verdict of the last tide need two lines, everything else fits into one.
+	if (Setup.Row == FClawSetup::Bill || (Setup.Row == FClawSetup::Rules && Setup.bTideHelp)) { Paragraph(Setup.Hint(), X + 96.f, HintMid - 29.f, ColW - 120.f, 25.f, Cream); }
 	else if (Setup.Row == FClawSetup::Map && !Setup.IsEnabled(FClawSetup::Bill))
 	{
 		// The locked row cannot be selected, so the row that unlocks it explains the lock.
