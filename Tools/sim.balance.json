@@ -431,5 +431,9 @@
   {
     "find": "      c.jumpAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {",
     "replace": "      c.jumpAt = c.edgeAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {"
+  },
+  {
+    "find": "        const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];\n        const inward=q<.001?0:(go[0]*n[0]+go[1]*n[2])/q;\n        if(inward<0){\n          // The wall is measured from coarse blocks. Where it is a little off, lean away further.\n",
+    "replace": "        const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];\n        // Along the wall a block can still be in the way, with a normal that points sideways or even ahead.\n        const inward=q<.001?0:Math.min(0,(go[0]*n[0]+go[1]*n[2])/q);\n        if(q>=.001){\n          // The wall is measured from coarse blocks. Where it is a little off, lean away further.\n"
   }
 ]
