@@ -376,12 +376,14 @@ void AClawHUD::DrawMission()
 
 	const FString Number = FString::FromInt(MissionNo);
 	const float NumberW = TextWidth(Number, 26.f) + 14.f;
-	const float ChapterW = FMath::Min(TextWidth(Page.Chapter, 20.f), 160.f);
 	const float TitleX = L + NumberW + 8.f;
+	// Small screens draw larger letters, so a long chapter also gets the room that the title leaves.
+	const float ChapterMax = FMath::Max(160.f, L + InW - 10.f - TitleX - TextWidth(Page.Title, 28.f));
+	const float ChapterW = FMath::Min(TextWidth(Page.Chapter, 20.f), ChapterMax);
 	Fill(Gold, L, Y + 6.f, NumberW, 27.f);
 	Label(Number, L + NumberW * .5f, Y + 6.f, 26.f, Solid, .5f);
 	Label(Page.Title, TitleX, Y + 6.f, 28.f, Cream, 0.f, L + InW - ChapterW - 10.f - TitleX);
-	Label(Page.Chapter, L + InW, Y + 10.f, 20.f, Srgb(184, 218, 220), 1.f, 160.f);
+	Label(Page.Chapter, L + InW, Y + 10.f, 20.f, Srgb(184, 218, 220), 1.f, ChapterMax);
 
 	const float IconW = 48.f;
 	const float Longest = FMath::Max(TextWidth(Page.Aim, 22.f), TextWidth(MissionStatus, 22.f));
