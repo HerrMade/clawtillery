@@ -1426,6 +1426,19 @@ void AClawHUD::DrawWeapon()
 	for (int32 i=1;i<10;++i) { Fill(Solid,X+18.f+(CardW-36.f)*float(i)*.1f,Y+92.f,2.f,12.f); }
 }
 
+FVector2D AClawHUD::MapCursor() const
+{
+	using namespace ClawHudUtil;
+	double U = .5, V = .5;
+	const TArray<FVal>* Cursor = GetList(Frame, TEXT("cursor"));
+	if (!Cursor || Cursor->Num() != 2 || !(*Cursor)[0].IsValid() || !(*Cursor)[1].IsValid()
+		|| !(*Cursor)[0]->TryGetNumber(U) || !(*Cursor)[1]->TryGetNumber(V))
+	{
+		U = V = .5;
+	}
+	return FVector2D(ViewW * U, ViewH * V);
+}
+
 void AClawHUD::DrawReticle()
 {
 	using namespace ClawHudUtil;
@@ -1451,14 +1464,9 @@ void AClawHUD::DrawReticle()
 	if (bOverview)
 	{
 		if (!GetFlag(Mark, TEXT("target"), true)) { return; }
-		const TArray<FVal>* Cursor = GetList(Frame, TEXT("cursor"));
-		double CursorU = .5, CursorV = .5;
-		if (Cursor && Cursor->Num() == 2 && (*Cursor)[0].IsValid() && (*Cursor)[1].IsValid()
-			&& (*Cursor)[0]->TryGetNumber(CursorU) && (*Cursor)[1]->TryGetNumber(CursorV))
-		{
-			X = ViewW * static_cast<float>(CursorU);
-			Y = ViewH * static_cast<float>(CursorV);
-		}
+		const FVector2D Cursor = MapCursor();
+		X = static_cast<float>(Cursor.X);
+		Y = static_cast<float>(Cursor.Y);
 	}
 	else if (!bPower && !GetFlag(Mark, TEXT("aim"), false))
 	{
@@ -1651,6 +1659,12 @@ void AClawHUD::DrawCatTags()
 	ReserveToast(Problem, 178.f);
 	if (bShieldWarning) ReserveToast(TEXT("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen."), 230.f);
 	if (!bOverview) { Reserve(ViewW * .5f - 46.f, ViewH * .5f - 46.f, 92.f, 92.f); }
+	else if (GetFlag(Frame, TEXT("mapMark"), false))
+	{
+		// The click counts right under the crosshair, so no tag may hide that spot.
+		const FVector2D Cursor = MapCursor();
+		Reserve(static_cast<float>(Cursor.X) - 40.f, static_cast<float>(Cursor.Y) - 40.f, 80.f, 80.f);
+	}
 	if (bPitch) { Reserve(ViewW * .5f + PitchGap, ViewH * .5f - PitchH * .5f, PitchW, PitchH); }
 	const bool bCue = bCharging || (ShotsMax > 0 && (bHideOwnTag || ShotsLeft < ShotsMax))
 		|| (WeaponId == TEXT("pawSwipe") && (bHideOwnTag || PawCue != 0));

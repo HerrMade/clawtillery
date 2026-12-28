@@ -274,6 +274,7 @@ private:
 	void DrawMinimap();
 	void DrawWeapon();
 	void DrawReticle();
+	FVector2D MapCursor() const;
 	void DrawPitch(float X, float Y);
 	/** Remaining shots, the reach of the paw and warnings about cover, right below the crosshair. */
 	void DrawAimCue(float X, float Y, bool bAiming);
