@@ -41,6 +41,10 @@
     "replace": "          // The smoke leads to a crate from afar. Right before the lens it would be a wall across the picture.\n          const clear=smooth(50,190,V.len(V.sub(this.camera.pos,origin)));\n          if(clear>.04)fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,(o.trig?.26:.48)*clear);\n          if(rare&&clear>.3)fx.shape("
   },
   {
+    "find": "            if(depth>8 && depth<reach+10 && V.len(V.sub(delta,V.scale(axis,depth)))<22)obscured+=4;\n          }\n",
+    "replace": "            if(depth>8 && depth<reach+10 && V.len(V.sub(delta,V.scale(axis,depth)))<22)obscured+=4;\n          }\n          // So can a supply crate. It is wider than a cat and stays there for the whole picture.\n          for(const load of view.state.objs||[]){\n            if(load.kind!=='crate' || load.dead)continue;\n            const delta=V.sub(xyz(load,11),pivot), depth=V.dot(delta,axis);\n            if(depth>8 && depth<reach+18 && V.len(V.sub(delta,V.scale(axis,depth)))<26)obscured+=5;\n          }\n"
+  },
+  {
     "find": "      this.center=[w/2,135,d/2];\n      this.camera={pos:[w/2+650,1080,d/2+1020],target:this.center.slice(),near:1.6,far:11500,fov:.89};\n      this.eye=this.camera.pos.slice(); this.focus=this.center.slice();\n      this.zoom=1; this.trauma=0; this.intro=1.65;\n      this.boomLength=Infinity;\n    }\n    orbit(dx,dy) {\n",
     "replace": "      this.center=[w/2,135,d/2];\n      this.camera={pos:[w/2+650,1080,d/2+1020],target:this.center.slice(),near:1.6,far:11500,fov:.89};\n      this.eye=this.camera.pos.slice(); this.focus=this.center.slice();\n      this.zoom=1; this.trauma=0; this.intro=INTRO_SECONDS;\n      this.boomLength=Infinity;\n    }\n    orbit(dx,dy) {\n"
   },
