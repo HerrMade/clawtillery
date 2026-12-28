@@ -389,6 +389,8 @@ private:
     bool DrawSparks(const FString& Data);
     void Dress(UMaterialInstanceDynamic* Paint) const;
     FString Venue;
+    // day, sunset or night where the mission sets it. Empty leaves the choice to the map.
+    FString Hour;
     // Camera-centred panorama dome. Moods and mapping live in ClawSky in the cpp.
     void BuildSky();
     void DressSky();

@@ -173,3 +173,15 @@ test('a lost mission says why the rivals win, unless the last cat of the player 
   assert.match(read('ClawStory.cpp'),/MissionWhy\.Reset\(\);[\s\S]*TEXT\("why"\), MissionWhy/);
   assert.match(read('ClawHUD.cpp'),/Winner != 0 && !MissionWhy\.IsEmpty\(\)\) \{ Message = MissionWhy/);
 });
+test('the sky of a mission follows its hour, a free match keeps the sky of the map',t=>{
+ const h=table(t),stage=fs.readFileSync(path.join(__dirname,'../Source/ClawtilleryUE/ClawStage.cpp'),'utf8');
+ const rows=[...stage.slice(stage.indexOf('FMood Hours[]')).split('};')[0].matchAll(/\{TEXT\("(\w+)"\),TEXT\("(\w+)"\)/g)];
+ const pictures=new Map(rows.map(([,hour,picture])=>[hour,picture]));
+ for(const [i,mission] of CT.MISSIONS.entries()) {
+   assert.equal(open(h,{...SETTINGS,story:i+1}).hour,mission.sky,`mission ${i+1}`);
+   assert.ok(pictures.has(mission.sky),`ClawStage.cpp has no picture for ${mission.sky}`);
+ }
+ const shipped=fs.readFileSync(path.join(__dirname,'Package-Windows.ps1'),'utf8');
+ for(const picture of pictures.values())assert.ok(shipped.includes(`'T_${picture}'`),`${picture} is not part of the package`);
+ assert.ok(!('hour' in open(h,FREE)),'a free match has no hour of its own');
+});

@@ -885,7 +885,7 @@ class Host {
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
       ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),...this.onRope(),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
-      cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,
+      cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,...(['day','sunset','night'].includes(m.sim.cfg.sky)?{hour:m.sim.cfg.sky}:{}),
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),
       ...(voice?{voiceCat:this.voiceCat,...(this.cast.opts.familyOnly?{filtered:true}:{}),voiceTipsy:this.voiceTipsy,voiceTone:this.voiceTone,voiceText:this.voiceText,voiceScore:this.voiceScore}:{}),
       ...(fx.length?{fx}:{}),
