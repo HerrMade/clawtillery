@@ -157,3 +157,26 @@ test('a cat that opens its flap learns how to use it',t=>{
   [c.x,c.z]=from;go(4);
   assert.equal(gate(),true,'coming back in leads to the exit');
 });
+test('the tomcat ace says when a click sets it off, and only then',t=>{
+  const {host,go,aim,sim}=open(t);
+  aim();
+  sim.turn.weapon='tomcatAce';sim.teams[sim.turn.team].ammo.tomcatAce=1;sim.turn.round=30;
+  go(1,...click);
+  const ace=()=>sim.objs.find(o=>o.type==='tomcatAce'&&!o.dead);
+  assert.ok(ace(),'the plane is out');
+  let f=go(20);
+  assert.equal(f.notice,undefined,'on the ground it is not armed');
+  go(1,...click,{key:'W',down:true}); // climbs, so that no hill ends the flight early
+  let quiet=0,armed=0;
+  for(let i=0;i<90&&ace();i++){
+    f=go(2);
+    if(!ace())break;
+    const live=CT.aceArmed(ace(),sim.activeCat());
+    assert.equal(f.notice==='SCHARF! Klick zum Zünden.',live,'the line and the trigger agree');
+    live?armed++:quiet++;
+  }
+  assert.ok(quiet>2&&armed>5,`${quiet} pictures without and ${armed} with the line`);
+  assert.equal(host.newsLine([],1,false),'','nobody else is told to click');
+  if(ace()){go(1,...click);f=go(4);}else f=go(1);
+  assert.ok(!ace());assert.notEqual(f.notice,'SCHARF! Klick zum Zünden.');
+});
