@@ -8,9 +8,10 @@ function desk(t,calm=false){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-zug-')),h=new Host(dir);
  t.after(()=>{h.scene?.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true});});
  h.init({voice:'off',level:'backyard',seed:300,players:2,catsPerTeam:1,bots:0},'low');
- const s=h.match.sim,frame=()=>{if(calm)h.match.ui.calmCamera=true;return h.frame({width:1280,height:720,inputs:[],steps:1}).camera;};
+ const s=h.match.sim,frame=()=>h.frame({width:1280,height:720,inputs:[],steps:1,calmCamera:calm}).camera;
  for(let i=0;i<300;i++)frame();
  const d=h.scene.view.director;
+ assert.equal(d.calm,calm,'the director must use the requested camera setting');
  assert.equal(d.mode,'follow');
  return {s,d,frame,cat:s.activeCat(),other:s.cats.find(c=>c.team!==s.turn.team)};
 }

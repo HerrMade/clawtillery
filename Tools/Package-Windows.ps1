@@ -168,6 +168,7 @@ if (!$CheckOnly) {
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82'
         'CraterFront70','GoalMark','Verwitterung','Flora','Facades','Anfahrt83'
+        'Flug83','Zugwechsel83','Uebergabe83','Steilhang83','Rumpf83'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
