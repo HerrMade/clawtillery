@@ -8,6 +8,7 @@ public class ClawtilleryUE : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "Json", "ProceduralMeshComponent", "AudioExtensions" });
         PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "VorbisAudioDecoder" });
         PrivateIncludePathModuleNames.Add("TargetPlatform");
+        PublicSystemLibraries.Add("dxgi.lib");
         AddEngineThirdPartyPrivateStaticDependencies(Target, "UEOgg", "Vorbis", "VorbisFile");
     }
 }

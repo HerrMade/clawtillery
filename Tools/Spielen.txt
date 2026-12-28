@@ -291,7 +291,9 @@ Weitere Spielfenster auf demselben PC nutzen im Hintergrund höchstens 60 FPS.
 Das erste Fenster und das aktive Fenster behalten ihre normale Bildrate.
 Mit -ClawUncapped lässt sich diese Hintergrundbegrenzung abschalten.
 Beim ersten Start wählt das Spiel die Stufe nach der Grafikkarte: Ultra auf
-GeForce RTX 4080, 4090, 5080 und 5090, sonst Flüssig. Die aktive Stufe steht in
+GeForce RTX 4080, 4090, 5080 und 5090, sonst Flüssig. Es zählt die Karte, die das
+Bild berechnet, auch bei Remotedesktop oder wenn der Bildschirm an einer anderen
+Karte hängt. Die aktive Stufe steht in
 der Match-Einrichtung neben „Team anpassen“. Zum Ändern dort zweimal F1 drücken,
 unter „Grafik“ Flüssig oder Ultra anklicken, speichern und das Spiel neu starten.
 Die Wahl bleibt in Clawtillery.json und gilt auch nach einem Update.

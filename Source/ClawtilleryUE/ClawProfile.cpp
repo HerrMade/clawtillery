@@ -1,4 +1,5 @@
 #include "ClawProfile.h"
+#include "ClawAdapter.h"
 #include "ClawHUD.h"
 #include "ClawLines.h"
 #include "Dom/JsonValue.h"
@@ -851,7 +852,7 @@ FString FClawProfile::StartFlags()
     FString Json,Why;
     // A missing or refused file is no choice. Load() reports it later.
     if (!bSource && ReadText(File,Json,Why)) Stored.Parse(Json,Why);
-    return GraphicsFlags(FCommandLine::Get(),Stored.Graphics,FPlatformMisc::GetPrimaryGPUBrand());
+    return GraphicsFlags(FCommandLine::Get(),Stored.Graphics,ClawRenderingCard());
 }
 
 bool FClawProfile::PackFile(const TCHAR* Name,FString& File)
@@ -1319,6 +1320,9 @@ bool FClawProfile::SelfTest(FString& Problem)
         };
         Expect(Adds(TEXT(""),AutoGraphics,Radeon,LowStart) && Adds(TEXT(""),AutoGraphics,TEXT(""),LowStart) && Adds(TEXT(""),AutoGraphics,GeForce,TEXT("")),
             TEXT("erster Start nach Grafikkarte"));
+        Expect(PickRenderingCard({{TEXT("Microsoft Basic Render Driver"),true},{GeForce,false},{Radeon,false}},TEXT("Microsoft Remote Display Adapter"))==GeForce
+            && PickRenderingCard({{TEXT("Microsoft Basic Render Driver"),true}},Radeon)==Radeon && PickRenderingCard({},Radeon)==Radeon,
+            TEXT("Grafikstufe richtet sich nach der rechnenden Karte"));
         Expect(Adds(TEXT(""),Fluid,GeForce,LowStart) && Adds(TEXT(""),Ultra,Radeon,TEXT("")),TEXT("gespeicherte Grafikstufe vor Grafikkarte"));
         for (const TCHAR* Given:{TEXT("-ClawLow"),TEXT("-ClawUltra"),TEXT("-ClawNative"),TEXT("-ClawProbe -unattended")})
         {
