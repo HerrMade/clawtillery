@@ -203,5 +203,9 @@
   {
     "find": "dry=t.waterLevel+(flood?Math.max(26,this._rise()*3+30):26);",
     "replace": "dry=Math.max(t.waterLevel+26,this._nextWater(cat)+6);"
+  },
+  {
+    "find": "        if(can('hound')&&enemies[0]===t.c&&d>80&&d<580&&Math.abs(t.y-oy)<65&&\n          this._evalBoom(ctx,t.x,t.y,t.z,75,39).loss===0)\n          consider({...goal,weapon:'hound',score:30-d*.022});\n",
+    "replace": "        // Follow the run first. Between most islands the hound drowns, and behind a wall its fuse burns down.\n        if(can('hound')&&enemies[0]===t.c&&d>80&&d<700){\n          const h=yield* CT.Arsenal.runHound(sim,{...cat,yaw});\n          const ev=h&&this._evalBoom(ctx,h.x,h.y,h.z,h.radius,h.damage);\n          if(ev&&!ev.loss&&ev.gain>0)consider({...goal,weapon:'hound',boom:[h.x,h.y,h.z],score:ev.gain-4});\n        }\n"
   }
 ]

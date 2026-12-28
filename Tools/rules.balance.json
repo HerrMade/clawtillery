@@ -88,6 +88,14 @@
     "replace": "if(mode==='coop' && !living.at(-1)){finishCoop(s,living);return true;}"
   },
   {
+    "find": "  function extraTick(s,f,dt,age){\n",
+    "replace": "  // The whole run of the hound on a copy: its blast, or null if it ends in the water. It cannot be\n  // steered and rivals hold still meanwhile. Yields now and then, the CPU plans within a frame budget.\n  function* runHound(s,c){\n    const f={...pos(c),type:'hound',team:c.team,owner:c.id,walking:true,dx:Math.cos(c.yaw),dz:Math.sin(c.yaw),vy:0};\n    for(let i=0;i<=312;i++){\n      const hit=movePet(s,f,1/60,i/60,true);\n      if(hit)return hit;\n      if(f.until!=null)return null;\n      if(i%24===23)yield;\n    }\n    return null;\n  }\n  function extraTick(s,f,dt,age){\n"
+  },
+  {
+    "find": "wave,waveHint,lightning,traceTrojan,batStrike",
+    "replace": "wave,waveHint,lightning,traceTrojan,runHound,batStrike"
+  },
+  {
     "find": "protectedGoal,setup,beforeTurn,fire,rescue,respawn",
     "replace": "protectedGoal,setup,beforeTurn,finishCoop,fire,rescue,respawn"
   },
