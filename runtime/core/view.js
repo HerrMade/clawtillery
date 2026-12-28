@@ -2295,6 +2295,17 @@
           if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;
           if(length>=31) break;
         }
+        // In a corner or across a tunnel every height ends up in the fur and looks straight down. Step aside
+        // there, first a little above the cat, then level, because a tunnel only has room lengthwise. The
+        // chosen side stays while the place is tight, so the picture does not flip when the cat turns.
+        const room=V.len(V.sub(cam.pos,pivot)),aside=this.dodge;
+        this.dodge=null;
+        if(room<(aside?24:15))for(const way of aside?[aside]:[.45,.1].flatMap(a=>[.5,-.5,1,-1,1.5,-1.5].map(pan=>[pan,a]))) {
+          const alt=this.safe(along(pivot,aim(yaw+way[0],way[1]),34),pivot,turn.waterLevel,34);
+          if(V.len(V.sub(alt,pivot))<(aside?26:31))continue;
+          cam.pos=alt;this.dodge=way;
+          break;
+        }
       }
       // A tiny change in heading can put the entire boom behind a thin
       // foreground ridge. Ease inward along a clear line. Collision takes
