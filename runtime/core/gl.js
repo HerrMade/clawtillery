@@ -165,10 +165,11 @@
     _surface(fn, nu, nv, col, o) {
       const xf = makeXf(o), flat = o && o.flat;
       const P = (u, v) => xf.p(fn(u, v));
-      const N = (u, v) => {
+      const N = (u, v, inner = false) => {
         const e = 1e-3, a = fn(Math.min(u + e, 1), v), b = fn(Math.max(u - e, 0), v), c = fn(u, Math.min(v + e, 1)), d = fn(u, Math.max(v - e, 0));
         let n = V3.cross(V3.sub(a, b), V3.sub(c, d));
-        if (V3.len(n) < 1e-9) { const q = fn(u, v); n = q; }
+        // At a pole the ring shrinks to a point. Step beside it, so its normal agrees with the surface around it.
+        if (V3.len(n) < 1e-9) return inner ? xf.n(fn(u, v)) : N(u, v < 0.5 ? v + 0.01 : v - 0.01, true);
         return xf.n(V3.norm(n));
       };
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
