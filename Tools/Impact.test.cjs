@@ -474,3 +474,34 @@ test('a real launch keeps cat and lens steady and then hands over to the core',t
    assert.deepEqual(f.camera.target,v.camera.target);
  }
 });
+test('a cat saved from the water is followed with a single cut',t=>{
+ // She comes down at her start. The lens used to dash there through the scenery, several jumps in a row.
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-ue-impact-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),frame=(steps=1,extra={})=>h.frame({inputs:[],steps,width:1280,height:720,...extra});
+ frame(0,{init:{level:'pirates',seed:601,scheme:'mayhem',players:2,catsPerTeam:1,crateRate:0}});
+ const {sim}=h.match,{turn}=sim,{director}=h.scene.view;
+ for(let i=0;i<900&&turn.phase!=='aim';i++)frame();
+ assert.equal(turn.phase,'aim');
+ const victim=sim.cats.find(c=>c.id!==turn.catId),sea=[50,50];
+ assert.ok(sim.terrain.topAt(...sea)<turn.waterLevel,'no open sea');
+ Object.assign(victim,{x:sea[0],y:turn.waterLevel+50,z:sea[1],vx:0,vy:0,vz:0,grounded:false,state:'air',charm:true,hurtT:0});
+ turn.phase='settle';director.knocked=victim.id;
+ let last=null,saved=-1,jumps=[];
+ for(let i=0;i<200&&(saved<0||i<saved+20);i++) {
+   const before=victim.y;
+   frame();
+   if(saved<0&&victim.y>before+60)saved=i;
+   const lens=director.camera.pos.slice();
+   if(saved>=0) {
+     assert.equal(director.mode,'knockback');
+     jumps.push(far(lens,last));
+     const to=[victim.x-lens[0],victim.y+6-lens[1],victim.z-lens[2]],reach=Math.hypot(...to);
+     assert.ok(!sim.terrain.rayCast(lens,to.map(v=>v/reach),reach-14),'she is out of sight');
+   }
+   last=lens;
+ }
+ assert.ok(saved>=0,'no rescue');
+ assert.ok(jumps[0]>200,'the view stayed behind');
+ assert.ok(jumps.slice(1).every(d=>d<12),'the lens goes on jumping: '+jumps.map(d=>d.toFixed(0)));
+});
