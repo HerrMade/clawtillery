@@ -248,6 +248,45 @@ for (const {level, name, place} of WALKWAYS)
     } finally { terrain.d.set(before); }
   });
 
+// A run that only brushes the cover used to end there, with nothing ahead and W still held. The step ended
+// just inside the prop, where the normal already pointed along the run.
+for (const spot of COVER) test(`a run that brushes past goes on, ${named(spot)}`, t => {
+  const s = scene(spot), {sim, cat, p, terrain} = s, index = sim.level.props.indexOf(p), y = p.y + CAT + .2;
+  const free = (x, z) => !terrain.sphereHit(x, y, z, CAT) && !CT.Levels.contact(sim, x, y, z, CAT);
+  const broken = sim.broken, near = sim.level.props.flatMap((q, i) => q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 160 ? [i] : []);
+  t.after(() => { sim.broken = broken; });
+  let runs = 0;
+  for (let a = 0; a < 48; a++) for (let off = 0; off < 1; off += .125) {
+    const yaw = a * Math.PI / 24, f = [Math.cos(yaw), Math.sin(yaw)], side = [-f[1], f[0]];
+    // The line of the run is as far out as it can be and still touch the prop.
+    let reach = p.r * 1.35 + CAT;
+    sim.broken = [...broken, ...near];
+    const line = r => { for (let d = -60; d <= 60; d += .5)
+      if (CT.Levels.contact(sim, p.x + f[0] * d + side[0] * r, y, p.z + f[1] * d + side[1] * r, CAT, null, index)) return true; };
+    while (reach > 0 && !line(reach)) reach -= .05;
+    const [x, z] = [p.x + side[0] * reach - f[0] * (60 + off * STRIDE), p.z + side[1] * reach - f[1] * (60 + off * STRIDE)];
+    const walk = () => {
+      Object.assign(cat, REST, {x, y, z, yaw});
+      for (let i = 0; i < 76; i++) {
+        const from = [cat.x, cat.z];
+        sim._walk(cat, 1, DT);
+        if (!cat.grounded) return 'fell';
+        if (Math.hypot(cat.x - from[0], cat.z - from[1]) < .05) return 'stopped';
+        assert.ok(!CT.Levels.contact(sim, cat.x, cat.y, cat.z, CAT - .1, null, index), `inside the prop at ${at(cat)}`);
+      }
+      return 'passed';
+    };
+    // Two props side by side may well block the way. Only runs that nothing but this one could stop.
+    sim.broken = [...broken, ...near, index];
+    if (!free(x, z) || walk() !== 'passed') continue;
+    sim.broken = [...broken, ...near];
+    runs++;
+    assert.equal(walk(), 'passed', `heading ${(yaw * 180 / Math.PI).toFixed(1)}, she stands at ${at(cat)}`);
+  }
+  t.diagnostic(`${runs} runs`);
+  assert.ok(runs > 20, `only ${runs} runs were free of other obstacles`);
+});
+
 // ------------------------------------------------------------ after a wedge, and lids with a neighbour
 // Cover next to a prop must neither hide a lid nor keep a formerly wedged cat afloat.
 
