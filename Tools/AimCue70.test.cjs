@@ -169,6 +169,15 @@ test('the Tomcat Ace starts level, so looking down is no obstacle', () => {
   assert.equal(CT.aceLaunchRisk(s, me), true);
 });
 
+test('the vacuum warns if it cannot get away from its owner', () => {
+  const f = range(), top = FLOOR + 180;
+  assert.deepEqual(cue(f, 'roboVac'), help('tap'), 'open floor');
+  assert.deepEqual(cue(f, 'roboVac', {wall: {gap: 30, top}}), help('tap', {warn: 'blocked'}));
+  assert.deepEqual(cue(f, 'roboVac', {wall: {gap: 55, top}}), help('tap', {warn: 'blocked'}), 'still inside its own blast');
+  assert.deepEqual(cue(f, 'roboVac', {wall: {gap: 90, top}}), help('tap'), 'the wall is far enough away');
+  assert.deepEqual(cue(f, 'roboVac', {wall: {gap: 30, top: FLOOR + 40}}), help('tap'), 'it hops over a low one');
+});
+
 // ------------------------------------------------------------ when to stay silent
 test('no help in other phases, for bots, on the map, in the menu and after a pause', () => {
   const f = field(), {m, s} = f, warned = help('tap', {warn: 'blocked'});

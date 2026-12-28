@@ -184,6 +184,20 @@ const VIEW_REST=24;
 // Guns only mind cover right at the barrel. Breakable scenery counts up to the largest blast
 // a single prop can have (breakRadius in core/levels.js), never along the whole line of fire.
 const COVER_GUNS=new Set(['clawShotgun','alleySMG','sniper']),BARREL=18,COVER_REACH=132;
+// The vacuum hops over steps, but a wall above that keeps it at the feet of its owner until it goes off.
+// A dry run of the real drive tells. It ends as soon as the cat is out of the blast, so an open way costs little.
+const VAC_TRY=150;
+function vacStuck(sim,cat) {
+  if(!sim._stepVac)return false; // a guest has no rules of its own to try it with
+  const vac=sim._vacuum(cat,cat.yaw),clear=CT.PROJ.roboVac.boom[0];
+  for(let i=0;i<VAC_TRY;i++) {
+    if(sim._stepVac(vac,1/60,true))return false;
+    // Hopping on the spot takes it far up as well. Only the ground counts.
+    if(vac.onGround&&Math.hypot(vac.x-cat.x,vac.y-cat.y,vac.z-cat.z)>clear)return false;
+    vac.age+=1/60;
+  }
+  return true;
+}
 // What the scenery right ahead does to the next shot, or null. Rivals are never consulted, so the
 // answer cannot give one away. Null is no promise: beyond this short stretch nothing is tested.
 function muzzleWarning(sim,weapon) {
@@ -199,6 +213,7 @@ function muzzleWarning(sim,weapon) {
         ...(hit.prop||blast.count===1?{cover:blast.kind}:{})};
     if(gun)return hit&&hit.dist<=BARREL?{warn:'blocked'}:null;
   }
+  if(weapon==='roboVac')return vacStuck(sim,cat)?{warn:'blocked'}:null;
   // The Tomcat Ace always starts level, wherever the pilot looks.
   const pose=weapon==='tomcatAce'?{...cat,pitch:0}:cat;
   return CT.castHint(CT.aimSurface(sim),pose,weapon,sim.turn.target)==='blocked'?{warn:'blocked'}:null;
