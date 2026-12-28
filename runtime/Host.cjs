@@ -748,7 +748,15 @@ class Host {
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.news?.text??'';
+    return this.aceLine(mine)||(this.news?.text??'');
+  }
+  // The arsenal tells the pilot to click at SCHARF. The word stays for as long as a click sets off the plane.
+  aceLine(mine) {
+    const {sim}=this.match,{turn}=sim;
+    if(!mine||turn.phase!=='retreat'||turn.weapon!=='tomcatAce')return '';
+    const ace=sim.objs.find(o=>o.type==='tomcatAce'&&!o.dead&&o.owner===turn.catId);
+    // A guest gets the flag from the host, its own copy of the plane has no flight time.
+    return ace&&(ace.armed||CT.aceArmed(ace,sim.catById(turn.catId)))?'SCHARF! Klick zum Zünden.':'';
   }
   // The crew keeps its choice for the whole match, so a grenade that does not jump as usual says so once per turn.
   jumpLine(mine) {
