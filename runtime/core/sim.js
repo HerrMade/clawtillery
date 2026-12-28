@@ -1741,7 +1741,10 @@
       if (L <= c.ropeLen || L < 1e-6) return;
       const ux = dx / L, uy = dy / L, uz = dz / L, nx = r[0] + ux * c.ropeLen, ny = r[1] + uy * c.ropeLen, nz = r[2] + uz * c.ropeLen;
       // pulled along the ground: lift over small bumps instead of getting stuck
-      for (let up = 0; up <= 6; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; break; }
+      let free = false;
+      for (let up = 0; up <= 6 && !free; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; free = true; }
+      // Held back by rock: the rope stays as long as it is. It would shorten further and drag the cat through a wall.
+      if (!free) c.ropeLen = Math.min(ROPE_MAX, L);
       const vr = c.vx * ux + c.vy * uy + c.vz * uz;
       if (vr > 0) { c.vx -= vr * ux; c.vy -= vr * uy; c.vz -= vr * uz; }
     }
