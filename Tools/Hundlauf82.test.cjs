@@ -27,6 +27,16 @@ test('the forecast of the hound is the run of the real one', () => {
   }
 });
 
+/* Bots plan within a time budget. A fixed clock and fixed dice repeat every duel exactly. */
+function steady(seed, run) {
+  const dice = Math.random, real = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  let clock = 0;
+  Math.random = globalThis.CT.rng(seed);
+  Object.defineProperty(globalThis, 'performance', {value: {now: () => clock += .25}, configurable: true, writable: true});
+  try { return run(); }
+  finally { Math.random = dice; Object.defineProperty(globalThis, 'performance', real); }
+}
+
 /* Two cats on a flat floor, optionally with a channel between them. The bot owns nothing but the hound. */
 function duel(channel) {
   const m = new Match({level: 'backyard', seed: 11, scheme: 'mayhem', players: 2, catsPerTeam: 1, bots: 2, botLevel: 3,
@@ -43,12 +53,12 @@ function duel(channel) {
 }
 
 test('a bot sends the hound over land and it arrives', () => {
-  const {fired, hit} = duel(false);
+  const {fired, hit} = steady(1, () => duel(false));
   assert.deepEqual([fired, hit], [true, true]);
 });
 
 test('a bot keeps the hound when water lies in between', () => {
-  const {fired, s} = duel(true);
+  const {fired, s} = steady(1, () => duel(true));
   assert.equal(fired, false);
   const c = s.cats[0];
   assert.equal(forecast(s, {...c, x: 540, y: FLOOR + 10, z: LANE, yaw: 0}).blast, null, 'the dog would drown');
