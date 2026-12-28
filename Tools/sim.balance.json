@@ -289,6 +289,14 @@
     "replace": "            if (info.kind === 'target') { this._fail('Wähle ein Ziel auf der Karte.'); break; }\n            if (info.needsTarget && !T.target) { this._fail('Setze zuerst den Laserpunkt auf der Karte.'); break; }\n            if (info.kind === 'power') { T.charging = true; T.power = 0; }\n            // On the ground a click only makes the jet ready, a second one changes nothing. In mid-air it starts at once.\n            else if (T.weapon === 'jetpack' && cat.grounded) { T.jetReady = jetClick = true; this._lastFireT = this.time; }\n            else this._trigger(cat, 1, poseUsed && a.atTrigger);\n            break;\n          }\n"
   },
   {
+    "find": "          cat.digT = 2.6; cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35)); cat.digAcc = 0;\n",
+    "replace": "          cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));\n          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n          cat.digT = 2.6; cat.digAcc = 0;\n"
+  },
+  {
+    "find": "    _dig(c, dt) {\n      c.digT -= dt; c.state = 'walk'; c.grounded = true;\n",
+    "replace": "    // Something to scratch: rock around the paws or close ahead. Otherwise the cat would run on through the air.\n    _digs(c) {\n      const d = c.digDir;\n      return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);\n    }\n    _dig(c, dt) {\n      c.digT -= dt; c.state = 'walk'; c.grounded = true;\n      if (c.digAcc + dt > 0.06 && !this._digs(c)) c.digT = 0;\n"
+  },
+  {
     "find": "        if (T.phase !== 'aim' && T.phase !== 'retreat') return;\n        if (T.weapon==='tomcatAce' && T.phase==='retreat')return;\n      }\n      // turning & aiming is always allowed (also while charging)\n",
     "replace": "        if (T.phase !== 'aim' && T.phase !== 'retreat') return;\n        if (T.weapon==='tomcatAce' && T.phase==='retreat')return;\n      }\n      // The first real push starts a ready jet and pays for it, also in the tick of the click itself.\n      // Turning costs no fuel and up is still the tilt of the view here, so neither of them takes off.\n      if (T.jetReady && canFire) {\n        if (held.jumpHeld || Boolean(held.fwd) !== Boolean(held.back)) this._fire(cat,1);\n        else if (jetClick) this.emit({ e: 'msg', text: 'Fauch-Jet bereit! Starte mit Leertaste, W oder S.' });\n      }\n      // turning & aiming is always allowed (also while charging)\n"
   },
@@ -301,8 +309,24 @@
     "replace": "    }\n\n    // Would this fall hurt or end in the water without the chute? Runs the\n    // regular air, ferry and landing steps on a copy, at most until the fall\n    // exceeds DEEP_FALL. A jump above its take-off height can still be steered\n    // back, so only its next step counts. The chute brakes within one step.\n    _needsChute(c,dt) {\n      const pull=gravity(this.level)*dt;\n      if(!(pull>0) || c.vy-pull >= -CHUTE_FALL)return false;\n      let hurt=false;\n      const f={...c}, probe=Object.assign(Object.create(this),{arena:null,emit(){},damage(cat,amount){if(amount>0)hurt=true;}});\n      const steps=c.jumpAt!=null && c.y>=c.jumpY ? 1 : Math.ceil((DEEP_FALL-CHUTE_FALL)/pull)+1;\n      for(let i=0;i<steps;i++){\n        probe._catAir(f,dt);\n        CT.Levels.ride?.(probe,f,dt);\n        if(hurt || f.y<this.turn.waterLevel-4 || f.vy< -DEEP_FALL)return true;\n        if(f.grounded)return false;\n        probe.time+=dt;\n      }\n      return false;\n    }\n\n    _catAir(c, dt) {\n      const T = ground(this);\n"
   },
   {
+    "find": "      for (let up = 0; up <= 6; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; break; }\n",
+    "replace": "      let free = false;\n      for (let up = 0; up <= 6 && !free; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; free = true; }\n      // Held back by rock: the rope stays as long as it is. It would shorten further and drag the cat through a wall.\n      if (!free) c.ropeLen = Math.min(ROPE_MAX, L);\n"
+  },
+  {
     "find": "      }\n      if (c.state === 'swing') this._swing(c, dt);\n      c.vy -= gravity(this.level) * dt;\n      const chute=this.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>this.time);\n      if(chute && c.state==='air' && (chute.open||c.vy< -155)){\n        chute.open=true;c.vy=Math.max(c.vy,-74);\n        c.vx*=1-.56*dt;c.vz*=1-.56*dt;\n      }\n",
     "replace": "      }\n      if (c.state === 'swing') this._swing(c, dt);\n      const chute=c.state==='air' && this.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>this.time);\n      if(chute && !chute.open && this._needsChute(c,dt))chute.open=true;\n      c.vy -= gravity(this.level) * dt;\n      if(chute && chute.open){\n        c.vy=Math.max(c.vy,-74);\n        c.vx*=1-.56*dt;c.vz*=1-.56*dt;\n      }\n"
+  },
+  {
+    "find": "(speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25) {",
+    "replace": "(speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25 || c.hangT > 0.6) {"
+  },
+  {
+    "find": "          c.wedged = n[1] <= 0.5; c.wedgeT = 0;\n",
+    "replace": "          c.wedged = n[1] <= 0.5; c.wedgeT = c.hangT = 0;\n"
+  },
+  {
+    "find": "c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;\n",
+    "replace": "c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;\n      // Two close walls push it to and fro without end. A free flight leaves this small space much sooner.\n      if (c.state === 'jet' || c.state === 'swing' || !c.hangAt || Math.hypot(c.x - c.hangAt[0], c.y - c.hangAt[1], c.z - c.hangAt[2]) > 2.5) { c.hangAt = [c.x, c.y, c.z]; c.hangT = 0; }\n      else c.hangT += dt;\n"
   },
   {
     "find": "        if(t.charging || t.shots || state.activeCat()?.state==='jet' ||\n           !Sim.prototype._canUse.call(state,t.team,a.w))return false;\n        t.weapon=a.w; t.target=null;return true;\n      case 'fuse':\n",

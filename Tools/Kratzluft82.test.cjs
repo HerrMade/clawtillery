@@ -1,0 +1,47 @@
+'use strict';
+/* A digging cat counted as standing for 2.6 seconds, rock or not. It ran 140 units straight on through the air, over
+ * water and even outside the map. The tunnel now ends where there is nothing left to scratch. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {Lab, FLOOR, LANE} = require('./WeaponAudit.cjs');
+
+function stage(ground, cat) {
+  const lab = new Lab();
+  lab.reset({d: 900});
+  lab.sim.terrain.generate(ground);
+  Object.assign(lab.cat, {vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, z: LANE}, cat);
+  return lab;
+}
+function dig(lab) {
+  const t = lab.sim.teams[lab.cat.team];
+  t.ammo.scratchDig = 2;
+  lab.step({actions: [{a: 'select', w: 'scratchDig'}]});
+  lab.begin();
+  lab.step({actions: [{a: 'fireDown'}]});
+  return t.ammo.scratchDig;
+}
+
+test('a cat does not dig its way across a gap', () => {
+  const lab = stage((x, y) => (x < 600 ? FLOOR : -50) - y, {x: 560, y: FLOOR + 10});
+  lab.run(20);
+  assert.equal(dig(lab), 1);
+  let far = 0;
+  for (let i = 0; i < 170; i++) { lab.step(); if (lab.cat.alive && lab.cat.y > FLOOR) far = Math.max(far, lab.cat.x); }
+  assert.ok(far < 640, `ran on to ${far.toFixed(0)}, the ledge ends at 600`);
+});
+
+test('in the air there is nothing to scratch and nothing is used up', () => {
+  const lab = stage((x, y) => FLOOR - y, {x: 560, y: FLOOR + 200, state: 'air', grounded: false});
+  assert.equal(dig(lab), 2);
+  assert.equal(lab.cat.digT, 0);
+  assert.equal(lab.sim.turn.phase, 'aim', 'the turn goes on');
+});
+
+test('a slope a few steps ahead still gets its tunnel', () => {
+  const lab = stage((x, y) => (x < 600 ? FLOOR : FLOOR + 120) - y, {x: 560, y: FLOOR + 10, pitch: .2});
+  lab.run(20);
+  lab.cat.pitch = .2;
+  assert.equal(dig(lab), 1);
+  lab.run(150);
+  assert.ok(lab.cat.x > 660, `only reached ${lab.cat.x.toFixed(0)}`);
+});

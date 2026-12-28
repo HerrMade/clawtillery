@@ -1741,7 +1741,10 @@
       if (L <= c.ropeLen || L < 1e-6) return;
       const ux = dx / L, uy = dy / L, uz = dz / L, nx = r[0] + ux * c.ropeLen, ny = r[1] + uy * c.ropeLen, nz = r[2] + uz * c.ropeLen;
       // pulled along the ground: lift over small bumps instead of getting stuck
-      for (let up = 0; up <= 6; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; break; }
+      let free = false;
+      for (let up = 0; up <= 6 && !free; up += 1.5) if (!ground(this).sphereHit(nx, ny + up, nz, CAT_HIT)) { c.x = nx; c.y = ny + up; c.z = nz; free = true; }
+      // Held back by rock: the rope stays as long as it is. It would shorten further and drag the cat through a wall.
+      if (!free) c.ropeLen = Math.min(ROPE_MAX, L);
       const vr = c.vx * ux + c.vy * uy + c.vz * uz;
       if (vr > 0) { c.vx -= vr * ux; c.vy -= vr * uy; c.vz -= vr * uz; }
     }
@@ -2034,7 +2037,9 @@
           T.target = null; consume(); break;
         }
         case 'scratchDig':
-          cat.digT = 2.6; cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35)); cat.digAcc = 0;
+          cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));
+          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }
+          cat.digT = 2.6; cat.digAcc = 0;
           this.emit({ e: 'msg', text: `${cat.name} gräbt wie verrückt!` });
           consume(); break;
         case 'yarnSwing': {
@@ -2361,8 +2366,14 @@
       if(turn.weapon==='tomcatAce' && turn.phase==='retreat' && !this.objs.some(o=>o.type==='tomcatAce'))this._endControl();
     }
 
+    // Something to scratch: rock around the paws or close ahead. Otherwise the cat would run on through the air.
+    _digs(c) {
+      const d = c.digDir;
+      return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
+    }
     _dig(c, dt) {
       c.digT -= dt; c.state = 'walk'; c.grounded = true;
+      if (c.digAcc + dt > 0.06 && !this._digs(c)) c.digT = 0;
       const d = c.digDir, sp = 55 * dt;
       if(CT.Levels.contact(this,c.x+d[0]*sp,c.y+d[1]*sp,c.z+d[2]*sp,CAT_HIT)){
         c.digT=0;c.grounded=false;c.state='air';c.vx=c.vy=c.vz=0;
@@ -2427,8 +2438,8 @@
           if (!T.sphereHit(c.x + n[0] * 0.5, c.y + n[1] * 0.5, c.z + n[2] * 0.5, CAT_HIT)) { c.x += n[0] * 0.5; c.y += n[1] * 0.5; c.z += n[2] * 0.5; }
           break;
         }
-        if (n[1] > 0.6 || (speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25) {
-          c.wedged = n[1] <= 0.5; c.wedgeT = 0;
+        if (n[1] > 0.6 || (speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25 || c.hangT > 0.6) {
+          c.wedged = n[1] <= 0.5; c.wedgeT = c.hangT = 0;
           // Tangential speed moves the cat across the map. Only the velocity
           // into the landing surface causes injury, including on slopes.
           const impact=Math.max(0,-(c.vx*n[0]+c.vy*n[1]+c.vz*n[2]));
@@ -2449,6 +2460,9 @@
       if (c.state === 'swing' && c.rope) this._ropeConstrain(c);
       // wedged (no progress although airborne): counts towards landing above
       if (c.state !== 'jet' && c.state !== 'swing' && Math.abs(c.x - x0) + Math.abs(c.y - y0) + Math.abs(c.z - z0) < 0.05) c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;
+      // Two close walls push it to and fro without end. A free flight leaves this small space much sooner.
+      if (c.state === 'jet' || c.state === 'swing' || !c.hangAt || Math.hypot(c.x - c.hangAt[0], c.y - c.hangAt[1], c.z - c.hangAt[2]) > 2.5) { c.hangAt = [c.x, c.y, c.z]; c.hangT = 0; }
+      else c.hangT += dt;
     }
 
     _stepBody(o, dt, rad, e, T = shotSurface(this)) {

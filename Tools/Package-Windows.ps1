@@ -146,7 +146,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Csc @('/nologo','/target:exe','/platform:x64','/optimize+','/main:Clawtillery.GuardTests','/r:System.Web.Extensions.dll',"/out:$GuardTests",$GuardSource,(Join-Path $PSScriptRoot 'ClawGuard.test.cs'))
     Invoke-ClawStep $GuardTests @()
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
-    foreach ($name in 'Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','WeaponAll','GeometryPipe','Utility66',
+    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','CameraFinal','ContactFinal','SeatsFinal','StageFinal',
         'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })
