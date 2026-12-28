@@ -69,3 +69,18 @@ test('she gets around the foot of a steep rock instead of stopping there', () =>
     assert.ok(way > 15, `${x}/${z}, heading ${yaw}: only ${way.toFixed(1)} on`);
   }
 });
+
+test('she never stops dead beside a slope that leaves a way along it', () => {
+  // Level steps along a slope just too steep to stand on, and slopes with a flat edge at the height of a step.
+  for (const [level, x, y, z, yaw] of [['winter', 1257.33, 124.17, 367.39, 3.68], ['winter', 1008.62, 144.55, 862.68, .489],
+    ['pirates', 175.56, 166.7, 1150.26, .011], ['lounge', 1343.98, 171.77, 921.26, 5.276]]) {
+    const m = new Match({level, seed: 601, scheme: 'mayhem', players: 2, catsPerTeam: 1, crateRate: 0,
+      suddenDeath: 999, turnTime: 300});
+    for (let i = 0; i < 900 && m.sim.turn.phase !== 'aim'; i++) m.step();
+    const cat = m.sim.activeCat();
+    Object.assign(cat, {x, y: y + .05, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, state: 'idle', grounded: true});
+    walk(m, cat, 60);
+    const way = Math.hypot(cat.x - x, cat.z - z);
+    assert.ok(way > 15, `${level} ${x}/${z}, heading ${yaw}: only ${way.toFixed(1)} on`);
+  }
+});

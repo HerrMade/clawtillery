@@ -1862,7 +1862,7 @@
       return c.grounded && c.y>=this.turn.waterLevel-4;
     }
 
-    _walk(cat, dir, dt, along) {
+    _walk(cat, dir, dt, along, loose) {
       const T = ground(this), f = fwd(cat.yaw), speed = (dir > 0 ? WALK : BACK) * dir * (cat.zoom ? 1.85 : 1) * (cat.ice>0?.33:1), sp = speed * dt;
       const go = along || [f[0] * sp, f[1] * sp];
       let nx = cat.x + go[0], nz = cat.z + go[1];
@@ -1890,10 +1890,11 @@
       const aboard=onDeck(this,cat), low=aboard && onDeck(this,cat,nx,nz) ? 0 : -10;
       // Uphill onto a slope too steep to stand on she only slips back, over and over. Such a slope is a wall.
       // From the deck she needs a firm hold as well, since the terrain below is water.
+      let bank=null;
       const slips=y=>{
-        if(cat.wedged || y<cat.y-.6)return false;
+        if(cat.wedged || y<cat.y-.6 || loose && y<cat.y+.6)return false;
         if(!T.sphereHit(nx,y-2,nz,CAT_HIT))return aboard && y>cat.y+.7;
-        const n=T.sphereNormal(nx,y,nz,CAT_HIT+1.5,CAT_HIT);
+        const n=bank=T.sphereNormal(nx,y,nz,CAT_HIT+1.5,CAT_HIT);
         return n[1]<.5 && (aboard ? y>cat.y+.7 : along || n[0]*go[0]+n[2]*go[1]<0) && !CT.Levels.contact(this,nx,y-CAT_HIT-2,nz,0);
       };
       let steep=false;
@@ -1915,17 +1916,19 @@
           cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;
         }
         // Slide along a wall of terrain the way props already allow. Head-on the cat still stops.
-        const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];
+        let n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];
+        if(q<.001 && steep && bank){n=bank;q=n[0]*n[0]+n[2]*n[2];}
         // Along the wall a block can still be in the way, with a normal that points sideways or even ahead.
         const inward=q<.001?0:Math.min(0,(go[0]*n[0]+go[1]*n[2])/q);
         if(q>=.001){
           // The wall is measured from coarse blocks. Where it is a little off, lean away further.
           const x0=cat.x, z0=cat.z;
-          for(const lean of [.1,.25,.45,.8,1.4]){
-            const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
+          // Where that leads nowhere, a nearly level step is fine even if she loses her footing on it.
+          for(const lean of [.1,.25,.45,.8,1.4,-.1,-.45,-1.4]){
+            const off=Math.abs(sp*lean)/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
             const way=Math.hypot(go[0]-inward*n[0],go[1]-inward*n[2]), fit=Math.min(1,Math.abs(sp)/Math.hypot(x,z));
             if(way<=Math.abs(sp)*.23)break;
-            this._walk(cat,dir,dt,[x*fit,z*fit]);
+            this._walk(cat,dir,dt,[x*fit,z*fit],lean<0);
             if(cat.x!==x0 || cat.z!==z0)break;
           }
         }
