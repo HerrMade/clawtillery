@@ -2426,8 +2426,8 @@
           if (!T.sphereHit(c.x + n[0] * 0.5, c.y + n[1] * 0.5, c.z + n[2] * 0.5, CAT_HIT)) { c.x += n[0] * 0.5; c.y += n[1] * 0.5; c.z += n[2] * 0.5; }
           break;
         }
-        if (n[1] > 0.6 || (speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25) {
-          c.wedged = n[1] <= 0.5; c.wedgeT = 0;
+        if (n[1] > 0.6 || (speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25 || c.hangT > 0.6) {
+          c.wedged = n[1] <= 0.5; c.wedgeT = c.hangT = 0;
           // Tangential speed moves the cat across the map. Only the velocity
           // into the landing surface causes injury, including on slopes.
           const impact=Math.max(0,-(c.vx*n[0]+c.vy*n[1]+c.vz*n[2]));
@@ -2448,6 +2448,9 @@
       if (c.state === 'swing' && c.rope) this._ropeConstrain(c);
       // wedged (no progress although airborne): counts towards landing above
       if (c.state !== 'jet' && c.state !== 'swing' && Math.abs(c.x - x0) + Math.abs(c.y - y0) + Math.abs(c.z - z0) < 0.05) c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;
+      // Two close walls push it to and fro without end. A free flight leaves this small space much sooner.
+      if (c.state === 'jet' || c.state === 'swing' || !c.hangAt || Math.hypot(c.x - c.hangAt[0], c.y - c.hangAt[1], c.z - c.hangAt[2]) > 2.5) { c.hangAt = [c.x, c.y, c.z]; c.hangT = 0; }
+      else c.hangT += dt;
     }
 
     _stepBody(o, dt, rad, e, T = shotSurface(this)) {

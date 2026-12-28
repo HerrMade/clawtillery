@@ -305,6 +305,18 @@
     "replace": "      }\n      if (c.state === 'swing') this._swing(c, dt);\n      const chute=c.state==='air' && this.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>this.time);\n      if(chute && !chute.open && this._needsChute(c,dt))chute.open=true;\n      c.vy -= gravity(this.level) * dt;\n      if(chute && chute.open){\n        c.vy=Math.max(c.vy,-74);\n        c.vx*=1-.56*dt;c.vz*=1-.56*dt;\n      }\n"
   },
   {
+    "find": "(speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25) {",
+    "replace": "(speed < 60 && n[1] > 0.5 && c.state !== 'jet') || (c.wedgeT || 0) > 0.25 || c.hangT > 0.6) {"
+  },
+  {
+    "find": "          c.wedged = n[1] <= 0.5; c.wedgeT = 0;\n",
+    "replace": "          c.wedged = n[1] <= 0.5; c.wedgeT = c.hangT = 0;\n"
+  },
+  {
+    "find": "c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;\n",
+    "replace": "c.wedgeT = (c.wedgeT || 0) + dt; else c.wedgeT = 0;\n      // Two close walls push it to and fro without end. A free flight leaves this small space much sooner.\n      if (c.state === 'jet' || c.state === 'swing' || !c.hangAt || Math.hypot(c.x - c.hangAt[0], c.y - c.hangAt[1], c.z - c.hangAt[2]) > 2.5) { c.hangAt = [c.x, c.y, c.z]; c.hangT = 0; }\n      else c.hangT += dt;\n"
+  },
+  {
     "find": "        if(t.charging || t.shots || state.activeCat()?.state==='jet' ||\n           !Sim.prototype._canUse.call(state,t.team,a.w))return false;\n        t.weapon=a.w; t.target=null;return true;\n      case 'fuse':\n",
     "replace": "        if(t.charging || t.shots || state.activeCat()?.state==='jet' ||\n           !Sim.prototype._canUse.call(state,t.team,a.w))return false;\n        if(a.w!==t.weapon)delete t.jetReady;\n        t.weapon=a.w; t.target=null;return true;\n      case 'fuse':\n"
   },
