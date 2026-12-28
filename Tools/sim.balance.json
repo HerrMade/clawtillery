@@ -449,6 +449,14 @@
     "replace": "          sim.time=this.time+t+dt;\n          for(const c of riders)carry(sim,c,dt);\n        }\n"
   },
   {
+    "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)",
+    "replace": "      // Off a ferry the cat keeps the speed of the deck, like a mine laid there. Otherwise a flip on the spot\n      // would end in the water. Lying against the ship, the deck slides away under her and gives her nothing.\n      if (cat.grounded || cat.jumpAt == null) {\n        const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z);\n        cat.deckV = v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;\n      }\n      cat.vx = f[0] * speed + cat.deckV; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)"
+  },
+  {
+    "find": "      cat.vx += f[0] * steer; cat.vz += f[1] * steer;\n      const scale = Math.min(1, 180 / (Math.hypot(cat.vx, cat.vz) || 1));\n      cat.vx *= scale; cat.vz *= scale;\n",
+    "replace": "      // The limit is for her own speed, not for what the ferry added.\n      const own = cat.vx - cat.deckV + f[0] * steer;\n      cat.vz += f[1] * steer;\n      const scale = Math.min(1, 180 / (Math.hypot(own, cat.vz) || 1));\n      cat.vx = own * scale + cat.deckV; cat.vz *= scale;\n"
+  },
+  {
     "find": "      c.jumpAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {",
     "replace": "      c.jumpAt = c.edgeAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {"
   },

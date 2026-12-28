@@ -118,6 +118,34 @@ test('a cat stays aboard and can jump while the ferry lies against the ship', ()
   }
 });
 
+test('a cat that leaps off a ferry keeps the speed of the deck', () => {
+  // The deck slid away under her. A flip on the spot ended in the water.
+  const m = new Match({level: 'pirates', seed: 601, scheme: 'standard', players: 2, catsPerTeam: 1, crateRate: 0,
+    suddenDeath: 999, turnTime: 300});
+  const {sim} = m, cat = sim.activeCat(), ferry = (t = sim.time) => globalThis.CT.Levels.ferries(sim.level, t)[0];
+  const speed = () => (ferry().x - ferry(sim.time - 1 / 60).x) * 60;
+  until(m, () => sim.turn.phase === 'aim');
+  for (const side of [1, -1]) {
+    // Shortly before the middle of the way, where the ferry is fastest.
+    until(m, () => speed() * side > 85 && Math.abs(ferry().x - 505) < 45 && (ferry().x - 505) * side < -30, 1200);
+    Object.assign(cat, {x: ferry().x, y: ferry().y + 9.5, z: ferry().z + 35, vx: 0, vy: 0, vz: 0, grounded: true,
+      state: 'idle', yaw: Math.PI / 2, pitch: 0, jumpAt: undefined});
+    m.step({held: {}, actions: [{a: 'backflip'}]});
+    assert.ok(cat.vx * side > 80, 'the deck leaves without her');
+    // Steering is limited by her own speed, not by that of the ferry.
+    const before = cat.vx;
+    m.step({held: {fwd: true}, actions: []});
+    assert.ok(Math.abs(cat.vx - before) < 3, 'steering across the way takes the speed of the deck');
+    until(m, () => cat.grounded, 200);
+    assert.ok(cat.alive && Math.abs(cat.x - ferry().x) < 50 && Math.abs(cat.y - ferry().y - 9.5) < 1, 'she missed the deck');
+  }
+  // On solid ground nothing is added.
+  const T = sim.terrain, x = 800, z = 800;
+  Object.assign(cat, {x, y: T.topAt(x, z) + 9.5, z, vx: 0, vy: 0, vz: 0, grounded: true, state: 'idle', yaw: Math.PI / 2});
+  m.step({held: {}, actions: [{a: 'jump'}]});
+  assert.ok(Math.abs(cat.vx) < 1);
+});
+
 test('a jump right at a ledge leads up onto it, and at a wall it is a normal hop', () => {
   const peak = (m, c) => { let top = c.y; for (let i = 0; i < 70; i++) { m.step(); top = Math.max(top, c.y); } return top; };
   const free = flat(), jumper = free.sim.activeCat(), floor = jumper.y;
