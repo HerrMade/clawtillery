@@ -1,6 +1,6 @@
 'use strict';
 /* The setup said "Das Regelwerk gilt für alle Teams." for five of seven rule sets and never what they change.
- * The lobby counted "1 Katzen pro Team". */
+ * The lobby counted "1 Katzen pro Team". The manual linked to files that were never in the repository. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -35,4 +35,22 @@ test('the lobby knows a single cat', () => {
   const lobby = read('ClawLobby.cpp');
   assert.equal(lobby.split('%d Katzen pro Team').length, 2, 'only one place counts the cats');
   assert.match(lobby, /PerTeam == 1 \? FString\(TEXT\("1 Katze pro Team"\)\)/);
+});
+
+// A link in the manual has to lead to a file of the repository, and a jump within a page to one of its headings.
+test('every local link in the manual leads somewhere',()=>{
+  const {execFileSync}=require('node:child_process'),root=path.join(__dirname,'..');
+  let files;
+  try{files=execFileSync('git',['ls-files'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).split('\n');}catch{}
+  // Without git, for example in an unpacked source archive, the folder itself has to do.
+  const known=files?.length>1?new Set(files):null,exists=file=>known?known.has(file):fs.existsSync(path.join(root,file));
+  const slug=text=>text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').trim().replace(/\s/g,'-');
+  for(const page of ['README.md','Tools/Versionen.md','Tools/Freigabe77.md','Tools/Redaktion77.md','Tools/Spieltest70.md','Tools/CatArt/README.md']) {
+    const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+    for(const [,link] of read(page).matchAll(/\]\((?!https?:|mailto:)([^)\s]+)\)/g)) {
+      const [to,jump]=link.split('#'),file=to?path.posix.join(path.posix.dirname(page),decodeURI(to)):page;
+      assert.ok(exists(file),`${page}: ${link}`);
+      if(jump)assert.ok([...read(file).matchAll(/^#+ (.+)$/gm)].some(([,title])=>slug(title)===decodeURI(jump)),`${page}: ${link} has no heading`);
+    }
+  }
 });
