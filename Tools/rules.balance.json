@@ -110,5 +110,9 @@
   {
     "find": "          c.extraSave=allies>=3;\n        }\n",
     "replace": "          c.extraSave=allies>=3;\n        }\n        // In low gravity a single shove carries even the final boss off her\n        // island. A second recovery leaves her more than one turn.\n        else if(level.id==='orbit')c.extraSave=true;\n"
+  },
+  {
+    "find": "!living[0]?'Landung verpatzt!':",
+    "replace": "!living[0]?s.cats.some(c=>c.team===0&&c.state==='drown')?'Ins Wasser gefallen!':'Landung verpatzt!':"
   }
 ]
