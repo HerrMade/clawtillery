@@ -94,6 +94,7 @@ namespace ClawLobbyUi
 		bool bCopied = false;
 		// "Die Zeche": the switch of the host in the lobby, afterwards whether it applies to this match.
 		bool bTavernBill = false, bTidePoints = false;
+		bool bTideByMap = false; // the host left the last tide to the map
 		FString Gone[MostSeats]; // last player of a seat that has become free
 		int32 TrimAsk = 0; // seats the host still has to confirm for a smaller room, 0 without the question
 	};
@@ -720,7 +721,7 @@ void AClawController::WriteNet(FJsonObject& Packet, FJsonObject& Init)
 	Init.SetNumberField(TEXT("bots"), 0);
 	Init.SetNumberField(TEXT("cratesPerRound"), Draft.Value[FClawSetup::Crates]);
 	// "Die Zeche" is up to the host. The draft already leaves it out on every other map.
-	if (bHosting && Draft.bTidePoints) { Init.SetStringField(TEXT("tideRule"), TEXT("points")); }
+	if (bHosting && Draft.Tide != EClawTide::Map) { Init.SetStringField(TEXT("tideRule"), ClawTideKey(Draft.Tide)); }
 	if (bHosting && Draft.HasTavernBill()) { Init.SetBoolField(TEXT("tavernBill"), true); }
 }
 
@@ -785,6 +786,8 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	Net->TryGetNumberField(TEXT("rounds"), Rematch.Rounds);
 	ClawLobbyUi::Memo.bTidePoints = false;
 	Net->TryGetBoolField(TEXT("tidePoints"), ClawLobbyUi::Memo.bTidePoints);
+	ClawLobbyUi::Memo.bTideByMap = false;
+	Net->TryGetBoolField(TEXT("tideAuto"), ClawLobbyUi::Memo.bTideByMap);
 	ClawLobbyUi::Memo.bTavernBill = false;
 	Net->TryGetBoolField(TEXT("tavernBill"), ClawLobbyUi::Memo.bTavernBill);
 	Room.State = Next;
@@ -1431,7 +1434,7 @@ void AClawHUD::DrawLobby()
 	if (Room.bHost)
 	{
 		Tile(EClawIcon::Map, Setup.Text(FClawSetup::Map), L, TileW);
-		Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules) + (Memo.bTidePoints ? TEXT(" · Flutpunkte") : TEXT("")), L + TileW + 16.f, TileW);
+		Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules) + (Memo.bTidePoints || (Memo.bTideByMap && Setup.ScoresTide()) ? TEXT(" · Flutpunkte") : TEXT("")), L + TileW + 16.f, TileW);
 		Tile(EClawIcon::Cat, CatsText(Setup.Value[FClawSetup::Cats]), L + 2.f * (TileW + 16.f), TileW);
 		if (bNextMap)
 		{
@@ -1447,7 +1450,7 @@ void AClawHUD::DrawLobby()
 	{
 		// The map of a rematch is still open while everybody waits here, so the text names the condition.
 		const float RuleW = Memo.bTavernBill ? WideW * .44f : 0.f;
-		Tile(EClawIcon::Lock, Memo.bTidePoints ? TEXT("Letzte Flut entscheidet nach Katzen, dann LP.") : TEXT("Letzte Flut für alle ergibt Remis."), L, RuleW > 0.f ? WideW - RuleW - 16.f : WideW);
+		Tile(EClawIcon::Lock, Memo.bTidePoints ? TEXT("Letzte Flut entscheidet nach Katzen, dann LP.") : Memo.bTideByMap ? TEXT("Flutwertung nur in der Schaumschlacht.") : TEXT("Letzte Flut für alle ergibt Remis."), L, RuleW > 0.f ? WideW - RuleW - 16.f : WideW);
 		if (RuleW > 0.f) { Tile(EClawIcon::Rules, TEXT("Die Zeche ist an, nur Hafenkneipe"), L + WideW - RuleW, RuleW); }
 	}
 	else { Tile(EClawIcon::Lock, TEXT("Beim Beitritt werden Einladung, Spielversion und freie Pl\u00E4tze gepr\u00FCft."), L, InW); }

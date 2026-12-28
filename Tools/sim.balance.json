@@ -391,5 +391,9 @@
   {
     "find": "catnipCluster: { bounce: 0.45, boom: [36, 28], spin: 8, cluster: 5 },",
     "replace": "catnipCluster: { bounce: 0.45, boom: [56, 28], spin: 8, cluster: 5 }, // as wide as the hairball"
+  },
+  {
+    "find": "  // Predict the next turn of a specific cat, including the rest of the\n",
+    "replace": "  // The bath floods from round two on and drowns all teams at once far more often than any\n  // other map. Unless the player chose a rule, its last tide is scored, elsewhere it is a draw.\n  CT.tideRule = (wish,level) => wish==='points' || wish==='draw' ? wish : level==='bath' ? 'points' : 'draw';\n  // Predict the next turn of a specific cat, including the rest of the\n"
   }
 ]

@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "GameFramework/HUD.h"
+#include "ClawProfile.h"
 #include "ClawStory.h"
 #include "InputCoreTypes.h"
 #include "ClawHUD.generated.h"
@@ -110,7 +111,8 @@ struct FClawSetup
 
 	int32 Value[Start] = {0, 0, 0, 4, 4, 0, 2, -1};
 	int32 Row = Map;
-	bool bFresh = false, bTidePoints = false, bTideHelp = false;
+	bool bFresh = false, bTideHelp = false;
+	EClawTide Tide = EClawTide::Map;
 	int32 RulesBefore = 0; // where ToggleQuick() returns to, Standard unless something else was chosen
 
 	void Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill = false);
@@ -119,6 +121,12 @@ struct FClawSetup
 	bool IsEnabled(int32 Id) const;
 	/** "Die Zeche" as the match gets it. Another map keeps the wish in the draft, but never plays by it. */
 	bool HasTavernBill() const { return Value[Bill] > 0 && IsEnabled(Bill); }
+	/** Whether the last tide is scored with this draft, otherwise it is a draw. Keep in step with CT.tideRule in sim.js. */
+	bool ScoresTide() const;
+	/** The random map is drawn later, so the rule is still open. */
+	bool IsTideOpen() const { return Tide == EClawTide::Map && LevelKey() == TEXT("random"); }
+	/** Switches to the other rule. Where that is the default of the map, the draft follows the map again. */
+	void ToggleTide();
 	bool IsQuick() const;
 	/** One key or click to "Schnelle Runde" and back to the rule set from before. */
 	void ToggleQuick();

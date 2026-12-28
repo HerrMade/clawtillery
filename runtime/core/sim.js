@@ -27,6 +27,9 @@
   // Same round boundary for the simulated tide, status panel and radar.
   CT.waterRise = (cfg,level,round,turn) => round<turn?.tideResume || cfg.mode==='training'?0:
     (round>cfg.suddenDeath?12:0)+(level.id==='bath' && round>1?6:0);
+  // The bath floods from round two on and drowns all teams at once far more often than any
+  // other map. Unless the player chose a rule, its last tide is scored, elsewhere it is a draw.
+  CT.tideRule = (wish,level) => wish==='points' || wish==='draw' ? wish : level==='bath' ? 'points' : 'draw';
   // Predict the next turn of a specific cat, including the rest of the
   // current round. Recompute if an elimination changes the order.
   CT.tideForecast=function(s,c){

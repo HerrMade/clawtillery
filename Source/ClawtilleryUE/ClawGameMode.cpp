@@ -437,6 +437,22 @@ namespace
             Menu.ToggleQuick();
             Expect(Menu.SchemeKey()==Rules && Menu.HasTavernBill(),TEXT("zurueck zum vorherigen Regelwerk"));
         }
+        // Without a choice the bath scores the last tide. A choice counts on every map until it is taken back.
+        FClawSetup Bath=Open(TEXT("bath"),TEXT("standard"),false);
+        Expect(Shipped.Tide==EClawTide::Map && Bath.ScoresTide() && !Pub.ScoresTide(),TEXT("Letzte Flut im Bad mit Wertung, sonst remis"));
+        Bath.ToggleTide();
+        Expect(!Bath.ScoresTide() && Bath.Tide==EClawTide::Draw,TEXT("Remis im Bad waehlen"));
+        Bath.ToggleTide();
+        Expect(Bath.ScoresTide() && Bath.Tide==EClawTide::Map,TEXT("zurueck zur Vorgabe im Bad"));
+        for (const TCHAR* Map:{TEXT("tavern"),TEXT("random")})
+        {
+            FClawSetup Other=Open(Map,TEXT("standard"),false);
+            const bool bOpen=Other.IsTideOpen();
+            Other.ToggleTide();
+            Expect(bOpen==(Other.LevelKey()==TEXT("random")) && Other.ScoresTide() && !Other.IsTideOpen(),TEXT("Wertung auf anderen Karten waehlen"));
+            Other.ToggleTide();
+            Expect(!Other.ScoresTide() && Other.Tide==EClawTide::Map,TEXT("zurueck zur Vorgabe der Karte"));
+        }
         FClawSetup Stored=Open(TEXT("tavern"),TEXT("quick"),false);
         Stored.ToggleQuick();
         Expect(Stored.SchemeKey()==TEXT("standard"),TEXT("eine gespeicherte Schnelle Runde fuehrt zu Standard"));
@@ -919,7 +935,7 @@ void AClawController::Send(int32 Steps, bool bInit)
         // The host lets a mission override every match setting except the voice.
         if (Story>0) Init->SetNumberField(TEXT("story"),Story);
         // Online the draft of the host decides, see WriteNet().
-        if (!bOnline && !Story && bTidePoints) Init->SetStringField(TEXT("tideRule"),TEXT("points"));
+        if (!bOnline && !Story && Tide!=EClawTide::Map) Init->SetStringField(TEXT("tideRule"),ClawTideKey(Tide));
         if (!bOnline && PlaysTavernBill(bTavernBill,Level,Story)) Init->SetBoolField(TEXT("tavernBill"),true);
         if (bOnline) WriteNet(*Packet,*Init);
         Packet->SetObjectField(TEXT("init"),Init);
@@ -1782,7 +1798,7 @@ void AClawController::LoadProfile()
     Skill=Profile.Match.Skill;
     CrateRate=Profile.Match.Crates;
     bTavernBill=Profile.Match.bTavernBill;
-    bTidePoints=Profile.Match.bTidePoints;
+    Tide=Profile.Match.Tide;
     bFromSetup=CrateRate>=0;
 }
 
@@ -1976,7 +1992,7 @@ void AClawController::OpenSetup(bool bAtStart)
     Draft.Load(Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill);
     Draft.Row=FClawSetup::Map;
     Draft.bFresh=bAtStart;
-    Draft.bTidePoints=bTidePoints;
+    Draft.Tide=Tide;
     Draft.bTideHelp=false;
     SetupLead=bAtStart?1.5f:0.f;
     if (auto* HUD=Cast<AClawHUD>(GetHUD())) HUD->TakeRoster(Profile);
@@ -2005,12 +2021,12 @@ void AClawController::StartFromSetup()
     Skill=Draft.Value[FClawSetup::Skill];
     CrateRate=Draft.Value[FClawSetup::Crates];
     bTavernBill=Draft.Value[FClawSetup::Bill]>0;
-    bTidePoints=Draft.bTidePoints;
+    Tide=Draft.Tide;
     Seed=-1;
     bFromSetup=true;
     Story=0;
     NoticeUntil=0.;
-    Profile.Save({Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,bTidePoints});
+    Profile.Save({Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,Tide});
     bSetupOpen=false;
     StartGame();
 }
@@ -2108,7 +2124,7 @@ bool AClawController::TickSetup(float DeltaSeconds)
     else if (Pressed(EKeys::U)) OpenUpdater();
     else if (Pressed(EKeys::T))
     {
-        Draft.bTidePoints=!Draft.bTidePoints;
+        Draft.ToggleTide();
         Draft.bTideHelp=true;
         Draft.Row=FClawSetup::Rules;
     }
@@ -2116,7 +2132,7 @@ bool AClawController::TickSetup(float DeltaSeconds)
     {
         const int32 CurrentBots=Draft.Value[FClawSetup::Bots], CurrentSkill=Draft.Value[FClawSetup::Skill];
         Draft.Load(TEXT("tavern"),TEXT("standard"),4,4,CurrentBots,CurrentSkill,-1,true);
-        Draft.bTidePoints=false;
+        Draft.Tide=EClawTide::Map;
         Draft.bTideHelp=false;
         Draft.Row=FClawSetup::Bill;
     }
