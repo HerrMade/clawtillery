@@ -52,6 +52,20 @@ function play(frame,hz,script,total,look) {
  }
 }
 
+test('a portrait at the bottom of a narrow crater looks in from above, not out of the fur',t=>{
+ const {s,v,other,frame}=world(t),{director}=v;
+ // A sunbeam drills a shaft like this: too narrow for a view from the side.
+ for(let i=0;i<3;i++)s.terrain.carve(other.x,FLOOR-21*i,other.z,22);
+ for(let i=0;i<90;i++)frame(1);
+ assert.ok(other.alive&&other.y<FLOOR-40,`the cat stands in the shaft: ${other.y.toFixed(0)}`);
+ const p=[other.x,other.y+5,other.z];
+ for(const yaw of [0,1.3,2.6,3.9,5.2]) {
+   const {axis,reach}=director.portraitAngle(p,yaw);
+   assert.ok(reach>30,`the portrait has room at yaw ${yaw}: ${reach.toFixed(0)}`);
+   assert.ok(!s.terrain.rayCast(p,axis,reach),'nothing stands between the lens and the face');
+ }
+});
+
 test('one input sequence gives the same safe pictures at 30, 60 and 120 Hz',t=>{
  // An orbit onto a post, a walk below a slab, a flick back, Q, a grenade against a wall and its blast.
  const SHOT=214,script={0:[{dx:-131,dy:0}],2:[{dx:-131,dy:0}],4:[{dx:-131,dy:0}],30:[down('W')],100:[up('W')],
