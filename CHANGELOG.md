@@ -6,6 +6,13 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 28. Dezember 2026
 
+### [v0.1.0-20261228-230447](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-230447) · Ruhigere Kamera und sicherer Halt
+
+- Die Kamera bremst beim Anflug auf die erste Katze sanfter ab. Auch beim Drehen mit der Maus behält sie ihren Bogen bei.
+- Bei weggeschleuderten Katzen folgt die Kamera von derselben Seite. Am Zugende bleibt der Treffer kurz im Bild, damit die Ansicht beim Wechsel seltener zum Schützen zurückspringt.
+- Zu weit entfernten eigenen Katzen wechselt das Bild direkt. Die Schulteransicht steht meist schon vor der Übergabe der Steuerung. Bei engen Wänden bleibt die Waffe beim Wechsel zur Schulter besser sichtbar.
+- An steilen Hängen hüpfen Katzen seltener auf der Stelle und kommen besser an Felsen vorbei. Auf den Fähren der Piratenkarte behalten sie am Schiffsrumpf zuverlässiger den Halt.
+
 ### [v0.1.0-20261228-201037](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-201037) · Fassaden, Berge und Bäume
 
 - Auf Ultra zeigen Wände und Dächer Ziegel, Holz, Putz und Naturstein mit Relief. Fenster spiegeln die Umgebung. Die Kulissen aller 13 Karten wurden überarbeitet.
