@@ -650,7 +650,8 @@
       torso.rot[2] = .03 * sin(t * .7) + w * .07 * sin(t * 3.2);
       torso.pos[1] = by + 5 * w * abs(sin(t * 3.2));
       drift(chimney, S, {x: 112, y: Y + 402, z: -150, period: 7, rise: 150, dx: -30, dz: 50, size: 9, grow: 1.6, alpha: .42, spread: 10});
-      drift(barSmoke, S, {x: 0, y: Y + 262, z: -110, period: 19, rise: 26, dx: 60, spread: 220, size: 34, grow0: .8, grow: .5, alpha: .13 + .12 * min(1, S.jolt)});
+      // The docker smokes. Small curls only: Unreal draws a wide veil as a dark ball in front of the faces.
+      if (count > 2) drift(barSmoke, S, {x: 107, y: Y + 162, z: 52, period: 5, rise: 95, dx: 26, dz: 12, size: 3.6, grow: 1.6, alpha: .4, spread: 3});
     };
   };
 
