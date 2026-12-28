@@ -348,3 +348,13 @@ test('a cat slides along a wall of terrain instead of freezing', () => {
     assert.ok(Math.hypot(cat.x - start.x, cat.z - start.z) > 40, `yaw ${yaw}: stuck at ${at(cat)}`);
   }
 });
+
+test('a cat keeps sliding where the wall is measured slightly off', () => {
+  // On the pirate beach. 30 degrees off the wall she stood still, 15 degrees further round she ran along it.
+  const world = open('pirates', 5), start = {x: 773.8, y: 133.6, z: 991.6};
+  for (const yaw of [-2.618, -2.356]) {
+    const cat = Object.assign(world.cat(start.x, start.y, start.z), {grounded: true, state: 'idle', yaw});
+    for (let i = 0; i < 48; i++) advance(world, cat, true, 'pirate beach');
+    assert.ok(Math.hypot(cat.x - start.x, cat.z - start.z) > 20, `yaw ${yaw}: stuck at ${at(cat)}`);
+  }
+});
