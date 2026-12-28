@@ -2269,6 +2269,16 @@
           if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;
           if(length>=31) break;
         }
+        // In a corner every height ends up in the fur and looks straight down. Step aside there. The
+        // chosen side stays while the corner is tight, so the picture does not flip when the cat turns.
+        const room=V.len(V.sub(cam.pos,pivot)),aside=this.dodge;
+        this.dodge=0;
+        if(room<(aside?24:15))for(const pan of aside?[aside]:[.5,-.5,1,-1,1.5,-1.5]) {
+          const alt=this.safe(along(pivot,aim(yaw+pan,.45),34),pivot,turn.waterLevel,34);
+          if(V.len(V.sub(alt,pivot))<(aside?26:31))continue;
+          cam.pos=alt;this.dodge=pan;
+          break;
+        }
       }
       // A tiny change in heading can put the entire boom behind a thin
       // foreground ridge. Ease inward along a clear line. Collision takes

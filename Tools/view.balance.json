@@ -59,5 +59,9 @@
   {
     "find": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n",
     "replace": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n"
+  },
+  {
+    "find": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n",
+    "replace": "          if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;\n          if(length>=31) break;\n        }\n        // In a corner every height ends up in the fur and looks straight down. Step aside there. The\n        // chosen side stays while the corner is tight, so the picture does not flip when the cat turns.\n        const room=V.len(V.sub(cam.pos,pivot)),aside=this.dodge;\n        this.dodge=0;\n        if(room<(aside?24:15))for(const pan of aside?[aside]:[.5,-.5,1,-1,1.5,-1.5]) {\n          const alt=this.safe(along(pivot,aim(yaw+pan,.45),34),pivot,turn.waterLevel,34);\n          if(V.len(V.sub(alt,pivot))<(aside?26:31))continue;\n          cam.pos=alt;this.dodge=pan;\n          break;\n        }\n"
   }
 ]

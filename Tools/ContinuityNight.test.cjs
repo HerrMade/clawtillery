@@ -192,3 +192,27 @@ test('a half turn in Q beside a wall changes the shoulder and keeps shooter and 
    assert.ok(gap<.05,`60 and ${name} Hz settle ${gap} apart after tick ${done}`);
  }
 });
+// Mission 21, on the ledge between two presents. Every height behind the cat ends up in its fur there.
+test('a corner between two presents shows the cat from the side, not the wrapping paper',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-continuity-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir);
+ h.frame({...SIZE,steps:0,inputs:[],init:{story:21,voice:'off'}});
+ const s=h.match.sim,go=n=>h.frame({...SIZE,steps:n,inputs:[]});
+ for(let i=0;i<300&&s.turn.phase!=='aim';i++)go(4);
+ const c=s.activeCat();
+ for(const [x,y,z,yaw] of [[482,195,1067,3.93],[487,193,535,1.18]]) {
+   Object.assign(c,{x,y,z,yaw,pitch:0,vx:0,vy:0,vz:0,state:'ground',grounded:true});
+   for(let i=0;i<40;i++)go(3);
+   const at=[c.x,c.y+8,c.z],seen=()=>{
+     const {pos,target}=go(1).camera;
+     return {pos,room:far(pos,at),fall:unit(sub(target,pos))[1],toCat:dot(unit(sub(at,pos)),unit(sub(target,pos)))};
+   };
+   const first=seen();
+   assert.ok(first.room>25,`${x}/${z}: ${first.room.toFixed(1)} units from the cat`);
+   assert.ok(first.fall>-.8,`${x}/${z}: looks straight down (${first.fall.toFixed(2)})`);
+   assert.ok(first.toCat>.6,`${x}/${z}: looks past the cat (${first.toCat.toFixed(2)})`);
+   // The chosen side holds. Nothing flips while the cat stands still.
+   for(let i=0;i<60;i++)assert.ok(far(seen().pos,first.pos)<4,`${x}/${z}: the picture jumps`);
+ }
+});
