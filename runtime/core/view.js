@@ -2399,6 +2399,22 @@
         const limit=V.len(V.sub(previousEye,pivot))+max(4,dt*480);
         if(length>limit)cam.pos=this.safe(cam.pos,pivot,turn.waterLevel,limit);
       }
+      // On the way to another place the point of view itself passes behind hills. They hide nothing the
+      // player is meant to see yet, and clipping there would drop the lens to the ground in one picture.
+      const led=this.eyeWas ? V.len(V.sub(this.eye,this.eyeWas)) : Infinity;
+      this.eyeWas=this.eye.slice();
+      if(!close && (mode==='follow'||mode==='impact') && !(highShot && shaken[1]>level.height+5)) {
+        const terrain=view.state.terrain,open=p=>p[1]>turn.waterLevel+6 && !terrain.sphereHit(...p,5);
+        const ray=V.sub(shaken,target),travel=V.len(V.sub(this.focus,target))>52;
+        if((travel || !terrain.rayCast(target,V.norm(ray),V.len(ray))) && open(shaken))cam.pos=shaken;
+        // What is still in the way there, like a hill the lens passes through, may only draw it aside step
+        // by step. Once the place is reached, seeing it comes first.
+        const step=V.sub(cam.pos,previousEye),limit=led+dt*(travel ? 900 : 2700);
+        if(this.mode===mode && V.len(step)>limit) {
+          const p=along(previousEye,V.norm(step),limit);
+          if(open(p))cam.pos=p;
+        }
+      }
       this.lastSubject=rig;
       const reach=V.len(V.sub(cam.pos,anchor));
       this.boomLength=reach+1<V.len(V.sub(shaken,anchor))?reach:Infinity;

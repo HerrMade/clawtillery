@@ -132,6 +132,29 @@ test('a flick turns the picture at once, and a picture without a tick keeps the 
  assert.ok(next<gap+8.5,`the next tick let the lens out from ${gap} to ${next}`);
 });
 
+test('the way to the next cat leads over a hill without a dive to the ground',t=>{
+ for(const hz of RATES) {
+   const {s,v,other,frame}=world(t,terrain=>{
+     for(const [x,z,high] of [[930,930,45],[1010,1010,70],[1090,1090,45]])terrain.addBox(x,FLOOR+high/2,z,34,high/2,34);
+   }),{director}=v;
+   s.turn.timer=.05;
+   let last=null,seen=0,after=0;
+   play(frame,hz,{},900,(f,{done,steps})=>{
+     const now={lens:f.camera.pos.slice(),eye:director.eye.slice(),mode:director.mode};
+     if(s.activeCat()===other&&now.mode==='follow') {
+       const label=` after tick ${done} at ${hz} Hz`;
+       if(last?.mode==='follow') {
+         const jump=far(now.lens,last.lens)-far(now.eye,last.eye);
+         assert.ok(jump<40*Math.max(1,steps),`the lens jumps ${jump.toFixed(0)} units off its way`+label);
+         seen++;
+       }
+       if(far(director.focus,[other.x,other.y,other.z])<40)after++;
+     }
+     last=now;
+   });
+   assert.ok(seen>40&&after>20,`the lens arrives at the other cat: ${seen}, ${after}`);
+ }
+});
 test('a head over a low edge shows the cat, and whatever hides the head still hides it',t=>{
  const {s,v,other}=world(t),{terrain,level}=s,rig=v.cats.get(other.id),{covered}=CT.View.prototype;
  const top=CT3D.M4.point(rig.nodes.head.worldMatrix(),[2.4,5,0])[1],edge=(other.y+top)/2;
