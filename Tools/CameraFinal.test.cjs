@@ -271,3 +271,40 @@ test('a bottle right behind the cat sends the lens to where it can see past it',
    assert.deepEqual([arm.side,arm.lift,arm.spread],[1,0,0]);
  }
 });
+for(const [name,rise] of [['ahead of',x=>.9*(x-880)],['behind',x=>.9*(980-x)]])
+ test(`a planted charge with the slope ${name} it stays in full view`,t=>{
+   const height=x=>FLOOR+(x>880&&x<1100?Math.max(0,Math.min(150,rise(x))):0);
+   const {s,v,cat,frame}=world(t,terrain=>terrain.generate((x,y)=>height(x)-y)),{turn,terrain}=s;
+   turn.round=9;turn.weapon='tunaTnt';s.teams[turn.team].ammo.tunaTnt=1;s._fire(cat,1);
+   const can=s.objs.find(o=>o.type==='tunaTnt');
+   Object.assign(can,{x:940,z:800,vx:0,vy:0,vz:0,yaw:0});
+   can.y=terrain.topAt(can.x,can.z)+6;
+   for(let i=0;i<100;i++)frame(1);
+   for(let i=0;i<60;i++) {
+     frame(1);
+     const at=[can.x,can.y+3,can.z],{pos}=v.director.camera,ray=sub(at,pos);
+     assert.equal(v.director.mode,'chase');
+     assert.ok(size(ray)>70,`the lens sits ${size(ray).toFixed(0)} units from the can`);
+     assert.ok(!terrain.rayCast(pos,unit(ray),size(ray)-7),'the ground hides the can');
+   }
+ });
+for(const [name,rise] of [['along x',x=>.9*(980-x)],['along z',(x,z)=>.9*(z-1110)]])
+test(`a blast on a slope ${name} is seen from a distance, not from inside its smoke`,t=>{
+ const height=(x,z)=>FLOOR+(Math.hypot(x-940,z-1150)<170?Math.max(0,Math.min(150,rise(x,z))):0);
+ const {s,v,cat,frame}=world(t,terrain=>terrain.generate((x,y,z)=>height(x,z)-y)),{turn,terrain}=s;
+ turn.round=9;turn.weapon='tunaTnt';s.teams[turn.team].ammo.tunaTnt=1;s._fire(cat,1);
+ const can=s.objs.find(o=>o.type==='tunaTnt');
+ // Far enough from both cats that nobody is thrown and the picture stays on the blast.
+ Object.assign(can,{x:940,z:1150,vx:0,vy:0,vz:0,yaw:0});
+ can.y=terrain.topAt(can.x,can.z)+6;
+ for(let i=0;s.objs.includes(can);i++){assert.ok(i<400,'the can never went off');frame(1);}
+ const reach=[];
+ for(let i=0;i<150;i++) {
+   frame(1);
+   if(v.director.mode==='impact')reach.push(far(v.director.camera.pos,v.director.impact.p));
+ }
+ // The first pictures are still on their way there.
+ const settled=reach.slice(20);
+ assert.ok(settled.length>15,`the blast was shown for only ${reach.length} pictures`);
+ assert.ok(Math.min(...settled)>100,`the lens sits ${Math.min(...settled).toFixed(0)} units from the blast`);
+});

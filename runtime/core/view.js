@@ -1505,6 +1505,21 @@
     }
     // Stay on the player's chosen heading. Swing up above a bank, or
     // flatten the orbit under an overhang before shortening the boom.
+    // The view of a shot at rest or of its blast. The boom cannot recover past a
+    // spot too narrow for the lens. Rise until it fits, a little further if that
+    // also clears the scenery in between. Below a roof followEye has to find a way.
+    restEye(at,eye) {
+      const {state}=this.view, ray=V.sub(eye,at);
+      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray);
+      let first=null, limit=1.45;
+      for(let a=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));a<limit;a+=.07) {
+        const dir=aim(yaw,a), p=along(at,dir,length);
+        if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;
+        if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return p;
+        if(!first){first=p;limit=min(limit,a+.6);}
+      }
+      return first||this.followEye(at,eye);
+    }
     followEye(pivot,eye) {
       const terrain=this.view.state.terrain, delta=V.sub(eye,pivot);
       const yaw=Math.atan2(delta[2],delta[0]), wanted=V.len(delta);
@@ -1982,7 +1997,11 @@
           const elevation=clamp(.27-(proj.pitch||0)*.56,.12,1.08);
           const radius=proj.type==='roboVac'?82:110;
           eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);
-          target=along(target,aim(heading,proj.pitch||0),proj.type==='roboVac'?10:22);
+          // A shot that lies on a slope has the ground right ahead and often
+          // behind it. Look at the shot itself and lift the eye off the bank.
+          const still=1-smooth(20,90,Math.hypot(proj.vx||0,proj.vy||0,proj.vz||0));
+          if(still>0)eye=V.lerp(eye,this.restEye(target,eye),still);
+          target=along(target,aim(heading,proj.pitch||0),(proj.type==='roboVac'?10:22)*(1-still));
         }
       } else if(active?.alive && this.tunnel?.id===active.id && this.tunnel.axis &&
                 (active.digT>0 || (turn.phase==='retreat' && V.len(V.sub(rig.p,this.tunnel.p))<22))) {
@@ -2026,6 +2045,8 @@
             rate=14;
           }
           eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);
+          // On a slope the bank next to the blast would push the lens into the smoke.
+          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);
         }
       } else if(ui.aimMode && active?.alive && active.state!=='jet') {
         // Put the eye on the simulation's firing axis. Interpolating the
