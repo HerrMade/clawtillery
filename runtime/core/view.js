@@ -2556,7 +2556,7 @@
         const kept=max(0,(this.hillLift||0)-dt*600),high=over([shaken[0],shaken[1]+kept,shaken[2]]);
         this.hillLift=0;
         // A blast has to stay in sight all the way.
-        if(high && ((travel && mode!=='impact') || ((travel || kept>1) && clear(high)))) {
+        if(high && ((travel && mode!=='impact') || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {
           cam.pos=high;this.hillLift=high[1]-shaken[1];
         } else if(clear(shaken) && open(shaken))cam.pos=shaken;
         // What is still in the way there, like a hill the lens passes through, may only draw it aside step
@@ -2565,7 +2565,7 @@
         if(this.mode===mode && V.len(step)>limit) {
           const p=along(previousEye,V.norm(step),limit);
           const q=travel ? over(p) : open(p) && p;
-          if(q && (mode!=='impact' || clear(q)))cam.pos=q;
+          if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;
       this.lastSubject=rig;
