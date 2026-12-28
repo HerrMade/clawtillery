@@ -1084,7 +1084,7 @@
 
   // Let retreat movement or an explicit camera mode take over immediately.
   // Expire the focus if the actor hits a wall or the turn changes.
-  const ranges={nova:292,royalClaw:338,hound:165,trojan:175,kamikaze:207,thunder:236,meteorStorm:348,pickleRain:322,bigPaw:284,mintMist:302,dot:320,wool:154,hoover:230};
+  const ranges={nova:292,royalClaw:338,hound:165,trojan:175,kamikaze:207,thunder:236,meteorStorm:348,pickleRain:322,bigPaw:284,mintMist:302,dot:320,wool:154,hoover:230,tsunami:640};
   function track(view,state,ui,dt){
     const d=view.director;
     // A pending marker is a preview. Once the first meteor has hit, the
@@ -1099,6 +1099,11 @@
     if(f.type==='royalClaw'){
       // Keep the entire swipe in view, even when it travels towards the camera.
       d.impact={p:xyz(f,24),r:394,yaw:Math.atan2(f.dz,f.dx)+1.32,elevation:.84,until:view.clock+dt+.12};
+    }else if(f.type==='tsunami'){
+      // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
+      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
+      const x=f.x+f.dx*way, z=f.z+f.dz*way;
+      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
     }else d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12};
   }
   const update=CT.View.prototype.update;

@@ -271,6 +271,27 @@ test('a bottle right behind the cat sends the lens to where it can see past it',
    assert.deepEqual([arm.side,arm.lift,arm.spread],[1,0,0]);
  }
 });
+// The wave had no view of its own. The lens stayed on the thrower, and most of the crossing was never seen.
+test('the lens rides along behind a tsunami until the player walks off',t=>{
+ const {s,v,cat,frame}=world(t),{turn}=s;
+ // Up here the wave throws nobody, so nothing else asks for the picture.
+ s.terrain.addBox(800,FLOOR+90,800,60,90,60);s.terrain.addBox(1200,FLOOR+90,800,60,90,60);
+ for(const c of s.cats)c.y+=180;
+ turn.round=9;turn.weapon='tsunami';s.teams[turn.team].ammo.tsunami=1;s._fire(cat,1);
+ const wave=s.arena.effects.find(f=>f.type==='tsunami');
+ assert.ok(wave,'no wave');
+ let seen=0,all=0;
+ for(let i=0;i<200;i++) {
+   frame(1);
+   const way=wave.r*(2*(s.time-wave.start)/3.8-1);
+   // The first pictures are still on their way there, and the crest starts and ends beyond the rim.
+   if(i<40||Math.abs(way)>wave.r-200)continue;
+   const {pos,target}=v.director.camera,crest=[wave.x+wave.dx*way,wave.y+22,wave.z+wave.dz*way],to=sub(crest,pos);
+   assert.ok(!s.terrain.solid(...pos),'lens in terrain');
+   all++;if(dot(unit(to),unit(sub(target,pos)))>Math.cos(.4))seen++;
+ }
+ assert.ok(all>60&&seen>.9*all,`the crest was in the picture for only ${seen} of ${all}`);
+});
 for(const [name,rise] of [['ahead of',x=>.9*(x-880)],['behind',x=>.9*(980-x)]])
  test(`a planted charge with the slope ${name} it stays in full view`,t=>{
    const height=x=>FLOOR+(x>880&&x<1100?Math.max(0,Math.min(150,rise(x))):0);
