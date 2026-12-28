@@ -2,5 +2,41 @@
   {
     "find": "          const tint=f.type==='spill'?gold:f.type==='life'?rose:mint;",
     "replace": "          // ClawPyro already draws the expanding front of a broken prop.\n          // Its old horizontal dashed circle floats above the new crater.\n          if(f.type==='spill')break;\n          const tint=f.type==='life'?rose:mint;"
+  },
+  {
+    "find": "    const grounded=(x,y,z,band)=>{\n      const water=s.turn.waterLevel;\n      for(let h=0;h<=band;h+=6){\n        if(y-h>=water && s.terrain.solid(x,y-h,z))return true;\n        if(y+h>=water && s.terrain.solid(x,y+h,z))return true;\n      }\n      return false;\n    };",
+    "replace": "    // The surface closest to height y, so a circle below a roof stays on the floor.\n    const footing=(x,y,z,band)=>{\n      const top=h=>s.terrain.solid(x,h,z)&&!s.terrain.solid(x,h+3,z);\n      for(let d=0;d<=band;d+=3)for(const h of [y-d,y+d])if(top(h)){\n        let low=h,high=h+3;\n        for(let i=0;i<4;i++){const m=(low+high)/2;if(s.terrain.solid(x,m,z))low=m;else high=m;}\n        return high;\n      }\n      return s.terrain.topAt?.(x,z)??y;\n    };"
+  },
+  {
+    "find": "    // The first four areas are painted by the terrain shader. Follow local\n    // elevations with instanced dashes where it cannot reach (including water).",
+    "replace": "    // The browser paints the first four areas in its terrain shader. Unreal has no such paint, so\n    // every circle follows the local elevations with instanced dashes, on land as well as on water."
+  },
+  {
+    "find": "        if(i<4&&!deck&&grounded(x,p[1],z,band))continue;\n        const surface=deck?.y??s.terrain.topAt?.(x,z)??p[1];",
+    "replace": "        const surface=deck?.y??footing(x,p[1],z,band);"
+  },
+  {
+    "find": "      else for(const [a,h] of open)draw('dash',[p[0],h,p[2]],r,[0,-a,0],color,strength,.56);",
+    "replace": "      // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.\n      else for(const [a,h] of open){\n        const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));\n        if(near>24)draw('dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);\n      }"
+  },
+  {
+    "find": "    const zone=(p,r,color,strength,first)=>zones[first?'unshift':'push']([p,r,color,strength]);",
+    "replace": "    const zone=(p,r,color,strength,first,tall)=>zones[first?'unshift':'push']([p,r,color,strength,tall]);"
+  },
+  {
+    "find": "      view.env.goalColor=tint;",
+    "replace": "      view.env.goalColor=tint;\n      // On a slope the rings below float or lie buried. This line shows on the ground where a cat\n      // starts to count, with the limits of inGoal in rules.js. A cat stands nine units tall.\n      zone(xyz(active,-9),85,tint,.9,false,75);"
+  },
+  {
+    "find": "    zones.forEach(([p,r,color,strength],i)=>{",
+    "replace": "    zones.forEach(([p,r,color,strength,tall=Infinity],i)=>{"
+  },
+  {
+    "find": "      const band=max(66,r),open=[];",
+    "replace": "      const band=min(tall,max(66,r)),open=[];"
+  },
+  {
+    "find": "        const surface=deck?.y??footing(x,p[1],z,band);",
+    "replace": "        const surface=deck?.y??footing(x,p[1],z,band);\n        if(Math.abs(surface-p[1])>=tall)continue;"
   }
 ]
