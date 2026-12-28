@@ -112,11 +112,11 @@ test('a jump pressed too early is forgotten', () => {
 });
 
 // A running cat in the given number of ticks after its feet have left a high ledge.
-const past = ticks => {
+const past = (ticks, start = 2) => {
   const m = flat(), c = m.sim.activeCat();
   m.sim.terrain.generate((x, y) => (x < 440 ? 200 : 80) - y);
   Object.assign(c, {x: 415, yaw: 0});
-  run(m, 2); down(m, 'W');
+  run(m, start); down(m, 'W');
   until(m, () => !c.grounded, 60);
   run(m, ticks);
   assert.equal(c.grounded, false);
@@ -133,6 +133,12 @@ test('a jump pressed up to a tenth of a second after running off a ledge still c
     assert.ok(top > y + 30, label + ': rises above the ledge');
     tap(m, 'SPACE');
     assert.deepEqual(flips(run(m, 5)), [], label + ': no second jump in mid-air');
+  }
+  // Six simulation ticks can add up to slightly more than 0.1 seconds.
+  for (const late of [5, 6]) {
+    const m = past(late, 480);
+    tap(m, 'SPACE');
+    assert.deepEqual(flips(run(m, 1)), late === 5 ? [false] : [], 'sixth tick is last, even later in the turn');
   }
   const twice = past(2);
   tap(twice, 'SPACE'); const seen = run(twice, 4);

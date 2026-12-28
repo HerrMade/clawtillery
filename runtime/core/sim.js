@@ -1650,7 +1650,7 @@
             if (T.charging || cat.digT > 0 || cat.ice>0) break;
             if (cat.grounded) this._jump(cat, a.a === 'backflip');
             // A run off a ledge still allows the jump that was meant for its last step.
-            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP) {
+            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP + 1e-9) {
               cat.jumpY = cat.edgeY;
               this._jump(cat, a.a === 'backflip');
             }

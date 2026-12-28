@@ -410,7 +410,7 @@
   },
   {
     "find": "            if (cat.grounded) this._jump(cat, a.a === 'backflip');\n",
-    "replace": "            if (cat.grounded) this._jump(cat, a.a === 'backflip');\n            // A run off a ledge still allows the jump that was meant for its last step.\n            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP) {\n              cat.jumpY = cat.edgeY;\n              this._jump(cat, a.a === 'backflip');\n            }\n"
+    "replace": "            if (cat.grounded) this._jump(cat, a.a === 'backflip');\n            // A run off a ledge still allows the jump that was meant for its last step.\n            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP + 1e-9) {\n              cat.jumpY = cat.edgeY;\n              this._jump(cat, a.a === 'backflip');\n            }\n"
   },
   {
     "find": "        if (mv) this._walk(cat, mv, dt);\n      }\n    }\n",
