@@ -2512,7 +2512,12 @@
         // Inside a hill the clipped place near the cat is far off. Pass over the top instead, or the lens
         // leaps there and back from one picture to the next. Behind it the lens sinks only gradually.
         const over=p=>{
-          for(let up=0;up<=240;up+=6){const q=[p[0],p[1]+up,p[2]];if(open(q))return q;}
+          const at=up=>[p[0],p[1]+up,p[2]];
+          for(let up=0;up<=240;up+=6)if(open(at(up))) {
+            // Go down to the ground again in small steps. Whole ones would shake the lens on the way.
+            if(up)for(const down of [3,1.5,.75,.4])if(open(at(up-down)))up-=down;
+            return at(up);
+          }
           return null;
         };
         const kept=max(0,(this.hillLift||0)-dt*600),high=over([shaken[0],shaken[1]+kept,shaken[2]]);

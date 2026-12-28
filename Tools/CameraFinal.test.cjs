@@ -172,6 +172,16 @@ test('the impact view keeps the blast in sight while the lens catches up beside 
  }
 });
 
+test('the lens stays level on its way over a wide plateau',t=>{
+ const {v,cat,frame}=world(t,terrain=>terrain.addBox(385,FLOOR+55,805,195,55,60)),d=v.director;
+ frame(60);
+ d.eye=[cat.x-700,FLOOR+60,cat.z];d.focus=[cat.x-600,FLOOR+20,cat.z];d.camera.pos=d.eye.slice();d.eyeWas=d.eye.slice();
+ const high=[];
+ for(let i=0;i<8;i++){const {pos}=frame(1).camera;if(d.eye[0]>250&&d.eye[0]<570)high.push(pos[1]);}
+ assert.ok(high.length>=4,'the lens crosses the plateau');
+ const wave=Math.max(...high)-Math.min(...high);
+ assert.ok(wave<1.5,`the lens moves up and down by ${wave.toFixed(1)} units: ${high.map(y=>y.toFixed(1))}`);
+});
 test('the way to a distant cat leads over the hills instead of diving between them',t=>{
  const {v,cat,frame}=world(t,terrain=>{
    for(const [x,half] of [[400,36],[546,24]])terrain.addBox(x,FLOOR+55,805,half,55,60);
