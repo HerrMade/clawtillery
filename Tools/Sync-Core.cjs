@@ -52,7 +52,7 @@ let alreadyPatched=false;
 const modules=files.map(name=>{
  let source=fs.readFileSync(path.join(src,name+'.js'));
  // Unreal consumes individual matrices. Reserve four more slots for the movable eyelids.
- if(['game/sim','game/rules','game/ai','game/view','game/toyart','game/scenery','game/dioramas','game/worldlife'].includes(name)){
+ if(['art/art','game/sim','game/rules','game/ai','game/view','game/toyart','game/scenery','game/dioramas','game/worldlife'].includes(name)){
    const crlf=source.includes('\r\n');
    source=Buffer.from(applyPatch(toLf(source),loadPatch(path.join(__dirname,path.basename(name)+'.balance.json'))));
    // worldlife ships with CRLF and keeps it, so the diff stays at the patched lines.

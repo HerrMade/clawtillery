@@ -1244,8 +1244,24 @@ bool AClawStage::LoadGeometry(UProceduralMeshComponent* Model, const FString& Pa
             N.Add(Normal);
             T.Emplace(Side.GetSafeNormal(),false);
             UV.Emplace(D[0]/100.f,D[2]/100.f);
-            Height.Emplace(D[1]/100.f,0.f);
-            FColor Swatch=ClawScene::Pigment(D[6],D[7],D[8],bTerrain,Fresh).ToFColor(false);
+            // Walls of the backdrop carry a material and their place on its picture, see pack() in Facades.cjs:
+            // the colour is what remains below 2, above it are material, and quarter units along and up the wall.
+            float Paint[3]={D[6],D[7],D[8]};
+            const bool bWall=!bTerrain && D[6]>=2.f;
+            if (bWall)
+            {
+                float Part[3];
+                for (int32 Axis=0;Axis<3;++Axis)
+                {
+                    Part[Axis]=FMath::FloorToFloat(.5f*D[6+Axis]);
+                    Paint[Axis]-=2.f*Part[Axis];
+                }
+                if (Muzzle.IsEmpty()) Muzzle.Init(FVector2D::ZeroVector,Count);
+                Muzzle[J+V]=FVector2D(Part[1]/512.0,Part[2]/512.0); // 128 units per picture.
+                Height.Emplace(D[1]/100.f,Part[0]);
+            }
+            else Height.Emplace(D[1]/100.f,0.f);
+            FColor Swatch=ClawScene::Pigment(Paint[0],Paint[1],Paint[2],bTerrain,Fresh).ToFColor(false);
             if (bTerrain && D[6]>=3.f) Swatch.A=uint8(255.f*FMath::Clamp(1.f-2.5f*D[8],0.f,1.f));
             C.Add(Swatch);
         }

@@ -7,7 +7,12 @@
   const ink='212531', gold='e6a23e', cream='e9d8b5', ice='9dccce', berry='bb344d', aqua='399792', oak='774435';
   const colors=new Map();
   function rgb(key){
-    if(!colors.has(key)) colors.set(key,key.match(/../g).map(v=>parseInt(v,16)/255));
+    if(!colors.has(key)){
+      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.
+      const cut=key.indexOf(':')+1,color=key.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);
+      if(cut)color.kind=key.slice(0,cut-1);
+      colors.set(key,color);
+    }
     return colors.get(key);
   }
   const box=(b,pos,w,h,d,c,rot)=>b.box(w,h,d,rgb(c),{pos,rot});
@@ -88,6 +93,7 @@
   };
 
   function fir(b,x,y,z,size,snow){
+    if(CT.craft)return CT.craft.conifer(b,[x,y,z],size,x*.017+z,snow);
     cone(b,[x,y,z],size*.095,size*.065,size*.53,oak,7);
     for(let i=0;i<3;i++){
       const r=size*(.32-.064*i), h=.42*size, Y=y+(.17+.205*i)*size;
@@ -217,7 +223,7 @@
   // Rose windows use single-sided, hand-set panes instead of transparent
   // layers. They face the crossing and never enter the playable square.
   function cloister(b,side,index){
-    const lead='221e38', wall='736486', accent='c79865', roof='1b485f', gold='edac43';
+    const lead='221e38', wall='block:736486', accent='c79865', roof='roof:1b485f', gold='edac43';
     const lights=new Builder();
     function rose(X,Y,Z,R,odd){
       const xy=(x,y,d=0)=>[X+x*R,Y+y*R,Z+d];
@@ -260,8 +266,13 @@
       const green=['1f433e','2b5b54','3c7462','80a051','739854'];
       for(let j=0;j<count;j++){
         const a=seed+3.7*j, d=28+16*cos(a*3.1),X=x+21*sin(a),Y=y-13*j;
-        b.tri([X-d,Y,z],[X+d,Y+9,z],[X+6,Y-38,z+13],rgb(green[j%3]));
-        b.tri([X-d*.8,Y+6,z+5],[X+12,Y+12,z+2],[X-4,Y-21,z+16],rgb(green[2+(j%3)]));
+        if(CT.craft){
+          CT.craft.ivy(b,[X,Y,z],d,rgb(green[j%3]));
+          CT.craft.ivy(b,[X-6,Y+5,z+7],d*.8,rgb(green[2+(j%3)]));
+        }else{
+          b.tri([X-d,Y,z],[X+d,Y+9,z],[X+6,Y-38,z+13],rgb(green[j%3]));
+          b.tri([X-d*.8,Y+6,z+5],[X+12,Y+12,z+2],[X-4,Y-21,z+16],rgb(green[2+(j%3)]));
+        }
         if(j%4===0)ball(b,[X+6,Y+4,z+13],9,j%8?'c83a5f':'f97269',5,3);
       }
     };
@@ -336,8 +347,11 @@
     }
     for(let i=0;i<9;i++){
       const h=315+160*cos(i*7)+106*sin(i+index),x=-432+i*319;
-      cone(b,[x,-3,-1400],460,314,h*.83,'6b5173',8);
-      cone(b,[x,h*.81,-1400],315,89,h*.43,'684c6e',8);
+      if(CT.craft)CT.craft.peak(b,[x,-3,-1400],[460,h*1.24,430],rgb('6b5173'),{sharp:.72});
+      else{
+        cone(b,[x,-3,-1400],460,314,h*.83,'6b5173',8);
+        cone(b,[x,h*.81,-1400],315,89,h*.43,'684c6e',8);
+      }
       if(i%3===0) {
         cone(b,[x,h*1.14,-1400],50,43,156,'665070',7);
         cone(b,[x,h*1.14+155,-1400],70,0,124,'3a425e',7);
@@ -397,6 +411,7 @@
       }else if(id==='winter'){
         for(let k=0;k<8;k++){
           const x=800+(k-4)*476,h=700+rng()*567;
+          if(CT.craft){CT.craft.peak(b,[x,0,-1030],[718,h,560],rgb('6985bb'),{snow:rgb('daebff'),share:.5});continue;}
           cone(b,[x,0,-1030],718,0,h,'6985bb',7);
           cone(b,[x,.61*h,-1030],286,0,.395*h,'daebff',7);
         }
@@ -404,7 +419,7 @@
           const x=800+(k-7)*203;
           fir(b,x,10,-420-rng()*230,398+rng()*362,true);
         }
-        box(b,[800,258,-268],702,451,415,'904454');
+        box(b,[800,258,-268],702,451,415,'board:904454');
         for(const s of [-1,1]){
           box(b,[800+s*201,548,-268],440,65,521,'d4efff',[0,0,-s*.44]);
           box(b,[800+s*205,254,-49],179,179,26,'ffe275');
@@ -702,7 +717,8 @@
         break;
       }
       case 'tree': {
-        fir(b,0,0,0,1,true);
+        if(studio&&CT.craft)CT.craft.conifer(b,[0,0,0],1,0,true,true);
+        else fir(b,0,0,0,1,true);
         for(let i=0;i<19;i++){
           const a=i*2.39,y=.2+i*.036,r=.349-y*.283;
           ball(b,[r*cos(a),y,r*sin(a)],.035,[gold,berry,aqua][i%3],6,4);
@@ -1149,11 +1165,11 @@
   }
   function shop(b,x,y,z,W,H,col,awning,lights){
     // Striped half-round valance, counters, glass case and enamel paw sign.
-    box(b,[x,y+H*.5,z],W,H,132,col);
+    box(b,[x,y+H*.5,z],W,H,132,'board:'+col);
     box(b,[x,y+H*.56,z+66],W*.88,H*.71,12,dusk);
     for(const s of signs){
       box(b,[x+s*W*.211,y+H*.54,z+77],W*.38,H*.55,8,glass);
-      box(b,[x+s*W*.211,y+H*.54,z+82],W*.31,H*.49,5,teal);
+      box(b,[x+s*W*.211,y+H*.54,z+82],W*.31,H*.49,5,'glass:'+teal);
       box(b,[x+s*W*.211,y+H*.54,z+87],5,H*.55,6,cream);
       box(b,[x+s*W*.211,y+H*.53,z+87],W*.37,7,5,cream);
       box(b,[x+s*W*.457,y+H*.5,z+100],14,H,17,brass);
@@ -1238,7 +1254,8 @@
       const X=j*199+22*cos(i+j),Z=-147-62*cos(i+4*j),h=H+3;
       for(let k=0;k<7;k++){
         const xx=X+sin(k*4+X)*46,zz=Z+24*cos(k*8),len=48+39*sin(k*2+X);
-        cone(b,[xx,h,zz],6,0,len,k%2?'51ab64':'85ca59',4,[.15,0,sin(k)*.29]);
+        if(CT.craft)CT.craft.reed(b,[xx,h,zz],len,sin(k)*.29,rgb(k%2?'51ab64':'85ca59'));
+          else cone(b,[xx,h,zz],6,0,len,k%2?'51ab64':'85ca59',4,[.15,0,sin(k)*.29]);
         if(k%3===0){
           cone(b,[xx,h,zz],2.2,2.2,len+9,pine,5);
           ball(b,[xx,h+len+14,zz],[6,17,6],oak,5,4);
