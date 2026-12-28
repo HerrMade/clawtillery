@@ -2484,18 +2484,32 @@
       // player is meant to see yet, and clipping there would drop the lens to the ground in one picture.
       const led=this.eyeWas ? V.len(V.sub(this.eye,this.eyeWas)) : Infinity;
       this.eyeWas=this.eye.slice();
-      if(!close && (mode==='follow'||(mode==='chase' && proj?.type==='sunbeam')) && !(highShot && shaken[1]>level.height+5)) {
+      const travel=V.len(V.sub(this.focus,target))>52;
+      if(!close && (mode==='follow'||(mode==='chase' && proj?.type==='sunbeam')||((travel||this.hillLift>1) && (mode==='knockback'||mode==='impact'))) &&
+          !(highShot && shaken[1]>level.height+5)) {
         const terrain=view.state.terrain,open=p=>p[1]>turn.waterLevel+6 && !terrain.sphereHit(...p,5);
-        const ray=V.sub(shaken,target),travel=V.len(V.sub(this.focus,target))>52;
-        if((travel || !terrain.rayCast(target,V.norm(ray),V.len(ray))) && open(shaken))cam.pos=shaken;
+        const clear=p=>{const ray=V.sub(p,target);return !terrain.rayCast(target,V.norm(ray),V.len(ray));};
+        // Inside a hill the clipped place near the cat is far off. Pass over the top instead, or the lens
+        // leaps there and back from one picture to the next. Behind it the lens sinks only gradually.
+        const over=p=>{
+          for(let up=0;up<=240;up+=6){const q=[p[0],p[1]+up,p[2]];if(open(q))return q;}
+          return null;
+        };
+        const kept=max(0,(this.hillLift||0)-dt*600),high=over([shaken[0],shaken[1]+kept,shaken[2]]);
+        this.hillLift=0;
+        // A blast has to stay in sight all the way.
+        if(high && ((travel && mode!=='impact') || ((travel || kept>1) && clear(high)))) {
+          cam.pos=high;this.hillLift=high[1]-shaken[1];
+        } else if(clear(shaken) && open(shaken))cam.pos=shaken;
         // What is still in the way there, like a hill the lens passes through, may only draw it aside step
         // by step. Once the place is reached, seeing it comes first.
         const step=V.sub(cam.pos,previousEye),limit=led+dt*(travel ? 900 : 2700);
         if(this.mode===mode && V.len(step)>limit) {
           const p=along(previousEye,V.norm(step),limit);
-          if(open(p))cam.pos=p;
+          const q=travel ? over(p) : open(p) && p;
+          if(q && (mode!=='impact' || clear(q)))cam.pos=q;
         }
-      }
+      } else this.hillLift=0;
       this.lastSubject=rig;
       const reach=V.len(V.sub(cam.pos,anchor));
       this.boomLength=reach+1<V.len(V.sub(shaken,anchor))?reach:Infinity;
