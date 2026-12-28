@@ -1839,8 +1839,14 @@
       const T = ground(this), f = fwd(cat.yaw), speed = (dir > 0 ? WALK : BACK) * dir * (cat.zoom ? 1.85 : 1) * (cat.ice>0?.33:1), sp = speed * dt;
       const go = along || [f[0] * sp, f[1] * sp];
       let nx = cat.x + go[0], nz = cat.z + go[1];
-      const side=CT.Levels.contact(this,nx,cat.y,nz,CAT_HIT);
+      let side=CT.Levels.contact(this,nx,cat.y,nz,CAT_HIT);
       if(side && side[1]<.5){
+        // A step that brushes past a barrel or a corner can end just inside it, where the normal already
+        // points along the run. Slide along the side the cat is on now, or she stops with nothing ahead.
+        if((nx-cat.x)*side[0]+(nz-cat.z)*side[2]>=0){
+          const here=CT.Levels.contact(this,cat.x,cat.y,cat.z,CAT_HIT+Math.abs(sp));
+          if(here && here[1]<.5)side=here;
+        }
         const q=side[0]*side[0]+side[2]*side[2];
         if(q<.001)return;
         const inward=((nx-cat.x)*side[0]+(nz-cat.z)*side[2])/q;

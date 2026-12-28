@@ -393,6 +393,10 @@
     "replace": "catnipCluster: { bounce: 0.45, boom: [56, 28], spin: 8, cluster: 5 }, // as wide as the hairball"
   },
   {
+    "find": "      const side=CT.Levels.contact(this,nx,cat.y,nz,CAT_HIT);\n      if(side && side[1]<.5){\n",
+    "replace": "      let side=CT.Levels.contact(this,nx,cat.y,nz,CAT_HIT);\n      if(side && side[1]<.5){\n        // A step that brushes past a barrel or a corner can end just inside it, where the normal already\n        // points along the run. Slide along the side the cat is on now, or she stops with nothing ahead.\n        if((nx-cat.x)*side[0]+(nz-cat.z)*side[2]>=0){\n          const here=CT.Levels.contact(this,cat.x,cat.y,cat.z,CAT_HIT+Math.abs(sp));\n          if(here && here[1]<.5)side=here;\n        }\n"
+  },
+  {
     "find": "  // Predict the next turn of a specific cat, including the rest of the\n",
     "replace": "  // The bath floods from round two on and drowns all teams at once far more often than any\n  // other map. Unless the player chose a rule, its last tide is scored, elsewhere it is a draw.\n  CT.tideRule = (wish,level) => wish==='points' || wish==='draw' ? wish : level==='bath' ? 'points' : 'draw';\n  // Predict the next turn of a specific cat, including the rest of the\n"
   }
