@@ -216,3 +216,17 @@ test('a corner between two presents shows the cat from the side, not the wrappin
    for(let i=0;i<60;i++)assert.ok(far(seen().pos,first.pos)<4,`${x}/${z}: the picture jumps`);
  }
 });
+test('looking across a tunnel moves the lens along it, not into the fur',t=>{
+ // A tube along x in solid ground, just high enough for the cat.
+ const {h,cat,s}=world(t,{build:ground=>ground.generate((x,y,z)=>
+   Math.max(Math.min(FLOOR+160-y,400-Math.abs(x-800)),0)&&Math.hypot(y-FLOOR-12,z-800)<19&&Math.abs(x-800)<300?-1:FLOOR+160-y)});
+ for(const yaw of [Math.PI/2,-Math.PI/2]) {
+   Object.assign(cat,{x:800,y:FLOOR+6,z:800,yaw,pitch:0,vx:0,vy:0,vz:0,state:'ground',grounded:true});
+   let shown;
+   for(let i=0;i<60;i++)shown=h.frame({...SIZE,steps:2,inputs:[]}).camera;
+   assert.ok(s.terrain.solid(cat.x,FLOOR+60,cat.z)&&Math.abs(cat.y-FLOOR)<25,'the cat is still in the tunnel');
+   const at=[cat.x,cat.y+8,cat.z],room=far(shown.pos,at);
+   assert.ok(room>25,`heading ${yaw.toFixed(2)}: ${room.toFixed(1)} units from the cat`);
+   assert.ok(unit(sub(shown.target,shown.pos))[1]>-.8,`heading ${yaw.toFixed(2)}: looks straight down`);
+ }
+});
