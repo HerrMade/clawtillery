@@ -677,3 +677,27 @@ for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run alon
   assert.equal(thuds,0);
   assert.ok(off<1.6,'the drawn cat leaves its real place');
 });
+test('the calm camera cuts to the next cat, where the normal one flies across the map',t=>{
+ const fast=calmCamera=>{
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-calm-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir),frame=(steps,extra={})=>h.frame({...SIZE,steps,inputs:[],calmCamera,...extra}).camera;
+   frame(0,{quality:'low',init:{level:'harbor',seed:7110,scheme:'mayhem',players:3,catsPerTeam:2,bots:3,voice:'off'}});
+   const {sim}=h.match,{director}=h.scene.view;
+   let last=null,view='',since=0,count=0,turns=0;
+   for(let i=0;i<2400&&sim.turn.phase!=='over';i++) {
+     const {pos}=frame(1),now=director.mode+sim.turn.catId;
+     if(now!==view){turns+=director.mode==='follow';view=now;since=0;}
+     // The first picture may cut. After that the lens must not race.
+     const step=last?far(pos,last):0;
+     if(director.mode==='follow'&&since++&&since<60&&step>18)count++;
+     last=[...pos];
+   }
+   assert.ok(turns>=4,'too few turns to show anything');
+   return count;
+ };
+ const normal=fast(false),calm=fast(true);
+ t.diagnostic(`${normal} racing pictures on the way to a cat, ${calm} with the calm camera`);
+ assert.ok(normal>=40,'the normal camera no longer flies, so this test shows nothing');
+ assert.ok(calm<=8,`the calm camera races for ${calm} pictures`);
+});
