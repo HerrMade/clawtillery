@@ -557,25 +557,31 @@ class Stage {
    if(previous.id!==turn.catId){
      this.pan=turn.phase==='start'?{age:0,span:.92}:null;
    }else if(!this.pan&&director.mode==='follow'&&
-            (previous.mode==='impact'||previous.mode==='knockback')){
-     // Come back from the hit once, including between the two shotgun shells.
+            (previous.mode==='impact'||previous.mode==='knockback'||previous.mode==='chase')){
+     // Return from a hit or a missed flight, including between shotgun shells.
      // A further hit or an immediate turn switch supersedes this return.
      this.pan={age:0,span:.46};
    }
-   const p=this.pan;
-   if(!p)return shown;
    if(director.arrival)return shown;
    if(director.mode!=='follow'){this.pan=null;return shown;}
-   const {span}=p,u=ramp(0,span,p.age);
-   p.age+=dt;
-   if(p.age>=span){this.pan=null;return shown;}
-   // Advance through the remaining angle, not a linear blend of two look-at
-   // points. Opposing directions would otherwise cross the lens and flip.
-   const w=(ramp(0,span,p.age)-u)/Math.max(1e-9,1-u);
+   const p=this.pan;
+   if(!p&&(previous.mode!=='follow'||previous.id!==turn.catId))return shown;
    const sight=minus(shown.target,shown.pos),a=previous.look,b=unit(sight);
+   // A moving shooter can cross the lens even as the return finishes. Limit
+   // the remaining correction only in bot follow, never on a new impact.
+   const limit=dt*3*Math.PI;
+   if(!p&&dot3(a,b)>=Math.cos(Math.min(Math.PI,limit)))return shown;
    const yaw=v=>Math.atan2(v[2],v[0]),pitch=v=>Math.atan2(v[1],Math.hypot(v[0],v[2]));
-   const delta=yaw(b)-yaw(a),pan=yaw(a)+w*Math.atan2(Math.sin(delta),Math.cos(delta));
-   const rise=pitch(a)+w*(pitch(b)-pitch(a)),flat=Math.cos(rise);
+   const delta=yaw(b)-yaw(a),dy=Math.atan2(Math.sin(delta),Math.cos(delta)),dp=pitch(b)-pitch(a);
+   let w=Math.min(1,limit/Math.max(1e-9,Math.hypot(dy,dp)));
+   if(p){
+     const u=ramp(0,p.span,p.age);
+     p.age+=dt;
+     if(p.age>=p.span)this.pan=null;
+     else w=Math.min(w,(ramp(0,p.span,p.age)-u)/Math.max(1e-9,1-u));
+   }
+   if(w>=1)return shown;
+   const pan=yaw(a)+w*dy,rise=pitch(a)+w*dp,flat=Math.cos(rise);
    const look=[flat*Math.cos(pan),Math.sin(rise),flat*Math.sin(pan)];
    // Keep the collision-tested eye. During the turn we can look at another
    // nearby cat before facing the new shooter. Don't put its fur in the lens.

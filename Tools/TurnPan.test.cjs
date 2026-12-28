@@ -74,3 +74,25 @@ test('a bot returning from a hit eases to the shooter but never holds back the n
  assert.equal(stage.turnPan(view,camera,last,1/30),camera);
  assert.equal(stage.pan,null);
 });
+
+test('a late change of bearing after a hit is limited, only for the watching player',t=>{
+ const {h,s,camera}=desk(t,4),stage=h.scene.stage,view=h.scene.view;
+ const goal={...camera,target:camera.pos.map((v,i)=>2*v-camera.target[i])};
+ const base={...stage.last,id:s.turn.catId,mode:'follow',look:direction(camera)};
+ view.director.mode='follow';
+ // The landing point swings to the other side just as the impact transition expires.
+ stage.pan={age:.44,span:.46};
+ let prev=camera;
+ for(let i=0;i<17;i++){
+   const now=stage.turnPan(view,goal,{...base,look:direction(prev)},1/30);
+   assert.ok(degrees(prev,now)<18.01);
+   assert.deepEqual(now.pos,goal.pos);
+   prev=now;
+ }
+ assert.equal(prev,goal);
+ const missed=stage.turnPan(view,goal,{...base,mode:'chase'},1/30);
+ assert.ok(stage.pan);
+ assert.ok(degrees(camera,missed)<5);
+ stage.spectating=false;
+ assert.equal(stage.turnPan(view,goal,base,1/30),goal);
+});
