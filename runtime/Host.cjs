@@ -58,7 +58,7 @@ function missionBook() {
   return CT.MISSIONS.map((m,i)=>({title:m.title,story:m.story,chapter:CHAPTERS[Math.floor(i/8)],aim:missionAim(m),
     facts:`Katzen pro Team: ${m.cats} · Gegner: ${['leicht','mittel','schwer'][m.cpu-1]}`}));
 }
-function missionState(i,{arena},{cats,turn}) {
+function missionState(i,{arena},{cats,turn},shape=16/9) {
   const m=CT.MISSIONS[i],a=arena||{},points=[...(a.points||[])],damage=a.damage||0,turns=a.turns||0,stage=a.stage||0;
   const foes=cats.filter(c=>c.team===1&&c.alive!==false&&c.hp>0),boss=m.boss&&foes.find(c=>c.name===m.boss);
   const legs=(m.route?.length||0)+1,held=points[0]||0;
@@ -74,6 +74,10 @@ function missionState(i,{arena},{cats,turn}) {
   // The goal sits on top of the tree. Whoever stands below it is inside the ring of the map and sees nothing happen.
   const me=cats.find(c=>c.id===turn?.catId),low=(m.goal==='race'||m.goal==='crown')&&a.goal&&me?.team===0&&turn.phase==='aim'&&
     Math.hypot(me.x-a.goal.x,me.z-a.goal.z)<85&&a.goal.y-me.y>=75;
+  // The mark ends with the picture, sooner in a narrow window. Whoever has turned away reads here which way to look.
+  const turned=!low&&(m.goal==='race'||m.goal==='crown')&&a.goal&&me?.team===0&&turn.phase==='aim'&&
+    Math.hypot(me.x-a.goal.x,me.z-a.goal.z)>=85?Math.atan2(a.goal.z-me.z,a.goal.x-me.x)-me.yaw:0;
+  const off=Math.atan2(Math.sin(turned),Math.cos(turned)),side=Math.abs(off)>2.4?'hinter dir':Math.abs(off)>Math.atan(.51*shape)+.06?off>0?'rechts':'links':'';
   const mark=a.goal&&(m.goal==='race'||m.goal==='crown')?[a.goal.x||0,a.goal.y||0,a.goal.z||0]:[];
   // The rival of a race is only the clock, see rules.js. The reason stands in for a winner.
   const lost=m.goal==='race'&&turn?.phase==='over'&&turn.winner!==0?(a.reason||'Mission gescheitert').replace(/!*$/,'!'):null;
@@ -83,7 +87,7 @@ function missionState(i,{arena},{cats,turn}) {
     precision:`Nur ${Math.floor(damage)} von ${m.limit} Schaden geschafft.`,
     win:'Die letzte Runde ist vorbei.',boss:'Die letzte Runde ist vorbei.'
   }[m.goal]:'';
-  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':status,share,mark,...(lost?{lost}:{}),...(why?{why}:{})};
+  return {story:i+1,goal:m.goal,limit:m.limit,cats:m.cats,points,damage,turns,stage,status:low?status+' · Ziel ist oben!':side?`${status} · Ziel ${side}`:status,share,mark,...(lost?{lost}:{}),...(why?{why}:{})};
 }
 
 const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,scatter:12,rapid:14,throw:12,swing:12,jet:30,beam:30,
@@ -896,7 +900,7 @@ class Host {
       ...(request.init?{book:missionBook(),localRelease:require('./Release.cjs').readLocal()?.release??''}:{}),
       ...(fitting?{fitting}:{}),
       ...(request.init&&this.probeClip!==null?{probeClip:this.probeClip}:{}),
-      ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame),hint:this.coach()}}:{})};
+      ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame,request.width/request.height||undefined),hint:this.coach()}}:{})};
   }
 }
 // Keep the portable text protocol for tools. The native client can also take

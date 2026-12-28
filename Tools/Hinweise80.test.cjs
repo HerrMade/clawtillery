@@ -114,8 +114,16 @@ test('under the goal of a race or a crown the panel says where to go',t=>{
     const stand=y=>{Object.assign(c,{x:g.x,z:g.z,y,vx:0,vy:0,vz:0});return go(0).chapter.status;};
     assert.equal(stand(g.y-90),plain+' · Ziel ist oben!');
     assert.equal(stand(g.y),plain,'nothing to add on top');
+    // The mark in the picture is only there while the cat looks that way. The goal now lies toward -x.
     c.x+=300;
-    assert.equal(go(0).chapter.status,plain,'and nothing outside of the ring');
+    const look=yaw=>{c.yaw=yaw;return go(0).chapter.status;};
+    assert.equal(look(Math.PI),plain,'the mark is in the picture');
+    assert.equal(look(-Math.PI+.5),plain,'also across the seam of the angle');
+    assert.equal(look(0),plain+' · Ziel hinter dir');
+    assert.equal(look(Math.PI/2),plain+' · Ziel rechts');
+    assert.equal(look(-Math.PI/2),plain+' · Ziel links');
+    sim.turn.phase='retreat';
+    assert.equal(look(0),plain,'nothing to walk to after the shot');
   }
 });
 test('every goal of the campaign fits into the mission panel',t=>{
