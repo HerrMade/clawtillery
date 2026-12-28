@@ -207,5 +207,25 @@
   {
     "find": "      }\n      const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);\n",
     "replace": "      }\n      // A cat saved from the water comes down somewhere else on the map. Cut along with it: the way there\n      // would be a dash of half a second straight through the scenery.\n      const moved=this.subject?.id===cat?.id && V.len(V.sub(pivot,this.subject.p))>60;\n      this.subject=cat && {id:cat.id,p:pivot.slice()};\n      if(moved && !cat.grounded && (mode==='knockback'||mode==='follow')) {\n        this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;this.arc=0;\n      }\n      const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);\n"
+  },
+  {
+    "find": "  const uniform = (n,s) => n.scale.fill(s);\n  const approach = (rate,dt) => 1-exp(-rate*dt);\n",
+    "replace": "  const uniform = (n,s) => n.scale.fill(s);\n  // Where the lens stands as seen from the cat, the inverse of along(p,aim(yaw,pitch),reach).\n  const orbit = (p,eye) => {\n    const d=V.sub(eye,p), reach=V.len(d)||1;\n    return {yaw:Math.atan2(d[2],d[0]),pitch:Math.asin(clamp(d[1]/reach,-1,1)),reach};\n  };\n  const approach = (rate,dt) => 1-exp(-rate*dt);\n"
+  },
+  {
+    "find": "\n  const INTRO_SECONDS=2.45;\n  class Director {\n",
+    "replace": "\n  const INTRO_SECONDS=2.45, DESCENT_SECONDS=.9;\n  class Director {\n"
+  },
+  {
+    "find": "      }\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n",
+    "replace": "      }\n      // The opening flight ends far above the map. From there the lens sets off gently, comes round the cat instead\n      // of passing over her head, and settles behind her. It hurries once she walks.\n      if(mode!=='follow' || this.descent?.rig!==rig || this.descent.u===1)this.descent=null;\n      if(mode==='follow' && this.mode==='intro' && !this.calm)\n        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n"
+  },
+  {
+    "find": "      const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);\n      this.focus=V.lerp(this.focus,target,alpha);\n      this.eye=V.lerp(this.eye,eye,alpha);\n      // Avoid dragging the camera through a cliff when the look-ahead\n",
+    "replace": "      const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);\n      if(this.descent) {\n        const d=this.descent, goal=orbit(pivot,eye), walks=Math.hypot(active?.vx||0,active?.vz||0)>20;\n        d.u=min(1,d.u+dt/DESCENT_SECONDS*(walks?1.4:1));\n        const w=smooth(0,1,d.u);\n        this.focus=V.lerp(d.focus,target,smooth(0,.7,d.u));\n        this.eye=along(pivot,aim(d.from.yaw+wrapped(goal.yaw-d.from.yaw)*w,lerp(d.from.pitch,goal.pitch,w)),\n          lerp(d.from.reach,goal.reach,w));\n      } else {\n        this.focus=V.lerp(this.focus,target,alpha);\n        this.eye=V.lerp(this.eye,eye,alpha);\n      }\n      // Avoid dragging the camera through a cliff when the look-ahead\n"
+  },
+  {
+    "find": "        rig.hideTail=r<(rig.hideTail?88:79);\n        rig.hideBody=r<(rig.hideBody?58:49);\n        if(rig.hideTail && rig.nodes?.tail)rig.nodes.tail.visible=false;\n",
+    "replace": "        rig.hideTail=r<(rig.hideTail?88:79);\n        // Where the opening flight comes to rest the wider limit counts, so a tight spot starts beside her shoulder.\n        rig.hideBody=r<(rig.hideBody||this.descent?58:49);\n        if(rig.hideTail && rig.nodes?.tail)rig.nodes.tail.visible=false;\n"
   }
 ]
