@@ -1857,8 +1857,15 @@
             Math.hypot(f.x-r.x,f.y-r.y,f.z-r.z)<margin);
           if(friend || ev.gain<3)score=-Infinity;
         }
-        if(w==='chainTuna'||w==='litter'){
-          const zone=self._evalBoom(ctx,r.x,r.y,r.z,w==='litter'?76:106,19);
+        // The chain runs on in the direction of the shot. Judge its three blasts where they will go off.
+        if(w==='chainTuna')for(let i=1;i<=3;i++){
+          const x=r.x+35*i*Math.cos(yaw),z=r.z+35*i*Math.sin(yaw),y=CT.clamp(sim.terrain.topAt(x,z)+4,r.y-35,r.y+18);
+          if(y<=sim.turn.waterLevel-3)continue;
+          const link=self._evalBoom(ctx,x,y,z,35,20);
+          score+=link.gain-link.loss*1.6;
+        }
+        if(w==='litter'){
+          const zone=self._evalBoom(ctx,r.x,r.y,r.z,76,19);
           score+=zone.gain-zone.loss*1.6;
         }
         if(w==='sardineSwarm'){
@@ -1954,7 +1961,8 @@
                 if (r.result === 'timeout') { hi = pw; continue; }
                 const along = ((r.x - ox) * ex + (r.z - oz) * ez) / ed;
                 if (r.result === 'boom') last = r;
-                if (along < ed) lo = pw; else hi = pw;
+                // A chain that starts just in front of the rival runs through it.
+                if (along < ed - (w==='chainTuna' ? 38 : 0)) lo = pw; else hi = pw;
               }
               if (!last) break;
               const lat = ((last.x - ox) * -ez + (last.z - oz) * ex) / ed; // sideways miss (left +)
