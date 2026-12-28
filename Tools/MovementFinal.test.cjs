@@ -95,6 +95,29 @@ test('the first step of the escape follows the mouse travel of the same tick', (
 
 // ------------------------------------------------------------ landing
 // The cat in front of an edge touches the floor and the wall at once. The jump used to count as a landing there.
+test('a cat stays aboard and can jump while the ferry lies against the ship', () => {
+  // The hull held her back. She fell through the deck and was lifted again, and most jumps went unheard.
+  for (let wait = 0; wait < 6; wait++) {
+    const m = new Match({level: 'pirates', seed: 601, scheme: 'mayhem', players: 2, catsPerTeam: 1, crateRate: 0,
+      suddenDeath: 999, turnTime: 300});
+    const {sim} = m, cat = sim.activeCat(), ferry = (t = sim.time) => globalThis.CT.Levels.ferries(sim.level, t)[0];
+    until(m, () => sim.turn.phase === 'aim');
+    until(m, () => ferry().x < 540 && ferry().x > ferry(sim.time - 1 / 60).x + 1);
+    Object.assign(cat, {x: ferry().x + 20, y: ferry().y + 9.5, z: ferry().z, vx: 0, vy: 0, vz: 0, grounded: true,
+      state: 'idle', yaw: 3.1, pitch: 0});
+    const ahead = cat.x - ferry().x;
+    until(m, () => ahead - (cat.x - ferry().x) > 1, 300);
+    for (let i = 0; i < 9 + wait; i++) {
+      m.step();
+      assert.ok(cat.grounded, 'she loses the deck under her feet');
+    }
+    m.step({held: {}, actions: [{a: 'jump'}]});
+    let top = cat.y;
+    for (let i = 0; i < 20; i++) { m.step(); top = Math.max(top, cat.y); }
+    assert.ok(top > ferry().y + 25, 'the jump went unheard');
+  }
+});
+
 test('a jump right at a ledge leads up onto it, and at a wall it is a normal hop', () => {
   const peak = (m, c) => { let top = c.y; for (let i = 0; i < 70; i++) { m.step(); top = Math.max(top, c.y); } return top; };
   const free = flat(), jumper = free.sim.activeCat(), floor = jumper.y;

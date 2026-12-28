@@ -507,6 +507,13 @@
     return s.level?.id==='pirates' && CT.Levels.ferryIndex(CT.Levels.ferries(s.level,s.time),x,c.y,z,pad)>=0;
   }
 
+  // At the end of its way the ferry pushes the cat against the hull of the ship, and ride() gives up. Without
+  // the displacement she stays aboard, and the deck slides on under her feet.
+  function carry(s,c,dt) {
+    CT.Levels.ride?.(s,c,dt);
+    if(!c.grounded && c.vy>-24)CT.Levels.ride?.(s,c,0);
+  }
+
   // Only test the short straight section at the muzzle. This marks cover,
   // not a predicted landing point for an uncharged ballistic shot.
   function castContact(terrain,cat,dir,limit){
@@ -2350,7 +2357,7 @@
         }
         const airborne = !c.grounded && c.digT <= 0;
         if (airborne) this._catAir(c, dt);
-        CT.Levels.ride?.(this,c,dt);
+        carry(this,c,dt);
         if(entering&&c.grounded&&c.digT<=0)this._makeRoom(c);
         if (c.alive && c.y < turn.waterLevel - 4) { this._drown(c,false); continue; }
         // Check the final height first. Underwater contact is no rescue,
@@ -2424,7 +2431,7 @@
       const steps=c.jumpAt!=null && c.y>=c.jumpY ? 1 : Math.ceil((DEEP_FALL-CHUTE_FALL)/pull)+1;
       for(let i=0;i<steps;i++){
         probe._catAir(f,dt);
-        CT.Levels.ride?.(probe,f,dt);
+        carry(probe,f,dt);
         if(hurt || f.y<this.turn.waterLevel-4 || f.vy< -DEEP_FALL)return true;
         if(f.grounded)return false;
         probe.time+=dt;
@@ -2871,7 +2878,7 @@
       for (let t = 0; t < (maxT || 8); t += dt) {
         if(sim!==this){
           sim.time=this.time+t+dt;
-          for(const c of riders)CT.Levels.ride(sim,c,dt);
+          for(const c of riders)carry(sim,c,dt);
         }
         const r = sim._stepProj(o, dt, true);
         if (r) return { x: o.x, y: o.y, z: o.z, t, result: r };
