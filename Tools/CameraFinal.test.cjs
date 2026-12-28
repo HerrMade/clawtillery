@@ -251,6 +251,33 @@ test('a head over a low edge shows the cat, and whatever hides the head still hi
  assert.equal(v.covered(other),false,'the drawn lens decides, not the eye of the core');
 });
 
+// The ring below the cat went out whenever the scenery left out a prop in front of her. The plain
+// world above mounts no scenery, so this one is the tavern, where a cat starts between stein and bottle.
+test('a prop that is not drawn before the cat on turn leaves her mark, but still hides another cat',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),frame=(steps,inputs=[],extra={})=>h.frame({...SIZE,steps,inputs,...extra});
+ frame(0,[],{init:{voice:'off',level:'tavern',seed:4004,scheme:'standard',players:4,catsPerTeam:4,bots:0},quality:'low'});
+ for(let i=0;i<60;i++)frame(3);
+ const s=h.match.sim,v=h.scene.view,cat=s.activeCat(),at=[cat.x,cat.y,cat.z];
+ let open=0,left=0;
+ for(let turn=0;turn<30;turn++) {
+   frame(1,[{dx:120,dy:0}]);
+   let f;for(let i=0;i<14;i++)f=frame(3);
+   assert.equal(s.activeCat(),cat);assert.equal(v.director.mode,'follow');
+   const {covered,ground}=f.cats.find(c=>c.id===cat.id),lens=f.camera.pos,ray=sub(lens,at);
+   if(s.terrain.rayCast(at,unit(ray),size(ray)))continue;
+   assert.equal(covered,false,'nothing is drawn before the cat, view '+turn);
+   assert.equal(ground?.length,9,'the ring needs the ground below the cat, view '+turn);
+   if(!CT.Levels.sceneryBlocks(s,at,unit(ray),size(ray))){open++;continue;}
+   left++;
+   assert.ok(v.stageDetails.props.some(n=>!n.children[0].visible),'no prop is left out, view '+turn);
+   assert.equal(v.covered({...cat,id:-1}),true,'another cat at this place loses her cover, view '+turn);
+   assert.equal(v.covered(cat,lens),true,'a sight line of its own passes the prop, view '+turn);
+ }
+ assert.ok(open>5&&left>2,`views with and without a prop in between: ${left}, ${open}`);
+});
+
 test('a turn key after a run leads the lens around the cat, not through it',t=>{
  for(const [run,turn,rates] of [[['S'],'RIGHT',RATES],[['W','A'],'RIGHT',[60]],[['W','D'],'C',[60]]])for(const hz of rates) {
    const {cat,frame}=world(t),SWITCH=40,label=run.join('+')+' then '+turn+` at ${hz} Hz`;

@@ -952,12 +952,20 @@ class Scene {
    // Clicks and sight lines start at the drawn lens as well. The eye of the core is inside the head
    // in Q, so a line from there through the crosshair of the shoulder view would point backwards.
    view.screenRay=(x,y)=>screenRay.call({renderer:view.renderer,camera:{pos:this.eye||view.camera.pos}},x,y);
+   // The scenery is not drawn where it stands between the lens and the cat whose turn it is. It hides
+   // nothing then, so this cat keeps her team mark. For every other cat and eye it is still cover.
+   const drawn=cat=>{
+     const {state,stageDetails}=view;
+     if(!stageDetails||cat.id!==state.turn.catId) return view;
+     const gone=[...stageDetails.props.keys()].filter(i=>!stageDetails.props[i].children[0].visible);
+     return gone.length?{state:Object.create(state,{broken:{value:[...state.broken||[],...gone]}})}:view;
+   };
    view.covered=(cat,eye)=>{
-     const lens=eye||this.eye||view.camera.pos;
-     if(!covered.call(view,cat,lens)&&!loadBlocks(view.state,[cat.x,cat.y,cat.z],lens)) return false;
+     const lens=eye||this.eye||view.camera.pos,seen=eye?view:drawn(cat);
+     if(!covered.call(seen,cat,lens)&&!loadBlocks(view.state,[cat.x,cat.y,cat.z],lens)) return false;
      // The map and callers with an eye of their own keep to the middle of the body.
      const head=eye||view.overview?null:this.headOf(cat);
-     return !head||covered.call(view,head,lens)||loadBlocks(view.state,[head.x,head.y,head.z],lens);
+     return !head||covered.call(seen,head,lens)||loadBlocks(view.state,[head.x,head.y,head.z],lens);
    };
    this.steady();
  }
