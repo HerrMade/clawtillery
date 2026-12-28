@@ -1805,9 +1805,12 @@
           const area=this._evalBoom(ctx,t.x,t.y,t.z,185,18);
           if(area.loss===0)consider({...goal,target:goal.boom,weapon:'meteorStorm',score:area.gain+14});
         }
-        if(can('hound')&&enemies[0]===t.c&&d>80&&d<580&&Math.abs(t.y-oy)<65&&
-          this._evalBoom(ctx,t.x,t.y,t.z,75,39).loss===0)
-          consider({...goal,weapon:'hound',score:30-d*.022});
+        // Follow the run first. Between most islands the hound drowns, and behind a wall its fuse burns down.
+        if(can('hound')&&enemies[0]===t.c&&d>80&&d<700){
+          const h=yield* CT.Arsenal.runHound(sim,{...cat,yaw});
+          const ev=h&&this._evalBoom(ctx,h.x,h.y,h.z,h.radius,h.damage);
+          if(ev&&!ev.loss&&ev.gain>0)consider({...goal,weapon:'hound',boom:[h.x,h.y,h.z],score:ev.gain-4});
+        }
       }
       if(can('tomcatAce') && (!ordinary || this._fresh('tomcatAce') || (lvl>=2 && sim.turn.round>1 && (!best||best.score<18)))){
         const mark=targets.find(t=>t.kind==='cat')?.c;

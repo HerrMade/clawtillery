@@ -795,6 +795,18 @@
       if(hit || f.until!=null)return hit;
     }
   }
+  // The whole run of the hound on a copy: its blast, or null if it ends in the water. It cannot be
+  // steered and rivals hold still meanwhile. Yields now and then, the CPU plans within a frame budget.
+  function* runHound(s,c){
+    const f={...pos(c),type:'hound',team:c.team,owner:c.id,walking:true,dx:Math.cos(c.yaw),dz:Math.sin(c.yaw),vy:0};
+    for(let i=0;i<=312;i++){
+      const hit=movePet(s,f,1/60,i/60,true);
+      if(hit)return hit;
+      if(f.until!=null)return null;
+      if(i%24===23)yield;
+    }
+    return null;
+  }
   function extraTick(s,f,dt,age){
     if(age<0||f.used)return;
     const owner=s.catById(f.owner);
@@ -918,7 +930,7 @@
       }
     }
   }
-  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,batStrike,flame};
+  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame};
   // Daily shots are local practice. The simulation owns the final score,
   // the menu alone can write a record. Replays never count as attempts.
   const dailySeeds={
