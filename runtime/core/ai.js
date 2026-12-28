@@ -10,6 +10,8 @@
   const inPlanner = typeof global.importScripts==='function' && global.name==='clawtillery-ai';
   if(inPlanner)global.importScripts('util.js','levels.js','terrain.js','rules.js','sim.js');
   const CT = global.CT;
+  // Blasts and vacuums cut the parachute (landed) even while a crate is still flying.
+  const groundedCrate = o => o.kind==='crate' && !o.dead && o.landed && o.rest!==false;
   const NOISE = { 1: [0.106, 0.106], 2: [0.045, 0.05], 3: [0.024, 0.03] };
   // Six releases spread evenly over that error (yaw, pitch, power), without a common drift.
   const SPREAD = [[-5,1,1],[-3,-3,-5],[-1,5,3],[1,-5,5],[3,3,-3],[5,-1,-1]].map(row=>row.map(v=>v/6));
@@ -138,7 +140,7 @@
         // the first plan, outside the worker budget. Never interrupt a shot or rescue.
         if(!this.thinkT && !this.moved && this.t<2 && T.timer>14 &&
            !T.shots && !T.charging && !this._floodRisk(cat)){
-          if(sim.objs.some(o=>o.kind==='crate' && !o.dead && !o.landed)){
+          if(sim.objs.some(o=>o.kind==='crate' && !o.dead && !groundedCrate(o))){
             this.supplyPause=.32+.06*((T.round+cat.id*3)%5);
             return out;
           }
@@ -893,7 +895,7 @@
       const reach=Math.min(470,(s.turn.timer-14)*WALK*.5), dry=s.turn.waterLevel+12+this._rise();
       let pick=null,score=0;
       for(const o of s.objs){
-        if(o.kind!=='crate'||o.dead||!o.landed||o.trig||this._spotTrap(cat,o))continue;
+        if(!groundedCrate(o)||o.trig||this._spotTrap(cat,o))continue;
         const d=Math.hypot(o.x-cat.x,o.z-cat.z);
         if(d>reach)continue;
         const y=o.y;
@@ -932,7 +934,7 @@
     _steer(cat,out,leg,dt,tx,tz) {
       // Don't cross a revealed decoy on the way to a different pickup.
       for(const o of this.sim.objs){
-        if(o.kind!=='crate'||o.dead||!o.landed||!this._spotTrap(cat,o))continue;
+        if(!groundedCrate(o)||!this._spotTrap(cat,o))continue;
         const x=o.x-cat.x,z=o.z-cat.z;
         if(Math.hypot(x,o.y+9-cat.y,z)<51 && x*Math.cos(leg.yaw)+z*Math.sin(leg.yaw)>0)return false;
       }
@@ -958,7 +960,7 @@
       }
       if(m.crate){
         const o=this.sim.objs.find(k=>k.id===m.crate&&!k.dead);
-        if(!o || !o.landed || o.trig || this._spotTrap(cat,o)){
+        if(!o || !groundedCrate(o) || o.trig || this._spotTrap(cat,o)){
           this._endMove();return out;
         }
         m.x=o.x;m.z=o.z;
@@ -1050,7 +1052,7 @@
       if (reach < 30 || cat.ice > 0 || cat.dizzy > 0) return null;
       let pick = null;
       for (const o of s.objs) {
-        if (o.kind !== 'crate' || o.dead || o.trig || !o.landed || this._spotTrap(cat,o)) continue;
+        if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;
         const d = Math.hypot(o.x - cat.x, o.z - cat.z);
         if (d > reach || o.y < dry || Math.abs(o.y + 9 - cat.y) > 40 || (pick && d >= pick.d)) continue;
         if (plan.boom && Math.hypot(o.x - plan.boom[0], o.z - plan.boom[2]) < 95) continue;
@@ -1067,7 +1069,7 @@
       r.t = (r.t || 0) + dt;
       if(r.crate!=null){
         const o=this.sim.objs.find(k=>k.id===r.crate && !k.dead);
-        if(!o || !o.landed || o.trig || this._spotTrap(cat,o))r.time=0;
+        if(!o || !groundedCrate(o) || o.trig || this._spotTrap(cat,o))r.time=0;
       }
       if ((!r.time || r.t>r.time) && r.t>.72 && cat.grounded && !CT.activeVac(this.sim)){
         out.actions.push({a:'endRetreat'});return out;
@@ -2099,7 +2101,8 @@
       const {field,material,...level}=s.level;
       const {persona,moved,flanked,previous,streak,t}=ai;
       try {
-        this.worker.postMessage({id,world:{cfg,time,turn,cats,teams,objs,broken,arena,coaster,pendingBreaks,level},
+        const known=objs.filter(o=>o.kind!=='crate'||groundedCrate(o));
+        this.worker.postMessage({id,world:{cfg,time,turn,cats,teams,objs:known,broken,arena,coaster,pendingBreaks,level},
           bot:{persona,moved,flanked,previous,streak,t}});
         return job;
       }catch(_){this.stop('snapshot');return null;}

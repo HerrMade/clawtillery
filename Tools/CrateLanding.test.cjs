@@ -84,3 +84,22 @@ test('multiple drops cannot stall a turn indefinitely or steer a retreat in mida
   assert.equal(bot.ret.time,0);
   assert.deepEqual(out.held,{});
 });
+
+test('a cut parachute does not reveal the destination to the planner, even on a short clock',()=>{
+  const {s,cat,box,bot}=scene();
+  const other={...box,id:s.nextId++,landed:true,rest:true,x:470,y:201};
+  s.objs.push(other);
+  let snapshot;
+  bot.planner=new CT.AIPlanner(s,{postMessage(msg){ if(msg.world)snapshot=msg.world; }});
+  s.turn.timer=12;
+  for(const landed of [false,true]){
+    Object.assign(box,{landed,rest:false,y:237,vy:-180});
+    assert.ok(bot.planner.request(bot,cat));
+    assert.deepEqual(snapshot.objs.map(o=>o.id),[other.id]);
+    assert.deepEqual(s.objs,[box,other]);
+    assert.equal(bot._retreatCrate(cat,{})?.crate===box.id,false);
+  }
+  Object.assign(box,{rest:true,y:201,vy:0});
+  assert.ok(bot.planner.request(bot,cat));
+  assert.deepEqual(snapshot.objs.map(o=>o.id),[box.id,other.id]);
+});
