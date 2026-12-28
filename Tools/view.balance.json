@@ -47,5 +47,13 @@
   {
     "find": "            if(surface.sphereHit(...sample,15-9*alongAxis))obscured++;\n",
     "replace": "            if(surface.sphereHit(...sample,15-9*alongAxis) || (crown && V.len(V.sub(sample,crown))<39-9*alongAxis))obscured++;\n"
+  },
+  {
+    "find": "          eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);\n          target=along(target,aim(heading,proj.pitch||0),proj.type==='roboVac'?10:22);",
+    "replace": "          eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);\n          // A shot that lies on a slope has the ground right ahead and often\n          // behind it. Look at the shot itself and lift the eye off the bank.\n          const still=1-smooth(20,90,Math.hypot(proj.vx||0,proj.vy||0,proj.vz||0));\n          if(still>0)eye=V.lerp(eye,this.restEye(target,eye),still);\n          target=along(target,aim(heading,proj.pitch||0),(proj.type==='roboVac'?10:22)*(1-still));"
+  },
+  {
+    "find": "    followEye(pivot,eye) {",
+    "replace": "    // The view of a shot at rest. followEye may just graze an edge, and the boom\n    // cannot recover past a spot too narrow for the lens. Rise until it fits,\n    // a little further if that also clears the scenery in between.\n    restEye(at,eye) {\n      const {state}=this.view, free=this.followEye(at,eye), ray=V.sub(free,at);\n      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray);\n      let first=null, limit=1.45;\n      for(let a=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));a<limit;a+=.07) {\n        const dir=aim(yaw,a), p=along(at,dir,length);\n        if([12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;\n        if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return p;\n        if(!first){first=p;limit=min(limit,a+.6);}\n      }\n      return first||free;\n    }\n    followEye(pivot,eye) {"
   }
 ]

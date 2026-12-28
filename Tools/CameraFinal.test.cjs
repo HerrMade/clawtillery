@@ -271,3 +271,20 @@ test('a bottle right behind the cat sends the lens to where it can see past it',
    assert.deepEqual([arm.side,arm.lift,arm.spread],[1,0,0]);
  }
 });
+for(const [name,rise] of [['ahead of',x=>.9*(x-880)],['behind',x=>.9*(980-x)]])
+ test(`a planted charge with the slope ${name} it stays in full view`,t=>{
+   const height=x=>FLOOR+(x>880&&x<1100?Math.max(0,Math.min(150,rise(x))):0);
+   const {s,v,cat,frame}=world(t,terrain=>terrain.generate((x,y)=>height(x)-y)),{turn,terrain}=s;
+   turn.round=9;turn.weapon='tunaTnt';s.teams[turn.team].ammo.tunaTnt=1;s._fire(cat,1);
+   const can=s.objs.find(o=>o.type==='tunaTnt');
+   Object.assign(can,{x:940,z:800,vx:0,vy:0,vz:0,yaw:0});
+   can.y=terrain.topAt(can.x,can.z)+6;
+   for(let i=0;i<100;i++)frame(1);
+   for(let i=0;i<60;i++) {
+     frame(1);
+     const at=[can.x,can.y+3,can.z],{pos}=v.director.camera,ray=sub(at,pos);
+     assert.equal(v.director.mode,'chase');
+     assert.ok(size(ray)>70,`the lens sits ${size(ray).toFixed(0)} units from the can`);
+     assert.ok(!terrain.rayCast(pos,unit(ray),size(ray)-7),'the ground hides the can');
+   }
+ });
