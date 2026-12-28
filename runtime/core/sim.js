@@ -2430,8 +2430,19 @@
         if (c.y > this.level.height + 300) c.y = this.level.height + 300;
         const contact=CT.Levels.contact(this,c.x,c.y,c.z,CAT_HIT,null,null,CAT_HIT);
         if (!contact && !this.terrain.sphereHit(c.x, c.y, c.z, CAT_HIT)) continue;
+        const up = c.y;
         c.x = px; c.y = py; c.z = pz;
         const n = contact || T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5), speed = Math.hypot(c.vx, c.vy, c.vz);
+        // At a ledge the cat touches the floor and the wall at once. Together they look like a slope to
+        // stand on, and the jump would end where it began. So rise along the wall first, a little off it
+        // where it leans over. The push forward stays and carries the cat over the edge.
+        if (c.state === 'air' && c.vy > 0 && this.time - c.jumpAt < 0.3) {
+          const off = [0, 0.7, 1.4].find(d => {
+            const x = px + n[0] * d, z = pz + n[2] * d;
+            return !this.terrain.sphereHit(x, up, z, CAT_HIT) && !CT.Levels.contact(this,x,up,z,CAT_HIT,null,null,CAT_HIT);
+          });
+          if (off !== undefined) { c.x += n[0] * off; c.y = up; c.z += n[2] * off; continue; }
+        }
         // land on walkable ground (< ~53 deg), when slow on anything but a wall, or when wedged
         // on the yarn: touching ground does not end the swing, the cat scrapes along it (Enter lets go)
         if (c.state === 'swing') {

@@ -94,6 +94,33 @@ test('the first step of the escape follows the mouse travel of the same tick', (
 });
 
 // ------------------------------------------------------------ landing
+// The cat in front of an edge touches the floor and the wall at once. The jump used to count as a landing there.
+test('a jump right at a ledge leads up onto it, and at a wall it is a normal hop', () => {
+  const peak = (m, c) => { let top = c.y; for (let i = 0; i < 70; i++) { m.step(); top = Math.max(top, c.y); } return top; };
+  const free = flat(), jumper = free.sim.activeCat(), floor = jumper.y;
+  tap(free, 'SpaceBar');
+  const hop = peak(free, jumper) - floor;
+  assert.ok(hop > 40, 'a jump in the open: ' + hop);
+  for (const lean of [0, .25]) for (const height of [14, 22, 32, 160]) {
+    const m = flat(), s = m.sim, c = s.activeCat(), label = `ledge of ${height}, leaning over by ${lean}`;
+    // The leaning wall hangs over the floor, so straight up is not free either.
+    s.terrain.generate((x, y) => Math.max(200 - y, Math.min(200 + height - y, x - 460 + lean * (y - 200))));
+    Object.assign(c, {x: 400, y: 212, z: 400, yaw: 0, vx: 0, vy: 0, vz: 0, state: 'air', grounded: false});
+    run(m, 20);
+    down(m, 'W');
+    run(m, 90);
+    const [x, y] = [c.x, c.y];
+    assert.ok(c.grounded && x > 430 && Math.abs(y - floor) < 6, `${label}: she waits at the foot, ${x}/${y}`);
+    tap(m, 'SpaceBar');
+    const rise = peak(m, c) - y;
+    run(m, 60);
+    if (height < 100) assert.ok(c.grounded && c.x > x + 10 && c.y > y + height - 6, `${label}: not on top, ${c.x}/${c.y}`);
+    else {
+      assert.ok(rise > hop * .5 && rise < hop + 3, `${label}: rises by ${rise}, in the open by ${hop}`);
+      assert.ok(Math.abs(c.y - y) < 6, `${label}: must not stick to the wall`);
+    }
+  }
+});
 test('a tap on Q in mid-air neither turns the backward run nor the jump that waits for the ground', () => {
   const m = flat(), c = m.sim.activeCat(), {yaw, y} = c;
   down(m, 'S'); run(m, 5);
