@@ -407,7 +407,7 @@ class Stage {
  update(view,core,events,dt) {
    const {director,state}=view,{cats,turn,objs,terrain}=state,mode=director.mode;
    const cat=cats.find(c=>c.id===turn.catId),rig=view.cats.get(turn.catId);
-   const landingSide=director.arrival?this.last:null;
+   const previous=this.last,landingSide=director.arrival?previous:null;
    if(!cat||!rig||this.last?.id!==turn.catId){this.from=this.hold=this.last=this.arm=this.cut=this.burst=this.near=null;this.side=1;this.tilt=[0,0];}
    if(!cat||!rig) return core;
    const large=events.filter(e=>e.e==='boom'&&e.r>=READ.large&&[e.x,e.y,e.z,e.r].every(Number.isFinite))
@@ -541,12 +541,50 @@ class Stage {
    }
    // This only turns the view, so what the core or the staging shows and hides above stays as it is.
    shown=this.tilted(view,shown,mode,kind,dt);
+   shown=this.turnPan(view,shown,previous,dt);
    // Refresh the matrices too, so a click picks the point under the visible crosshair.
    if(shown!==core)view.renderer.render(view.roots,shown);
    const drawn=minus(shown.target,shown.pos);
    this.last={id:turn.catId,kind,mode,scope,phase:turn.phase,pos:[...shown.pos],look:unit(drawn),
      reach:Math.hypot(...drawn),fov:shown.fov,body:rig.pivot.visible,tail:tail?.visible!==false,near:this.near};
    return shown;
+ }
+ // A new bot has 1.2 s before the clock runs. Let the previous picture give way
+ // once during that time. A landing cue keeps its own framing until it finishes.
+ turnPan(view,shown,previous,dt) {
+   const {director,state}=view,{turn}=state;
+   if(!this.spectating||!previous||turn.phase==='over'){this.pan=null;return shown;}
+   if(previous.id!==turn.catId){
+     this.pan=turn.phase==='start'?{age:0,span:.92}:null;
+   }else if(!this.pan&&director.mode==='follow'&&
+            (previous.mode==='impact'||previous.mode==='knockback')){
+     // Come back from the hit once, including between the two shotgun shells.
+     // A further hit or an immediate turn switch supersedes this return.
+     this.pan={age:0,span:.46};
+   }
+   const p=this.pan;
+   if(!p)return shown;
+   if(director.arrival)return shown;
+   if(director.mode!=='follow'){this.pan=null;return shown;}
+   const {span}=p,u=ramp(0,span,p.age);
+   p.age+=dt;
+   if(p.age>=span){this.pan=null;return shown;}
+   // Advance through the remaining angle, not a linear blend of two look-at
+   // points. Opposing directions would otherwise cross the lens and flip.
+   const w=(ramp(0,span,p.age)-u)/Math.max(1e-9,1-u);
+   const sight=minus(shown.target,shown.pos),a=previous.look,b=unit(sight);
+   const yaw=v=>Math.atan2(v[2],v[0]),pitch=v=>Math.atan2(v[1],Math.hypot(v[0],v[2]));
+   const delta=yaw(b)-yaw(a),pan=yaw(a)+w*Math.atan2(Math.sin(delta),Math.cos(delta));
+   const rise=pitch(a)+w*(pitch(b)-pitch(a)),flat=Math.cos(rise);
+   const look=[flat*Math.cos(pan),Math.sin(rise),flat*Math.sin(pan)];
+   // Keep the collision-tested eye. During the turn we can look at another
+   // nearby cat before facing the new shooter. Don't put its fur in the lens.
+   const {pos}=shown;
+   for(const rig of view.cats.values())
+     if(rig.root&&rig.pivot?.visible&&Math.hypot(...minus(rig.root.pos,pos))<CLOSE.hide)
+       rig.pivot.visible=false;
+   const reach=Math.hypot(...sight);
+   return {...shown,pos,target:pos.map((x,i)=>x+reach*look[i]),fov:previous.fov+w*(shown.fov-previous.fov)};
  }
  // The place of the lens for a blast that went off too close to it, or null. See NEAR. goal is the
  // picture without it. The drawn lens counts too, because every way to the goal starts there.
@@ -1204,6 +1242,7 @@ class Scene {
    const calm=(this.leash??=new Leash()).update(v,ui,steps/60);
    const stage=this.stage??=new Stage();
    stage.calm=ui.calmCamera;
+   stage.spectating=ui.myTurn===false&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
    // view and back, a resting picture keeps the one it has, and only a cut takes the new one at once.
