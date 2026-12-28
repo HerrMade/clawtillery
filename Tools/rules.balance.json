@@ -98,5 +98,9 @@
   {
     "find": "s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;break;",
     "replace": "s.arena.gates.push({a:pos(c),b:p,team});c.exitGate=true;\n        // The cat already stands in the entrance, which only works for whoever comes in from outside.\n        say(s,'Klappe offen! Geh kurz hinaus und wieder hinein.');break;"
+  },
+  {
+    "find": "          c.extraSave=allies>=3;\n        }\n",
+    "replace": "          c.extraSave=allies>=3;\n        }\n        // In low gravity a single shove carries even the final boss off her\n        // island. A second recovery leaves her more than one turn.\n        else if(level.id==='orbit')c.extraSave=true;\n"
   }
 ]

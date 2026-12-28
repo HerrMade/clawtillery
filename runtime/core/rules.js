@@ -62,6 +62,9 @@
           // A second water recovery gives a crowded lobby time for a boss turn.
           c.extraSave=allies>=3;
         }
+        // In low gravity a single shove carries even the final boss off her
+        // island. A second recovery leaves her more than one turn.
+        else if(level.id==='orbit')c.extraSave=true;
         const palette={ 'Big Biscuit':[1,1,1], 'Captain Kipper':[3,5,3], 'Duchess Snowpuff':[7,2,4], 'Sir Whiskerton':[2,4,1], 'Lady Velvet':[5,2,4] };
         const [fur,hat,outfit]=palette[c.name]||[6,2,4];
         c.look={fur,body:1,hat,eyes:5,outfit,personality:3,voice:3};
