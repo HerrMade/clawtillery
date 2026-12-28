@@ -896,10 +896,18 @@
           for(let k=0;k<8;k++)box(b,[62*cos(k*PI/4),2,62*sin(k*PI/4)],7,4,7,gold);
         },.37);
         if(i%2)for(const s of signs)for(let j=-1;j<=1;j++){
-          onTop(x+s*181,z+j*110,'photovoltaic cells',b=>{
-            for(let k=-2;k<=2;k++) box(b,[k*22,2,0],2.7,2,79,'75bdfe');
-            for(let k=-2;k<=2;k++) box(b,[0,2,k*19],92,2.1,2.5,'5d9de2');
+          const gx=x+s*181,gz=z+j*110;
+          const panel=onTop(gx,gz,'photovoltaic cells',b=>{
+            for(let k=-2;k<=2;k++) box(b,[k*22,0,0],2.7,.5,79,'75bdfe');
+            for(let k=-2;k<=2;k++) box(b,[0,0,k*19],92,.6,2.5,'5d9de2');
           },.18);
+          if(panel){
+            // topAt rounds in three-unit steps. Seat the trim flush with the
+            // actual cat footing, below the team ring, even on a late join.
+            const hit=terrain.rayCast([gx,panel.pos[1]+4,gz],[0,-1,0],10);
+            if(hit)panel.pos[1]=hit.y;
+            panel.userData.grid=true;
+          }
         }
       }
     }else if(L.id==='pirates'){
@@ -1033,6 +1041,12 @@
       for(const n of scene.decals){
         const [x,y,z]=n.pos;
         n.userData.supported=T.solid(x,y-5,z) && !T.solid(x,y+6,z);
+        // Losing a corner must not leave an apparent bridge over a crater.
+        if(n.userData.grid && n.userData.supported){
+          corners: for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+            if(!T.solid(x+i*22,y-1,z+j*19)){n.userData.supported=false;break corners;}
+          }
+        }
       }
     }
     for(const n of scene.decals){

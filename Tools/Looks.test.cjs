@@ -85,6 +85,30 @@ for(const [level,want] of Object.entries(PROPS))for(const quality of ['ultra','l
  }
  if(!low)assert.deepEqual([...seen].sort(),Object.keys(want).sort());
 });
+
+test('orbit grids sit on the playable deck and never span a blasted corner',t=>{
+ const h=new Host(sandbox(t));
+ t.after(()=>h.scene?.closeTiles?.());
+ h.init({voice:'off',level:'orbit',players:4,catsPerTeam:4,seed:1738,bots:4},'ultra');
+ const step=()=>h.frame({width:3840,height:2160,inputs:[],steps:1});
+ step();
+ const terrain=h.match.sim.terrain,grids=h.scene.view.stageDetails.decals.filter(n=>n.name==='photovoltaic cells');
+ assert.equal(grids.length,24);
+ for(const n of grids){
+   const [x,y,z]=n.pos;
+   assert.ok(n.visible);
+   const hit=terrain.rayCast([x,y+5,z],[0,-1,0],12);
+   assert.ok(hit && Math.abs(y-hit.y)<.1,'grid origin follows the surface, not the rounded height');
+   const {data,count}=n.mesh,stride=data.length/count;
+   for(let i=1;i<data.length;i+=stride)assert.ok(Math.abs(data[i])<.4,'raised rail crosses paws');
+ }
+ const [x,y,z]=grids[0].pos;
+ terrain.carve(x-41,y-4,z-32,23);
+ step();
+ assert.ok(terrain.solid(x,y-5,z),'the centre still has support');
+ assert.equal(grids[0].visible,false);
+ assert.equal(grids.filter(n=>n.visible).length,23);
+});
 // The example crew covers all breeds and hats. Compare every accessory finish with
 // the real hat id, on the first frame and again once the hats are cached.
 for(const quality of ['ultra','low'])test('hat finishes / '+quality,t=>{
