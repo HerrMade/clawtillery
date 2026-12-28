@@ -2370,6 +2370,13 @@
         rate=lerp(2.1,10,smooth(0,.82,u));
         eye[1]+=this.arc*sin(PI*u)**2;
       }
+      // A cat saved from the water comes down somewhere else on the map. Cut along with it: the way there
+      // would be a dash of half a second straight through the scenery.
+      const moved=this.subject?.id===cat?.id && V.len(V.sub(pivot,this.subject.p))>60;
+      this.subject=cat && {id:cat.id,p:pivot.slice()};
+      if(moved && !cat.grounded && (mode==='knockback'||mode==='follow')) {
+        this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;this.arc=0;
+      }
       const alpha=mode==='aim' || mode==='target' ? 1 : approach(rate,dt);
       this.focus=V.lerp(this.focus,target,alpha);
       this.eye=V.lerp(this.eye,eye,alpha);
