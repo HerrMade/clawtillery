@@ -2725,7 +2725,10 @@
             this.bounces.set(o.id,n);
             this.emit({e:'bounce',x:o.x,y:o.y,z:o.z,...(n===3?{cue:'vbounce',voiceId:o.owner??this.turn.catId}:{})});
           }
-          if (Math.hypot(o.vx, o.vy, o.vz) < 25 && n[1] > 0.3) { o.vx = o.vy = o.vz = 0; o.rest = true; }
+          // Contact after contact at one spot: jammed between wall and floor. Gravity would speed it up without end.
+          const held = o.age - (o.hitAge ?? -1) < dt * 1.5 && Math.hypot(o.x - o.lx, o.y - o.ly, o.z - o.lz) < 0.3;
+          o.stuckT = held ? (o.stuckT || 0) + dt : 0; o.hitAge = o.age; o.lx = o.x; o.ly = o.y; o.lz = o.z;
+          if ((Math.hypot(o.vx, o.vy, o.vz) < 25 && n[1] > 0.3) || o.stuckT > 0.1) { o.vx = o.vy = o.vz = o.stuckT = 0; o.rest = true; }
           o.spinRate = Math.min(12, sp / 30);
           break;
         }

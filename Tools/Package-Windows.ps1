@@ -154,7 +154,7 @@ if (!$CheckOnly) {
         if (!(Test-Path -LiteralPath $file)) { throw "Missing test $file" }
     }
     # The cast double replaces the file reader. Never load it into the general test process.
-    Invoke-ClawStep $Node @('--no-addons','--test','Tools\Dialogue66.test.cjs','Tools\League.test.cjs')
+    Invoke-ClawStep $Node @('--no-addons','--test','Tools\Dialogue66.test.cjs','Tools\League.test.cjs','Tools\Wurfecke82.test.cjs')
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     $ExtraTests = @(
