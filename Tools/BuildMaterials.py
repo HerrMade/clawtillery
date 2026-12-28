@@ -138,6 +138,9 @@ def pyro(name):
 
 
 grounds = 'Timber', 'Stone', 'Grain', 'Slate', 'Lawn', 'Reef', 'Enamel', 'Alloy', 'Frost', 'Felt'
+# Order of KINDS in runtime/Facades.cjs. Slope in red and green, brightness in blue. Glass follows without a picture.
+walls = 'Wall_brick', 'Wall_roof', 'Wall_board', 'Wall_plaster', 'Wall_block', 'Wall_leaf'
+WHITE = .4  # Mean brightness in the wall pictures, as in RenderSurfaces.py.
 STEEP = 1.5  # Slope at the ends of the relief pictures, the same number as in RenderSurfaces.py.
 
 
@@ -169,7 +172,7 @@ def surface(name):
         u.log_warning('Clawtillery surface unavailable, using fallback: ' + name)
         return None
     # RenderSurfaces.py makes the ground pictures seamless. Mirroring would turn every second shingle over.
-    relief = name.endswith('_Form')
+    relief = name.endswith('_Form') or name in walls
     edge = u.TextureAddress.TA_WRAP if relief or name in grounds else u.TextureAddress.TA_MIRROR
     for k, v in (('srgb', not relief), ('virtual_texture_streaming', False), ('never_stream', True),
                  ('address_x', edge), ('address_y', edge),
@@ -373,7 +376,7 @@ skins = {}
 # Same names as $Surfaces in Package-Windows.ps1. The last three are the skies of Brief30.json.
 labels = ('Timber', 'Stone', 'Grain', 'Lawn', 'Enamel', 'Slate', 'Felt', 'Reef', 'Alloy', 'Frost',
           'Sunset', 'Day', 'Night', 'Pelt',
-          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_screens') + tuple(name + '_Form' for name in grounds)
+          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_screens') + tuple(name + '_Form' for name in grounds) + walls
 for label in labels:
     loaded = surface(label)
     if loaded:
@@ -1079,6 +1082,32 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 link(height, place, 'B')
                 place = mul(mul(place, number(100), -2150), param('Density', 1), -2100)
                 close = sat(binary('Divide', number(520), node('PixelDepth', -2600), -1900))
+                # Houses of the backdrop. The kind is a whole number, so exactly one picture counts, or none.
+                def part(expr, axis):
+                    return link(expr, node('ComponentMask', -2100, r='r' in axis, g='g' in axis, b='b' in axis, a=False))
+
+                def flip(expr):
+                    return link(expr, node('OneMinus', -1150))
+
+                kind = part(node('TextureCoordinate', -2600, coordinate_index=1), 'g')
+
+                def is_kind(rank):
+                    return sat(add(number(1), mul(link(add(kind, number(-rank)), node('Abs', -2000)), number(-2))))
+                spread, pane, shot, clad = node('TextureCoordinate', -2600, coordinate_index=2), is_kind(len(walls) + 1), None, None
+                for rank, label in enumerate(walls, 1):
+                    if label in skins:
+                        share = is_kind(rank)
+                        tap = mul(link(spread, node('TextureSample', -1950, texture=skins[label],
+                                                    sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                                                    sampler_source=u.SamplerSourceMode.SSM_FROM_TEXTURE_ASSET)), share)
+                        shot, clad = (tap, share) if shot is None else (add(shot, tap), add(clad, share))
+                if clad is not None:
+                    bright = add(mul(part(shot, 'b'), number(1 / WHITE)), flip(clad))
+                    # The joints of brickwork stay pale lime, whatever the colour of the bricks.
+                    lime = mul(mul(ramp(bright, 1.18, 1.42), is_kind(1)), number(.6))
+                    washed = mul(add(binary('DotProduct', base, vec(.3, .59, .11), -1400), number(.03)), vec(1.25, 1.18, 1.05))
+                    base = blend(mul(base, bright), washed, lime)
+                base = mul(base, blend(number(1), number(.55), pane))
                 stain, grain = scatter(.022, 3), mul(scatter(1.7, 2), close)
                 fine = mul(scatter(6.5, 1), mul(close, close))
                 scuff = mul(ramp(scatter(.38, 3), .50, .56), close)
@@ -1095,14 +1124,22 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
 
                 # Bump from screen derivatives of a height in world units. The epsilon keeps grazing pixels finite.
                 rise = add(add(mul(grain, number(.045)), mul(fine, number(.022))), mul(scuff, number(-.03)))
+                rise = mul(rise, flip(pane))
                 facet = link(node('VertexNormalWS', -2600), node('Normalize', -2400))
                 spot = node('WorldPosition', -2900)
                 du, dv = link(spot, node('DDX', -2700)), link(spot, node('DDY', -2700))
                 across, down = binary('CrossProduct', dv, facet, -2500), binary('CrossProduct', facet, du, -2500)
                 area = binary('DotProduct', du, across, -2300)
+                spare = binary('Divide', area, add(mul(area, area), number(1e-9)), -1400)
                 slope = add(mul(across, link(rise, node('DDX', -700))), mul(down, link(rise, node('DDY', -700))))
-                slope = mul(slope, binary('Divide', area, add(mul(area, area), number(1e-9)), -1400))
-                slope = link(slope, node('Clamp', -500, min_default=-.4, max_default=.4))
+                slope = link(mul(slope, spare), node('Clamp', -500, min_default=-.4, max_default=.4))
+                if clad is not None:
+                    # The wall pictures hold the slope along both axes. One picture is 256 world units wide.
+                    steep = mul(add(part(shot, 'rg'), mul(clad, number(-.5))), number(2 * STEEP * 256 * .8))
+                    along = binary('DotProduct', steep, link(spread, node('DDX', -700)), -650)
+                    upward = binary('DotProduct', steep, link(spread, node('DDY', -700)), -650)
+                    relief = mul(add(mul(across, along), mul(down, upward)), spare)
+                    slope = add(slope, link(relief, node('Clamp', -500, min_default=-1.0, max_default=1.0)))
                 bent = link(binary('Subtract', facet, slope, -450), node('Normalize', -400))
                 output(mul(bent, node('TwoSidedSign', -2600), -300), 'NORMAL')
             shade = base
@@ -1116,6 +1153,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
             if matt:
                 rough = add(add(number(.60), mul(stain, number(.16))), add(mul(grain, number(.10)), mul(dust, number(.16))))
                 rough = link(add(rough, mul(streak, number(-.08))), node('Clamp', -500, min_default=.3, max_default=1.0))
+                rough = blend(rough, number(.07), pane)
             if not ground:
                 coat = mul(param('Coat', 0), lit)
                 if fur:
@@ -1362,7 +1400,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 light = add(light, mul(mul(core, fill), lit))
             output(mul(shade, lit), 'BASE_COLOR')
             output(rough, 'ROUGHNESS')
-            output(shine if textured else number(.2 if ground else .38), 'SPECULAR')
+            output(shine if textured else blend(number(.38), number(.65), pane) if matt else number(.2 if ground else .38), 'SPECULAR')
             if not solid:
                 output(param('Opacity', 1), 'OPACITY_MASK')
             output(light, 'EMISSIVE_COLOR')

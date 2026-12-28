@@ -9,7 +9,12 @@
   const colors = new Map(), models = new Map();
   function c(hex) {
     if (typeof hex !== 'string') return hex;
-    if (!colors.has(hex)) colors.set(hex, hex.match(/../g).map(s => parseInt(s,16)/255));
+    if (!colors.has(hex)) {
+      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.
+      const cut=hex.indexOf(':')+1,color=hex.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);
+      if(cut)color.kind=hex.slice(0,cut-1);
+      colors.set(hex,color);
+    }
     return colors.get(hex);
   }
   const cream='fff1ce', ink='271e36', rose='fc8093', gold='ffb62f', snow='fffaf2',
@@ -39,6 +44,7 @@
   const hoop=(b,p,R,r,col,rot=[0,0,0],seg=12)=>b.torus(R,r,c(col),{pos:p,rot,seg,ring:5});
   // Indexed latitude samples, expanded without zero-area polar faces.
   function oval(b,[x,y,z],[w,h,d],col,seg=8,rings=4,flat=false) {
+    if(!flat&&CT.craft&&CT.craft.oval(b,[x,y,z],[w,h,d],c(col),seg,rings))return;
     const rgb=c(col);
     let last;
     for(let j=0;j<=rings;j++) {
@@ -58,6 +64,9 @@
       last=row;
     }
   }
+  // Hills and treetops of the backdrop. Ultra models them, every other grade keeps the facets.
+  const hill=(b,p,size,col,seg,rings,o)=>CT.craft?CT.craft.hill(b,p,size,c(col),o):oval(b,p,size,col,seg,rings,true);
+  const treetop=(b,p,size,col,seg,rings)=>CT.craft?CT.craft.treetop(b,p,size,c(col)):oval(b,p,size,col,seg,rings,true);
   // An oval badge in a local XY plane.
   function disc(b,[x,y,z],w,h,col,seg=12) {
     const p=a=>[x+w*cos(a),y+h*sin(a),z];
@@ -1890,13 +1899,15 @@
     });
   }
   function cottage(b,x,y,z,w,h,wall,roof) {
+    wall='plaster:'+wall;roof='roof:'+roof;
+    if(CT.craft)box(b,[x,y-58,z],w*1.03,120,w*.69,'block:8d7f70');
     box(b,[x,y+h/2,z],w,h,w*.66,wall);
     poly(b,[x,y+h,z],[[-w*.59,0],[0,w*.44],[w*.59,0]],w*.78,roof);
-    box(b,[x+w*.31,y+h+w*.24,z],w*.116,w*.34,w*.14,wall);
+    box(b,[x+w*.31,y+h+w*.24,z],w*.116,w*.34,w*.14,'brick:9a5a4a');
     const front=z+w*.334;
     for(const s of [-1,1]) {
       box(b,[x+w*.29*s,y+h*.63,front],w*.23,h*.33,8,cream);
-      box(b,[x+w*.29*s,y+h*.63,front+4],w*.182,h*.26,5,'4687a0');
+      box(b,[x+w*.29*s,y+h*.63,front+4],w*.182,h*.26,5,'glass:4687a0');
       box(b,[x+w*.29*s,y+h*.63,front+7],w*.018,h*.26,3,cream);
     }
     box(b,[x,y+h*.28,front],w*.186,h*.56,8,roof);
@@ -1907,7 +1918,7 @@
     layer('hills & homes',b=>{
       across(580,1870,(x,i)=>{
         const y=range(140,310);
-        oval(b,[x,y-205,-2190],[730,375,695],pick(['75ba9c','8ac684','5ca994']),12,6,true);
+        hill(b,[x,y-205,-2190],[730,375,695],pick(['75ba9c','8ac684','5ca994']),12,6);
         cottage(b,x,y+78,-1790,range(318,461),range(214,336),pick(['fee3aa','ffbb9b','bce1de']),pick(['ad5358','56628b','438893']));
       });
     });
@@ -1917,7 +1928,7 @@
         cyl(b,[x,L-46,z],56,22,h,'955438',7);
         for(let j=-1;j<2;j++) {
           const y=h+L-(j?113:4);
-          oval(b,[x+j*108,y,z+range(-48,44)],[162,range(142,207),157],pick(['74b55b','319779','9ac849','4cb772']),9,5,true);
+          treetop(b,[x+j*108,y,z+range(-48,44)],[162,range(142,207),157],pick(['74b55b','319779','9ac849','4cb772']),9,5);
         }
         if(i%2)for(let k=0;k<6;k++)oval(b,[x+range(-168,168),h+L+range(-175,28),z+147],[20,23,20],k%2?berry:gold,6,3);
       });
@@ -1936,7 +1947,7 @@
         disc(b,[x,L+240,-670],5,5,'754852',7);
       });
       across(159,525,(x,i)=>{
-        oval(b,[x,L+63,-555],[137,range(79,142),94],i%2?'489663':'7aba3c',8,4,true);
+        treetop(b,[x,L+63,-555],[137,range(79,142),94],i%2?'489663':'7aba3c',8,4);
         for(let j=0;j<3;j++)oval(b,[x+j*44-51,L+range(90,143),-478],[14,14,13],pick([cream,gold,rose]),5,3);
       });
     });
@@ -2198,7 +2209,7 @@
           if(!side && row>0 && Math.abs(x-mid)<835)return;
           const w=step*range(.77,1.04), z=[-1925,-1050,-395][row]+range(-40,33);
           const h=range([328,241,129][row],[827,554,301][row]);
-          const facade=pick([['525587','625e8f','344c81'],['303667','393568','2b4171'],['252545','34305c','442e53']][row]);
+          const facade=(row?'brick:':'plaster:')+pick([['525587','625e8f','344c81'],['303667','393568','2b4171'],['252545','34305c','442e53']][row]);
           box(b,[x,h/2-50,z-79],w,h+100,158,facade);
           box(b,[x,h,z-77],w+14,21,181,row===2?'636595':'444874');
           if((i+side)%3===0) {
@@ -2208,7 +2219,7 @@
           }
           for(let a=-w*.35;a<w*.41;a+=row===2?65:52) for(let y=h-51;y>15;y-=76) {
             const on=range(0,1)<.47;
-            const col=on?pick(['ffb458','ffe797','75cdea','ffa299']):'191f42';
+            const col=on?pick(['ffb458','ffe797','75cdea','ffa299']):'glass:191f42';
             const dx=row===2?17:10;
             const pane=(l,r)=> (on?lights:b).quad([l,y-17,z+1],[r,y-17,z+1],[r,y+16,z+1],[l,y+16,z+1],c(col));
             if(row===2) {pane(x+a-dx,x+a-2);pane(x+a+2,x+a+dx);}
@@ -2217,7 +2228,7 @@
           // A second bank of windows on the returns gives the skyline depth.
           for(const s of [-1,1]) for(let y=h-51;y>15;y-=76) {
             const X=x+s*(w/2+1),on=range(0,1)<.38;
-            for(const q of [-119,-61]) (on?lights:b).quad([X,y-16,z+q],[X,y+16,z+q],[X,y+16,z+q+23],[X,y-16,z+q+23],c(on?'ffb456':'242141'));
+            for(const q of [-119,-61]) (on?lights:b).quad([X,y-16,z+q],[X,y+16,z+q],[X,y+16,z+q+23],[X,y-16,z+q+23],c(on?'ffb456':'glass:242141'));
           }
           if(row!==2)return;
           if(side===2&&i===0) {
@@ -2233,7 +2244,7 @@
             return;
           }
           const cx=x+w*.27;
-          box(b,[cx,h+53,z-49],68,104,75,'8e505b');
+          box(b,[cx,h+53,z-49],68,104,75,'brick:8e505b');
           for(let j=0;j<3;j++) box(b,[cx,h+27+j*26,z-11],67,4,4,'563955');
           box(b,[cx,h+108,z-49],85,18,89,'b97568');
           for(const s of [-1,1]) cyl(b,[cx+s*19,h+111,z-49],14,17,45,'af6364',8);
@@ -2244,7 +2255,7 @@
           } else {
             const a=x-63;
             for(const s of [-1,1]) box(b,[a+s*35,h+43,z-49],7,90,7,steel);
-            cyl(b,[a,h+66,z-49],52,52,103,'5d4966');
+            cyl(b,[a,h+66,z-49],52,52,103,'board:5d4966');
             cyl(b,[a,h+169,z-49],64,4,46,'367294');
             for(const dy of [82,146]) hoop(b,[a,h+dy,z-49],52,4,steel);
           }
@@ -2307,13 +2318,13 @@
     layer('headlands & palms',b=>{
       across(643,2000,(x,i)=>{
         const h=range(145,423);
-        oval(b,[x,L-71,-2380],[range(441,789),h,454],pick(['986388','ac7194','825e87']),10,5,true);
+        hill(b,[x,L-71,-2380],[range(441,789),h,454],pick(['986388','ac7194','825e87']),10,5,{rough:.42});
       });
       across(1110,1210,(x,i)=>{
         if((i+side)%3===0)return;
         const z=range(-1720,-1400);
-        oval(b,[x,L-50,z],[417,153,296],'a45753',12,5,true);
-        oval(b,[x,L-5,z],[403,133,273],'f4ae59',12,5,true);
+        hill(b,[x,L-50,z],[417,153,296],'a45753',12,5,{rough:.3});
+        hill(b,[x,L-5,z],[403,133,273],'f4ae59',12,5,{rough:.3});
         for(let j=-1;j<=1;j++){
           const a=x+j*135,y=L+range(284,427),u=a+j*74;
           // Skip after the draw above, so boats and islands keep their RNG stream.
@@ -2353,8 +2364,8 @@
     });
     const tower=mid-501;
     if(!side)layer('beacon',b=>{
-      oval(b,[tower,level-32,-520],[237,135,151],'68526b',10,5,true);
-      for(let j=0;j<5;j++) cyl(b,[tower,level+48+88*j,-521],103-10*j,93-10*j,88,j%2?'da4943':cream,14);
+      hill(b,[tower,level-32,-520],[237,135,151],'68526b',10,5,{rough:.3});
+      for(let j=0;j<5;j++) cyl(b,[tower,level+48+88*j,-521],103-10*j,93-10*j,88,'plaster:'+(j%2?'da4943':cream),14);
       cyl(b,[tower,level+487,-521],83,83,21,navy,14);
       for(const s of [-1,1]) {
         box(b,[tower+46*s,level+548,-521],9,93,13,navy);

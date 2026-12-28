@@ -17,6 +17,8 @@ $License = Join-Path $Root 'runtime\node\LICENSE'
 $Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_screens'
 # Relief and roughness of the ground pictures.
 $Surfaces += 'Timber','Stone','Grain','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt' | ForEach-Object { "${_}_Form" }
+# Walls and roofs of the backdrop.
+$Surfaces += 'Wall_brick','Wall_roof','Wall_board','Wall_plaster','Wall_block','Wall_leaf'
 $Stamp = Join-Path $Root 'Saved\ClawSurfaces.txt'
 $Tracks = 'menu','harbor','tavern','pirates','aquarium','rooftops','market','bath','winter','lounge','backyard','orbit','kitchen','abbey'
 $TrackSecond = 48000 * 2 * 2
@@ -244,7 +246,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
-    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
+    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Facades.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',
     'core\aftermath.js',

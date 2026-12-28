@@ -8,7 +8,12 @@
         pink='c44554', teal='207476', green='798d40', nut='734332', lilac='8679b1';
   const colors=new Map();
   function rgb(key){
-    if(!colors.has(key))colors.set(key,key.match(/../g).map(v=>parseInt(v,16)/255));
+    if(!colors.has(key)){
+      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.
+      const cut=key.indexOf(':')+1,color=key.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);
+      if(cut)color.kind=key.slice(0,cut-1);
+      colors.set(key,color);
+    }
     return colors.get(key);
   }
   function atelier(b,x=0,y=0,z=0){
@@ -1245,15 +1250,15 @@ function dressDistrict(id,u){
   }
   function windowAt(x,y,z,w,H,lit,sash='392c34'){
     m.box(x,y,z,w+14,H+18,10,night);
-    (lit?g:m).box(x,y,z+6,w,H,5,lit||'4b4858');
+    (lit?g:m).box(x,y,z+6,w,H,5,lit||'glass:4b5868');
     m.box(x,y-H*.5-5,z+9,w+24,8,21,sash);
     m.box(x,y,z+10,5,H+4,6,sash);
     m.box(x,y+H*.11,z+10,w,5,6,sash);
   }
   function cottage(x,base,z,w,H,k,snow=false){
     const W=w*.5,top=base+H,rise=w*(.21+.17*vary(k,6));
-    const wall=['b97754','9f5364','b79d80','8a8a68','a5705a','895153'][(k+side+6)%6];
-    const roof=snow?'bfddeb':['713d4d','5f4552','84493f','6a4a50'][(k+side+8)%4];
+    const wall=(k%3?'plaster:':'board:')+['b97754','9f5364','b79d80','8a8a68','a5705a','895153'][(k+side+6)%6];
+    const roof=snow?'bfddeb':'roof:'+['713d4d','5f4552','84493f','6a4a50'][(k+side+8)%4];
     m.box(x,base+H/2,z-w*.36,w,H,w*.72,wall);
     m.tri([x-W,top-1,z],[x+W,top-1,z],[x,top+rise,z],wall);
     for(const s of [-1,1]){
@@ -1300,11 +1305,11 @@ function dressDistrict(id,u){
     // Limewash below, dark larch above. The painted board is the balcony front.
     const W=w*.5,low=w*.36,up=w*.36,top=y+low+up,rise=w*.27;
     const tall=Math.min(30,w*.74/(text.length-.33)),rail=y+low+tall*.93+6;
-    m.box(x,y+low*.5,z-w*.3,w,low,w*.6,'e8d6b6');
+    m.box(x,y+low*.5,z-w*.3,w,low,w*.6,'plaster:e8d6b6');
     m.box(x,y+low+up*.5,z-w*.3,w*1.03,up,w*.61,larch);
-    m.tri([x-W,top,z+3],[x+W,top,z+3],[x,top+rise,z+3],larch);
+    m.tri([x-W,top,z+3],[x+W,top,z+3],[x,top+rise,z+3],'board:'+larch);
     for(const s of [-1,1]){
-      m.box(x+s*W*.6,top+rise*.4+8,z-w*.26,Math.hypot(W,rise)*1.22,15,w*.78,'7e4238',[0,0,-s*Math.atan2(rise,W)]);
+      m.box(x+s*W*.6,top+rise*.4+8,z-w*.26,Math.hypot(W,rise)*1.22,15,w*.78,'roof:7e4238',[0,0,-s*Math.atan2(rise,W)]);
       windowAt(x+s*w*.31,y+low*.46,z+4,w*.14,low*.4,saffron);
       for(const q of [-1,1])m.box(x+s*w*.31+q*w*.12,y+low*.46,z+6,w*.05,low*.48,7,paint);
     }
@@ -1315,7 +1320,7 @@ function dressDistrict(id,u){
     m.box(x,y+low-4,z+w*.08,w*.96,9,w*.17,larch);
     tafel(x,rail,z+w*.15,tall,text,paint,paper);
     for(let k=-4;k<=4;k++)m.ball(x+k*w*.1,rail+tall*.93+10,z+w*.15,14,9,9,k%2?'bb4a42':'4f7a3f',6,3);
-    m.box(x-W*.5,top+rise*.88,z-w*.36,26,rise*.9,28,'cdb796');
+    m.box(x-W*.5,top+rise*.88,z-w*.36,26,rise*.9,28,'plaster:cdb796');
     m.box(x-W*.5,top+rise*1.34,z-w*.36,36,9,38,dusk);
   }
   function krughaus(x,y,z,s){
@@ -1389,8 +1394,8 @@ function dressDistrict(id,u){
     const offset=(side%2?1:-1)*391,deck=h+190;
     for(let i=-1;i<=1;i++){
       const x=offset+276*i,z=-856-55*i;
-      m.box(x,h+65,z,279,236,368,stone);
-      m.box(x,deck-7,z,280,14,385,'b09679');
+      m.box(x,h+65,z,279,236,368,'block:'+stone);
+      m.box(x,deck-7,z,280,14,385,'board:b09679');
       for(let k=0;k<4;k++)m.box(x-99+66*k,h+39,z+186,59,32,8,k%2?'635869':'82727c');
     }
     const at=i=>[offset+300*i,deck,-792-55*i];
@@ -1524,8 +1529,8 @@ function dressDistrict(id,u){
     const offset=(side%2?1:-1)*391;
     for(let i=-1;i<=1;i++){
       const x=offset+276*i,z=-856-55*i;
-      m.box(x,h+11,z,279,128,368,stone);
-      m.box(x,h+75,z,280,14,385,'b09679');
+      m.box(x,h+11,z,279,128,368,'block:'+stone);
+      m.box(x,h+75,z,280,14,385,'board:b09679');
       for(let j=0;j<2;j++){
         const X=x+j*133-72;
         cottage(X,h+82,z+96,123+vary(i,j)*18,101+vary(j,i+3)*190,i*2+j);
@@ -1573,7 +1578,7 @@ function dressDistrict(id,u){
 
   // Backyard: hay-coloured rises and a pale alpine ridge break up the green.
   function alm(){
-    const wiese=(x,z,w,H,c)=>m.ball(x,h-40,z,w,H,190,c,14,5);
+    const wiese=(x,z,w,H,c)=>CT.craft?CT.craft.hill(u.b,[x,h-40,z],[w,H,190],rgb(c),{rough:.07}):m.ball(x,h-40,z,w,H,190,c,14,5);
     const heu=(x,y,z)=>{
       m.pot(x,y,z,34,20,58,'bd9f52',8);
       m.pot(x,y+52,z,26,3,46,'d0b566',8);
@@ -1583,9 +1588,10 @@ function dressDistrict(id,u){
       // Two facets and a snow cap, like a painted theatre flat.
       const x=j*610+150*(vary(j,2)-.5),w=470+150*vary(j,5),H=900+330*vary(j,side+1),z=-1430-(j%2)*(j%2)*90;
       const A=[x,H,z],L=[x-w,-30,z],R=[x+w*.85,-30,z],F=[x+w*.12,-30,z+w*.35];
-      m.tri(L,F,A,'8ea6a8');m.tri(F,R,A,'6d8894');
+      if(CT.craft)CT.craft.peak(u.b,[x,-30,z],[w,H+30,w*.42],rgb('7f959d'),{snow:rgb('eaf1f2'),share:.58});
+      else{m.tri(L,F,A,'8ea6a8');m.tri(F,R,A,'6d8894');}
       const cut=(q,t)=>q.map((v,i)=>A[i]+(v-A[i])*t+(i===2?7:0)),T=[A[0],A[1]+3,A[2]+7];
-      m.tri(cut(L,.29),cut(F,.4),T,'e4ebe4');m.tri(cut(F,.4),cut(R,.24),T,'bccdd2');
+      if(!CT.craft){m.tri(cut(L,.29),cut(F,.4),T,'e4ebe4');m.tri(cut(F,.4),cut(R,.24),T,'bccdd2');}
       if(side===1&&j===1){
         m.box(x,H+30,z+8,9,78,9,larch);m.box(x,H+44,z+8,40,9,9,larch);
       }
@@ -1606,10 +1612,10 @@ function dressDistrict(id,u){
   function hof(x,y,z,w,text){
     // Red barn, cream trim, light in the hayloft.
     const W=w*.5,H=w*.44,top=y+H,rise=w*.3,trim='e9dcc3';
-    m.box(x,y+H*.5-14,z-w*.32,w,H+28,w*.64,brick);
-    m.tri([x-W,top,z+1],[x+W,top,z+1],[x,top+rise,z+1],brick);
+    m.box(x,y+H*.5-14,z-w*.32,w,H+28,w*.64,'board:'+brick);
+    m.tri([x-W,top,z+1],[x+W,top,z+1],[x,top+rise,z+1],'board:'+brick);
     for(const s of [-1,1]){
-      m.box(x+s*W*.6,top+rise*.4+8,z-w*.28,Math.hypot(W,rise)*1.22,14,w*.8,'584241',[0,0,-s*Math.atan2(rise,W)]);
+      m.box(x+s*W*.6,top+rise*.4+8,z-w*.28,Math.hypot(W,rise)*1.22,14,w*.8,'roof:584241',[0,0,-s*Math.atan2(rise,W)]);
       m.box(x+s*(W-5),y+H*.5,z+3,10,H,8,trim);
       m.box(x+s*w*.16,y+H*.34,z+7,7,H*.68,8,trim);
       windowAt(x+s*w*.33,y+H*.42,z+4,w*.11,H*.28,saffron);
@@ -1644,9 +1650,9 @@ function dressDistrict(id,u){
   }
   function kapelle(x,y,z,s){
     // Village chapel with a copper onion.
-    const lime='ece0c6',X=x-30*s;
+    const lime='plaster:ece0c6',X=x-30*s;
     m.box(x+62*s,y+40*s,z-40*s,120*s,130*s,90*s,lime);
-    for(const q of [-1,1])m.box(x+62*s,y+127*s,z+(q*24-40)*s,130*s,9*s,68*s,'7d4a3e',[q*.72,0,0]);
+    for(const q of [-1,1])m.box(x+62*s,y+127*s,z+(q*24-40)*s,130*s,9*s,68*s,'roof:7d4a3e',[q*.72,0,0]);
     for(let k=0;k<2;k++)windowAt(x+(38+k*48)*s,y+52*s,z+6*s,15*s,34*s,saffron);
     m.box(X,y+100*s,z,66*s,252*s,62*s,lime);
     m.box(X,y+227*s,z,76*s,9*s,72*s,'c9a86a');
@@ -1729,7 +1735,7 @@ function dressDistrict(id,u){
     const hero=[1,0,-1,-1][side];
     for(let j=-3;j<=3;j++){
       const own=j===hero,X=j*312+45*side,Z=-580-Math.abs(j)*93,top=own?590:370+360*vary(side,j);
-      m.box(X,top*.5,Z,175,top,141,j%2?'20253e':'242842');
+      m.box(X,top*.5,Z,175,top,141,j%2?'brick:20253e':'brick:242842');
       for(let k=0;k<7;k++){
         const y=top-29-44*k;
         m.box(X,y,Z+76,170,39,12,'131a2d');
@@ -1751,7 +1757,7 @@ function dressDistrict(id,u){
         g.ball(X,top+141,Z,6,6,6,rose,6,4);
         for(let i=0;i<2;i++)m.box(X,top+102+i*18,Z,80-i*27,3,4,stone);
       }else{
-        m.pot(X,top+23,Z,54,54,91,'433047',14);
+        m.pot(X,top+23,Z,54,54,91,'board:433047',14);
         for(let k=0;k<3;k++)m.pot(X,top+32+30*k,Z,57,57,6,night,14);
         m.pot(X,top+112,Z,62,3,38,'785572',14);
         for(const s of [-1,1])m.box(X+s*36,top+10,Z,9,42,18,night);
@@ -1928,13 +1934,13 @@ function dressDistrict(id,u){
       const X=714*s,Z=-645;
       for(let j=-1;j<=1;j++){
         const x=X+j*126,top=508+224*(1-Math.abs(j))+85*vary(side,j);
-        m.pot(x,h,Z,85,69,top,'635976',8);
+        m.pot(x,h,Z,85,69,top,'block:635976',8);
         for(let k=0;k<3;k++){
           const y=h+top-173*k;
           m.pot(x,y-15,Z,80,87,20,'b98a52',8);
           windowAt(x,y-83,Z+63,26,71,vary(k,j+s)>.3?'eba263':null);
         }
-        m.pot(x,h+top,Z,92,7,201,verdigris,8);
+        m.pot(x,h+top,Z,92,7,201,'roof:'+verdigris,8);
         m.pot(x,h+top+195,Z,8,2,68,gold,6);
         m.ball(x,h+top+248,Z,10,14,10,gold,6,5);
       }

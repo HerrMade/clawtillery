@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const list=text=>[...text.matchAll(/'([A-Za-z]+)'/g)].map(m=>m[1]).sort();
 const grounds=list(/^grounds = (.+)$/m.exec(read('BuildMaterials.py'))[1]);
+const walls=[.../^walls = (.+)$/m.exec(read('BuildMaterials.py'))[1].matchAll(/'(\w+)'/g)].map(m=>m[1]);
 
 // Brightness and channel means of an 8 bit RGB PNG as produced by RenderSurfaces.py.
 function luma(file){
@@ -49,11 +50,15 @@ test('jede Bodentextur hat eine Szene, ein Farbziel und wird normal wiederholt',
  assert.equal(steep(render),steep(read('BuildMaterials.py')),'Relief wird mit einer anderen Steilheit gelesen als gespeichert');
 });
 
-for(const name of grounds.flatMap(name=>[name,name+'_Form']))test('Bodentextur '+name+' passt am Rand nahtlos aneinander',()=>{
+for(const name of [...grounds.flatMap(name=>[name,name+'_Form']),...walls])test('Bodentextur '+name+' passt am Rand nahtlos aneinander',()=>{
  const image=luma(path.join(__dirname,'Surfaces',name+'.png'));
  // A relief that is not level on average would tilt the whole floor.
- if(name.endsWith('_Form'))for(const side of [0,1])assert.ok(Math.abs(image.mean[side]-.5)<.004,name+' steht schief');
- assert.equal(image.wide,2048);assert.equal(image.high,2048);
+ const wall=walls.includes(name);
+ if(wall||name.endsWith('_Form'))for(const side of [0,1])assert.ok(Math.abs(image.mean[side]-.5)<.004,name+' steht schief');
+ // The material divides the brightness of a wall by this mean.
+ if(wall)assert.ok(Math.abs(image.mean[2]-+/^WHITE = ([\d.]+)/m.exec(read('BuildMaterials.py'))[1])<.02,name+' '+image.mean);
+ const size=wall?1024:2048;
+ assert.equal(image.wide,size);assert.equal(image.high,size);
  for(const row of steps(image)){
   // A joint may lie on the border. It must then look like the joints inside the picture.
   const border=row.at(-1),inside=[...row.slice(0,-1)].sort((a,b)=>a-b),usual=inside[Math.floor(inside.length*.97)];

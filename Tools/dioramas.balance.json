@@ -18,5 +18,6 @@
   {"find": "  function leaf(m,x,y,z,a,r,h,w,c,light){\n", "replace": "  function leaf(m,x,y,z,a,r,h,w,c,light){\n    if(CT.flora)return CT.flora.leaf(m.mesh,m.at(x,y,z),a,r,h,w,rgb(c),rgb(light));\n"},
   {"find": "    const h=241*s;\n", "replace": "    const h=241*s;\n    if(CT.flora)return CT.flora.palm(m.mesh,m.at(x,0,z),h,x*.013+z);\n"},
   {"find": "  function pine(m,x,z,s,snow){\n", "replace": "  function pine(m,x,z,s,snow){\n    if(CT.flora)return CT.flora.fir(m.mesh,m.at(x,0,z),243*s,x*.017+z,snow);\n"},
-  {"find": "const pair=[ground(id,0),ground(id,1)];", "replace": "const pair=[0,1].map(k=>CT.flora?.sprout(id,k)||ground(id,k));"}
+  {"find": "const pair=[ground(id,0),ground(id,1)];", "replace": "const pair=[0,1].map(k=>CT.flora?.sprout(id,k)||ground(id,k));"},
+  {"find": "    if(!colors.has(key))colors.set(key,key.match(/../g).map(v=>parseInt(v,16)/255));\n", "replace": "    if(!colors.has(key)){\n      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.\n      const cut=key.indexOf(':')+1,color=key.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);\n      if(cut)color.kind=key.slice(0,cut-1);\n      colors.set(key,color);\n    }\n"}
 ]

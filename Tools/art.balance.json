@@ -1,0 +1,20 @@
+[
+  {"find": "    if (!colors.has(hex)) colors.set(hex, hex.match(/../g).map(s => parseInt(s,16)/255));\n", "replace": "    if (!colors.has(hex)) {\n      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.\n      const cut=hex.indexOf(':')+1,color=hex.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);\n      if(cut)color.kind=hex.slice(0,cut-1);\n      colors.set(hex,color);\n    }\n"},
+  {"find": "  // An oval badge in a local XY plane.\n", "replace": "  // Hills and treetops of the backdrop. Ultra models them, every other grade keeps the facets.\n  const hill=(b,p,size,col,seg,rings,o)=>CT.craft?CT.craft.hill(b,p,size,c(col),o):oval(b,p,size,col,seg,rings,true);\n  const treetop=(b,p,size,col,seg,rings)=>CT.craft?CT.craft.treetop(b,p,size,c(col)):oval(b,p,size,col,seg,rings,true);\n  // An oval badge in a local XY plane.\n"},
+  {"find": "  function cottage(b,x,y,z,w,h,wall,roof) {\n", "replace": "  function cottage(b,x,y,z,w,h,wall,roof) {\n    wall='plaster:'+wall;roof='roof:'+roof;\n    if(CT.craft)box(b,[x,y-58,z],w*1.03,120,w*.69,'block:8d7f70');\n"},
+  {"find": "    box(b,[x+w*.31,y+h+w*.24,z],w*.116,w*.34,w*.14,wall);", "replace": "    box(b,[x+w*.31,y+h+w*.24,z],w*.116,w*.34,w*.14,'brick:9a5a4a');"},
+  {"find": "w*.182,h*.26,5,'4687a0');", "replace": "w*.182,h*.26,5,'glass:4687a0');"},
+  {"find": "        oval(b,[x,y-205,-2190],[730,375,695],pick(['75ba9c','8ac684','5ca994']),12,6,true);", "replace": "        hill(b,[x,y-205,-2190],[730,375,695],pick(['75ba9c','8ac684','5ca994']),12,6);"},
+  {"find": "          oval(b,[x+j*108,y,z+range(-48,44)],[162,range(142,207),157],pick(['74b55b','319779','9ac849','4cb772']),9,5,true);", "replace": "          treetop(b,[x+j*108,y,z+range(-48,44)],[162,range(142,207),157],pick(['74b55b','319779','9ac849','4cb772']),9,5);"},
+  {"find": "        oval(b,[x,L+63,-555],[137,range(79,142),94],i%2?'489663':'7aba3c',8,4,true);", "replace": "        treetop(b,[x,L+63,-555],[137,range(79,142),94],i%2?'489663':'7aba3c',8,4);"},
+  {"find": "          const facade=pick([[", "replace": "          const facade=(row?'brick:':'plaster:')+pick([["},
+  {"find": "const col=on?pick(['ffb458','ffe797','75cdea','ffa299']):'191f42';", "replace": "const col=on?pick(['ffb458','ffe797','75cdea','ffa299']):'glass:191f42';"},
+  {"find": "c(on?'ffb456':'242141'));", "replace": "c(on?'ffb456':'glass:242141'));"},
+  {"find": "          box(b,[cx,h+53,z-49],68,104,75,'8e505b');", "replace": "          box(b,[cx,h+53,z-49],68,104,75,'brick:8e505b');"},
+  {"find": "            cyl(b,[a,h+66,z-49],52,52,103,'5d4966');", "replace": "            cyl(b,[a,h+66,z-49],52,52,103,'board:5d4966');"},
+  {"find": "        oval(b,[x,L-71,-2380],[range(441,789),h,454],pick(['986388','ac7194','825e87']),10,5,true);", "replace": "        hill(b,[x,L-71,-2380],[range(441,789),h,454],pick(['986388','ac7194','825e87']),10,5,{rough:.42});"},
+  {"find": "        oval(b,[x,L-50,z],[417,153,296],'a45753',12,5,true);\n        oval(b,[x,L-5,z],[403,133,273],'f4ae59',12,5,true);", "replace": "        hill(b,[x,L-50,z],[417,153,296],'a45753',12,5,{rough:.3});\n        hill(b,[x,L-5,z],[403,133,273],'f4ae59',12,5,{rough:.3});"},
+  {"find": "      oval(b,[tower,level-32,-520],[237,135,151],'68526b',10,5,true);", "replace": "      hill(b,[tower,level-32,-520],[237,135,151],'68526b',10,5,{rough:.3});"},
+  {"find": "93-10*j,88,j%2?'da4943':cream,14);", "replace": "93-10*j,88,'plaster:'+(j%2?'da4943':cream),14);"},
+  {"find": "  function oval(b,[x,y,z],[w,h,d],col,seg=8,rings=4,flat=false) {\n", "replace": "  function oval(b,[x,y,z],[w,h,d],col,seg=8,rings=4,flat=false) {\n    if(!flat&&CT.craft&&CT.craft.oval(b,[x,y,z],[w,h,d],c(col),seg,rings))return;\n"}
+]

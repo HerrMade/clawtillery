@@ -4,7 +4,8 @@ blender -b --factory-startup -P Tools/RenderSurfaces.py -- [Reef Lawn ...] [--ou
 
 Every scene is one square tile whose stones, blades or planks may cross the border. The tile is
 placed nine times side by side and the camera sees exactly the middle one, so the picture repeats
-without a seam. A second picture, <name>_Form.png, holds the slope in red and green (.5 is level,
+without a seam. The pictures in WALLS dress the houses of the backdrop. They have no colour of their own, so
+one file is enough: slope in red and green, brightness in blue (WHITE is the mean). For all others a second picture, <name>_Form.png, holds the slope in red and green (.5 is level,
 STEEP the largest value) and the roughness in blue. Mean colour and contrast come from TARGET,
 because the ground material of BuildMaterials.py divides by the mean.
 """
@@ -30,6 +31,10 @@ TARGET = {
     'Grain': ((.7573, .5312, .2054), .14),
     'Frost': ((.7423, .8367, .9401), .065),
 }
+
+# Walls and roofs of the backdrop with their relative contrast. Facades.cjs lays them 128 units wide.
+WALLS = {'Wall_brick': .26, 'Wall_roof': .30, 'Wall_board': .26, 'Wall_plaster': .10, 'Wall_block': .22, 'Wall_leaf': .42}
+WHITE = .4
 
 
 def smooth(a, b, x):
@@ -804,8 +809,115 @@ def frost(rng):
     ice.build('Ice', skin('Crystal', lambda k: (k.tint, 0, .2)))
 
 
+def rows_of(rng, courses, across, gap, round_, tall, look, tone, vary, waves, shift=.5, wobble=.03, dent=.03, uneven=0.0):
+    """Masonry in running bond. An even number of courses closes the pattern at the border."""
+    pile, high = Pile(), W / courses
+    for j in range(courses):
+        ends = cuts(rng, across, uneven) + (j % 2) * shift * W / across
+        for a, b in zip(ends, ends[1:]):
+            shade = np.array(tone) * (1 + rng.normal(0, vary)) * (1 + rng.normal(0, .015, 3))
+            slab(pile, rng, ((a + b) / 2, (j + .5) * high - W / 2), (b - a - gap, high - gap), tall, round_, np.clip(shade, .02, 1), waves,
+                 tilt=tuple(rng.normal(0, .014, 2)), wobble=wobble, dent=dent, base=rng.uniform(-.015, .02))
+    pile.build('Courses', look)
+
+
+def clay(k):
+    pits, soot = k.spots(11, .30, .5), k.noise(1.3, 5).ramp(.50, .74)
+    colour = k.tint * k.vary(2.2, .16) * k.vary(24, .14) * (pits * -.35 + 1.0) * (k.edge() * .25 + 1.0) * (soot * -.28 + 1.0)
+    return colour * (k.hollow(.10).ramp(.3, .9) * -.45 + 1.0), k.noise(22, 5) + k.noise(3, 3) * .6 - pits * .8, .85
+
+
+def lime(k):
+    return k.tint * k.vary(20, .22) * k.vary(1.3, .14), k.noise(26, 5), .95
+
+
+def brick(rng):
+    waves = field(rng, 512, 6, 90, .9), field(rng, 512, 4, 60, 1.0)
+    rows_of(rng, 16, 6, .085, .05, .11, skin('Clay', clay, .020), (.40, .40, .40), .17, waves)
+    pit = field(rng, 512, 20, 200, .5)
+    # Pale joints. The material takes everything above the mean brightness by a third for lime.
+    ground(lambda x, y: .045 + .012 * read(pit, x, y), lambda x, y: np.tile((.80, .80, .80), (len(x), 1)), skin('Lime', lime, .02, True))
+
+
+def roof(rng):
+    """Beaver tails: every course covers the joints of the one below, with a round free rim."""
+    waves = field(rng, 512, 6, 90, .9), field(rng, 512, 4, 50, 1.0)
+    pile, courses, across = Pile(), 8, 8
+    high, wide = W / courses, W / across
+    for j in range(courses):
+        for i in range(across):
+            # As in slate() the free rim points to +y here and downwards in the game.
+            shade = np.array((.42, .42, .42)) * (1 + rng.normal(0, .15))
+            slab(pile, rng, ((i + .5 + .5 * (j % 2)) * wide - W / 2 + rng.normal(0, .012), (j + .5) * high - W / 2 - .10 + rng.normal(0, .012)),
+                 (wide - .045, high + .34), .11, .40, np.clip(shade, .05, 1), waves,
+                 tilt=(rng.normal(0, .010), .17 + rng.normal(0, .010)), wobble=.02, dent=.02, base=.22)
+    pile.build('Tiles', skin('Clay', clay, .020))
+    ground(lambda x, y: x * 0, lambda x, y: np.tile((.06, .06, .06), (len(x), 1)), plain('Batten'))
+
+
+def board(rng):
+    """Ten boards of the same width, so Facades.cjs can lay a single beam on one of them."""
+    waves = field(rng, 512, 2, 24, .9), field(rng, 512, 2, 30, 1.1)
+    pile = Pile()
+    for k in range(10):
+        start = rng.uniform(0, W)
+        shade = np.array((.42, .42, .42)) * rng.uniform(.80, 1.18)
+        slab(pile, rng, (k + .5 - W / 2, start - W / 2), (.955, W - .03), .10, .05, shade, waves,
+             tilt=(rng.normal(0, .014), 0), wobble=.014, dent=.02, base=rng.uniform(0, .03), step=.03)
+    pile.build('Boards', skin('Wood', wood, .018))
+    ground(lambda x, y: x * 0, lambda x, y: np.tile((.05, .05, .05), (len(x), 1)), plain('Gap'))
+
+
+def plaster(rng):
+    size = 1024
+    trowel, grit, wide = field(rng, size, 6, 40, .9), field(rng, size, 90, 380, .3), field(rng, 512, 1, 6, 1.0)
+
+    def look(k):
+        cracks = k.crack(.55, .008) * k.noise(.8, 2).ramp(.56, .64)
+        damp = k.noise(.7, 6).ramp(.48, .74)
+        return k.tint * k.vary(9, .06) * (damp * -.14 + 1.0) * (cracks * -.45 + 1.0), k.noise(30, 4) * .5 - cracks, .95
+    ground(lambda x, y: .05 * read(trowel, x, y) + .016 * read(grit, x, y) + .03 * read(wide, x, y),
+           lambda x, y: np.full((len(x), 3), .5) * (1 + .05 * read(trowel, x, y) + .05 * read(grit, x, y))[:, None],
+           skin('Plaster', look, .03, True), 1024)
+
+
+def block(rng):
+    waves = field(rng, 512, 5, 120, 1.0), field(rng, 512, 3, 120, .95)
+    rows_of(rng, 6, 4, .075, .09, .15, skin('Ashlar', cobble, .045), (.42, .42, .42), .12, waves, wobble=.05, dent=.07, uneven=.22)
+    pit = field(rng, 512, 20, 200, .5)
+    ground(lambda x, y: .05 + .02 * read(pit, x, y), lambda x, y: np.tile((.30, .30, .30), (len(x), 1)), skin('Lime', lime, .02, True))
+
+
+def foliage(rng):
+    """Overlapping leaves of a treetop. Their tips point to +y here and downwards in the game."""
+    count, rows, cols = 2300, 9, 4
+    level = np.sort(rng.uniform(0, 1, count))
+    x, y = rng.uniform(-W / 2, W / 2, (2, count))
+    long, wide = rng.uniform(.72, 1.15, count), rng.uniform(.40, .52, count)
+    turn, tip = rng.normal(0, .62, count), rng.normal(.10, .22, count)
+    roll, curl = rng.normal(0, .22, count), rng.uniform(.10, .45, count)
+    v, u = np.meshgrid(np.linspace(0, 1, rows + 1), np.linspace(-1, 1, cols + 1), indexing='ij')
+    u, v = u.ravel()[None], v.ravel()[None]
+    # Broad below the middle, pointed at the end, folded along the vein.
+    half = wide[:, None] * .5 * np.sin(np.pi * np.clip(v, 0, 1) ** .72) ** .8
+    a, b = u * half, (v - .5) * long[:, None]
+    up = .75 * level[:, None] + .22 * np.abs(a) + roll[:, None] * a - tip[:, None] * b - curl[:, None] * v * v * .35
+    c, s = np.cos(turn)[:, None], np.sin(turn)[:, None]
+    verts = np.stack([x[:, None] + a * c - b * s, y[:, None] + a * s + b * c, up], 2)
+    # Leaves deep inside the crown lie in shadow. The mean is levelled later.
+    tone = (.10 + .42 * level ** 1.4) * (1 + rng.normal(0, .13, count))
+    vein = 1 + .28 * (np.abs(u) < .1) * (v < .96)
+    tint = np.clip(tone[:, None] * vein * (1.06 - .16 * v), .02, 1)[:, :, None] * np.ones(3)
+    faces = (np.arange(count)[:, None, None] * u.size + lattice(cols, rows)[None]).reshape(-1, 4)
+    pile = Pile()
+    pile.add(verts.reshape(-1, 3), faces, tint.reshape(-1, 3), np.repeat(rng.uniform(0, 400, (count, 3)), u.size, 0))
+    pile.build('Leaves', skin('Leaf', lambda k: (k.tint * k.vary(9, .10), k.noise(16, 3), .7), .010))
+    ground(lambda x, y: x * 0 - .3, lambda x, y: np.tile((.03, .03, .03), (len(x), 1)), plain('Shade'))
+
+
 SCENES = {'Reef': reef, 'Lawn': lawn, 'Slate': slate, 'Stone': stone, 'Timber': timber, 'Enamel': enamel,
-          'Alloy': alloy, 'Felt': felt, 'Grain': grain, 'Frost': frost}
+          'Alloy': alloy, 'Felt': felt, 'Grain': grain, 'Frost': frost,
+          'Wall_brick': brick, 'Wall_roof': roof, 'Wall_board': board, 'Wall_plaster': plaster, 'Wall_block': block, 'Wall_leaf': foliage}
 
 
 def stage(size, samples):
@@ -907,7 +1019,12 @@ def main():
         scene.render.filepath = raw
         bpy.ops.render.render(write_still=True)
         data, mean = finish(name, load(raw))
-        save(os.path.join(where, name + '.png'), data)
+        if name in WALLS:
+            light = load(raw) @ (.3, .59, .11)
+            light /= light.mean()
+            light = 1 + (light - 1) * WALLS[name] / light.std()
+        else:
+            save(os.path.join(where, name + '.png'), data)
         # Second look at the same scene: slope along both picture axes and roughness.
         for switch in SWITCHES:
             switch.default_value = 1.0
@@ -918,7 +1035,9 @@ def main():
         # Level on average, also after the steepest spots are cut off.
         for _ in range(8):
             form[..., :2] += .5 - np.clip(form[..., :2], 0, 1).mean((0, 1))
-        save(os.path.join(where, name + '_Form.png'), np.clip(form, 0, 1))
+        if name in WALLS:
+            form[..., 2] = light * WHITE
+        save(os.path.join(where, name + ('.png' if name in WALLS else '_Form.png')), np.clip(form, 0, 1))
         print('CLAW', name, 'raw mean', mean.round(3), 'slope', lean.round(3), 'rough', form[..., 2].mean().round(2))
 
 

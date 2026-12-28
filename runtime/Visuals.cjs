@@ -4,6 +4,8 @@
 global.window=globalThis;
 for (const name of 'gl art coats forge util matinee express dredge levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath'.split(' ')) require('./core/'+name);
 const {flora,dress}=require('./Flora.cjs');
+const facades=require('./Facades.cjs');
+facades.install();
 const skip=()=>{};
 const MESHER=Symbol('native mesher'),STAGE=Symbol('native stage details');
 // Every entry of level.props goes off when a blast reaches it, see Arcade.blast in core/rules.js.
@@ -142,6 +144,7 @@ function createView(sim,quality='ultra') {
     disposeMesh:skip,disposePost:skip};
   // Read by leaf(), palm() and pine() of the core while the stage is built.
   CT.flora=quality==='ultra'?flora:null;
+  CT.craft=quality==='ultra'?facades.land:null;
   const v=new NativeView(renderer,sim,{quality});
   if(v.ultra)dress(v);
   v.mesher.update(v.camera.pos,Infinity);

@@ -40,5 +40,15 @@
   {
     "find": "        n.userData.supported=T.solid(x,y-5,z) && !T.solid(x,y+6,z);",
     "replace": "        n.userData.supported=T.solid(x,y-5,z) && !T.solid(x,y+6,z);\n        // Losing a corner must not leave an apparent bridge over a crater.\n        if(n.userData.grid && n.userData.supported){\n          corners: for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){\n            if(!T.solid(x+i*22,y-1,z+j*19)){n.userData.supported=false;break corners;}\n          }\n        }"
-  }
+  },
+  {"find": "    if(!colors.has(key)) colors.set(key,key.match(/../g).map(v=>parseInt(v,16)/255));\n", "replace": "    if(!colors.has(key)){\n      // 'roof:ad5358' also names a material for the Ultra backdrop, see runtime/Facades.cjs.\n      const cut=key.indexOf(':')+1,color=key.slice(cut).match(/../g).map(v=>parseInt(v,16)/255);\n      if(cut)color.kind=key.slice(0,cut-1);\n      colors.set(key,color);\n    }\n"},
+  {"find": "  function fir(b,x,y,z,size,snow){\n", "replace": "  function fir(b,x,y,z,size,snow){\n    if(CT.craft)return CT.craft.conifer(b,[x,y,z],size,x*.017+z,snow);\n"},
+  {"find": "          cone(b,[x,0,-1030],718,0,h,'6985bb',7);\n", "replace": "          if(CT.craft){CT.craft.peak(b,[x,0,-1030],[718,h,560],rgb('6985bb'),{snow:rgb('daebff'),share:.5});continue;}\n          cone(b,[x,0,-1030],718,0,h,'6985bb',7);\n"},
+  {"find": "        box(b,[800,258,-268],702,451,415,'904454');", "replace": "        box(b,[800,258,-268],702,451,415,'board:904454');"},
+  {"find": "const lead='221e38', wall='736486', accent='c79865', roof='1b485f'", "replace": "const lead='221e38', wall='block:736486', accent='c79865', roof='roof:1b485f'"},
+  {"find": "      cone(b,[x,-3,-1400],460,314,h*.83,'6b5173',8);\n      cone(b,[x,h*.81,-1400],315,89,h*.43,'684c6e',8);", "replace": "      if(CT.craft)CT.craft.peak(b,[x,-3,-1400],[460,h*1.24,430],rgb('6b5173'),{sharp:.72});\n      else{\n        cone(b,[x,-3,-1400],460,314,h*.83,'6b5173',8);\n        cone(b,[x,h*.81,-1400],315,89,h*.43,'684c6e',8);\n      }"},
+  {"find": "    box(b,[x,y+H*.5,z],W,H,132,col);\n    box(b,[x,y+H*.56,z+66],W*.88,H*.71,12,dusk);", "replace": "    box(b,[x,y+H*.5,z],W,H,132,'board:'+col);\n    box(b,[x,y+H*.56,z+66],W*.88,H*.71,12,dusk);"},
+  {"find": "      box(b,[x+s*W*.211,y+H*.54,z+82],W*.31,H*.49,5,teal);", "replace": "      box(b,[x+s*W*.211,y+H*.54,z+82],W*.31,H*.49,5,'glass:'+teal);"},
+  {"find": "        b.tri([X-d,Y,z],[X+d,Y+9,z],[X+6,Y-38,z+13],rgb(green[j%3]));\n        b.tri([X-d*.8,Y+6,z+5],[X+12,Y+12,z+2],[X-4,Y-21,z+16],rgb(green[2+(j%3)]));", "replace": "        if(CT.craft){\n          CT.craft.ivy(b,[X,Y,z],d,rgb(green[j%3]));\n          CT.craft.ivy(b,[X-6,Y+5,z+7],d*.8,rgb(green[2+(j%3)]));\n        }else{\n          b.tri([X-d,Y,z],[X+d,Y+9,z],[X+6,Y-38,z+13],rgb(green[j%3]));\n          b.tri([X-d*.8,Y+6,z+5],[X+12,Y+12,z+2],[X-4,Y-21,z+16],rgb(green[2+(j%3)]));\n        }"},
+  {"find": "cone(b,[xx,h,zz],6,0,len,k%2?'51ab64':'85ca59',4,[.15,0,sin(k)*.29]);", "replace": "if(CT.craft)CT.craft.reed(b,[xx,h,zz],len,sin(k)*.29,rgb(k%2?'51ab64':'85ca59'));\n          else cone(b,[xx,h,zz],6,0,len,k%2?'51ab64':'85ca59',4,[.15,0,sin(k)*.29]);"}
 ]
