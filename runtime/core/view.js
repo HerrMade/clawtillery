@@ -1644,6 +1644,12 @@
           }
         }
       }
+      // At the bottom of a narrow crater every one of these views ends at the wall, inside the fur.
+      // Only a steep look from above is free there.
+      if(best.reach<30)for(const tilt of [1.3,1.42]) {
+        const axis=aim(yaw,tilt),ray=terrain.rayCast(pivot,axis,90),reach=ray?ray.dist-6:82;
+        if(reach>best.reach+15 && !surface.sphereHit(...along(pivot,axis,reach),4))best={axis,reach};
+      }
       return best;
     }
     // Clip the smoothed boom, including shake, and protect the near plane.
