@@ -189,6 +189,18 @@
     "replace": "      // Only trade a safe perch for a shorter shot when the water will reach"
   },
   {
+    "find": "const a = i * Math.PI / 4 + 0.2, h = i % 2 ? 170 : 110;",
+    "replace": "const a = i * Math.PI / 4 + 0.2, h = i % 2 ? 62 : 38;"
+  },
+  {
+    "find": "        if (!c.alive || d > 300) continue;\n        const amt = Math.min(c.hp, 130 / Math.max(60, d));",
+    "replace": "        if (!c.alive || d > 140) continue;\n        const amt = Math.min(c.hp, 330 / Math.max(15, d));"
+  },
+  {
+    "find": "const e = this._evalBoom(ctx, b.x, b.y, b.z, 24, 20);",
+    "replace": "const e = this._evalBoom(ctx, b.x, b.y, b.z, ...this._boomOf('catnipBomblet'));"
+  },
+  {
     "find": "dry=s.turn.waterLevel+this._rise()*2+20;",
     "replace": "dry=Math.max(s.turn.waterLevel+20,this._nextWater(cat)+CAT_R+4);"
   },

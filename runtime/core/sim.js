@@ -96,7 +96,7 @@
     yarnRocket: { impact: true, wind: 1, boom: [48, 50], catImpulse: .79 },
     hairball: { bounce: 0.45, boom: W.hairball.boom, spin: 8 },
     catnipCluster: { bounce: 0.45, boom: [36, 28], spin: 8, cluster: 5 },
-    catnipBomblet: { impact: true, catDelay: .10, wind: 0.4, boom: [24, 20], spin: 10 },
+    catnipBomblet: { impact: true, catDelay: .10, wind: 0.4, boom: [40, 22], spin: 10 },
     laserMissile: { impact: true, homing: true, boom: [44, 48] },
     fishbone: { impact: true, boomerang: true, boom: [28, 34], spin: 14 },
     fish: { impact: true, wind: 0.3, boom: [30, 25] },
@@ -2209,7 +2209,8 @@
             (this._deferBoom=this._deferBoom||[]).push([o.x,o.y+9,o.z,o.type==='fake'?54:30,o.type==='fake'?31:20,sourceId,attack]);
           continue;
         }
-        if (o.type === 'sunbeam') continue;
+        // Bomblets of one can fly close together. A blast would throw its siblings far off the map.
+        if (o.type === 'sunbeam' || o.type === 'catnipBomblet' && weapon === o.type) continue;
         const f = 1 - d / (r + 8);
         let nx = 0, ny = 1, nz = 0; if (d > 0.5) { nx = (o.x - x) / d; ny = (o.y - y) / d + 0.5; nz = (o.z - z) / d; }
         o.vx += nx * 300 * f; o.vy += ny * 300 * f; o.vz += nz * 300 * f; o.rest = false; if (o.kind === 'crate') o.landed = true;
@@ -2778,7 +2779,7 @@
       }
       if (p.cluster) {
         for (let i = 0; i < p.cluster; i++) {
-          const a = this.rng() * Math.PI * 2, s = 80 + this.rng() * 120;
+          const a = this.rng() * Math.PI * 2, s = 25 + this.rng() * 50; // about 1.5 s in the air, lands 35 to 130 units out
           this.objs.push({ id: this.nextId++, kind: 'proj', type: 'catnipBomblet', x: o.x, y: o.y + 6, z: o.z, vx: Math.cos(a) * s, vy: 220 + this.rng() * 200, vz: Math.sin(a) * s, yaw: a, pitch: 0, spin: 0, age: 0, owner: o.owner, team: o.team, fuse: null, rest: false });
         }
       }

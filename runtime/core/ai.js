@@ -1161,16 +1161,16 @@
       let gain = 0, loss = 0;
       if (deep) {
         for (let i = 0; i < 8; i++) {
-          const a = i * Math.PI / 4 + 0.2, h = i % 2 ? 170 : 110;
+          const a = i * Math.PI / 4 + 0.2, h = i % 2 ? 62 : 38;
           const b = s.trace('catnipBomblet', r.x, r.y + 6, r.z, Math.cos(a) * h, i % 2 ? 260 : 360, Math.sin(a) * h, null, 3);
           if (b.result !== 'boom') continue;
-          const e = this._evalBoom(ctx, b.x, b.y, b.z, 24, 20);
+          const e = this._evalBoom(ctx, b.x, b.y, b.z, ...this._boomOf('catnipBomblet'));
           gain += e.gain * 0.625; loss += e.loss * 0.625;
         }
       } else for (const c of s.cats) {
         const d = Math.hypot(c.x - r.x, c.z - r.z);
-        if (!c.alive || d > 300) continue;
-        const amt = Math.min(c.hp, 130 / Math.max(60, d));
+        if (!c.alive || d > 140) continue;
+        const amt = Math.min(c.hp, 330 / Math.max(15, d));
         if (c.id === ctx.cat.id) loss += amt * 2.5; else if (this._ally(c.team, this.team)) loss += amt * 1.6; else gain += amt;
       }
       ev.gain += gain; ev.loss += loss; ev.score = ev.gain - ev.loss;
