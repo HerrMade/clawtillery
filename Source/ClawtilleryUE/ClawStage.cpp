@@ -1359,7 +1359,9 @@ namespace ClawSky
     // One rendered half panorama plus a colour grade per level. Gain also scales the
     // ambient light, because the real-time sky light captures the dome.
     struct FMood { const TCHAR* Site; const TCHAR* Image; FLinearColor Tint; float Gain, Flare; };
-    static const FMood& Find(const FString& Level)
+    // A mission may play at another hour than its map usually does. Then the picture follows
+    // the mission, with a plain grade. Light and fog already come from there.
+    static const FMood& Find(const FString& Level,const FString& Hour)
     {
         static const FMood Moods[]=
         {
@@ -1377,8 +1379,16 @@ namespace ClawSky
             {TEXT("winter"),TEXT("Night"),FLinearColor(.92f,1.04f,1.08f),2.2f,2.2f},
             {TEXT("orbit"),TEXT("Night"),FLinearColor(.78f,.51f,.94f),1.16f,1.26f},
         };
-        for (const FMood& Mood:Moods) if (Level.Contains(Mood.Site)) return Mood;
-        return Moods[0];
+        static const FMood Hours[]=
+        {
+            {TEXT("day"),TEXT("Day"),FLinearColor(1.f,1.f,1.f),.92f,.35f},
+            {TEXT("sunset"),TEXT("Sunset"),FLinearColor(1.04f,.97f,.97f),1.1f,1.3f},
+            {TEXT("night"),TEXT("Night"),FLinearColor(1.05f,.92f,1.05f),1.8f,2.f},
+        };
+        const FMood* Own=&Moods[0];
+        for (const FMood& Mood:Moods) if (Level.Contains(Mood.Site)) {Own=&Mood;break;}
+        for (const FMood& Mood:Hours) if (Hour==Mood.Site && FCString::Strcmp(Mood.Image,Own->Image)!=0) return Mood;
+        return *Own;
     }
     // Light plan per level. Key and Air grade the beam and fog sent by the scene. Shade colours
     // the sky fill, Edge the cat rim, Bounce the ground reflection. Key, Shade and Edge stay
@@ -1427,7 +1437,7 @@ void AClawStage::BuildSky()
     constexpr int32 Columns=128;
     constexpr int32 Rows=64;
     constexpr double Depth=ClawSky::Skyline-ClawSky::Crop;
-    const double Bend=ClawSky::Develop(ClawSky::Find(Venue)).Bend;
+    const double Bend=ClawSky::Develop(ClawSky::Find(Venue,Hour)).Bend;
     if (!SkyDome) SkyDome=MakeMesh();
     SkyDome->SetCastShadow(false);
     SkyDome->SetVisibleInRayTracing(false);
@@ -1473,7 +1483,7 @@ void AClawStage::BuildSky()
 
 void AClawStage::DressSky()
 {
-    const ClawSky::FMood& Mood=ClawSky::Find(Venue);
+    const ClawSky::FMood& Mood=ClawSky::Find(Venue,Hour);
     auto* Look=LoadObject<UMaterialInterface>(nullptr,SkyGrade==1 ? TEXT("/Game/Claw/M_SkyLite.M_SkyLite") : TEXT("/Game/Claw/M_Sky.M_Sky"));
     auto* Picture=LoadObject<UTexture>(nullptr,*FString::Printf(TEXT("/Game/Claw/T_%s.T_%s"),Mood.Image,Mood.Image));
     SkyPaint=nullptr;
@@ -1501,10 +1511,11 @@ void AClawStage::PaintSky(const FLinearColor& Fog, const FLinearColor& Beam, con
 {
     // Assets load once per level or quality change. A missing asset is not retried every frame.
     const int32 Grade=bLow ? 1 : 0;
-    if (SkyGrade!=Grade || SkySite!=Venue)
+    const FString Site=Venue+TEXT(" ")+Hour;
+    if (SkyGrade!=Grade || SkySite!=Site)
     {
         SkyGrade=Grade;
-        SkySite=Venue;
+        SkySite=Site;
         DressSky();
     }
     if (!SkyDome || !SkyPaint) return;
@@ -1513,7 +1524,7 @@ void AClawStage::PaintSky(const FLinearColor& Fog, const FLinearColor& Beam, con
     const FVector Sunward=-Sun->GetForwardVector();
     const double Bearing=FMath::RadiansToDegrees(FMath::Atan2(Sunward.Y,Sunward.X));
     const double Sway=9.0*FMath::Sin(GetWorld()->GetTimeSeconds()*.011);
-    const ClawSky::FPlate& Plate=ClawSky::Develop(ClawSky::Find(Venue));
+    const ClawSky::FPlate& Plate=ClawSky::Develop(ClawSky::Find(Venue,Hour));
     SkyDome->SetWorldLocationAndRotation(Eye,FRotator(0.0,Bearing+Plate.Heading+Sway,0.0));
     SkyPaint->SetVectorParameterValue(TEXT("Sunward"),FLinearColor(float(Sunward.X),float(Sunward.Y),float(Sunward.Z),0.f));
     SkyPaint->SetVectorParameterValue(TEXT("Mist"),Fog);
@@ -1759,6 +1770,8 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             if (Pair.Value.Look==Ground.Get() || Pair.Value.Look==GroundLite.Get()) DressMap(Pair.Value.Paint);
         }
     }
+    Hour.Reset();
+    Frame->TryGetStringField(TEXT("hour"),Hour);
     LightDistrict(bLow);
     const ClawSky::FRig& Rig=ClawSky::Light(Venue);
     const FLinearColor Beam=Hue(Frame->GetArrayField(TEXT("light")))*Rig.Key;
@@ -1827,7 +1840,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
     PaintSky(Fog,Beam,Pos,bLow);
     // The cool, lower fill lets the key model the forms. Low has less bounce and keeps more of it.
     // Written once with every factor, so a resting level sends no light update at all.
-    const float SkyShare=(SkyDome && SkyPaint) ? ClawSky::Develop(ClawSky::Find(Venue)).Fill : 1.f;
+    const float SkyShare=(SkyDome && SkyPaint) ? ClawSky::Develop(ClawSky::Find(Venue,Hour)).Fill : 1.f;
     SkyFill->SetLightColor(Rig.Shade);
     SkyFill->SetIntensity(FMath::Lerp(2.3f,3.1f,Gloom)*Rig.Fill*(bLow ? 1.12f : 1.f)*SkyShare);
     if (SkyDome) Pace.SkyTo=SkyDome->GetComponentLocation();
