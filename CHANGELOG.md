@@ -1,0 +1,59 @@
+# Clawtillery für Windows · Changelog
+
+Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neueste zuerst. Ein Klick auf die Versionsnummer öffnet den Download und die vollständigen Hinweise zum jeweiligen Build.
+
+Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
+
+## 28. Dezember 2026
+
+### [v0.1.0-20261228-161008](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-161008) · Kamerafahrten, Teamringe und Fähre
+
+- Die Kamera fliegt beim Start direkt zur ersten Katze. Bei weiten Schüssen folgt sie dem Geschoss mit weniger Richtungswechseln. Unter Überhängen und beim Fallen hält sie mehr Abstand zum Fell.
+- Hinter ausgeblendeten Hindernissen bleibt der Teamring sichtbar. Im Siegerbild verdecken Kisten die Gewinnerkatze seltener.
+- An Steilhängen zittern Katze und Teamring weniger. Katzen bleiben seltener an Wänden hängen und springen unter leichten Überhängen zuverlässiger ab.
+- Auf der Piratenkarte kannst du von der Fähre abspringen, auch wenn sie dich gegen den Schiffsrumpf schiebt. Beim aktiven Laufen gegen die Schiffswand kann es noch ruckeln.
+
+### [v0.1.0-20261228-133741](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-133741) · Bewegung, Kamera und Katzenklappen
+
+- Katzen gleiten leichter an Fässern, Regalen und Wänden vorbei. Bis zu einer Zehntelsekunde nach dem Verlassen einer Kante kannst du noch springen oder einen Rückwärtssalto machen.
+- An Hängen, im Tunnel und am Wollseil sucht die Kamera freie Sicht. Wenn eine Katze zurück in einen Krater fällt, hebt sich die Kamera früher. Signalrauch verdeckt seltener das Geschehen.
+- Das Kater-Ass zeigt **SCHARF!** an, sobald du es zünden kannst. Beim Saugroboter warnt die Zielansicht vor einem möglichen Selbsttreffer direkt an einer Wand.
+- Fehlt der Boden am Ausgang einer Katzenklappe, fällt die Katze hindurch und kann landen. Die Endlosschleife zwischen den Klappen ist behoben.
+- Im Rennen zeigt die Missionstafel die Zielrichtung. Die Liga übernimmt die Flutwertung der Karte. Lange Namen haben im Siegerbild mehr Platz.
+
+### [v0.1.0-20261228-091445](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-091445) · Einschläge, Schaumschlacht und Online-Ergebnis
+
+- Bei verdeckten Einschlägen sucht die Kamera seitlich nach freier Sicht. Beim Tsunami folgt sie der Welle, bis du deine Katze bewegst. Auf der Übersichtskarte bleibt Platz um das Fadenkreuz.
+- Gehen in der **Schaumschlacht** alle Teams gleichzeitig unter, zählen im freien Spiel zuerst die Katzen und danach die Lebenspunkte unmittelbar vor der Flut. Bei Gleichstand bleibt es beim Remis. Mit **T** kannst du vor der Partie das klassische Remis wählen.
+- Sobald alle Gäste das Ergebnis bestätigt haben, verschwindet „wird übertragen“. Der Raum bleibt für die Revanche offen.
+
+### [v0.1.0-20261228-081352](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-081352) · Kampagne, Waffen und Wetter
+
+- Das Ergebnis erklärt, warum eine Mission oder ein Rennen verloren ging. Im Finale bekommt Lady Velvet ihre zweite Wasserrettung.
+- Fauch-Jet und Wollseil richten sich nach dem Laufen zuverlässiger aus. Beim Spielen an einem PC wartet die Übergabe auch nach einem Botzug auf die nächste Person.
+- Granaten kommen in Ecken besser zur Ruhe. Die Saugroboter-Bombe überwindet mehr Stufen. Die Minz-Streubombe verteilt ihre Ladungen rund ums Ziel und hat den gleichen Wirkungsradius wie die Haarballgranate.
+- Bots prüfen den Weg des Sprenghunds, berücksichtigen die zeitversetzten Explosionen der Thunfisch-Kette und setzen die Laserpunkt-Rakete an Ufern gezielter ein.
+- Himmel und Tageszeit passen zur Mission. Regen, Schnee und Wirkungsradien sind besser sichtbar. Der Team-Editor bietet mehr Platz für Namen.
+
+## 27. Dezember 2026
+
+### [v0.1.0-20261227-204344](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261227-204344) · Fauch-Jet, Fallschirm und Flut-KI
+
+- Am Boden kannst du den Fauch-Jet per Klick vorbereiten. Erst **W**, **S** oder die **Leertaste** verbrauchen eine Ladung. Drehen und Abbrechen sind kostenlos. In der Luft startet der Jet sofort.
+- Nach harmlosen Sprüngen und Salti bleibt der Fallschirm erhalten. Die Laufweite des Sprenghunds hängt nicht mehr von der Zeit ab, die du zum Zielen brauchst.
+- Die Katzenminzwolke verwirrt nur noch Gegner. Die Hilfe zum Saugmonster warnt vor Schaden am eigenen Team.
+- Bots berücksichtigen bei Flucht, Jetlandung und Teleport, wie hoch das Wasser beim nächsten Zug derselben Katze stehen wird. Im Koop erscheint beim Flutsieg gegen die Duchess die passende Meldung.
+
+### [v0.1.0-20261227-134437](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261227-134437) · Spieltempo, Flugzeit und Waffen
+
+- Der Fauch-Jet bietet neun Sekunden Schub. Gleiten spart Treibstoff und Kontrollpunkte im Rennen füllen den Tank wieder auf.
+- Das Mega-Wollknäuel rollt auf freier Bahn bis zum Hindernis, zur Wasserlinie oder zum Kartenrand.
+- Die Startkamera lässt mehr Zeit zur Orientierung. Bots zeigen vor dem Schuss ihre Waffe und zielen ruhiger.
+- Die Maus reagiert bei Waffenauswahl und Zielen schneller. Mit **Umschalt** kannst du fein zielen.
+- Der Flammenwerfer zeigt einen Feuerstrahl mit Glut und Rauch. Die Menümusik wurde um 6 dB angehoben. Deine Lautstärkeeinstellungen bleiben erhalten.
+
+### [v0.1.0-20261227-113520](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261227-113520) · Erste Windows-Ausgabe auf GitHub
+
+- Über **F2 → Updates** kannst du ohne GitHub-Konto nach neuen Windows-Versionen suchen. Der Updater prüft das Paket, übernimmt Teams und Einstellungen und sichert die bisherige Installation.
+- Mit **ZIP auswählen** kannst du ein Paket offline installieren. In der Online-Lobby ist der Versionsabgleich über **Version laden** möglich.
+- Für den ersten Start entpackst du `Clawtillery-Win64.zip` vollständig und öffnest `ClawtilleryUE.exe`. Für geringere Grafiklast gibt es `Clawtillery-Low.cmd`.

@@ -1,6 +1,6 @@
 # Clawtillery für Unreal Engine auf Windows
 
-**[Windows-Spiel herunterladen](https://github.com/demarc7/clawtillery/releases) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
+**[Windows-Spiel herunterladen](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.md) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
 
 ## Für die Testrunde
 

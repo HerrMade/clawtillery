@@ -28,6 +28,8 @@ Ist der Gast neuer als der Host, muss zuerst der Host aktualisieren. Über eine 
 
 ## Veröffentlichung
 
+Für jede veröffentlichte Windows-Version einschließlich Vorabversionen einen Eintrag oben im [Changelog](../CHANGELOG.md) ergänzen. Unter dem Veröffentlichungsdatum den vollständigen Tag mit der GitHub-Release-Seite verlinken und die Änderungen für Spieler seit der vorigen Ausgabe zusammenfassen. Den Eintrag zusammen mit `updates/windows.json` in den Hauptzweig übernehmen. Entwürfe und lokale Änderungen bleiben bis zur Veröffentlichung außen vor.
+
 `Tools/Package-Windows.ps1 -StageOnly` erstellt eine neue Version im Zeitstempelordner. Der Paketlauf führt Tests aus und signiert anschließend das Inventar der fertigen sauberen Dateien mit dem lokalen Windows-Schlüssel des Buildkontos. Erst danach wird die ZIP erstellt und kontrolliert. Für Spieler ist keine Signiersoftware erforderlich. Ein Spielhost kann fertige Pakete weitergeben, aber keine abweichenden Dateien nachsignieren.
 
 Der private Build-Schlüssel ist nicht exportierbar. Nur der öffentliche Prüfschlüssel liegt in `runtime/Release.cjs`. Bei einem Verlust des Schlüsselprofils ist eine neue, manuell verteilte vertrauenswürdige Basis erforderlich. Ein Schlüsselwechsel darf nicht stillschweigend über den Spielhost erfolgen.
