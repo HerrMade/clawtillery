@@ -225,7 +225,7 @@
       if(a.damage>=limit)finish(s,0,'Punkteziel erreicht!');
       else if(a.turns>=3||!living[1]||!living[0])finish(s,1,'Punkteziel verfehlt');
     }
-    if(mode==='race' && i===0)finish(s,1,t.timer<=0?'Zeit abgelaufen':!living[0]?'Landung verpatzt!':'Baum verfehlt');
+    if(mode==='race' && i===0)finish(s,1,t.timer<=0?'Zeit abgelaufen':!living[0]?s.cats.some(c=>c.team===0&&c.state==='drown')?'Ins Wasser gefallen!':'Landung verpatzt!':'Baum verfehlt');
     if((mode==='win'||mode==='boss') && limit && t.round>=limit && i===s.teams.length-1 && living[1] && living[0])
       finish(s,1,'Letzte Runde vorbei');
     // Two full circuits without damage on split Brawl islands: let both sides rejoin the fight.

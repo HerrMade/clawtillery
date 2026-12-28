@@ -58,7 +58,7 @@ function lose(h) {
   aim(h);
   click(h);
   const {status,share}=reach(h).chapter;
-  assert.deepEqual([status,share],['Etappe 2 von 3',1/3]);
+  assert.deepEqual([status.split(' · Ziel ')[0],share],['Etappe 2 von 3',1/3]);
   assert.deepEqual([sim.cats[0].zoom,sim.teams[0].ammo.zoomies],[true,0]);
   for(let n=0;sim.turn.phase!=='over';n++) {
     assert.ok(n<6000,`the race never ends, phase ${sim.turn.phase}`);
@@ -125,7 +125,9 @@ test('a lost race names the reason, every other ending keeps the winner',t=>{
   for(const [story,end,want] of [
     [4,s=>{s.turn.timer=0;},'Zeit abgelaufen!'],
     [RACE,s=>{s.turn.timer=0;},'Zeit abgelaufen!'],
-    [4,s=>{s.activeCat().hp=0;},'Landung verpatzt!']]) {
+    [4,s=>{s.activeCat().hp=0;},'Landung verpatzt!'],
+    // Off the edge of the map, so she goes down in the sea on her own.
+    [RACE,s=>{Object.assign(s.activeCat(),{x:s.terrain.W-12,z:12,y:s.turn.waterLevel+30,state:'air',grounded:false});},'Ins Wasser gefallen!']]) {
     open(h,{...SETTINGS,story});
     aim(h);
     assert.equal('lost' in play(h,1).chapter,false,`Mission ${story} is still running`);
