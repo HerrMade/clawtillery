@@ -379,6 +379,8 @@ private:
     // Explosions, shock fronts and projectile ribbons, see ClawPyro.cpp.
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Plumes;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Streaks;
+    // Rain and snow have their own layer, so they never take room from a blast.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Drops;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Fumes;
     void SetupPyro();
     void ClearPyro();

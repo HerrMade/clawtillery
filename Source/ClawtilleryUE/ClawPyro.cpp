@@ -2609,6 +2609,50 @@ namespace ClawPyro
         }
     }
 
+    // Rain and snow with the numbers of VS_WEATHER in runtime/core/gl.js. One cube of drops repeats
+    // around the lens and fades before its seams. Up to d=21 units a drop is hidden, so none hits the lens.
+    static void Weather(const FJsonObject& Frame,const FLens& Lens,int32 Count,FBatch& Batch)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Values=nullptr;
+        if (!Frame.TryGetArrayField(TEXT("weather"),Values) || !Values || Values->Num()!=7) return;
+        double V[7];
+        for (int32 I=0;I<7;++I)
+        {
+            if (!(*Values)[I].IsValid() || !(*Values)[I]->TryGetNumber(V[I]) || !FMath::IsFinite(V[I])) return;
+        }
+        constexpr double Cube=480.0;
+        const bool bRain=V[2]>0.0;
+        const double Shown=FMath::Clamp(V[5],0.0,1.0);
+        // The lens in simulation units with Y up, like the frame.
+        const FVector Eye(.5*Lens.Eye.X,.5*Lens.Eye.Z,.5*Lens.Eye.Y);
+        const auto Wrap=[](double X){return X-Cube*FMath::FloorToDouble(X/Cube+.5);};
+        const FVector Fall(2.0*.94*V[3],2.0*.94*V[4],-2.0*4.5);
+        const FVector2D Tone(1.0,0.0);
+        for (int32 I=0;I<Count;++I)
+        {
+            const double A=Dice(.37,I,1),B=Dice(.37,I,2),C=Dice(.37,I,3);
+            const double Time=V[6]+37.0*B;
+            FVector Drop(Cube*A+V[0]*(bRain ? 2.45 : .83),Cube*B-Time*(bRain ? 385.0+90.0*A : 26.0+17.0*A),
+                Cube*C+V[1]*(bRain ? 2.45 : .83));
+            if (!bRain) Drop+=FVector(6.0*FMath::Sin(1.2*Time),0.0,6.0*FMath::Cos(1.7*Time));
+            const FVector Off(Wrap(Drop.X-Eye.X),Wrap(Drop.Y-Eye.Y),Wrap(Drop.Z-Eye.Z));
+            const double D=Off.Size();
+            const double Alpha=Shown*Smooth(21.0,66.0,D)*(1.0-Smooth(185.0,238.0,D))*(bRain ? .49 : .52+.37*A);
+            if (Alpha<.02) continue;
+            const FVector Way(2.0*Off.X,2.0*Off.Z,2.0*Off.Y);
+            if (FVector::DotProduct(Way,Lens.Ahead)<=0.0) continue;
+            const FVector At=Lens.Eye+Way;
+            const FColor Colour=FLinearColor(.9f,.96f,1.f,static_cast<float>(Alpha)).ToFColor(false);
+            if (bRain)
+            {
+                const FVector Run=Fall*((.66+.48*B)*FMath::Min(1.0,D/130.0));
+                const FVector Side=FVector::CrossProduct(Run,Way).GetSafeNormal()*(2.0*(.09+.0012*D));
+                Patch(Batch,At,Side,Run,Colour,Tone);
+            }
+            else Dot(Batch,Lens,At,2.0*(.48+.92*C),Colour,Tone);
+        }
+    }
+
     // Reuse the section while the padded vertex count stays the same.
     static void Upload(UProceduralMeshComponent& Model,FBatch& Batch,int32 MinQuads)
     {
@@ -3478,7 +3522,11 @@ void AClawStage::SetupPyro()
     Plumes=MakeMesh();
     // Smoke first, then the sparks and ribbons that burn in front of it.
     Plumes->SetTranslucentSortPriority(-1);
-    for (UProceduralMeshComponent* Layer:{Streaks.Get(),Plumes.Get()})
+    // Behind smoke and fire, which would otherwise flicker with every drop in front of them.
+    Drops=MakeMesh();
+    Drops->SetMaterial(0,Embers);
+    Drops->SetTranslucentSortPriority(-2);
+    for (UProceduralMeshComponent* Layer:{Streaks.Get(),Plumes.Get(),Drops.Get()})
     {
         Layer->SetCastShadow(false);
         Layer->SetVisibleInRayTracing(false);
@@ -3495,6 +3543,7 @@ void AClawStage::ClearPyro()
 {
     if (Plumes) Plumes->ClearAllMeshSections();
     if (Streaks) Streaks->ClearAllMeshSections();
+    if (Drops) Drops->ClearAllMeshSections();
 }
 
 bool AClawStage::DrawPyro(const FJsonObject& Frame)
@@ -3672,5 +3721,8 @@ bool AClawStage::DrawPyro(const FJsonObject& Frame)
     }
     ClawPyro::Upload(*Streaks,Bands,256);
     ClawPyro::Upload(*Plumes,Smoke,64);
+    ClawPyro::FBatch Rain;
+    ClawPyro::Weather(Frame,Lens,Lens.bLow ? 820 : Detail==3 ? 3280 : 2050,Rain);
+    ClawPyro::Upload(*Drops,Rain,256);
     return true;
 }
