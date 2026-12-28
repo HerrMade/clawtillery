@@ -2089,6 +2089,14 @@
         if(hang.cut)this.eye=eye.slice();
       } else if(hit) {
         mode='knockback'; eye=along(pivot,aim(yaw+2.25,.36),146*zoom);
+        // A cat often falls back into the crater that threw it. Rise before the rim gets in between:
+        // look at the place where it will be in a moment, but not below the ground.
+        const step=V.scale([hit.vx||0,hit.vy||0,hit.vz||0],.3),far=V.len(step),ahead=pivot.slice();
+        if(far>1) {
+          const dir=V.norm(step),stop=view.state.terrain.rayCast(pivot,dir,far+12);
+          ahead.splice(0,3,...along(pivot,dir,stop ? clamp(stop.dist-12,0,far) : far));
+        }
+        eye=this.followEye(pivot,V.add(pivot,V.sub(this.followEye(ahead,V.add(ahead,V.sub(eye,pivot))),ahead)));
       } else if(!sighting && this.impact && t<this.impact.until && !ui.aimMode && !(ui.followRetreat && turn.phase==='retreat')) {
         mode='impact'; target=this.impact.p;
         const shot=this.impact;
