@@ -337,3 +337,14 @@ test('a charge and its blast beside a tall shelf are seen past its side, not fro
    assert.ok(settled.every(p=>p.step<12),`${mode} swings about by ${Math.max(...settled.map(p=>p.step)).toFixed(0)} units a picture`);
  }
 });
+test('the view past a shelf never ends up behind a cat beside the charge',()=>{
+ const {h,s,v,cat}=world({after(){}},terrain=>terrain.addBox(1050,FLOOR+90,1150,14,90,60)),{director}=v;
+ const at=[1080,FLOOR+9,1150],eye=[930,FLOOR+75,1150];
+ const spot=()=>{director.restTurn=null;return director.restEye(at,eye);};
+ const free=spot(),way=unit(sub(free,at));
+ assert.ok(Math.asin(way[1])*180/Math.PI<60,'no view past the side');
+ // The cat now stands right in this line of sight.
+ Object.assign(cat,{x:at[0]+way[0]*24,y:at[1]+way[1]*24-4,z:at[2]+way[2]*24});
+ const next=spot(),ray=unit(sub(next,at)),to=sub([cat.x,cat.y+4,cat.z],at),along=dot(to,ray);
+ assert.ok(along<8||size(sub(to,ray.map(x=>x*along)))>=15,'the cat fills the picture');
+});

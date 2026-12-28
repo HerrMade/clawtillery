@@ -1523,6 +1523,12 @@
       };
       // Next to a tall shelf only a view from the top is left, and that shows little more than the
       // shelf. Step aside first, and keep to that side while the shot stays where it is.
+      // The thrower often stands right at its charge. A lens behind that cat shows nothing but fur.
+      const free=p=>!this.view.state.cats.some(c=>{
+        if(!c.alive)return false;
+        const to=V.sub(xyz(c,4),at), way=V.sub(p,at), t=clamp(V.dot(to,way)/length/length,0,1);
+        return t*length>8 && V.len(V.sub(to,V.scale(way,t)))<15;
+      });
       const last=this.restTurn, kept=last && V.len(V.sub(last.at,at))<24 ? climb(last.turn,.95) : null;
       if(kept?.clear)return kept.p;
       this.restTurn=null;
@@ -1530,7 +1536,7 @@
       if(ahead?.clear && ahead.a<.95)return ahead.p;
       for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {
         const side=climb(turn,.95);
-        if(side?.clear){this.restTurn={at:at.slice(),turn};return side.p;}
+        if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn};return side.p;}
       }
       return ahead?.p||this.followEye(at,eye);
     }
