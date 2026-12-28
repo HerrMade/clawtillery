@@ -684,11 +684,12 @@ test('the calm camera cuts to the next cat, where the normal one flies across th
    const h=new Host(dir),frame=(steps,extra={})=>h.frame({...SIZE,steps,inputs:[],calmCamera,...extra}).camera;
    frame(0,{quality:'low',init:{level:'harbor',seed:7110,scheme:'mayhem',players:3,catsPerTeam:2,bots:3,voice:'off'}});
    const {sim}=h.match,{director}=h.scene.view;
-   let last=null,view='',since=0,count=0,turns=0;
-   for(let i=0;i<2400&&sim.turn.phase!=='over';i++) {
+   let last=null,view='',since=0,count=0,turns=0,turn=0;
+   for(let i=0;i<4200&&sim.turn.phase!=='over';i++) {
      const {pos}=frame(1),now=director.mode+sim.turn.catId;
      if(calmCamera)assert.ok(!h.scene.stage.pan,'calm camera started a spectator pan');
-     if(now!==view){turns+=director.mode==='follow';view=now;since=0;}
+     if(now!==view){view=now;since=0;}
+     if(sim.turn.catId!==turn){turns++;turn=sim.turn.catId;}
      // The first picture may cut. After that the lens must not race.
      const step=last?far(pos,last):0;
      if(director.mode==='follow'&&since++&&since<60&&step>18)count++;
