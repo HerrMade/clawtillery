@@ -1,0 +1,10 @@
+[
+  {
+    "find": "    // Blast smoke, hot cores and sparks share this mesh and buffer (High and\n    // Ultra only: Low keeps exactly its previous triangles).\n    const blank=()=>({age:9,delay:0,life:0,kind:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:1,seed:0});\n",
+    "replace": "    // Blast smoke, hot cores and sparks stay out: ClawPyro.cpp draws them itself, and Unreal\n    // shades these icosahedra like solid boulders in front of the cat that was hit.\n"
+  },
+  {
+    "find": "      puffs:low?null:Array.from({length:18},blank), sparks:low?null:Array.from({length:26},blank),\n",
+    "replace": "      puffs:null, sparks:null,\n"
+  }
+]
