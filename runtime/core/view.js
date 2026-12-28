@@ -852,6 +852,8 @@
     }
     // Articulation follows the current sample rather than the render rate.
     // Ease out when an event interrupts a take, never choose random vowels.
+    // True while a run along a steep slope is drawn through one of its tiny hops.
+    hopping() { return time(this.view.clock,this.hopAt)<.07; }
     talk(voice,dt) {
       const v=this.voice||(this.voice={on:0,open:0,wide:0,round:0,press:0,loud:0,accent:0});
       if(voice){
@@ -891,6 +893,13 @@
       const wear=this.wet>.04?-this.wet:max(this.soot,c.hp<38?.52:0);
       for(const part of this.coatParts)part.userData.wear=wear;
       const decks=this.view.ferryFrames;
+      // On a slope just too steep to stand on, a running cat is lifted, slips and lands again many times
+      // a second. Keep drawing the run through those tiny hops, or pose and lens rattle along.
+      if(c.grounded)this.groundAt=t;
+      else if(c.state==='air' && c.hp>0 && abs(c.vy)<70 && time(t,this.groundAt)<.14 && age('jump')>.3){
+        this.hopAt=t; c={...c,grounded:true,state:active?'walk':'idle'};
+      }
+      const hopped=time(t,this.hopAt), rattle=1-smooth(.15,.4,hopped);
       const boat=decks && c.grounded && c.alive ? CT.Levels.ferryIndex(decks,c.x,c.y,c.z):-1;
       const remote=boat<0 && remoteWalk && active && c.grounded && (c.state==='walk'||c.state==='idle');
       const flyingJet=this.view.network&&c.state==='jet'&&active&&walkFrame?.id===c.id&&walkFrame===this.view.state.jetFrame;
@@ -922,11 +931,13 @@
       // lag on a gentle slope continuously retriggers the step-up animation.
       const rise=sample.y-(this.surfaceY??sample.y);
       this.surfaceY=sample.y;
-      if(walking && rise>.55 && rise>travel*.6 && rise<=7)m.climb=t;
+      if(walking && !rattle && rise>.55 && rise>travel*.6 && rise<=7)m.climb=t;
       const snap=Math.hypot(dx,dy,dz)>100;
       const y=this.p[1];
       this.p=V.lerp(this.p,xyz(sample),snap?1:blend);
       if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));
+      if(rattle && !snap && abs(dy)<7)
+        this.p[1]=clamp(lerp(y,sample.y,approach(6,dt)),sample.y-1.3*rattle,sample.y+1.3*rattle);
       const yawStep=wrapped((flyingJet?sample.yaw:c.yaw)-this.yaw)*(walking && !snap && !this.view.aiming ? approach(26,dt):blend);
       this.yaw+=yawStep;
       this.turnLag=lerp(this.turnLag,clamp(yawStep/max(.001,dt*4),-1,1),approach(9,dt));
@@ -2940,6 +2951,7 @@
       // On borderline slopes the same resting contact can emit 'land'
       // every tick. Don't restart the squash and dust until contact breaks.
       if(rig && e.e==='land') {
+        if(!e.hard && rig.hopping())return;
         const duplicate=!e.hard && time(t,rig.contactAt)<.11 &&
           V.len(V.sub(rig.p,rig.contactPos))<1;
         rig.contactAt=t; rig.contactPos=rig.p;

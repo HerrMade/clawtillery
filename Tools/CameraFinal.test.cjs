@@ -493,3 +493,31 @@ test('the view past a shelf never ends up behind a cat beside the charge',t=>{
    assert.ok(along<8||size(sub(to,ray.map(x=>x*along)))>=15,'the cat fills the picture');
  }
 });
+for(const [x,z] of [[475,739],[1322,968]])test(`a run along a slope too steep to stand on is drawn smoothly and without landings (${x}, ${z})`,t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-hop-')),host=new Host(dir);
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const step=(steps,more)=>host.frame({width:1280,height:720,quality:'low',steps,inputs:[],...more});
+  step(0,{init:{level:'aquarium',seed:1417,scheme:'standard',players:4,catsPerTeam:4,bots:0}});
+  const {sim}=host.match;
+  for(let i=0;i<300&&sim.turn.phase!=='aim';i++)step(3);
+  const cat=sim.activeCat();
+  Object.assign(cat,{x,z,y:sim.terrain.topAt(x,z)+9.5,vx:0,vy:0,vz:0,grounded:true,state:'idle'});
+  step(30);
+  step(1,{inputs:[{key:'W',down:true}]});
+  let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded;const y=[];
+  for(let i=0;i<90;i++) {
+    const frame=step(1);
+    if(i<30){ground=cat.grounded;continue;}
+    hops+=cat.grounded!==ground;ground=cat.grounded;
+    thuds+=(frame.fx||[]).filter(e=>e.id==='land').length;
+    const drawn=host.scene.view.cats.get(cat.id).p[1];
+    off=Math.max(off,Math.abs(drawn-cat.y));
+    const n=y.push(drawn);
+    if(n>2&&(y[n-1]-y[n-2])*(y[n-2]-y[n-3])<0&&Math.max(Math.abs(y[n-1]-y[n-2]),Math.abs(y[n-2]-y[n-3]))>.15)turns++;
+  }
+  t.diagnostic(`${hops} contacts lost or found, ${turns} jerks, ${thuds} landings, at most ${off.toFixed(2)} off`);
+  assert.ok(hops>=6,'the slope no longer makes the cat hop, so this test shows nothing');
+  assert.ok(turns<=3,`the body jerks ${turns} times in a second`);
+  assert.equal(thuds,0);
+  assert.ok(off<1.6,'the drawn cat leaves its real place');
+});

@@ -705,6 +705,8 @@ class Host {
     for(const e of events) {
       const cue=cueOf(e);
       if(!cue)continue;
+      // The tiny hops of a run along a steep slope are drawn as running, see pose() in view.js.
+      if(e.e==='land'&&!e.hard&&this.scene.view.cats.get(e.catId)?.hopping())continue;
       const [id,level]=cue,last=cueAt.get(id),rest=CUE_REST[id];
       if(last&&tick<last.at+(level>last.level?rest/2:rest)||level<=found.get(id))continue;
       found.set(id,level);
