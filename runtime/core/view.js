@@ -1599,6 +1599,20 @@
       hang.eye=place(hang.side,hang.rise);
       return hang;
     }
+    // The robo-vac drives over edges and down into craters. The edge behind it would pull the lens on to its
+    // back in one picture, so rise in time to look over it, and sink again gradually.
+    overEdge(vac,at,yaw,low,length,dt) {
+      const terrain=this.view.state.terrain, last=this.edge?.id===vac.id ? this.edge.rise : 0;
+      const ahead=V.add(at,V.scale([vac.vx||0,vac.vy||0,vac.vz||0],.1));
+      const from=[at,terrain.solid(...ahead)?at:ahead];
+      let need=0;
+      for(let a=low;a<1.4;a+=.06) {
+        const dir=aim(yaw,a);
+        if(from.every(p=>!terrain.rayCast(p,dir,length+8))){need=a>low?a-low+.12:0;break;}
+      }
+      this.edge={id:vac.id,rise:max(need,last-dt*.9)};
+      return this.edge.rise;
+    }
     followEye(pivot,eye,boom=false) {
       const terrain=this.view.state.terrain, delta=V.sub(eye,pivot);
       const yaw=Math.atan2(delta[2],delta[0]), wanted=V.len(delta);
@@ -2107,8 +2121,9 @@
           }
           // A rebound can reverse direction in a tick. Limit the orbit speed.
           this.chaseYaw+=clamp(wrapped(heading-this.chaseYaw),-dt*3.1,dt*3.1);
-          const elevation=clamp(.27-(proj.pitch||0)*.56,.12,1.08);
+          let elevation=clamp(.27-(proj.pitch||0)*.56,.12,1.08);
           const radius=proj.type==='roboVac'?82:110;
+          if(proj.type==='roboVac')elevation+=this.overEdge(proj,target,this.chaseYaw+PI-.38,elevation,radius*zoom,dt);
           eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);
           // A shot that lies on a slope has the ground right ahead and often
           // behind it. Look at the shot itself and lift the eye off the bank.

@@ -207,6 +207,33 @@ function tight(t) {
  const look=()=>{rig.pivot.visible=false;return step();};
  return {rig,view,core,room,look,middle,cat:state.cats[0]};
 }
+test('the lens rises over the edge a robo-vac drives over instead of dropping on to its back',t=>{
+ for(const [level,at,yaw] of [['market',[168.8,165.5,1088],4.77],['tavern',[155.5,162.5,1218.5],4.85]]) {
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-vac-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir),frame=(steps,extra={})=>h.frame({steps,width:1280,height:720,quality:'low',inputs:[],...extra});
+   frame(0,{init:{level,seed:601,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off',crateRate:0}});
+   const s=h.match.sim,d=h.scene.view.director;
+   for(let i=0;i<900&&s.turn.phase!=='aim';i++)frame(1);
+   Object.assign(s.activeCat(),{x:at[0],y:at[1],z:at[2],vx:0,vy:0,vz:0,grounded:true,state:'idle',hp:100,yaw,pitch:0});
+   Object.assign(s.turn,{timer:99,weapon:'roboVac'});
+   s.activeTeam().ammo.roboVac=9;
+   for(let i=0;i<40;i++)frame(1);
+   frame(1,{inputs:[{key:'LeftMouseButton',down:true},{key:'LeftMouseButton',down:false}]});
+   let shown=0,last=null;
+   for(let i=0;i<240;i++) {
+     frame(1);
+     const vac=s.objs.find(o=>o.type==='roboVac');
+     if(!vac)break;
+     if(d.mode!=='chase'||++shown<15)continue;
+     const near=far(d.camera.pos,[vac.x,vac.y,vac.z]);
+     assert.ok(near>50,`${level}: the lens is ${near.toFixed(0)} behind the vac`);
+     if(last)assert.ok(far(d.camera.pos,last)<20,`${level}: the lens leaps ${far(d.camera.pos,last).toFixed(0)}`);
+     last=d.camera.pos.slice();
+   }
+   assert.ok(shown>80,'the drive was not shown');
+ }
+});
 test('changing room on both sides does not swing the lens from shoulder to shoulder',t=>{
  const {rig,room,look}=tight(t);
  let i=0,side=0,swaps=0;
