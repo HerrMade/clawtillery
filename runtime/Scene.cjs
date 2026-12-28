@@ -1363,7 +1363,11 @@ class Scene {
    const victor=v.director.mode==='victory'&&v.director.lastSubject;
    const depth=victor?.root?.pos && dot3(minus(victor.root.pos.map((v,i)=>i===1?v+10:v),pos),unit(minus(target,pos)))-4.5;
    const focus=depth>12&&Number.isFinite(depth)?{focus:depth}:{};
-   return {camera:{pos,target,fov,up:up||[0,1,0],...focus},sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
+   // Rain and snow of core/atmosphere.js: drift by the wind (x, z), kind (1 rain, -1 snow), wind (x, z),
+   // strength and clock. Unreal draws the drops itself, see Weather in ClawPyro.cpp. A roof over the
+   // lens and the overview take the strength to zero.
+   const sky=env.climate?.[2]&&env.precipitation>.01?{weather:[...env.climate.slice(0,3),...env.wind,env.precipitation,v.clock]}:{};
+   return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
      ...(faces.length?{faces:Buffer.concat(faces).toString('base64')}:{}),
      ...(tiles.length?{tiles}:{}),...(reusable.length?{reusable}:{}),assets,inline,instances:out.subarray(0,offset).toString('base64'),particles:Buffer.from(fx.buffer).toString('base64'),
      ...this.combustion(events,steps/60,ui,lit,swift)};

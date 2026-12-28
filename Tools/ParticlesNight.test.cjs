@@ -133,3 +133,40 @@ test('a new match in the middle of a volley starts without any leftover',t=>{
  }
  assert.notEqual(h.scene,before);
 });
+test('rain and snow of a map reach Unreal with the numbers of the original shader',t=>{
+ const sky=(init,quality='ultra')=>{
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-ue-night-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir);
+   h.frame({inputs:[],steps:0,width:1280,height:720,quality,init:{seed:476,players:2,catsPerTeam:2,...init}});
+   return {h,next:steps=>JSON.parse(JSON.stringify(h.frame({inputs:[],steps,width:1280,height:720}))).weather};
+ };
+ // Mission 8 is told in the rain, mission 20 in the snow. The winter map always has snow.
+ for(const [name,init,kind] of [['mission 8',{story:8},1],['mission 20',{story:20},-1],['winter',{level:'winter'},-1]]) {
+   const {h,next}=sky(init),seen=[];
+   for(let i=0;i<30;i++)seen.push(next(2));
+   const first=seen.find(Boolean),last=seen.at(-1);
+   assert.ok(first,`${name}: no weather in the frame`);
+   assert.equal(last.length,7);
+   assert.ok(last.every(Number.isFinite),name);
+   assert.equal(last[2],kind,name);
+   assert.ok(last[5]>.4&&last[5]<=1,`${name}: strength ${last[5]}`);
+   assert.ok(last[6]>first[6],`${name}: the drops stand still`);
+   // Below a roof it stays dry, as in the original.
+   const {terrain}=h.match.sim,ray=terrain.rayCast;
+   terrain.rayCast=function(from,dir,...rest){return dir[1]===1?{x:from[0],y:from[1]+50,z:from[2],t:50}:ray.call(this,from,dir,...rest);};
+   for(let i=0;i<40;i++)next(2);
+   assert.equal(next(2),undefined,`${name}: weather below a roof`);
+ }
+ const dry=sky({level:'tavern'});
+ for(let i=0;i<10;i++)assert.equal(dry.next(2),undefined,'the tavern has no weather');
+ // Unreal draws the drops itself, so its constants have to follow VS_WEATHER in core/gl.js.
+ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+ const shader=read('runtime/core/gl.js').split('const VS_WEATHER')[1].split('const FS_WEATHER')[0];
+ const native=read('Source/ClawtilleryUE/ClawPyro.cpp').split('static void Weather(')[1].split('static void Upload(')[0];
+ for(const n of ['480','2.45','.83','385','90','26','17','21','66','185','238','.49','.52','.37','.94','4.5','.66','.48','130','.0012','.92']) {
+   const has=text=>new RegExp(`(?<![\\d.])${n.replace('.','\\.')}(\\.0?)?(?![\\d])`).test(text);
+   assert.ok(has(shader),`${n} left the original shader`);
+   assert.ok(has(native),`${n} is missing in ClawPyro.cpp`);
+ }
+});
