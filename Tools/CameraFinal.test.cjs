@@ -78,6 +78,22 @@ test('a portrait at the bottom of a narrow crater looks in from above, not out o
  }
 });
 
+test('the picture of the winner looks past a supply crate beside her',t=>{
+ const {s,v,cat,frame}=world(t),{director}=v;
+ for(let i=0;i<30;i++)frame(1);
+ const p=[cat.x,cat.y+5,cat.z],body={...cat,id:-1};
+ for(const yaw of [0,1.3,2.6,3.9,5.2])for(const near of [26,45]) {
+   const lens=({axis,reach})=>p.map((x,i)=>x+axis[i]*reach*.927),free=director.portraitAngle(p,yaw,.22,true);
+   assert.equal(v.covered(body,lens(free)),false,'the view is free without a crate');
+   const {axis}=free,flat=Math.hypot(axis[0],axis[2]);
+   const crate={id:9e5,kind:'crate',type:'weapon',x:p[0]+axis[0]/flat*near,y:cat.y-9,z:p[2]+axis[2]/flat*near,landed:true,dead:false};
+   s.objs.push(crate);
+   assert.equal(v.covered(body,lens(free)),true,'the crate is meant to stand in the way');
+   assert.equal(v.covered(body,lens(director.portraitAngle(p,yaw,.22,true))),false,`a crate ${near} away hides the winner at yaw ${yaw}`);
+   s.objs.splice(s.objs.indexOf(crate),1);
+ }
+});
+
 test('one input sequence gives the same safe pictures at 30, 60 and 120 Hz',t=>{
  // An orbit onto a post, a walk below a slab, a flick back, Q, a grenade against a wall and its blast.
  const SHOT=214,script={0:[{dx:-131,dy:0}],2:[{dx:-131,dy:0}],4:[{dx:-131,dy:0}],30:[down('W')],100:[up('W')],

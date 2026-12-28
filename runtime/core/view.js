@@ -1707,6 +1707,12 @@
             const delta=V.sub(xyz(other,5),pivot), depth=V.dot(delta,axis);
             if(depth>8 && depth<reach+10 && V.len(V.sub(delta,V.scale(axis,depth)))<22)obscured+=4;
           }
+          // So can a supply crate. It is wider than a cat and stays there for the whole picture.
+          for(const load of view.state.objs||[]){
+            if(load.kind!=='crate' || load.dead)continue;
+            const delta=V.sub(xyz(load,11),pivot), depth=V.dot(delta,axis);
+            if(depth>8 && depth<reach+18 && V.len(V.sub(delta,V.scale(axis,depth)))<26)obscured+=5;
+          }
           const value=min(reach,72)-5*abs(offset)-19*abs(tilt-preferred)-10*obscured
             -(p[1]<turn.waterLevel+7?40:0)-(ridge?32:0);
           if(value>score){

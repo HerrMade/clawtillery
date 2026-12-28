@@ -1,5 +1,9 @@
 [
   {
+    "find": "            if(depth>8 && depth<reach+10 && V.len(V.sub(delta,V.scale(axis,depth)))<22)obscured+=4;\n          }\n",
+    "replace": "            if(depth>8 && depth<reach+10 && V.len(V.sub(delta,V.scale(axis,depth)))<22)obscured+=4;\n          }\n          // So can a supply crate. It is wider than a cat and stays there for the whole picture.\n          for(const load of view.state.objs||[]){\n            if(load.kind!=='crate' || load.dead)continue;\n            const delta=V.sub(xyz(load,11),pivot), depth=V.dot(delta,axis);\n            if(depth>8 && depth<reach+18 && V.len(V.sub(delta,V.scale(axis,depth)))<26)obscured+=5;\n          }\n"
+  },
+  {
     "find": "const q=this.trauma*(1-.88*dive);",
     "replace": "const q=this.trauma*(1-.88*dive)*(this.motionScale??1);"
   },
