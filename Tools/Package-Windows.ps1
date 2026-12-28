@@ -148,7 +148,7 @@ if (!$CheckOnly) {
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
     foreach ($name in 'Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','CameraFinal','ContactFinal','SeatsFinal','StageFinal',
-        'AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
+        'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })
     foreach ($file in $Tests) {
         if (!(Test-Path -LiteralPath $file)) { throw "Missing test $file" }
