@@ -71,5 +71,9 @@
   {
     "find": "      const shaken=V.add(this.eye,[sin(t*54)*q,cos(t*47)*q*.74,sin(t*39)*q*.45]);\n",
     "replace": "      const shaken=V.add(this.eye,[sin(t*54)*q,cos(t*47)*q*.74,sin(t*39)*q*.45]);\n      // The plane starts ahead of its pilot. On the way there the lens rises over the cat instead of\n      // passing through its head.\n      if(mode==='chase' && proj?.type==='tomcatAce' && rig && shaken[1]>pivot[1]-20) {\n        const room=36**2-(shaken[0]-pivot[0])**2-(shaken[2]-pivot[2])**2;\n        if(room>0)shaken[1]=max(shaken[1],pivot[1]+Math.sqrt(room));\n      }\n"
+  },
+  {
+    "find": "        const heading=ui.myTurn && Number.isFinite(ui.cameraYaw) ? ui.cameraYaw : yaw;\n",
+    "replace": "        const orbiting=ui.myTurn && Number.isFinite(ui.cameraYaw), wanted=orbiting ? ui.cameraYaw : yaw;\n        // Between an orbit and the place behind the cat the straight way leads through the cat.\n        // Walk the lens around it instead. Neither the turn of the cat nor the shot waits for that.\n        if(!ui.myTurn || this.mode!=='follow' || this.lastSubject!==rig)this.swing=null;\n        else if(orbiting!==this.orbiting) {\n          const turn=wrapped(this.heading-wanted);\n          this.swing=abs(turn)>.35 ? {turn,left:1,seconds:.14+.1*abs(turn)} : null;\n        }\n        if(this.swing && (this.swing.left-=dt/this.swing.seconds)<=0)this.swing=null;\n        const heading=this.swing ? wrapped(wanted+this.swing.turn*smooth(0,1,this.swing.left)) : wanted;\n        this.orbiting=orbiting;this.heading=heading;\n"
   }
 ]

@@ -168,6 +168,29 @@ test('a head over a low edge shows the cat, and whatever hides the head still hi
  assert.equal(v.covered(other),false,'the drawn lens decides, not the eye of the core');
 });
 
+test('a turn key after a run leads the lens around the cat, not through it',t=>{
+ for(const [run,turn,rates] of [[['S'],'RIGHT',RATES],[['W','A'],'RIGHT',[60]],[['W','D'],'C',[60]]])for(const hz of rates) {
+   const {cat,frame}=world(t),SWITCH=40,label=run.join('+')+' then '+turn+` at ${hz} Hz`;
+   const script={2:run.map(down),36:run.map(up),[SWITCH]:[down(turn)],46:[up(turn)]};
+   let last=null,yaw=0;
+   play(frame,hz,script,110,(f,{done,steps})=>{
+     const {pos,target}=f.camera,look=unit(sub(target,pos)),at=` after tick ${done}, ${label}`;
+     const gap=Math.hypot(pos[0]-cat.x,pos[2]-cat.z);
+     if(done>SWITCH) {
+       assert.ok(gap>75,`the lens passes the cat at ${gap}`+at);
+       if(steps) {
+         const move=far(pos,last.pos)/steps,bend=Math.acos(Math.min(1,dot(look,last.look)))/steps;
+         assert.ok(move<30,'the lens jumps by '+move+at);
+         assert.ok(bend<.25,'the view jumps by '+bend+at);
+       }
+     }
+     if(done===SWITCH+8)yaw=cat.yaw;
+     last={pos:pos.slice(),look};
+   });
+   assert.equal(cat.yaw,yaw,'the cat does not follow the lens, '+label);
+   assert.ok(Math.abs(wrap(Math.atan2(last.look[2],last.look[0])-cat.yaw))<.05,'the lens ends up behind the cat, '+label);
+ }
+});
 test('a click in Q marks the point under the crosshair of the shoulder view',t=>{
  const {h,s,v,cat,frame}=world(t);
  s.turn.weapon='laserMissile';
