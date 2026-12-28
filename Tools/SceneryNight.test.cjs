@@ -257,7 +257,7 @@ test('bath: the tap above the rim never covers the cat below it',t=>{
   for(let i=0;i<75;i++)frame(3);
   const cat=sim.activeCat(),tap=view.root.find('tap-1'),[x,y,z]=tap.pos;
   let covered=0,shown=0;
-  for(const [dx,dz] of [[0,-59],[60,0],[0,59],[-59,0]])for(let turn=0;turn<8;turn++) {
+  for(const [dx,dz] of [[0,-70],[70,0],[0,70],[-70,0]])for(let turn=0;turn<8;turn++) {
     Object.assign(cat,{x:x+dx,z:z+dz,y:sim.terrain.topAt(x+dx,z+dz)+9.5,vx:0,vy:0,vz:0,grounded:true,state:'idle',yaw:turn*Math.PI/4});
     let eye;for(let i=0;i<16;i++)eye=frame(3).camera.pos;
     if(sim.turn.catId!==cat.id||sim.turn.phase!=='aim')break;

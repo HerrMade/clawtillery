@@ -52,6 +52,20 @@ function play(frame,hz,script,total,look) {
  }
 }
 
+test('a cat falling past an overhang keeps the open view until it is below the ledge',t=>{
+ // A ledge with room underneath, right behind the cat.
+ const {v,cat,frame}=world(t,terrain=>terrain.addBox(720,FLOOR+90,800,68,8,90));
+ Object.assign(cat,{y:FLOOR+190,vy:0,grounded:false,state:'air'});
+ const reach=()=>far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+ let above=Infinity;
+ for(let i=0;i<200&&!cat.grounded;i++){
+   frame(1);
+   if(cat.vy<-55&&cat.y>FLOOR+70)above=Math.min(above,reach());
+ }
+ assert.ok(cat.grounded&&above<Infinity,'the cat fell past the ledge');
+ assert.ok(above>100,`the lens dived to ${above.toFixed(0)} units while the view was open`);
+ assert.ok(reach()>75,`the lens is still ${reach().toFixed(0)} units from the cat when it lands`);
+});
 // While a cat walks past a slope, the edge of the boom often meets it for a single picture.
 test('an edge that brushes the boom for one picture does not make the lens twitch',t=>{
  const {s,v,cat,frame}=world(t),{terrain}=s,cast=terrain.rayCast;

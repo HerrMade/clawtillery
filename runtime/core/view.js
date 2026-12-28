@@ -1649,6 +1649,9 @@
               const mid=(a+b)/2;
               if(fits(mid,room(mid))) b=mid; else a=mid;
             }
+            // The lens lags behind a walking cat. Right at the limit it would brush the edge again and again.
+            const clear=b+.04*sign;
+            if(boom && clear<1.49 && clear>floor && fits(clear,room(clear))) b=clear;
             return along(pivot,aim(yaw,b),radius);
           }
           if(r>score) { score=r; best=b; }
@@ -2303,7 +2306,8 @@
         if(!swoop && active && radius>42){
           const terrain=view.state.terrain, rear=aim(heading+PI);
           let overhead=false;
-          for(const offset of [24,42,12,56]){
+          // A cat falling past an overhang keeps the open view from above.
+          if(active.grounded || active.vy>=-55)for(const offset of [24,42,12,56]){
             const p=along(pivot,rear,offset); p[1]-=9;
             const cover=terrain.rayCast(p,[0,1,0],74);
             if(cover && cover.dist>3){overhead=true;break;}
