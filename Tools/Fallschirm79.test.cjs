@@ -280,12 +280,21 @@ function wait(l, a, b) {
   }
   assert.fail('the ferry never turns');
 }
+// Wait until the ferry will cross the middle of its way between both times, at full speed.
+function waitMidway(l, a, b) {
+  for (let i = 0; i < 600; i++) {
+    if (Math.abs(ferry(l, a).x + ferry(l, b).x - 2 * 1095) < 4) return;
+    l.step();
+  }
+  assert.fail('the ferry never crosses');
+}
 
 test('a backflip on a moving ferry lands on deck with the chute still worn', () => {
   const [worn, control] = both(chute => {
     const l = bay(), {cat} = l;
     equip(l, chute);
-    wait(l, .17, 1.57);
+    // The cat keeps the speed of the deck. No turn of the ferry has to bring it back under her.
+    waitMidway(l, .17, 1.57);
     const d = ferry(l);
     Object.assign(cat, {x: d.x, y: d.y + 9.5, z: d.z - 40, yaw: -Math.PI / 2, vx: 0, vy: 0, vz: 0,
       state: 'air', grounded: false});

@@ -161,6 +161,44 @@ test('a tap on Q in mid-air neither turns the backward run nor the jump that wai
   near(angle(c.yaw, yaw + Math.PI), 0, 1e-9, 'cat');
 });
 
+test('a cat that leaps off a ferry keeps the speed of the deck', () => {
+  // The deck slid away under her. A flip on the spot ended in the water.
+  const m = new Match({level: 'pirates', seed: 601, scheme: 'standard', players: 2, catsPerTeam: 1, crateRate: 0,
+    suddenDeath: 999, turnTime: 300});
+  const {sim} = m, cat = sim.activeCat(), ferry = (t = sim.time) => globalThis.CT.Levels.ferries(sim.level, t)[0];
+  const speed = () => (ferry().x - ferry(sim.time - 1 / 60).x) * 60;
+  until(m, () => sim.turn.phase === 'aim');
+  for (const side of [1, -1]) {
+    // Shortly before the middle of the way, where the ferry is fastest.
+    until(m, () => speed() * side > 85 && Math.abs(ferry().x - 505) < 45 && (ferry().x - 505) * side < -30, 1200);
+    Object.assign(cat, {x: ferry().x, y: ferry().y + 9.5, z: ferry().z + 35, vx: 0, vy: 0, vz: 0, grounded: true,
+      state: 'idle', yaw: Math.PI / 2, pitch: 0, jumpAt: undefined});
+    m.step({held: {}, actions: [{a: 'backflip'}]});
+    assert.ok(cat.vx * side > 80, 'the deck leaves without her');
+    // Steering is limited by her own speed, not by that of the ferry.
+    const before = cat.vx;
+    m.step({held: {fwd: true}, actions: []});
+    assert.ok(Math.abs(cat.vx - before) < 3, 'steering across the way takes the speed of the deck');
+    until(m, () => cat.grounded, 200);
+    assert.ok(cat.alive && Math.abs(cat.x - ferry().x) < 50 && Math.abs(cat.y - ferry().y - 9.5) < 1, 'she missed the deck');
+    // The jump just after the edge is still meant for the last step aboard.
+    until(m, () => speed() * side > 85, 1200);
+    Object.assign(cat, {x: ferry().x, y: ferry().y + 9.5, z: ferry().z + 48, vx: 0, vy: 0, vz: 0, grounded: true,
+      state: 'idle', yaw: Math.PI / 2, jumpAt: undefined});
+    for (let i = 0; i < 30 && cat.grounded; i++) m.step({held: {fwd: true}, actions: []});
+    assert.ok(!cat.grounded && cat.jumpAt == null, 'she ran off the deck');
+    m.step({held: {}, actions: [{a: 'jump'}]});
+    assert.ok(cat.jumpAt != null && cat.vx * side > 80, 'a late jump loses the speed of the deck');
+    cat.y = ferry().y + 9.5; cat.z = ferry().z; cat.vy = -10;
+    until(m, () => cat.grounded, 60);
+  }
+  // On solid ground nothing is added.
+  const T = sim.terrain, x = 800, z = 800;
+  Object.assign(cat, {x, y: T.topAt(x, z) + 9.5, z, vx: 0, vy: 0, vz: 0, grounded: true, state: 'idle', yaw: Math.PI / 2});
+  m.step({held: {}, actions: [{a: 'jump'}]});
+  assert.ok(Math.abs(cat.vx) < 1);
+});
+
 // ------------------------------------------------------------ shots
 for (const [label, aim] of [['towards the camera heading', false], ['along the sight, with Q released as well', true]])
   test('a click within one tick during a backward run fires ' + label, () => {

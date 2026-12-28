@@ -342,15 +342,15 @@
     return s.terrain.sphereHit(o.x,o.y,o.z,r)?null:CT.Levels.contact(s,o.x,o.y,o.z,r);
   }
   // Index of the deck directly below a pair of feet, or -1.
-  function ferryUnder(decks,x,foot,z){
+  function ferryUnder(decks,x,foot,z,pad=2){
     if(decks)for(let i=0;i<decks.length;i++){
       const d=decks[i];
-      if(Math.abs(foot-d.y)<2.2 && Math.abs(x-d.x)<=d.hx+2 && Math.abs(z-d.z)<=d.hz+2)return i;
+      if(Math.abs(foot-d.y)<2.2 && Math.abs(x-d.x)<=d.hx+pad && Math.abs(z-d.z)<=d.hz+pad)return i;
     }
     return -1;
   }
-  function ferrySpeed(s,x,foot,z){
-    const decks=ferryDecks(s),i=ferryUnder(decks,x,foot,z);
+  function ferrySpeed(s,x,foot,z,pad){
+    const decks=ferryDecks(s),i=ferryUnder(decks,x,foot,z,pad);
     return i<0?0:(CT.Levels.ferries(s.level,s.time+.05)[i].x-decks[i].x)*20;
   }
   // Move a loose object by the exact displacement of its deck in this tick.
@@ -1500,7 +1500,10 @@
 
     _jump(cat, flip) {
       const f = fwd(cat.yaw), speed = flip ? -55 : 150;
-      cat.vx = f[0] * speed; cat.vz = f[1] * speed;
+      // Off a ferry the cat keeps the speed of the deck, like a mine laid there. Otherwise a flip on the spot
+      // would end in the water. Lying against the ship, the deck slides away under her and gives her nothing.
+      if (cat.grounded) cat.deckV = this._deckPush(cat);
+      cat.vx = f[0] * speed + cat.deckV; cat.vz = f[1] * speed;
       cat.vy = (flip ? 335 : 240) * (cat.zoom ? 1.32 : 1);
       // An upgrade in mid-air still belongs to the original take-off height.
       if (cat.grounded) cat.jumpY = cat.y;
@@ -1514,9 +1517,11 @@
 
     _steerJump(cat,heading,dt) {
       const f = fwd(heading), steer = 93 * dt;
-      cat.vx += f[0] * steer; cat.vz += f[1] * steer;
-      const scale = Math.min(1, 180 / (Math.hypot(cat.vx, cat.vz) || 1));
-      cat.vx *= scale; cat.vz *= scale;
+      // The limit is for her own speed, not for what the ferry added.
+      const own = cat.vx - cat.deckV + f[0] * steer;
+      cat.vz += f[1] * steer;
+      const scale = Math.min(1, 180 / (Math.hypot(own, cat.vz) || 1));
+      cat.vx = own * scale + cat.deckV; cat.vz *= scale;
     }
 
     // Test the launch and the full arc on a copy. No landing events, damage,
@@ -1737,7 +1742,12 @@
       }
     }
     // Remember where the feet of a runner left the ground. A shove, a hit or a jump never counts.
-    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }
+    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; cat.deckV = this._deckPush(cat, 8); }
+    // Speed a cat takes along from the ferry. A step beyond the edge still counts for a late jump.
+    _deckPush(cat, pad) {
+      const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z, pad);
+      return v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;
+    }
 
     // ------------------------------------------------------------ yarn swing
     _ropeChain(cat) { return this.turn.weapon==='yarnSwing' && CT.freeHooks(cat)>0; }
