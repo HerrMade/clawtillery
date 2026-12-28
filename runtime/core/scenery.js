@@ -881,8 +881,10 @@
       for(const a of signs)for(const d of signs){
         onTop(800+a*179,800+d*425,'satin bow',b=>{
           for(const s of signs)band(b,[24*s,14,0],20,6,gold,[PI/2,0,.4*s],16);
-          box(b,[0,10,0],27,26,32,'ff8c35');
-          for(const s of signs) line(b,[[s*8,0,0],[s*27,-4,s*22],[s*59,-4,s*38]],7,gold);
+          // Fabric draws upright fibres, which turn a flat orange block into a wooden one.
+          ball(b,[0,11,0],[15,14,18],'d3922f',12,7);
+          // Tubes are open at the end, so the ribbon runs to a tip.
+          for(const s of signs)line(b,[[s*8,0,0],[s*27,-4,s*22],[s*55,-4,s*36],[s*64,-4,s*40.5]],[7,7,7,.3],gold);
         });
       }
     }else if(L.id==='orbit'){
