@@ -399,5 +399,29 @@
   {
     "find": "        c.x = px; c.y = py; c.z = pz;\n        const n = contact || T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5), speed = Math.hypot(c.vx, c.vy, c.vz);\n",
     "replace": "        const up = c.y;\n        c.x = px; c.y = py; c.z = pz;\n        const n = contact || T.sphereNormal(c.x, c.y, c.z, CAT_HIT + 1.5), speed = Math.hypot(c.vx, c.vy, c.vz);\n        // At a ledge the cat touches the floor and the wall at once. Together they look like a slope to\n        // stand on, and the jump would end where it began. So rise along the wall first, a little off it\n        // where it leans over. The push forward stays and carries the cat over the edge.\n        if (c.state === 'air' && c.vy > 0 && this.time - c.jumpAt < 0.3) {\n          const off = [0, 0.7, 1.4].find(d => {\n            const x = px + n[0] * d, z = pz + n[2] * d;\n            return !this.terrain.sphereHit(x, up, z, CAT_HIT) && !CT.Levels.contact(this,x,up,z,CAT_HIT,null,null,CAT_HIT);\n          });\n          if (off !== undefined) { c.x += n[0] * off; c.y = up; c.z += n[2] * off; continue; }\n        }\n"
+  },
+  {
+    "find": "  const WALK = 94, BACK = 50, TURN = 2.4, PITCH = 1.3;\n",
+    "replace": "  const WALK = 94, BACK = 50, TURN = 2.4, PITCH = 1.3;\n  const LATE_JUMP = 0.1; // seconds after running off a ledge in which a jump still works\n"
+  },
+  {
+    "find": "      if (cat.grounded) cat.jumpY = cat.y;\n      cat.grounded = false; cat.state = 'air'; cat.wedged = false;\n",
+    "replace": "      if (cat.grounded) cat.jumpY = cat.y;\n      cat.edgeAt = undefined;\n      cat.grounded = false; cat.state = 'air'; cat.wedged = false;\n"
+  },
+  {
+    "find": "            if (cat.grounded) this._jump(cat, a.a === 'backflip');\n",
+    "replace": "            if (cat.grounded) this._jump(cat, a.a === 'backflip');\n            // A run off a ledge still allows the jump that was meant for its last step.\n            else if (cat.state === 'air' && cat.jumpAt == null && cat.vy <= 0 && this.time - cat.edgeAt <= LATE_JUMP) {\n              cat.jumpY = cat.edgeY;\n              this._jump(cat, a.a === 'backflip');\n            }\n"
+  },
+  {
+    "find": "        if (mv) this._walk(cat, mv, dt);\n      }\n    }\n",
+    "replace": "        if (mv) this._walk(cat, mv, dt);\n        if (!cat.grounded) this._leftEdge(cat);\n      }\n    }\n    // Remember where the feet of a runner left the ground. A shove, a hit or a jump never counts.\n    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }\n"
+  },
+  {
+    "find": "          this._checkFooting(c,T);\n          if(c.grounded){ c.state = c.moved ? 'walk' : 'idle'; c.moved = false; }\n",
+    "replace": "          this._checkFooting(c,T);\n          if(c.grounded){ c.state = c.moved ? 'walk' : 'idle'; c.moved = false; }\n          else if(c.moved && c.lureStep==null && c===this.activeCat())this._leftEdge(c);\n"
+  },
+  {
+    "find": "      c.jumpAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {",
+    "replace": "      c.jumpAt = c.edgeAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {"
   }
 ]
