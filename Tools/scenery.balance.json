@@ -18,5 +18,9 @@
   {
     "find": "478d83 373850 ab4346 d2b26e c4733d c5ced0 1d2448 4a8a98 4f6f86 1f3f4c ffe0c0 8499a8 4a5f6c",
     "replace": "367676 342c4b 933646 c99044 ba6938 b0c1c6 171638 33557c 343a62 142c42 e4c0a9 7984a1 4a4260"
+  },
+  {
+    "find": "          box(b,[0,10,0],27,26,32,'ff8c35');\n          for(const s of signs) line(b,[[s*8,0,0],[s*27,-4,s*22],[s*59,-4,s*38]],7,gold);",
+    "replace": "          // Fabric draws upright fibres, which turn a flat orange block into a wooden one.\n          ball(b,[0,11,0],[15,14,18],'d3922f',12,7);\n          // Tubes are open at the end, so the ribbon runs to a tip.\n          for(const s of signs)line(b,[[s*8,0,0],[s*27,-4,s*22],[s*55,-4,s*36],[s*64,-4,s*40.5]],[7,7,7,.3],gold);"
   }
 ]

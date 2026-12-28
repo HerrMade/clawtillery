@@ -182,3 +182,30 @@ test('harbor: every quality ends at the same horizon and hides the map edge unde
     assert.deepEqual(land,shore,`${quality}: different coast`);
   }
 });
+
+test('the bows on the presents are round and closed',t=>{
+  const game=open(t,'winter','ultra'),bows=[];
+  game.view.root.traverse(n=>{if(n.name==='satin bow')bows.push(n);});
+  assert.equal(bows.length,4);
+  // Fabric draws upright fibres. On a flat face they read as timber.
+  const v=bows[0].mesh.data,edges=new Map(),spots=[];
+  // Seams meet with a tiny rounding error, so corners count as one by distance.
+  const at=i=>{
+    const k=spots.findIndex(s=>Math.hypot(v[i]-s[0],v[i+1]-s[1],v[i+2]-s[2])<.02);
+    return k<0?spots.push([v[i],v[i+1],v[i+2]])-1:k;
+  };
+  let flat=0;
+  for(let i=0;i<v.length;i+=27) {
+    const [a,b,c]=[i,i+9,i+18].map(k=>[v[k],v[k+1],v[k+2]]),u=b.map((q,k)=>q-a[k]),w=c.map((q,k)=>q-a[k]);
+    if([a,b,c].every(([x,,z])=>Math.abs(x)<16&&Math.abs(z)<20))
+      flat=Math.max(flat,Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2);
+    for(const [p,q] of [[i,i+9],[i+9,i+18],[i+18,i]]) {
+      const key=[at(p),at(q)].sort().join('|');
+      edges.set(key,{n:(edges.get(key)?.n||0)+1,x:Math.abs(v[p]),length:Math.hypot(v[p]-v[q],v[p+1]-v[q+1],v[p+2]-v[q+2])});
+    }
+  }
+  assert.ok(flat<120,`the knot has a flat face of ${flat.toFixed(0)}`);
+  // A tube has no caps. Its ends may only be open inside the knot or in a tip.
+  const hole=[...edges.values()].filter(e=>e.n===1&&e.x>16&&e.length>1);
+  assert.equal(hole.length,0,`${hole.length} open edges at the end of the ribbon`);
+});
