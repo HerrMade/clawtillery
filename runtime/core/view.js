@@ -1530,7 +1530,7 @@
         return t*length>8 && V.len(V.sub(to,V.scale(way,t)))<15;
       });
       const last=this.restTurn, kept=last && V.len(V.sub(last.at,at))<24 ? climb(last.turn,.95) : null;
-      if(kept?.clear)return kept.p;
+      if(kept?.clear && free(kept.p))return kept.p;
       this.restTurn=null;
       const ahead=climb(0,1.45);
       if(ahead?.clear && ahead.a<.95)return ahead.p;
