@@ -710,7 +710,7 @@
     view.env.goal=null;
     // Weapon areas are collected first, then painted onto the terrain.
     const zones=[];
-    const zone=(p,r,color,strength,first)=>zones[first?'unshift':'push']([p,r,color,strength]);
+    const zone=(p,r,color,strength,first,tall)=>zones[first?'unshift':'push']([p,r,color,strength,tall]);
     // The surface closest to height y, so a circle below a roof stays on the floor.
     const footing=(x,y,z,band)=>{
       const top=h=>s.terrain.solid(x,h,z)&&!s.terrain.solid(x,h+3,z);
@@ -738,6 +738,9 @@
       const active=arena.goal;
       view.env.goal=[active.x,active.y,active.z,85];
       view.env.goalColor=tint;
+      // On a slope the rings below float or lie buried. This line shows on the ground where a cat
+      // starts to count, with the limits of inGoal in rules.js. A cat stands nine units tall.
+      zone(xyz(active,-9),85,tint,.9,false,75);
       ring(xyz(p,-6),85,tint);
       ring(xyz(p,2),84,milk,tree?.contested?.73+.24*sin(now*5):.54,-.27);
       if(s.cfg.mode==='crown' && (view.overview||s.turn.weapon==='flap'||s.turn.weapon==='teleport'))ring(xyz(p,4),125,[1,.32,.2],.7,.09);
@@ -1053,17 +1056,18 @@
     const paint=view.env.zones ||= {count:0,areas:new Float32Array(16),colors:new Float32Array(16)};
     paint.count=min(4,zones.length);
     const decks=s.level&&CT.Levels?.ferries?.(s.level,s.time);
-    zones.forEach(([p,r,color,strength],i)=>{
+    zones.forEach(([p,r,color,strength,tall=Infinity],i)=>{
       if(i<4){
         paint.areas.set([...p,r],i*4);
         paint.colors.set([...color,strength],i*4);
       }
-      const band=max(66,r),open=[];
+      const band=min(tall,max(66,r)),open=[];
       let low=Infinity,high=-Infinity;
       for(let j=0;j<28;j++){
         const a=j*TAU/28-now*.18,x=p[0]+r*cos(a),z=p[2]+r*sin(a);
         const deck=decks?.find(d=>Math.abs(x-d.x)<=d.hx&&Math.abs(z-d.z)<=d.hz&&d.y>s.turn.waterLevel);
         const surface=deck?.y??footing(x,p[1],z,band);
+        if(Math.abs(surface-p[1])>=tall)continue;
         const h=max(surface,s.turn.waterLevel)+max(2.4,r*.026);
         low=min(low,h);high=max(high,h);
         open.push([a,h]);

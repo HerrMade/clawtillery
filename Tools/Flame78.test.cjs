@@ -172,3 +172,33 @@ test('every danger circle lies on the ground, on land and below a roof',t=>{
  assert.ok(open>300,`only ${open} dashes on the ground`);
  assert.ok(covered>20,`only ${covered} dashes below a roof`);
 });
+test('the goal of a mission is marked on the ground exactly where a cat counts',t=>{
+ // The rings around the tree are flat. On a hill they float, in a hollow they are buried.
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-ue-goal-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ let marks=0;
+ for(const story of [5,14,22,27,30]) {
+   const h=new Host(dir),step=(steps,extra={})=>h.frame({inputs:[],steps,width:1280,height:720,...extra});
+   step(0,{init:{story}});
+   for(let i=0;i<5;i++)step(4);
+   const {sim}=h.match,{view}=h.scene,{terrain}=sim,g=sim.arena.goal,r=85;
+   const counts=(x,y,z)=>Math.hypot(x-g.x,z-g.z)<r&&Math.abs(y+9-g.y)<75;
+   const mesh=view.toyMeshes.get('dash');
+   const dashes=view.toyNodes.filter(n=>n.parent&&n.mesh===mesh&&n.pos[0]===g.x&&n.pos[2]===g.z&&n.scale[0]===r);
+   let wanted=0;
+   for(let j=0;j<28;j++) {
+     const a=j*Math.PI/14-sim.time*.18,x=g.x+(r-.5)*Math.cos(a),z=g.z+(r-.5)*Math.sin(a),y=terrain.topAt(x,z);
+     if(y>sim.turn.waterLevel&&Math.abs(y+9-g.y)<70)wanted++;
+   }
+   assert.ok(wanted>5&&dashes.length>=wanted,`mission ${story}: ${dashes.length} of ${wanted} dashes`);
+   for(const n of dashes) {
+     const a=-n.rot[1],x=g.x+r*Math.cos(a),z=g.z+r*Math.sin(a),y=n.pos[1];
+     assert.ok(!terrain.solid(x,y,z),`mission ${story}: a dash is inside the ground`);
+     if(y<sim.turn.waterLevel+4)continue;
+     assert.ok(terrain.solid(x,y-6,z),`mission ${story}: a dash floats`);
+     assert.ok(counts(g.x+(r-.5)*Math.cos(a),y-r*.026,g.z+(r-.5)*Math.sin(a)),`mission ${story}: a dash where no cat counts`);
+     marks++;
+   }
+ }
+ assert.ok(marks>60,`only ${marks} dashes on the ground`);
+});

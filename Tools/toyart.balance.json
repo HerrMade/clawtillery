@@ -18,5 +18,25 @@
   {
     "find": "      else for(const [a,h] of open)draw('dash',[p[0],h,p[2]],r,[0,-a,0],color,strength,.56);",
     "replace": "      // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.\n      else for(const [a,h] of open){\n        const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));\n        if(near>24)draw('dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);\n      }"
+  },
+  {
+    "find": "    const zone=(p,r,color,strength,first)=>zones[first?'unshift':'push']([p,r,color,strength]);",
+    "replace": "    const zone=(p,r,color,strength,first,tall)=>zones[first?'unshift':'push']([p,r,color,strength,tall]);"
+  },
+  {
+    "find": "      view.env.goalColor=tint;",
+    "replace": "      view.env.goalColor=tint;\n      // On a slope the rings below float or lie buried. This line shows on the ground where a cat\n      // starts to count, with the limits of inGoal in rules.js. A cat stands nine units tall.\n      zone(xyz(active,-9),85,tint,.9,false,75);"
+  },
+  {
+    "find": "    zones.forEach(([p,r,color,strength],i)=>{",
+    "replace": "    zones.forEach(([p,r,color,strength,tall=Infinity],i)=>{"
+  },
+  {
+    "find": "      const band=max(66,r),open=[];",
+    "replace": "      const band=min(tall,max(66,r)),open=[];"
+  },
+  {
+    "find": "        const surface=deck?.y??footing(x,p[1],z,band);",
+    "replace": "        const surface=deck?.y??footing(x,p[1],z,band);\n        if(Math.abs(surface-p[1])>=tall)continue;"
   }
 ]
