@@ -183,6 +183,34 @@ test('on the way to a far blast the lens does not leap back and forth between hi
    d.impact=null;
  }
 });
+test('the flight to a far blast ends at its place and not in the crater',t=>{
+ // A hill hides the way. Clipping from the look point, still on the move, dropped the lens next to the blast.
+ for(const [level,from,at] of [['harbor',[574.7,185.5,434.1],[306.4,119.5,1064]],['pirates',[712.5,165.5,254.4],[310.6,186.5,626]]]) {
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-far-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir),frame=(steps,extra={})=>h.frame({steps,width:1280,height:720,quality:'low',inputs:[],...extra});
+   frame(0,{init:{level,seed:601,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off',crateRate:0}});
+   const s=h.match.sim;
+   for(let i=0;i<900&&s.turn.phase!=='aim';i++)frame(1);
+   Object.assign(s.activeCat(),{x:from[0],y:from[1],z:from[2],vx:0,vy:0,vz:0,grounded:true,state:'idle',hp:100,
+     yaw:Math.atan2(at[2]-from[2],at[0]-from[0])});
+   s.turn.timer=99;
+   for(let i=0;i<40;i++)frame(1);
+   const v=h.scene.view,d=v.director;
+   assert.equal(d.mode,'follow');
+   Object.assign(s.turn,{phase:'retreat',timer:9});
+   d.boomShot({x:at[0],y:at[1],z:at[2],r:60,weapon:'bigPaw'},v.clock);
+   let shown=0;
+   for(let i=0;i<30;i++) {
+     frame(1);
+     if(d.mode!=='impact')continue;
+     shown++;
+     const near=far(d.camera.pos,at),goal=far(d.eye,at);
+     assert.ok(near>.6*goal,`${level}: the lens is ${near.toFixed(0)} from the blast, not ${goal.toFixed(0)}`);
+   }
+   assert.ok(shown>20,'the blast was not shown');
+ }
+});
 test('a turn that ends without an attack never holds the lens',()=>{
  for(const mode of ['knockback','impact']) {
    const {view,core,step,leave}=bench();

@@ -2577,6 +2577,15 @@
           if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;
+      // Shortly before the lens gets to a blast, clipping may still drop it into the crater, and it creeps out
+      // of there again. If the place it is heading for shows the blast, go there right away.
+      if(mode==='impact' && this.mode===mode && V.len(V.sub(cam.pos,previousEye))>led+60) {
+        const terrain=view.state.terrain,ray=V.sub(eye,target),reach=V.len(ray);
+        if(V.len(V.sub(cam.pos,target))<.6*reach && eye[1]>turn.waterLevel+6 && !terrain.sphereHit(...eye,5) &&
+            !terrain.rayCast(target,V.norm(ray),reach)) {
+          this.eye=eye.slice();this.focus=target.slice();this.eyeWas=eye.slice();cam.pos=eye.slice();
+        }
+      }
       this.lastSubject=rig;
       const reach=V.len(V.sub(cam.pos,anchor));
       this.boomLength=reach+1<V.len(V.sub(shaken,anchor))?reach:Infinity;
