@@ -6,6 +6,14 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 28. Dezember 2026
 
+### [v0.1.0-20261228-191303](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-191303) · Fairere Bots, ruhigere Kamera und neue Landschaften
+
+- Bots steuern Kisten erst an, wenn sie gelandet sind und stillstehen. Ihre Reaktionszeit variiert.
+- Die Kamera schwenkt bei Bot-Wechseln und nach Schüssen sanfter. **Ruhige Kamera** wechselt direkt zur nächsten Katze. An Kratern und hinter Geschossen bleibt die Sicht häufiger frei.
+- Beim Absprung von der Fähre nimmt die Katze deren Tempo mit. Am Schiffsrumpf bleibt der zusätzliche Schub aus, wenn das Deck unter ihr weggleitet.
+- Zehn Bodenmaterialien zeigen mehr Relief. Auf Ultra sehen Pflanzen, Steine und gealterte Kulissen natürlicher aus. Am Kartenrand verschwindet die Kulisse seltener. Auf der Raumstation schweben Solargitter nach Einschlägen seltener in der Luft.
+- Die automatische Grafikstufe berücksichtigt bei mehreren Grafikkarten die bevorzugte Hardware-GPU. Nach einem fehlgeschlagenen Update erklärt das Spiel beide Wege für den nächsten Versuch.
+
 ### [v0.1.0-20261228-161008](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-161008) · Kamerafahrten, Teamringe und Fähre
 
 - Die Kamera fliegt beim Start direkt zur ersten Katze. Bei weiten Schüssen folgt sie dem Geschoss mit weniger Richtungswechseln. Unter Überhängen und beim Fallen hält sie mehr Abstand zum Fell.
