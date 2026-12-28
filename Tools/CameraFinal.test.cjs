@@ -687,6 +687,7 @@ test('the calm camera cuts to the next cat, where the normal one flies across th
    let last=null,view='',since=0,count=0,turns=0;
    for(let i=0;i<2400&&sim.turn.phase!=='over';i++) {
      const {pos}=frame(1),now=director.mode+sim.turn.catId;
+     if(calmCamera)assert.ok(!h.scene.stage.pan,'calm camera started a spectator pan');
      if(now!==view){turns+=director.mode==='follow';view=now;since=0;}
      // The first picture may cut. After that the lens must not race.
      const step=last?far(pos,last):0;

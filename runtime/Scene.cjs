@@ -1303,7 +1303,7 @@ class Scene {
    const calm=(this.leash??=new Leash()).update(v,ui,steps/60);
    const stage=this.stage??=new Stage();
    stage.calm=ui.calmCamera;
-   stage.spectating=ui.myTurn===false&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
+   stage.spectating=ui.myTurn===false&&!ui.calmCamera&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
    // view and back, a resting picture keeps the one it has, and only a cut takes the new one at once.

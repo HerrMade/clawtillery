@@ -377,10 +377,6 @@
     "replace": "  function ferrySpeed(s,x,foot,z,pad){\n    const decks=ferryDecks(s),i=ferryUnder(decks,x,foot,z,pad);"
   },
   {
-    "find": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }\n",
-    "replace": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; cat.deckV = this._deckPush(cat, 8); }\n    // Speed a cat takes along from the ferry. A step beyond the edge still counts for a late jump.\n    _deckPush(cat, pad) {\n      const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z, pad);\n      return v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;\n    }\n"
-  },
-  {
     "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed; cat.vy = 0; cat.moved = true;\n",
     "replace": "      cat.vx = go[0] / dt; cat.vz = go[1] / dt; cat.vy = 0; cat.moved = true;\n"
   },
@@ -463,6 +459,10 @@
   {
     "find": "          sim.time=this.time+t+dt;\n          for(const c of riders)CT.Levels.ride(sim,c,dt);\n        }\n",
     "replace": "          sim.time=this.time+t+dt;\n          for(const c of riders)carry(sim,c,dt);\n        }\n"
+  },
+  {
+    "find": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }\n",
+    "replace": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; cat.deckV = this._deckPush(cat, 8); }\n    // Speed a cat takes along from the ferry. A step beyond the edge still counts for a late jump.\n    _deckPush(cat, pad) {\n      const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z, pad);\n      return v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;\n    }\n"
   },
   {
     "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)",
