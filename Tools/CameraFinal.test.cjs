@@ -52,6 +52,18 @@ function play(frame,hz,script,total,look) {
  }
 }
 
+// The boom is wider than the ray that chose its height. A bank beside that ray pulled the lens into the fur.
+test('a bank that only brushes the boom raises the resting view instead of pulling it into the fur',t=>{
+ for(const side of [-1,1]) {
+   const {v,cat,frame}=world(t,terrain=>terrain.addBox(1010,FLOOR+20,1150+side*33,20,28,30));
+   Object.assign(cat,{x:1060,z:1150});
+   cat.y=FLOOR+10;
+   for(let i=0;i<90;i++)frame(1);
+   const reach=far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+   assert.ok(reach>100,`side ${side}: the lens rests ${reach.toFixed(0)} units from the cat`);
+ }
+});
+
 test('a portrait at the bottom of a narrow crater looks in from above, not out of the fur',t=>{
  const {s,v,other,frame}=world(t),{director}=v;
  // A sunbeam drills a shaft like this: too narrow for a view from the side.

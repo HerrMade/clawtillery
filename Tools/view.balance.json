@@ -119,5 +119,25 @@
   {
     "find": "        const heading=ui.myTurn && Number.isFinite(ui.cameraYaw) ? ui.cameraYaw : yaw;\n",
     "replace": "        const orbiting=ui.myTurn && Number.isFinite(ui.cameraYaw), wanted=orbiting ? ui.cameraYaw : yaw;\n        // Between an orbit and the place behind the cat the straight way leads through the cat.\n        // Walk the lens around it instead. Neither the turn of the cat nor the shot waits for that.\n        if(!ui.myTurn || this.mode!=='follow' || this.lastSubject!==rig)this.swing=null;\n        else if(orbiting!==this.orbiting) {\n          const turn=wrapped(this.heading-wanted);\n          this.swing=abs(turn)>.35 ? {turn,left:1,seconds:.14+.1*abs(turn)} : null;\n        }\n        if(this.swing && (this.swing.left-=dt/this.swing.seconds)<=0)this.swing=null;\n        const heading=this.swing ? wrapped(wanted+this.swing.turn*smooth(0,1,this.swing.left)) : wanted;\n        this.orbiting=orbiting;this.heading=heading;\n"
+  },
+  {
+    "find": "    followEye(pivot,eye) {\n",
+    "replace": "    followEye(pivot,eye,boom=false) {\n"
+  },
+  {
+    "find": "      let best=pitch, score=room(pitch);\n      if(score>=goal) return pitch===requested",
+    "replace": "      // The follow boom is wider than one ray. Where only its edge brushes a bank it would pull the lens\n      // into the fur, so rest a little higher. If no height suits the whole boom, one ray decides.\n      const across=aim(yaw+PI/2);\n      const wide=angle=>{\n        const dir=aim(yaw,angle);\n        for(const from of [V.add(pivot,[0,6,0]),along(pivot,across,5),along(pivot,across,-5)]) {\n          const hit=terrain.rayCast(from,dir,radius);\n          if(hit && hit.dist>4 && hit.dist-4<goal) return false;\n        }\n        return true;\n      };\n      let thin=false;\n      const fits=(angle,length)=>{\n        if(length<goal) return false;\n        if(!boom || wide(angle)) return true;\n        thin=true;\n        return false;\n      };\n      let best=pitch, score=room(pitch);\n      if(fits(pitch,score)) return pitch===requested"
+  },
+  {
+    "find": "          if(r>=goal) {\n            for(let k=0;k<3;k++) {\n              const mid=(a+b)/2;\n              if(room(mid)>=goal) b=mid; else a=mid;",
+    "replace": "          if(fits(b,r)) {\n            for(let k=0;k<3;k++) {\n              const mid=(a+b)/2;\n              if(fits(mid,room(mid))) b=mid; else a=mid;"
+  },
+  {
+    "find": "          if(r>score) { score=r; best=b; }\n        }\n      }\n",
+    "replace": "          if(r>score) { score=r; best=b; }\n        }\n      }\n      if(thin) return this.followEye(pivot,eye);\n"
+  },
+  {
+    "find": "        eye=this.followEye(pivot,eye);\n        // Watch for the underside",
+    "replace": "        eye=this.followEye(pivot,eye,true);\n        // Watch for the underside"
   }
 ]
