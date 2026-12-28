@@ -957,8 +957,15 @@ class Scene {
    const drawn=cat=>{
      const {state,stageDetails}=view;
      if(!stageDetails||cat.id!==state.turn.catId) return view;
-     const gone=[...stageDetails.props.keys()].filter(i=>!stageDetails.props[i].children[0].visible);
-     return gone.length?{state:Object.create(state,{broken:{value:[...state.broken||[],...gone]}})}:view;
+     const {props,decals}=stageDetails,{level}=state;
+     const gone=[...props.keys()].filter(i=>!props[i].children[0].visible),left=new Set();
+     // Fixed scenery hangs on its decal. The flat base of a sponge is none of its solid branches.
+     for(const {visible,userData:{cover,branches}} of decals)
+       if(!visible) for(const p of branches||[cover]) if(p&&(branches||p.kind!=='coral')) left.add(p);
+     if(!gone.length&&!left.size) return view;
+     const fixtures=level.fixtures?.filter(p=>!left.has(p));
+     return {state:Object.create(state,{broken:{value:[...state.broken||[],...gone]},
+       level:{value:Object.create(level,{fixtures:{value:fixtures}})}})};
    };
    view.covered=(cat,eye)=>{
      const lens=eye||this.eye||view.camera.pos,seen=eye?view:drawn(cat);

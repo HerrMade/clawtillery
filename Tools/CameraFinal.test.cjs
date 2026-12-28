@@ -278,6 +278,22 @@ test('a prop that is not drawn before the cat on turn leaves her mark, but still
  assert.ok(open>5&&left>2,`views with and without a prop in between: ${left}, ${open}`);
 });
 
+test('fixed scenery that is not drawn leaves the mark as well, as at the start of mission 21',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),frame=(steps,more={})=>h.frame({...SIZE,steps,inputs:[],...more});
+ frame(0,{init:{voice:'off',level:'winter',scheme:'standard',players:2,catsPerTeam:3,bots:0,story:21},quality:'low'});
+ let f;for(let i=0;i<80;i++)f=frame(3);
+ const s=h.match.sim,v=h.scene.view,cat=s.activeCat(),bow=v.stageDetails.decals.find(n=>!n.visible&&n.name==='satin bow');
+ assert.ok(bow,'the bow is meant to stand between the lens and the cat');
+ const {covered,ground}=f.cats.find(c=>c.id===cat.id);
+ assert.equal(covered,false,'nothing is drawn before the cat');
+ assert.equal(ground?.length,9,'the ring needs the ground below the cat');
+ assert.equal(v.covered({...cat,id:-1}),true,'another cat at this place loses her cover');
+ bow.visible=true;
+ assert.equal(v.covered(cat),true,'a drawn bow hides the cat');
+});
+
 test('a turn key after a run leads the lens around the cat, not through it',t=>{
  for(const [run,turn,rates] of [[['S'],'RIGHT',RATES],[['W','A'],'RIGHT',[60]],[['W','D'],'C',[60]]])for(const hz of rates) {
    const {cat,frame}=world(t),SWITCH=40,label=run.join('+')+' then '+turn+` at ${hz} Hz`;
