@@ -429,6 +429,22 @@
     "replace": "          this._checkFooting(c,T);\n          if(c.grounded){ c.state = c.moved ? 'walk' : 'idle'; c.moved = false; }\n          else if(c.moved && c.lureStep==null && c===this.activeCat())this._leftEdge(c);\n"
   },
   {
+    "find": "\n  // Only test the short straight section at the muzzle. This marks cover,\n",
+    "replace": "\n  // At the end of its way the ferry pushes the cat against the hull of the ship, and ride() gives up. Without\n  // the displacement she stays aboard, and the deck slides on under her feet.\n  function carry(s,c,dt) {\n    CT.Levels.ride?.(s,c,dt);\n    if(!c.grounded && c.vy>-24)CT.Levels.ride?.(s,c,0);\n  }\n\n  // Only test the short straight section at the muzzle. This marks cover,\n"
+  },
+  {
+    "find": "        if (airborne) this._catAir(c, dt);\n        CT.Levels.ride?.(this,c,dt);\n        if(entering&&c.grounded&&c.digT<=0)this._makeRoom(c);\n",
+    "replace": "        if (airborne) this._catAir(c, dt);\n        carry(this,c,dt);\n        if(entering&&c.grounded&&c.digT<=0)this._makeRoom(c);\n"
+  },
+  {
+    "find": "        probe._catAir(f,dt);\n        CT.Levels.ride?.(probe,f,dt);\n        if(hurt || f.y<this.turn.waterLevel-4 || f.vy< -DEEP_FALL)return true;\n",
+    "replace": "        probe._catAir(f,dt);\n        carry(probe,f,dt);\n        if(hurt || f.y<this.turn.waterLevel-4 || f.vy< -DEEP_FALL)return true;\n"
+  },
+  {
+    "find": "          sim.time=this.time+t+dt;\n          for(const c of riders)CT.Levels.ride(sim,c,dt);\n        }\n",
+    "replace": "          sim.time=this.time+t+dt;\n          for(const c of riders)carry(sim,c,dt);\n        }\n"
+  },
+  {
     "find": "      c.jumpAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {",
     "replace": "      c.jumpAt = c.edgeAt = undefined;\n      if (amt>=c.hp && this.openingGuard(c)) {"
   }
