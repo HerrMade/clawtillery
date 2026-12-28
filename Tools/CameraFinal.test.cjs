@@ -160,6 +160,26 @@ test('the impact view keeps the blast in sight while the lens catches up beside 
  }
 });
 
+test('the way to a distant cat leads over the hills instead of diving between them',t=>{
+ const {v,cat,frame}=world(t,terrain=>{
+   for(const [x,half] of [[400,36],[546,24]])terrain.addBox(x,FLOOR+55,805,half,55,60);
+ }),d=v.director;
+ frame(60);
+ d.eye=[cat.x-700,FLOOR+60,cat.z];d.focus=[cat.x-600,FLOOR+20,cat.z];d.camera.pos=d.eye.slice();d.eyeWas=d.eye.slice();
+ let last=d.eye,passed=0,aside=0,back=0,falls=0,sank=0;
+ for(let i=0;i<25;i++){
+   const {pos}=frame(1).camera,step=sub(pos,last);
+   assert.equal(d.mode,'follow');
+   assert.ok(!v.state.terrain.sphereHit(...pos,2),'the lens is inside a hill on frame '+i);
+   if(d.eye[0]>360&&d.eye[0]<575){passed++;aside=Math.max(aside,Math.abs(pos[0]-d.eye[0]));}
+   back=Math.max(back,-step[0]);
+   if(step[1]<-20)sank=1;else if(step[1]>20&&sank){falls++;sank=0;}
+   last=pos.slice();
+ }
+ assert.ok(back<6&&falls===0,`the lens goes back ${back.toFixed(0)} units and dives ${falls} times between the hills`);
+ assert.ok(passed>=3,`the lens passes the hills: ${passed}`);
+ assert.ok(aside<8,`a hill pushes the lens ${aside.toFixed(0)} units along its way`);
+});
 test('the way to the next cat leads over a hill without a dive to the ground',t=>{
  for(const hz of RATES) {
    const {s,v,other,frame}=world(t,terrain=>{
