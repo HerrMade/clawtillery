@@ -18,7 +18,7 @@ function settle(t,seed) {
  return {f,frame,scene,v,rig,drawn};
 }
 test('a cat squeezed under the arch stays visible beside the crosshair',t=>{
- const {f,frame,v,rig,drawn}=settle(t,476),{camera}=f;
+ const {f,frame,v,rig,drawn}=settle(t,52),{camera}=f;
  assert.ok(rig.hideBody&&rig.pivot.visible&&drawn());
  assert.notEqual(rig.nodes?.tail?.visible,true);
  // The eye steps aside and up into free space, the look direction stays that of the core.

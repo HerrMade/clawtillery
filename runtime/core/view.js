@@ -1649,6 +1649,9 @@
               const mid=(a+b)/2;
               if(fits(mid,room(mid))) b=mid; else a=mid;
             }
+            // The lens lags behind a walking cat. Right at the limit it would brush the edge again and again.
+            const clear=b+.04*sign;
+            if(boom && clear<1.49 && clear>floor && fits(clear,room(clear))) b=clear;
             return along(pivot,aim(yaw,b),radius);
           }
           if(r>score) { score=r; best=b; }
@@ -2303,7 +2306,8 @@
         if(!swoop && active && radius>42){
           const terrain=view.state.terrain, rear=aim(heading+PI);
           let overhead=false;
-          for(const offset of [24,42,12,56]){
+          // A cat falling past an overhang keeps the open view from above.
+          if(active.grounded || active.vy>=-55)for(const offset of [24,42,12,56]){
             const p=along(pivot,rear,offset); p[1]-=9;
             const cover=terrain.rayCast(p,[0,1,0],74);
             if(cover && cover.dist>3){overhead=true;break;}
@@ -2369,14 +2373,20 @@
         const delta=V.sub(shaken,pivot);
         const length=V.len(delta), dir=V.norm(delta), terrain=view.state.terrain;
         const last=V.len(V.sub(cam.pos,pivot));
-        const anticipate=origin=>{
-          const hit=terrain.rayCast(origin,dir,length);
-          if(hit && hit.dist>4) this.boomLength=min(this.boomLength,max(32,last-720*dt,hit.dist-4));
-        };
-        anticipate(V.add(pivot,[0,6,0]));
         const side=V.norm([dir[2],0,-dir[0]]);
-        anticipate(along(pivot,side,5));
-        anticipate(along(pivot,side,-5));
+        let near=Infinity;
+        for(const origin of [V.add(pivot,[0,6,0]),along(pivot,side,5),along(pivot,side,-5)]) {
+          const hit=terrain.rayCast(origin,dir,length);
+          if(hit && hit.dist>4) near=min(near,hit.dist-4);
+        }
+        // An edge often brushes the boom for a single picture. Gather speed, or the lens twitches each time.
+        this.brush=clamp((this.brush||0)+(near<Infinity?dt:-dt)/.05,0,1);
+        if(near<Infinity){
+          // A wall beside the arm may shorten it. Only what is in front of the lens may push it into the fur.
+          // Straight above the cat a view from the side is better.
+          const least=dir[1]>.8 || terrain.rayCast(pivot,dir,length+4) ? 32 : min(length,70);
+          this.boomLength=min(this.boomLength,max(least,last-720*this.brush**2*dt,near));
+        }
       }
       const previousEye=cam.pos;
       cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);

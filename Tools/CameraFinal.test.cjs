@@ -52,6 +52,42 @@ function play(frame,hz,script,total,look) {
  }
 }
 
+test('a wall beside the boom does not push the lens into the fur',t=>{
+ const {s,v,cat,frame}=world(t),{terrain}=s,cast=terrain.rayCast;
+ for(let i=0;i<60;i++)frame(1);
+ terrain.rayCast=function(from,dir,length){return Math.abs(from[2]-cat.z)>4&&dir[0]<0?{dist:30}:cast.call(this,from,dir,length);};
+ for(let i=0;i<90;i++)frame(1);
+ const reach=far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+ assert.ok(reach>60,`the lens sits ${reach.toFixed(0)} units from the cat`);
+});
+test('a cat falling past an overhang keeps the open view until it is below the ledge',t=>{
+ // A ledge with room underneath, right behind the cat.
+ const {v,cat,frame}=world(t,terrain=>terrain.addBox(720,FLOOR+90,800,68,8,90));
+ Object.assign(cat,{y:FLOOR+190,vy:0,grounded:false,state:'air'});
+ const reach=()=>far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+ let above=Infinity;
+ for(let i=0;i<200&&!cat.grounded;i++){
+   frame(1);
+   if(cat.vy<-55&&cat.y>FLOOR+70)above=Math.min(above,reach());
+ }
+ assert.ok(cat.grounded&&above<Infinity,'the cat fell past the ledge');
+ assert.ok(above>100,`the lens dived to ${above.toFixed(0)} units while the view was open`);
+ assert.ok(reach()>75,`the lens is still ${reach().toFixed(0)} units from the cat when it lands`);
+});
+// While a cat walks past a slope, the edge of the boom often meets it for a single picture.
+test('an edge that brushes the boom for one picture does not make the lens twitch',t=>{
+ const {s,v,cat,frame}=world(t),{terrain}=s,cast=terrain.rayCast;
+ for(let i=0;i<60;i++)frame(1);
+ const reach=()=>far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]),before=reach();
+ // Only the two outer rays of the boom start beside the cat.
+ terrain.rayCast=function(from,dir,length){return Math.abs(from[2]-cat.z)>4&&dir[0]<0?{dist:60}:cast.call(this,from,dir,length);};
+ frame(1);
+ terrain.rayCast=cast;
+ let least=reach();
+ for(let i=0;i<20;i++){frame(1);least=Math.min(least,reach());}
+ assert.ok(before-least<5,`the lens twitched by ${(before-least).toFixed(1)} units`);
+ assert.ok(before-reach()<1,'the lens did not come back');
+});
 // The boom is wider than the ray that chose its height. A bank beside that ray pulled the lens into the fur.
 test('a bank that only brushes the boom raises the resting view instead of pulling it into the fur',t=>{
  for(const side of [-1,1]) {
