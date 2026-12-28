@@ -148,4 +148,4 @@ Für ein Prüfbild startet das Spiel mit `-ClawProbe -ClawPixels -ClawSaveFrame`
 | Piratenschiffe | 53 608 | 83 | Team 3 |
 | Abtei | 106 776 | 155 | Team 1 |
 
-Die drei Partien wurden beschleunigt mit vier KI-Teams, vier Katzen pro Team, mittlerer Schwierigkeit und Seed 476 bis zum Ende simuliert. Die Zählung verwendet die fire-Ereignisse des Originalspiels. Rohdaten stehen in [tests.txt](TestResults/tests.txt) und [simulations.txt](TestResults/simulations.txt).
+Die drei Partien wurden beschleunigt mit vier KI-Teams, vier Katzen pro Team, mittlerer Schwierigkeit und Seed 476 bis zum Ende simuliert. Die Zählung verwendet die fire-Ereignisse des Originalspiels.
