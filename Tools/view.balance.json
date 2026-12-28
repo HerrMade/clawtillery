@@ -25,6 +25,10 @@
     "replace": "    }\n  }\n\n  const INTRO_SECONDS=2.45;\n  class Director {\n    constructor(view) {\n      this.view=view;\n"
   },
   {
+    "find": "          fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,o.trig?.26:.48);\n          if(rare)fx.shape(",
+    "replace": "          // The smoke leads to a crate from afar. Right before the lens it would be a wall across the picture.\n          const clear=smooth(50,190,V.len(V.sub(this.camera.pos,origin)));\n          if(clear>.04)fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,(o.trig?.26:.48)*clear);\n          if(rare&&clear>.3)fx.shape("
+  },
+  {
     "find": "      this.center=[w/2,135,d/2];\n      this.camera={pos:[w/2+650,1080,d/2+1020],target:this.center.slice(),near:1.6,far:11500,fov:.89};\n      this.eye=this.camera.pos.slice(); this.focus=this.center.slice();\n      this.zoom=1; this.trauma=0; this.intro=1.65;\n      this.boomLength=Infinity;\n    }\n    orbit(dx,dy) {\n",
     "replace": "      this.center=[w/2,135,d/2];\n      this.camera={pos:[w/2+650,1080,d/2+1020],target:this.center.slice(),near:1.6,far:11500,fov:.89};\n      this.eye=this.camera.pos.slice(); this.focus=this.center.slice();\n      this.zoom=1; this.trauma=0; this.intro=INTRO_SECONDS;\n      this.boomLength=Infinity;\n    }\n    orbit(dx,dy) {\n"
   },
