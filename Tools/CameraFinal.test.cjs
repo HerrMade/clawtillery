@@ -295,6 +295,30 @@ test('a bottle right behind the cat sends the lens to where it can see past it',
  }
 });
 // The wave had no view of its own. The lens stayed on the thrower, and most of the crossing was never seen.
+test('a cat on a short rope beside a post is never seen from inside its fur',t=>{
+ // It hangs below a slab and turns once around itself, so the post passes every side of the lens.
+ for(const hz of RATES) {
+   const {s,v,cat,frame}=world(t,terrain=>{
+     terrain.addBox(800,FLOOR+150,800,60,8,60);
+     terrain.addBox(800,FLOOR+90,822,7,60,4);
+   }),{director}=v,at={x:800,y:FLOOR+90,z:800};
+   Object.assign(cat,at,{state:'swing',grounded:false,rope:[800,FLOOR+141,800],ropeLen:51,ropeHooks:1});
+   let last=null,cuts=0;
+   play(frame,hz,{},240,(f,{done,steps})=>{
+     const label=` after tick ${done} at ${hz} Hz`;
+     assert.equal(cat.state,'swing',label);
+     Object.assign(cat,at,{vx:0,vy:0,vz:0});if(steps)cat.yaw+=steps*2*Math.PI/200;
+     if(director.mode!=='swing')return;
+     const {pos}=f.camera,body=[at.x,at.y+6,at.z],ray=sub(body,pos);
+     assert.ok(size(ray)>40,`the lens is ${size(ray)} away`+label);
+     assert.ok(!s.terrain.rayCast(pos,unit(ray),size(ray)-12),'the post hides the cat'+label);
+     if(last&&far(pos,last)>60*Math.max(1,steps))cuts++;
+     last=pos.slice();
+   });
+   assert.ok(last,'the rope view was never shown');
+   assert.ok(cuts<=3,`${cuts} cuts at ${hz} Hz`);
+ }
+});
 test('the lens rides along behind a tsunami until the player walks off',t=>{
  const {s,v,cat,frame}=world(t),{turn}=s;
  // Up here the wave throws nobody, so nothing else asks for the picture.
