@@ -365,6 +365,22 @@
     "replace": "          // The wall is measured from coarse blocks. Where it is a little off, lean away further.\n          const x0=cat.x, z0=cat.z;\n          for(const lean of [.1,.25,.45]){\n            const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];\n            const way=Math.hypot(go[0]-inward*n[0],go[1]-inward*n[2]), fit=Math.min(1,Math.abs(sp)/Math.hypot(x,z));\n            if(way<=Math.abs(sp)*.23)break;\n            this._walk(cat,dir,dt,[x*fit,z*fit]);\n            if(cat.x!==x0 || cat.z!==z0)break;\n          }\n"
   },
   {
+    "find": "  function ferryUnder(decks,x,foot,z){",
+    "replace": "  function ferryUnder(decks,x,foot,z,pad=2){"
+  },
+  {
+    "find": "Math.abs(x-d.x)<=d.hx+2 && Math.abs(z-d.z)<=d.hz+2)return i;",
+    "replace": "Math.abs(x-d.x)<=d.hx+pad && Math.abs(z-d.z)<=d.hz+pad)return i;"
+  },
+  {
+    "find": "  function ferrySpeed(s,x,foot,z){\n    const decks=ferryDecks(s),i=ferryUnder(decks,x,foot,z);",
+    "replace": "  function ferrySpeed(s,x,foot,z,pad){\n    const decks=ferryDecks(s),i=ferryUnder(decks,x,foot,z,pad);"
+  },
+  {
+    "find": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; }\n",
+    "replace": "    _leftEdge(cat) { cat.edgeAt = this.time; cat.edgeY = cat.y; cat.deckV = this._deckPush(cat, 8); }\n    // Speed a cat takes along from the ferry. A step beyond the edge still counts for a late jump.\n    _deckPush(cat, pad) {\n      const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z, pad);\n      return v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;\n    }\n"
+  },
+  {
     "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed; cat.vy = 0; cat.moved = true;\n",
     "replace": "      cat.vx = go[0] / dt; cat.vz = go[1] / dt; cat.vy = 0; cat.moved = true;\n"
   },
@@ -450,7 +466,7 @@
   },
   {
     "find": "      cat.vx = f[0] * speed; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)",
-    "replace": "      // Off a ferry the cat keeps the speed of the deck, like a mine laid there. Otherwise a flip on the spot\n      // would end in the water. Lying against the ship, the deck slides away under her and gives her nothing.\n      if (cat.grounded || cat.jumpAt == null) {\n        const v = ferrySpeed(this, cat.x, cat.y - CAT_HIT, cat.z);\n        cat.deckV = v && !this.terrain.sphereHit(cat.x + v / 60, cat.y, cat.z, CAT_HIT) ? v : 0;\n      }\n      cat.vx = f[0] * speed + cat.deckV; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)"
+    "replace": "      // Off a ferry the cat keeps the speed of the deck, like a mine laid there. Otherwise a flip on the spot\n      // would end in the water. Lying against the ship, the deck slides away under her and gives her nothing.\n      if (cat.grounded) cat.deckV = this._deckPush(cat);\n      cat.vx = f[0] * speed + cat.deckV; cat.vz = f[1] * speed;\n      cat.vy = (flip ? 335 : 240)"
   },
   {
     "find": "      cat.vx += f[0] * steer; cat.vz += f[1] * steer;\n      const scale = Math.min(1, 180 / (Math.hypot(cat.vx, cat.vz) || 1));\n      cat.vx *= scale; cat.vz *= scale;\n",
