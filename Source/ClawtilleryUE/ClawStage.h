@@ -322,6 +322,7 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInterface> Ground;
     UPROPERTY() TObjectPtr<UMaterialInterface> GroundLite;
     UPROPERTY() TObjectPtr<UMaterialInterface> Atelier;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Weathered;
     UPROPERTY() TObjectPtr<UMaterialInterface> Embers;
     UPROPERTY() TObjectPtr<UMaterialInterface> Fur;
     UPROPERTY() TObjectPtr<UMaterialInterface> CrewRim;

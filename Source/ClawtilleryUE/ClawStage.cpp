@@ -644,7 +644,7 @@ bool AClawStage::Setup()
     Post.bOverride_AutoExposureBias=true; Post.AutoExposureBias=.2f;
     Post.bOverride_ColorSaturation=true;
     const bool bValues=FParse::Param(FCommandLine::Get(),TEXT("ClawProbe")) && FParse::Param(FCommandLine::Get(),TEXT("ClawGray"));
-    Post.ColorSaturation=bValues ? FVector4(0.,0.,0.,0.) : FVector4(1.02,1.02,1.02,1.0);
+    Post.ColorSaturation=bValues ? FVector4(0.,0.,0.,0.) : FVector4(.90,.90,.90,1.0);
     // Cool open shadows against warm highlights. A softer toe keeps dark fur readable.
     Post.bOverride_ColorGammaShadows=true; Post.ColorGammaShadows=FVector4(.97,1.0,1.05,1.07);
     Post.bOverride_ColorGainHighlights=true; Post.ColorGainHighlights=FVector4(1.015,1.0,.975,.97);
@@ -671,6 +671,8 @@ bool AClawStage::Setup()
     if (!GroundLite) GroundLite=Solid;
     Atelier=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_Atelier.M_Atelier"));
     if (!Atelier) Atelier=Solid;
+    Weathered=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_Weathered.M_Weathered"));
+    if (!Weathered) Weathered=Solid;
     Fur=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_Coat.M_Coat"));
     if (!Fur) Fur=Solid;
     // Without M_Strand the cats simply keep their painted coat.
@@ -720,7 +722,7 @@ void AClawStage::OpenWarmup()
     bWarmLow=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"));
     WarmLooks.Reset();
     // Shots and blasts come first. The first scene draws most of the others itself.
-    UMaterialInterface* const Full[]={Embers.Get(),Fumes.Get(),Surface.Get(),Solid.Get(),Atelier.Get(),CrewRim.Get(),
+    UMaterialInterface* const Full[]={Embers.Get(),Fumes.Get(),Surface.Get(),Solid.Get(),Atelier.Get(),Weathered.Get(),CrewRim.Get(),
         Fur.Get(),Strand.Get(),Iris.Get(),Ground.Get(),Ocean.Get()};
     UMaterialInterface* const Lite[]={Embers.Get(),Surface.Get(),Solid.Get(),CrewRim.Get(),GroundLite.Get(),OceanLite.Get()};
     // Missing assets are null or fall back to a look that is already listed.
@@ -1499,6 +1501,7 @@ void AClawStage::DressSky()
         SkyPaint->SetVectorParameterValue(TEXT("Tint"),Mood.Tint*Plate.Tint);
         SkyPaint->SetScalarParameterValue(TEXT("Gain"),Mood.Gain*Plate.Gain);
         SkyPaint->SetScalarParameterValue(TEXT("Flare"),Mood.Flare*Plate.Flare);
+        SkyPaint->SetScalarParameterValue(TEXT("Colour"),FCString::Strcmp(Mood.Image,TEXT("Night"))==0 ? .5f : .92f);
         SkyDome->SetMaterial(0,SkyPaint.Get());
     }
     // Without the generated assets the SkyAtmosphere sky shows through as before.
@@ -1939,6 +1942,8 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         // Bits 12..14 mark cat accessories: 1 fabric, 2 bell, 3 eyewear, 4 crown. Fibre surfaces never qualify.
         const uint32 Wear=(R.Flags>>12)&7u;
         if (Wear && !bLow && Tint.A>=.995f && (R.Flags&24u)==8u && Look==Fur.Get()) Look=Atelier.Get();
+        // Everything else that is opaque carries stains, streaks and dust. Low keeps the plain paint.
+        if (!bLow && Look==Solid.Get()) Look=Weathered.Get();
         if (!Slot.Paint || Slot.Look!=Look)
         {
             Slot.Look=Look;
@@ -2012,6 +2017,9 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             // Timber props (14) lie flat, so their grain runs level instead of upright.
             Slot.Paint->SetScalarParameterValue(TEXT("Axis"),((bProp && Craft!=14u) || Wear) ? 0.f : 1.f);
         }
+        // Nodes may scale their model. The marks keep their size in the world.
+        if (Slot.Glow<0.f && Look==Weathered.Get() && Look!=Solid.Get())
+            Slot.Paint->SetScalarParameterValue(TEXT("Density"),static_cast<float>(FMath::Clamp(Pose(R.M).GetScale3D().GetAbsMax(),.1,60.)));
         if (Slot.Glow!=R.Glow)
         {
             Slot.Glow=R.Glow;
