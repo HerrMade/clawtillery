@@ -131,6 +131,38 @@ test('strikes from afar and the plane keep the view of the core',()=>{
    assert.equal(step(),core,type);
  }
 });
+// Hills in between: over them or clipped in front of them, but not back and forth between the two.
+test('on the way to a far blast the lens does not leap back and forth between hills',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-far-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),frame=(steps,extra={})=>h.frame({steps,width:1280,height:720,quality:'low',inputs:[],...extra});
+ frame(0,{init:{level:'harbor',seed:601,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off',crateRate:0}});
+ const s=h.match.sim;
+ for(let i=0;i<900&&s.turn.phase!=='aim';i++)frame(1);
+ const cat=s.activeCat();
+ for(const [from,at] of [[[259.1,107.5,1003.4],[590.9,119.5,853.9]],[[606,191.5,415.2],[493.8,110.5,1110]]]) {
+   Object.assign(cat,{x:from[0],y:from[1],z:from[2],vx:0,vy:0,vz:0,grounded:true,state:'idle',hp:100,
+     yaw:Math.atan2(at[2]-from[2],at[0]-from[0])});
+   Object.assign(s.turn,{phase:'aim',timer:99});
+   for(let i=0;i<40;i++)frame(1);
+   const v=h.scene.view,d=v.director;
+   assert.equal(d.mode,'follow');
+   Object.assign(s.turn,{phase:'retreat',timer:9});
+   d.boomShot({x:at[0],y:at[1],z:at[2],r:60,weapon:'bigPaw'},v.clock);
+   let last=null,shown=0,leaps=0;
+   for(let i=0;i<38;i++) {
+     frame(1);
+     if(d.mode!=='impact')continue;
+     shown++;
+     const now={pos:d.camera.pos.slice(),eye:d.eye.slice()};
+     if(last&&far(now.pos,last.pos)>50+far(now.eye,last.eye))leaps++;
+     last=now;
+   }
+   assert.ok(shown>20,'the blast was not shown');
+   assert.ok(leaps<2,`the lens leaps ${leaps} times on the way to ${at}`);
+   d.impact=null;
+ }
+});
 test('a turn that ends without an attack never holds the lens',()=>{
  for(const mode of ['knockback','impact']) {
    const {view,core,step,leave}=bench();
