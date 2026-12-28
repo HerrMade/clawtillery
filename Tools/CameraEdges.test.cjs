@@ -295,3 +295,29 @@ test('a cramped room never puts the lens into a wall or behind one',t=>{
  t.diagnostic(`shoulder view in ${staged} of ${total} poses`);
  assert.ok(staged>=total/2,`shoulder view in only ${staged} of ${total} poses`);
 });
+// The one test here with the real game: the plane waits ahead of its pilot, and the lens used to reach it
+// straight through the head of the cat.
+test('the way to the tomcat ace leads over the pilot, not through it',t=>{
+ const fs=require('node:fs'),path=require('node:path'),{Host}=require('../runtime/Host.cjs');
+ const cache=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-ace-'));
+ const host=new Host(cache),size={width:1280,height:720};
+ t.after(()=>{host.scene?.closeTiles?.();fs.rmSync(cache,{recursive:true,force:true,maxRetries:3});});
+ for(const [level,seed] of [['lounge',300],['kitchen',300],['backyard',300]]) {
+   host.frame({...size,steps:0,inputs:[],init:{level,seed,scheme:'mayhem',players:2,catsPerTeam:1,bots:0}});
+   const go=(steps,...inputs)=>host.frame({...size,steps,inputs}),s=host.match.sim;
+   for(let i=0;i<200&&s.turn.phase!=='aim';i++)go(4);
+   const c=s.activeCat();
+   s.turn.weapon='tomcatAce';s.turn.round=30;s.teams[s.turn.team].ammo.tomcatAce=1;
+   for(let i=0;i<20;i++)go(2);
+   go(1,{key:'LeftMouseButton',down:true},{key:'LeftMouseButton',down:false});
+   const plane=s.objs.find(o=>o.type==='tomcatAce');
+   assert.ok(plane,`${level}: the plane is out`);
+   let least=Infinity,shown;
+   for(let i=0;i<60;i++){
+     shown=go(1).camera.pos;
+     least=Math.min(least,far(shown,[c.x,c.y+6,c.z]));
+   }
+   assert.ok(least>30,`${level}: the lens comes within ${least.toFixed(1)} units of the cat`);
+   assert.ok(far(shown,[plane.x,plane.y,plane.z])<90,`${level}: and ends up behind the plane`);
+ }
+});

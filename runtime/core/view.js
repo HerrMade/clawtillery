@@ -2257,6 +2257,12 @@
       const q=this.trauma*(1-.88*dive)*(this.motionScale??1);
       this.trauma*=exp(-7*dt);
       const shaken=V.add(this.eye,[sin(t*54)*q,cos(t*47)*q*.74,sin(t*39)*q*.45]);
+      // The plane starts ahead of its pilot. On the way there the lens rises over the cat instead of
+      // passing through its head.
+      if(mode==='chase' && proj?.type==='tomcatAce' && rig && shaken[1]>pivot[1]-20) {
+        const room=36**2-(shaken[0]-pivot[0])**2-(shaken[2]-pivot[2])**2;
+        if(room>0)shaken[1]=max(shaken[1],pivot[1]+Math.sqrt(room));
+      }
       // The centre of the island may be inside a cave. An overview looks
       // through that point, so only check the eye during the high flyover.
       const highShot=mode==='target'||mode==='intro'||V.len(V.sub(this.eye,this.focus))>560;
