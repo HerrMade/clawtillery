@@ -33,7 +33,8 @@ TARGET = {
 }
 
 # Walls and roofs of the backdrop with their relative contrast. Facades.cjs lays them 128 units wide.
-WALLS = {'Wall_brick': .26, 'Wall_roof': .30, 'Wall_board': .26, 'Wall_plaster': .10, 'Wall_block': .22, 'Wall_leaf': .42}
+WALLS = {'Wall_brick': .26, 'Wall_roof': .30, 'Wall_board': .26, 'Wall_plaster': .10, 'Wall_block': .22, 'Wall_leaf': .42,
+         'Wall_cloth': .15, 'Wall_metal': .13, 'Wall_rock': .34}
 WHITE = .4
 
 
@@ -915,9 +916,122 @@ def foliage(rng):
     ground(lambda x, y: x * 0 - .3, lambda x, y: np.tile((.03, .03, .03), (len(x), 1)), plain('Shade'))
 
 
+def cloth(rng):
+    """Canvas of awnings, sails and flags: a plain weave with thicker threads, gentle folds and a seam."""
+    size, threads = 1024, 72
+    slub, tone = field(rng, size, 3, 60, .7), field(rng, size, 2, 40, .8)
+    fold, stain = field(rng, 512, 1, 5, 1.0), field(rng, 512, 1, 14, 1.1)
+    yarn = 1 + .16 * rng.standard_normal((2, threads))
+
+    def weave(x, y):
+        # The border of the picture runs along the middle of a thread.
+        x, y = x + W / threads / 2, y + W / threads / 2
+        a, b = x / W * threads * np.pi, y / W * threads * np.pi
+        over = np.sin(a) * np.sin(b) > 0
+        warp, weft = np.abs(np.sin(a)) ** .6, np.abs(np.sin(b)) ** .6
+        i, j = np.floor(x / W * threads).astype(int) % threads, np.floor(y / W * threads).astype(int) % threads
+        thick = np.where(over, yarn[0][i], yarn[1][j]) * (1 + .25 * read(slub, x, y))
+        return np.where(over, warp * (.55 + .45 * weft), weft * (.55 + .45 * warp)) * thick
+
+    def seam(x):
+        # One doubled hem per picture, with a row of stitches on either side.
+        d = np.abs(np.mod(x / W, 1) - .5) * W
+        return smooth(.26, .22, d), np.exp(-((d - .17) / .022) ** 2)
+
+    def stitches(x, y):
+        return seam(x)[1] * (np.sin(y / W * 64 * np.pi) > -.35)
+    ground(lambda x, y: .040 * weave(x, y) + .16 * read(fold, x, y) + .055 * seam(x)[0] - .035 * stitches(x, y),
+           lambda x, y: np.clip(.50 * (.80 + .26 * weave(x, y)) * (1 + .16 * read(stain, x, y) + .10 * read(tone, x, y))
+                                * (1 + .22 * stitches(x, y)), .02, 1)[:, None] * np.ones(3),
+           plain('Canvas', .95), 1024)
+
+
+def metal(rng):
+    """Painted sheet metal: plates with rows of rivets, shallow dents, scratches and chipped edges."""
+    size = 1024
+    dent, grain = field(rng, size, 2, 12, 1.0), field(rng, size, 60, 380, .3)
+    grime, chip = field(rng, size, 2, 60, 1.0), field(rng, size, 10, 160, .6)
+    marks = [(rng.uniform(0, W), rng.uniform(0, W), rng.normal(0, .5), rng.uniform(.3, 1.5), rng.uniform(.006, .014)) for _ in range(150)]
+    plate = W / 2
+
+    def edge(x, y):
+        # Two by two plates, every other row shifted by a half. No joint lies on the border of the picture.
+        x, y = x + plate / 4, y + plate / 2
+        row = np.floor(np.mod(y, W) / plate)
+        u = np.mod(x + row * plate / 2, plate)
+        v = np.mod(y, plate)
+        return np.minimum(u, plate - u), np.minimum(v, plate - v), u, v
+
+    def rivet(x, y):
+        a, b, u, v = edge(x, y)
+        step = plate / 9
+        along, cross = np.mod(u, step) - step / 2, np.mod(v, step) - step / 2
+        d = np.minimum(np.hypot(b - .24, along), np.hypot(a - .24, cross))
+        return np.sqrt(np.clip(1 - (d / .095) ** 2, 0, 1))
+
+    def scratch(x, y):
+        out = np.zeros(len(x))
+        for sx, sy, turn, long, wide in marks:
+            dx, dy = np.mod(x - sx + W / 2, W) - W / 2, np.mod(y - sy + W / 2, W) - W / 2
+            c, s = np.cos(turn), np.sin(turn)
+            u, v = dx * c + dy * s, dy * c - dx * s
+            out = np.maximum(out, np.exp(-(v / wide) ** 2) * smooth(long / 2, long / 2 - .15, np.abs(u)))
+        return out
+
+    def high(x, y):
+        a, b, _, _ = edge(x, y)
+        gap = smooth(.05, .0, np.minimum(a, b))
+        return .10 * read(dent, x, y) + .004 * read(grain, x, y) - .07 * gap + .06 * rivet(x, y) - .012 * scratch(x, y)
+
+    def tint(x, y):
+        a, b, _, _ = edge(x, y)
+        near = np.minimum(a, b)
+        worn = smooth(.30, .0, near) * smooth(.12, .3, read(chip, x, y))
+        run = 1 - .55 * smooth(.09, .0, near)
+        tone = .46 * run * (1 + .22 * read(grime, x, y)) * (1 + .28 * worn) * (1 + .22 * scratch(x, y)) * (1 + .10 * rivet(x, y))
+        return np.clip(tone, .02, 1)[:, None] * np.ones(3)
+    ground(high, tint, plain('Sheet', .45), 1536)
+
+
+def rock(rng):
+    """Weathered reef rock and coral: ridges, hollows and pores."""
+    size = 1024
+    broad, crest, fine = field(rng, size, 2, 10, 1.0), field(rng, size, 3, 40, 1.0), field(rng, size, 30, 320, .5)
+    count = 620
+    px, py = rng.uniform(0, W, (2, count))
+    pr = .05 + .20 * rng.random(count) ** 3
+    cell = [[] for _ in range(400)]
+    for k in range(count):
+        for i in range(-1, 2):
+            for j in range(-1, 2):
+                cell[(int(px[k] * 2) + i) % 20 * 20 + (int(py[k] * 2) + j) % 20].append(k)
+    slots = max(map(len, cell))
+    book = np.array([c + [count] * (slots - len(c)) for c in cell])
+    ax, ay, ar = np.append(px, 1e6), np.append(py, 1e6), np.append(pr, 1e-3)
+
+    def pore(x, y):
+        a, b = np.mod(x, W), np.mod(y, W)
+        near = book[np.minimum((a * 2).astype(int), 19) * 20 + np.minimum((b * 2).astype(int), 19)]
+        dx = np.abs(a[:, None] - ax[near])
+        dy = np.abs(b[:, None] - ay[near])
+        d = np.hypot(np.minimum(dx, np.abs(W - dx)), np.minimum(dy, np.abs(W - dy))) / ar[near]
+        return smooth(1.0, .35, d.min(1))
+
+    def high(x, y):
+        fold = 1 - np.abs(read(crest, x, y)) * 2.2
+        return .30 * read(broad, x, y) + .11 * fold + .03 * read(fine, x, y) - .10 * pore(x, y)
+
+    def tint(x, y):
+        fold = 1 - np.abs(read(crest, x, y)) * 2.2
+        tone = .42 * (1 + .45 * read(broad, x, y) + .30 * (fold - .6) + .30 * read(fine, x, y)) * (1 - .62 * pore(x, y))
+        return np.clip(tone, .02, 1)[:, None] * np.ones(3)
+    ground(high, tint, plain('Reef', .95), 1024)
+
+
 SCENES = {'Reef': reef, 'Lawn': lawn, 'Slate': slate, 'Stone': stone, 'Timber': timber, 'Enamel': enamel,
           'Alloy': alloy, 'Felt': felt, 'Grain': grain, 'Frost': frost,
-          'Wall_brick': brick, 'Wall_roof': roof, 'Wall_board': board, 'Wall_plaster': plaster, 'Wall_block': block, 'Wall_leaf': foliage}
+          'Wall_brick': brick, 'Wall_roof': roof, 'Wall_board': board, 'Wall_plaster': plaster, 'Wall_block': block, 'Wall_leaf': foliage,
+          'Wall_cloth': cloth, 'Wall_metal': metal, 'Wall_rock': rock}
 
 
 def stage(size, samples):

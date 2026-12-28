@@ -1,0 +1,648 @@
+'use strict';
+// Signs, awnings, ships, machines, cakes and the sea floor of the Ultra backdrop. The core asks for a piece
+// by name through CT.craft and keeps its own light shape in every other grade. Like everything in
+// Facades.cjs these pieces only decorate: no random stream, no collision, nothing on the board.
+const {V3,MeshBuilder}=CT3D;
+const {sin,cos,abs,min,max,floor,sqrt,hypot,PI}=Math,TAU=2*PI;
+module.exports=({KINDS,clad,dice,noise,cloud,ridge,smooth,blend,lit,clamp})=>{
+const hex=text=>text.match(/../g).map(v=>parseInt(v,16)/255);
+const add=V3.add,sub=V3.sub,scale=V3.scale,unit=V3.norm;
+const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const NONE=[[0,0],[0,0],[0,0]];
+
+// Grid of nu by nv fields. at(u,v) gives {p, c, m}: place, colour and the spot on the wall picture in units.
+// away(p,u,v) points to the outside. The material shows both sides, so cloth and leaves need no second layer.
+function skin(b,nu,nv,at,{kind=0,away,round=false}={}) {
+  const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>at(i/nu,j/nv)));
+  const get=(i,j)=>grid[round?(i+nu)%nu:clamp(i,0,nu)][clamp(j,0,nv)].p;
+  const normal=grid.map((row,i)=>row.map((q,j)=>{
+    let n=V3.cross(sub(get(i+1,j),get(i-1,j)),sub(get(i,j+1),get(i,j-1)));
+    // At a tip the ring shrinks to a point. Its neighbours know the direction.
+    if(V3.len(n)<1e-7) {
+      const k=j?j-1:j+1;
+      n=round?sub(q.p,[0,0,0].map((_,a)=>grid.reduce((s,r)=>s+r[k].p[a],0)/grid.length)):V3.cross(sub(get(i+1,k),get(i-1,k)),sub(get(i,k+1),get(i,k-1)));
+    }
+    n=V3.len(n)<1e-9?[0,1,0]:unit(n);
+    return away&&V3.dot(n,away(q.p,i/nu,j/nv))<0?scale(n,-1):n;
+  }));
+  const side=(...at)=>{
+    const q=at.map(([i,j])=>grid[i][j]),n=at.map(([i,j])=>normal[i][j]);
+    if(V3.len(V3.cross(sub(q[1].p,q[0].p),sub(q[2].p,q[0].p)))<1e-7)return;
+    facet(b,q.map(v=>v.p),n,q.map(v=>v.c),kind,q.map(v=>v.m||[0,0]));
+  };
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){side([i,j],[i+1,j],[i+1,j+1]);side([i,j],[i+1,j+1],[i,j+1]);}
+}
+// One triangle with a colour per corner.
+function facet(b,p,n,c,kind,m) {
+  const from=b.v.length;
+  clad(b,p,n,[0,0,0],kind,m);
+  const v=b.v;
+  for(let i=from;i<v.length;i+=9) {
+    const k=p.findIndex((q,k)=>q[0]===v[i]&&q[1]===v[i+1]&&q[2]===v[i+2]);
+    for(let a=0;a<3;a++)v[i+6+a]+=min(c[k][a],1);
+  }
+}
+const tone=(c,x,y=0,z=0,much=.1)=>lit(c,1+much*(2*dice(x,y,z)-1));
+
+// Body of rotation around an upright axis at [x,y,z]. profile lists [radius, height] from below.
+function turned(b,[x,y,z],profile,colour,{kind=0,seg=20,flute=()=>1,paint=c=>c}={}) {
+  const rows=profile.length-1;
+  let far=0;const run=profile.map(([r,h],i)=>i?far+=hypot(r-profile[i-1][0],h-profile[i-1][1]):0);
+  const wide=max(...profile.map(p=>p[0])),turn=max(1,Math.round(TAU*wide/128))*128;
+  skin(b,seg,rows,(u,v)=>{
+    const k=Math.round(v*rows),[r,h]=profile[k],a=u*TAU,R=r*flute(a,v);
+    return {p:[x+R*cos(a),y+h,z+R*sin(a)],c:paint(colour,a,v),m:[u*turn,run[k]]};
+  },{kind,round:true,away:([X,,Z],u,v)=>{
+    const k=Math.round(v*rows),p=profile[max(0,k-1)],q=profile[min(rows,k+1)],dh=q[1]-p[1],dr=q[0]-p[0],a=u*TAU;
+    return [cos(a)*dh,-dr,sin(a)*dh];
+  }});
+}
+// Tapering tube through a list of points, with a rounded end.
+function limb(b,path,radii,colour,{kind=0,seg=8,shade=()=>1,end=true}={}) {
+  const last=path.length-1,ring=path.map((p,i)=>{
+    const t=unit(sub(path[min(last,i+1)],path[max(0,i-1)])),q=abs(t[1])>.9?[1,0,0]:[0,1,0],n=unit(V3.cross(q,t));
+    return {p,t,n,s:V3.cross(t,n),r:Array.isArray(radii)?radii[i]:radii};
+  });
+  if(end){const e=ring[last];ring.push({...e,p:add(e.p,scale(e.t,e.r*.7)),r:e.r*.7},{...e,p:add(e.p,scale(e.t,e.r)),r:.001});}
+  // The frame must not jump where the direction turns upright.
+  for(let i=1;i<ring.length;i++){const a=ring[i-1].n,t=ring[i].t,n=unit(sub(a,scale(t,V3.dot(a,t))));ring[i].n=n;ring[i].s=V3.cross(t,n);}
+  let far=0;const run=ring.map((q,i)=>i?far+=V3.len(sub(q.p,ring[i-1].p)):0),rows=ring.length-1;
+  skin(b,seg,rows,(u,v)=>{
+    const k=Math.round(v*rows),q=ring[k],a=u*TAU;
+    return {p:add(q.p,add(scale(q.n,cos(a)*q.r),scale(q.s,sin(a)*q.r))),c:lit(colour,shade(v,a)),m:[u*TAU*q.r,run[k]]};
+  },{kind,round:true,away:(p,u,v)=>sub(p,ring[Math.round(v*rows)].p)});
+}
+// Box with generous round corners, for vehicles and appliances.
+function pillow(b,[x,y,z],[w,h,d],r,colour,{kind='gloss',seg=16,ring=10,yaw=0}={}) {
+  const half=[w/2,h/2,d/2],R=min(r,...half),C=cos(yaw),S=sin(yaw);
+  skin(b,seg,ring,(u,v)=>{
+    const a=(u+.5/seg)*TAU,q=(v-.5)*PI,n=[cos(q)*cos(a),sin(q),cos(q)*sin(a)];
+    const p=n.map((k,i)=>(k<0?-1:1)*(half[i]-R)+k*R);
+    // The poles close the flat top and bottom.
+    if(v===0||v===1){p[0]=0;p[2]=0;}
+    return {p:[x+p[0]*C+p[2]*S,y+p[1],z-p[0]*S+p[2]*C],c:colour,m:[p[0]+p[2],p[1]]};
+  },{kind:KINDS[kind]||0,round:true,away:p=>sub(p,[x,y,z])});
+}
+// Woven or painted band hanging between two points.
+const rope=(b,from,to,sag,r,colour,n=8)=>limb(b,Array.from({length:n+1},(_,k)=>{
+  const t=k/n;return add(mixed(from,to,t),[0,-4*sag*t*(1-t),0]);}),r,colour,{seg:5,end:false});
+
+const pieces={
+  skin,turned,limb,pillow,rope,
+  // Raised letters with round ends, in place of flat strokes. The strokes come from the core.
+  letters(b,strokes,text,[x,y,z],width,colour) {
+    const s=width/(text.length*6-2),r=.41*s,lift=.55*r;
+    for(let i=0;i<text.length;i++)for(const path of (strokes[text[i]]||'').split(' ')) {
+      const at=j=>[x-width*.5+s*(6*i+Number(path[j])),y+(3-Number(path[j+1]))*s];
+      for(let j=2;j<path.length;j+=2) {
+        const A=at(j-2),B=at(j),l=hypot(B[0]-A[0],B[1]-A[1]),d=[(B[0]-A[0])/l,(B[1]-A[1])/l],rows=[-1,-.55,0,1,1.55,2];
+        skin(b,4,5,(u,v)=>{
+          const k=rows[Math.round(v*5)],q=clamp(k,0,1),over=k<0?k:k>1?k-1:0,w=sqrt(max(0,1-over*over)),a=(u-.5)*PI;
+          const e=r*sin(a)*w,o=r*over;
+          return {p:[A[0]+d[0]*(l*q+o)-d[1]*e,A[1]+d[1]*(l*q+o)+d[0]*e,z+lift*cos(a)*w],c:colour};
+        },{away:()=>[0,0,1]});
+      }
+    }
+  },
+  // Striped canopy on a front bar with a scalloped valance. pos is the middle of its upper back edge.
+  awning(b,[x,y,z],width,depth,fall,hang,colours,stripes=9) {
+    const w=width/stripes,rows=9,steps=4,frame=hex('4a4f59');
+    for(let k=0;k<stripes;k++) {
+      const colour=tone(colours[k%colours.length],x+k,y,z,.06);
+      skin(b,steps,rows,(u,v)=>{
+        const j=Math.round(v*rows),q=2*u-1,X=x+width*(-.5+(k+u)/stripes),bay=1-q*q;
+        let p,far;
+        if(j<=5) {
+          const t=j/5;
+          p=[X,y-fall*t-4.2*sin(PI*t)-(1.2+w*.045)*bay*t,z+depth*t];far=hypot(depth,fall)*t;
+        } else {
+          const t=(j-5)/4,long=hang*(.62+.38*sqrt(bay)),wave=1.8*sin((k+u)*2.6+x)*t;
+          p=[X,y-fall-(1.2+w*.045)*bay-long*t,z+depth+2.4*sin(PI*min(1,t*1.4))+wave];far=hypot(depth,fall)+long*t;
+        }
+        const shade=(j===5?1.06:1)*(j>5?.92-.10*(j-5)/4:1);
+        return {p,c:lit(colour,shade),m:[X-x+width/2,far]};
+      },{kind:KINDS.cloth,away:()=>[0,.8,.6]});
+    }
+    limb(b,[[x-width/2-3,y-fall-3,z+depth-3],[x+width/2+3,y-fall-3,z+depth-3]],3,frame,{kind:KINDS.steel,seg:6});
+    for(const s of [-1,1])limb(b,[[x+s*(width/2-4),y-fall-3,z+depth-3],[x+s*(width/2-4),y-fall-hang*1.5,z+depth*.46]],2.4,frame,{kind:KINDS.steel,seg:5});
+  },
+  // Flag or pennant that leaves the mast at its upper corner. long<0 flies to the left.
+  flag(b,[x,y,z],long,tall,colour,notch=0) {
+    skin(b,10,4,(u,v)=>{
+      const wave=sin(u*7+y)*u,end=1-notch*u*(1-abs(2*v-1));
+      return {p:[x+long*u*end,y-tall*v*(1-.18*u)-tall*.10*u-abs(long)*.05*wave,z+abs(long)*.10*wave],c:lit(colour,1+.12*wave),m:[tall*v,abs(long)*u]};
+    },{kind:KINDS.cloth,away:()=>[0,0,1]});
+  },
+  // Planked hull. Bow towards +x. [x,y,z] is the middle on the waterline; deck gives the height of the rail.
+  hull(b,[x,y,z],{long,beam,deck,keel=.45,colour,trim,sheer=.34,stern=.62}) {
+    const L=long/2,edge=u=>{const f=abs(u);return u>0?(1-f**2.7)**.72:stern+(1-stern)*(1-f**2.2);};
+    const rail=u=>deck*(1+sheer*(u>0?1.25:.8)*u*u),low=-deck*keel;
+    const rows=9,cols=22,part=[.0,.16,.34,.52,.66,.72,.78,.92,1,1];
+    const body=side=>skin(b,cols,rows,(q,v)=>{
+      const u=2*q-1,j=Math.round(v*rows),t=part[j],top=rail(u),H=low*(1-.5*max(0,u)**6)+(top-low*(1-.5*max(0,u)**6))*t;
+      // Full above the water, narrow at the keel. The stem leans forward.
+      const full=t**.42*(1-.10*t*t),out=(t>.65&&t<.74?1.045:1)*(j===9?.94:1),Z=max(.012,edge(u))*beam/2*full*out;
+      const X=L*u*(1+(u>0?.13*t*u*u-.06*(1-t)*u*u:-.03*(1-t)));
+      const base=j===5||j===6?trim:t<.3?lit(colour,.55):t>.9?blend(colour,trim,.5):colour;
+      return {p:[x+X,y+H,z+side*Z],c:lit(base,.92+.16*noise(X*.03,H*.2,3)),m:[t*deck*1.5+(j>8?6:0),X+L]};
+    },{kind:KINDS.board,away:()=>[0,.12,side]});
+    body(1);body(-1);
+    // Deck and transom.
+    skin(b,cols,2,(q,v)=>{
+      const u=2*q-1,Z=max(.01,edge(u))*beam/2*.80*(2*v-1);
+      return {p:[x+L*u*(1+(u>0?.10*u*u:0)),y+rail(u)*.84,z+Z],c:lit(hex('b08a5c'),.95),m:[Z+beam,L*u+L]};
+    },{kind:KINDS.board,away:()=>[0,1,0]});
+    skin(b,6,rows,(q,v)=>{
+      const j=Math.round(v*rows),t=part[j],Z=edge(-1)*beam/2*t**.42*(1-.10*t*t);
+      return {p:[x-L*(1-.03*(1-t))-1.5*cos((q-.5)*PI),y+low+(rail(-1)-low)*t,z+Z*(2*q-1)],c:lit(colour,.85),m:[t*deck*1.5,Z*(2*q-1)+beam]};
+    },{kind:KINDS.board,away:()=>[-1,0,0]});
+    return {rail,edge:u=>edge(u)*beam/2,L};
+  },
+  // Square sail with a full belly between two yards. columns alternate the colours.
+  sail(b,[x,y,z],top,bottom,drop,belly,colours,columns=6) {
+    for(let k=0;k<columns;k++)skin(b,2,8,(u,v)=>{
+      const q=2*(k+u)/columns-1,w=top+(bottom-top)*v,arch=sin(PI*(.12+.80*v))*(1-.75*q*q);
+      return {p:[x+w*q*(1-.05*sin(PI*v)),y-drop*v+drop*.10*v*v*(1-q*q),z+belly*arch],c:lit(colours[k%colours.length],(.90+.14*arch)*(1-.12*(v<.07||v>.95))),m:[(k+u)*2*top/columns,drop*v]};
+    },{kind:KINDS.cloth,away:()=>[0,.1,1]});
+  },
+  // Two-masted ship with planked hull, shrouds, yards and full sails.
+  ship(b,glow,[x,y,z],{colour,trim,sails,flag,lamp}) {
+    const {hull,sail,flag:fly}=pieces,rig=hex('2a2630'),wood=hex('734332');
+    const h=hull(b,[x,y,z],{long:350,beam:112,deck:74,colour,trim});
+    // Stern castle with lit windows and a lantern.
+    pillow(b,[x-132,y+104,z],[82,44,78],6,colour,{kind:'board',seg:16,ring:8});
+    b.box(92,6,88,trim,{pos:[x-132,y+128,z]});
+    for(let k=-1;k<=1;k++){b.box(20,24,5,trim,{pos:[x-132+k*25,y+104,z+40]});glow.box(14,17,5,lamp,{pos:[x-132+k*25,y+104,z+42]});}
+    limb(b,[[x-172,y+126,z],[x-180,y+152,z]],2.6,rig,{seg:6});
+    turned(glow,[x-181,y+152,z],[[4,0],[8,3],[9,14],[5,19]],lamp,{seg:8});
+    turned(b,[x-181,y+171,z],[[10,0],[2,9],[0,11]],trim,{seg:8,kind:KINDS.steel});
+    // Gun ports along the side, or cabin windows on a pub.
+    for(let k=-1;k<=3;k++) {
+      const X=x-34+k*38,u=(X-x)/h.L,Z=z+h.edge(u)*.93+1;
+      b.box(19,17,5,trim,{pos:[X,y+34,Z]});
+      if(flag.pub)glow.box(13,11,5,lamp,{pos:[X,y+34,Z+2]});
+      else {b.box(13,11,5,rig,{pos:[X,y+34,Z+1.5]});limb(b,[[X,y+33,Z],[X,y+34,Z+13]],[4,3.4],rig,{seg:7,kind:KINDS.steel});}
+    }
+    // Railing.
+    for(let k=0;k<=16;k++) {
+      const u=-.42+k/16*1.32,X=x+h.L*u*(1+(u>0?.13*u*u:0)),Z=h.edge(min(u,.97))*.92;
+      b.box(3,15,3,trim,{pos:[X,y+h.rail(u)+6,z+Z]});
+    }
+    limb(b,Array.from({length:12},(_,k)=>{const u=-.42+k/11*1.32;return [x+h.L*u*(1+(u>0?.13*u*u:0)),y+h.rail(u)+14,z+h.edge(min(u,.97))*.92];}),2.2,trim,{seg:5});
+    const nose=[x+292,y+158,z];
+    limb(b,[[x+168,y+92,z],nose],[6,3],wood,{seg:7,kind:KINDS.board});
+    const tops=[];
+    for(let j=0;j<2;j++) {
+      const X=x-62+j*104,T=y+408-j*62;tops.push([X,T,z]);
+      limb(b,[[X,y+48,z],[X,y+230,z],[X,T+22,z]],[8,6.4,3],wood,{seg:9,kind:KINDS.board});
+      turned(b,[X,T-26,z],[[7,0],[14,3],[15,13],[13,13],[12,4],[0,4]],trim,{seg:10,kind:KINDS.board});
+      for(let l=0;l<2;l++) {
+        const Y=T-40-l*128,w=[52,66][l];
+        limb(b,[[X-w-13,Y,z+7],[X,Y+2,z+9],[X+w+13,Y,z+7]],[2,4.2,2],wood,{seg:7,kind:KINDS.board});
+        sail(b,[X,Y-3,z+10],w,w+13,l?112:108,30,sails,8);
+        for(const s of [-1,1])rope(b,[X+s*(w+10),Y,z+7],[X,Y+38,z],0,.9,rig,2);
+      }
+      // Shrouds with ratlines on the side towards the board.
+      const foot=[-30,-10,10,30].map(d=>[X+d,y+h.rail((X+d-x)/h.L),z+h.edge((X+d-x)/h.L)*.92]),head=[X,T-30,z+4];
+      for(const f of foot)rope(b,f,head,0,1.1,rig,1);
+      for(let k=1;k<8;k++){const t=k/9;rope(b,mixed(foot[0],head,t),mixed(foot[3],head,t),0,.7,rig,1);}
+      fly(b,[X-2,T+22,z],-76,30,flag.colour,flag.notch);
+    }
+    rope(b,tops[1],nose,6,1.2,rig,5);rope(b,tops[0],tops[1],5,1.2,rig,4);rope(b,tops[0],[x-172,y+112,z],6,1.2,rig,5);
+    // Jib between the front mast and the bowsprit.
+    const A=add(tops[1],[4,-40,0]),B=add(nose,[-12,6,0]),C=[x+76,y+122,z+10];
+    skin(b,8,6,(u,v)=>{const q=mixed(mixed(A,B,u),C,v);return {p:add(q,[0,0,46*u*(1-u)*(1-v)*1.6+18*v*(1-v)]),c:lit(sails[1],.96),m:[200*u*(1-v),190*v]};},{kind:KINDS.cloth,away:()=>[0,0,1]});
+  },
+  // Sailing dinghy of the harbour. y is the waterline.
+  sloop(b,y,tall,colour,canvas,pennant) {
+    const {hull,flag}=pieces,wood=hex('774435'),h=hull(b,[0,y,0],{long:380,beam:124,deck:66,colour,trim:hex('e6cc98'),stern:.70,sheer:.22});
+    pillow(b,[-42,y+82,0],[128,46,72],12,hex('eda552'),{kind:'gloss'});
+    b.box(134,6,80,hex('e6cc98'),{pos:[-42,y+106,0]});
+    for(let k=-1;k<=1;k++)b.box(24,17,5,Object.assign(hex('4687a0'),{kind:'glass'}),{pos:[-42+k*38,y+84,35]});
+    const T=y+77+tall;
+    limb(b,[[14,y+50,0],[14,T,0]],[6.5,3.4],wood,{seg:8,kind:KINDS.board});
+    limb(b,[[14,y+140,0],[-154,y+134,14]],[4.6,3.4],wood,{seg:7,kind:KINDS.board});
+    // Main sail and jib, both full of wind.
+    const tri=(A,B,C,belly,colour,seams)=>skin(b,9,8,(u,v)=>{
+      const q=mixed(mixed(A,B,u),C,v),e=u*(1-u)*4*(1-v)**.8*sin(PI*(.12+.8*v));
+      return {p:add(q,[0,0,belly*e]),c:lit(colour,(.92+.12*e)*(seams&&Math.round(v*8)%3===0?.9:1)),m:[V3.len(sub(A,B))*u*(1-v),V3.len(sub(C,A))*v]};
+    },{kind:KINDS.cloth,away:()=>[0,0,1]});
+    tri([9,y+146,2],[-148,y+140,14],[9,T-20,2],26,canvas,true);
+    tri([22,y+142,2],[180,y+92,4],[16,T-72,2],22,hex('efe4c8'),true);
+    const rig=hex('2a2630');
+    rope(b,[14,T-6,0],[188,y+86,0],0,1.1,rig,1);rope(b,[14,T-6,0],[-186,y+80,0],0,1.1,rig,1);
+    for(const d of [-34,44])rope(b,[14,T-40,0],[d,y+66,h.edge(d/190)*.9],0,1,rig,1);
+    flag(b,[14,T,0],66,26,pennant,.4);
+    for(let k=-2;k<3;k++)turned(b,[k*48,y+20,h.edge(k*48/190)+4],[[0,-9],[7,-7],[9,0],[7,7],[0,9]],hex('dfe3de'),{seg:8,kind:KINDS.gloss});
+  },
+  // Fishing launch, or the small pirate cutter. Its origin lies on the water.
+  launch(b,pirate) {
+    const {hull,sail,flag}=pieces,main=hex(pirate?'774435':'bb344d'),cream=hex('e9d8b5'),h=hull(b,[4,14,0],{long:226,beam:86,deck:42,colour:main,trim:hex('e6a23e'),stern:.74,sheer:.30});
+    if(pirate) {
+      limb(b,[[0,44,0],[0,238,0]],[5,3],hex('734332'),{seg:8,kind:KINDS.board});
+      limb(b,[[-78,206,5],[66,206,5]],3,hex('734332'),{seg:6,kind:KINDS.board});
+      sail(b,[-6,203,7],66,74,122,24,[hex('262a35')],6);
+      flag(b,[2,238,0],68,26,hex('bb344d'),.4);
+    } else {
+      pillow(b,[-17,84,0],[100,52,62],8,cream);
+      pillow(b,[-17,116,0],[122,11,74],5,hex('399792'));
+      for(let j=-1;j<=1;j++)b.box(24,22,5,Object.assign(hex('2d4858'),{kind:'glass'}),{pos:[-18+j*30,92,31]});
+      turned(b,[-42,120,0],[[14,0],[14,26],[15.5,27],[15.5,38],[13,38],[12,30],[0,30]],main,{seg:14,kind:KINDS.gloss});
+      turned(b,[-42,158,0],[[16.4,0],[16.8,2],[16.4,10],[13,10],[12,4],[0,4]],hex('212531'),{seg:14});
+      limb(b,[[40,48,0],[40,142,0]],[3,2],hex('9aa4a8'),{seg:6,kind:KINDS.steel});
+      rope(b,[40,140,0],[118,72,0],0,1,hex('2a2630'),1);
+      // Life ring on the cabin.
+      const c=[25,84,34];
+      limb(b,Array.from({length:17},(_,k)=>add(c,[11*cos(k*TAU/16),11*sin(k*TAU/16),0])),3.6,hex('d9563f'),{seg:6,end:false});
+    }
+    for(let j=-3;j<=3;j++) {
+      const X=4+j*27;
+      limb(b,Array.from({length:9},(_,k)=>[X+7*cos(k*TAU/8),36+7*sin(k*TAU/8),h.edge((X-4)/113)+3]),2.6,hex('23272f'),{seg:5,end:false});
+    }
+  },
+  // Lattice girder with four chords between two points. w and d are its outer size.
+  truss(b,from,to,w,d,colour,bays) {
+    const long=V3.len(sub(to,from)),t=unit(sub(to,from)),n=unit(V3.cross(abs(t[2])>.9?[0,1,0]:[0,0,1],t)),s=V3.cross(t,n);
+    const N=bays||max(3,Math.round(long/(1.1*max(w,d)))),r=max(1.5,min(w,d)*.075);
+    const at=(k,a,c)=>add(add(from,scale(t,long*k/N)),add(scale(n,a*w/2),scale(s,c*d/2)));
+    for(const a of [-1,1])for(const c of [-1,1])limb(b,[at(0,a,c),at(N,a,c)],r*1.35,colour,{kind:KINDS.steel,seg:6});
+    for(let k=0;k<=N;k++) {
+      for(const a of [-1,1])limb(b,[at(k,a,-1),at(k,a,1)],r*.8,colour,{seg:5,end:false});
+      for(const c of [-1,1])limb(b,[at(k,-1,c),at(k,1,c)],r*.8,colour,{seg:5,end:false});
+      if(k<N)for(const c of [-1,1]){const q=k%2?1:-1;limb(b,[at(k,-q,c),at(k+1,q,c)],r*.8,colour,{seg:5,end:false});}
+    }
+  },
+  // Spoked wheel in the picture plane, with tyre and hub.
+  wheel(b,[x,y,z],R,wide,tyre,metal,spokes=8) {
+    limb(b,Array.from({length:21},(_,k)=>[x+R*cos(k*TAU/20),y+R*sin(k*TAU/20),z]),wide,tyre,{seg:7,end:false});
+    limb(b,Array.from({length:21},(_,k)=>[x+R*.84*cos(k*TAU/20),y+R*.84*sin(k*TAU/20),z]),wide*.45,metal,{seg:5,end:false,kind:KINDS.steel});
+    for(let k=0;k<spokes;k++){const a=k*TAU/spokes;limb(b,[[x,y,z],[x+R*.85*cos(a),y+R*.85*sin(a),z]],wide*.32,metal,{seg:5,end:false,kind:KINDS.steel});}
+    limb(b,[[x,y,z-wide],[x,y,z+wide*1.1]],R*.17,metal,{seg:9,kind:KINDS.steel});
+  },
+  // Railway carriage, 144 long. lead adds the lamps and the buffer beam.
+  carriage(b,x,colour,roof,stripe,lead) {
+    pillow(b,[x,48,0],[143,72,64],13,colour);
+    pillow(b,[x,85,0],[139,14,60],7,roof,{seg:16,ring:8});
+    for(let k=-1;k<=1;k++)pillow(b,[x+k*42,93,0],[24,7,22],3,lit(roof,.8),{seg:12,ring:6});
+    b.box(132,14,46,hex('23272f'),{pos:[x,12,0]});
+    for(const s of [-1,1]) {
+      limb(b,[[x-66,29,s*32.4],[x+66,29,s*32.4]],1.8,stripe,{seg:5});
+      for(let k=0;k<4;k++) {
+        const X=x+(k-1.5)*31;
+        b.box(24,25,2,lit(colour,.55),{pos:[X,57,s*32]});
+        b.box(20,21,2,k===2?Object.assign(hex('7fb2bf'),{kind:'glass'}):hex('ffe3a4'),{pos:[X,57,s*33]});
+      }
+      for(const q of [-1,1])for(const d of [-13,13])pieces.wheel(b,[x+q*42+d,9,s*30],10.5,2.6,hex('23272f'),hex('9aa4a8'),6);
+      limb(b,[[x-66,16,s*24],[x-76,16,s*24]],[3,4],hex('4a4f59'),{seg:6});
+    }
+    if(!lead)return;
+    pillow(b,[x+72,52,0],[8,34,46],3,Object.assign(hex('7fb2bf'),{}),{kind:'glass',seg:12,ring:6});
+    b.box(8,12,62,hex('b5574a'),{pos:[x+72,20,0]});
+    for(const s of [-1,1])turned(b,[x+75,33,s*21],[[0,-6],[5,-4],[6,0],[5,4],[0,6]],hex('fff0c4'),{seg:8,kind:KINDS.gloss});
+  },
+  // Balloon envelope with bulging gores, load ropes and a wicker basket.
+  balloon(b,colours) {
+    const hoops=[[20,-100],[30,-88],[46,-68],[64,-44],[79,-14],[87,16],[85,44],[74,68],[54,87],[28,98],[0,102]],n=16;
+    for(let j=0;j<n;j++)skin(b,4,20,(u,v)=>{
+      const f=v*10,k=min(9,floor(f)),t=f-k,[r,h]=mixed(hoops[k],hoops[k+1],t),q=2*u-1,a=(j+u)/n*TAU,R=r*(1+.045*(1-q*q));
+      const band=h>-22&&h<2;
+      return {p:[R*cos(a),h,R*sin(a)],c:lit(band?colours[2]:colours[j%2],.93+.09*(1-q*q)),m:[(j+u)*32,h+128]};
+    },{kind:KINDS.cloth,away:p=>[p[0],p[1]*.7,p[2]]});
+    for(let k=0;k<8;k++){const a=k*PI/4;rope(b,[19*cos(a),-101,19*sin(a)],[17*cos(a),-152,17*sin(a)],0,.9,hex('4a3a30'),1);}
+    turned(b,[0,-184,0],[[0,0],[20,0],[22,3],[24,30],[26,31],[26,35],[22,35],[21,8],[0,8]],hex('b07f45'),{seg:18,flute:(a,v)=>1+.02*sin(a*18+v*40)});
+    turned(b,[0,-122,0],[[0,0],[6,0],[7,12],[4,14]],hex('9aa4a8'),{seg:8,kind:KINDS.steel});
+  },
+  // Cabin of the ferris wheel: a round tub on a pin, four posts and a striped canopy.
+  gondola(b,colour,trim,post) {
+    turned(b,[0,-58,0],[[0,0],[19,1],[28,7],[31,16],[32,24],[34,25],[34,28],[30,28],[28,14],[0,12]],colour,{seg:20,kind:KINDS.gloss});
+    for(let k=0;k<4;k++){const a=PI/4+k*PI/2;limb(b,[[27*cos(a),-32,27*sin(a)],[27*cos(a),-4,27*sin(a)]],1.7,post,{seg:5,kind:KINDS.steel});}
+    const n=12;
+    for(let k=0;k<n;k++)skin(b,2,5,(u,v)=>{
+      const a=(k+u)/n*TAU,q=2*u-1,r=[1,20,32,37,37.5,37][Math.round(v*5)],h=[15,8,1,-5,-9,-10-3*sqrt(1-q*q)][Math.round(v*5)];
+      return {p:[r*cos(a),h,r*sin(a)],c:k%2?trim:colour,m:[(k+u)*16,v*40]};
+    },{kind:KINDS.cloth,away:p=>[p[0],20,p[2]]});
+    turned(b,[0,14,0],[[0,0],[3.4,2],[2,6],[0,8]],trim,{seg:8,kind:KINDS.gloss});
+  },
+  // Gathered curtain that follows a path from its top. colours alternate over the width.
+  drape(b,path,width,fold,colours) {
+    const n=colours.length,last=path.length-1;
+    for(let k=0;k<n;k++)skin(b,10,last,(u,v)=>{
+      const s=(k+u)/n-.5,[x,y,z]=path[Math.round(v*last)],w=cos(s*30+.8*sin(v*4));
+      return {p:[x+width*s,y,z+fold*w],c:lit(colours[k],.86+.20*w),m:[s*width*1.6+width,v*last*30]};
+    },{kind:KINDS.cloth,away:()=>[0,0,1]});
+  },
+  // Airship along x: ribbed hull, painted bow, fins, cabin with windows and two engines.
+  airship(b,colour,trim,dark,lamp) {
+    const long=198,wide=[82,72],rows=22,seg=36;
+    skin(b,seg,rows,(u,v)=>{
+      const a=u*TAU,q=(v-.5)*PI,X=long*sin(q),r=cos(q)**.86*(1+.012*cos(12*a)),t=X/long;
+      const c=abs(t)>.86?trim:abs(t)>.52&&abs(t)<.60?trim:colour;
+      return {p:[X,wide[0]*r*sin(a),wide[1]*r*cos(a)],c:lit(c,.95+.07*cos(12*a)),m:[u*512,X+long]};
+    },{kind:KINDS.cloth,round:true,away:p=>p});
+    // Four fins with rudders at the stern.
+    for(let k=0;k<4;k++) {
+      const a=k*PI/2,C=cos(a),D=sin(a),at=([s,r],lift)=>[s,r*C-lift*D,r*D+lift*C],F=[[-112,48],[-150,88],[-200,92],[-206,22]];
+      for(const s of [-1,1])skin(b,4,3,(u,v)=>{
+        const p=mixed(mixed(F[0],F[1],v),mixed(F[3],F[2],v),u);
+        return {p:at(p,s*4*(1-u)*(1.2-v)),c:lit(trim,u>.7?.72:1),m:[p[0]+220,p[1]]};
+      },{kind:KINDS.cloth,away:()=>[0,-s*D,s*C]});
+    }
+    pillow(b,[-6,-93,0],[134,32,50],12,dark);
+    for(const s of [-1,1])for(let k=-2;k<=2;k++)b.box(15,13,3,lamp,{pos:[-6+k*23,-91,s*24.5]});
+    for(const s of [-1,1]) {
+      limb(b,[[-30,-84,s*20],[-30,-78,s*58]],3,dark,{seg:6,kind:KINDS.steel});
+      pillow(b,[-30,-78,s*62],[42,17,17],8,trim,{seg:12,ring:8});
+      for(let k=0;k<3;k++){const a=k*TAU/3+.4;limb(b,[[-54,-78,s*62],[-54,-78+19*cos(a),s*62+19*sin(a)]],[2,.8],dark,{seg:5});}
+    }
+  },
+  // Relay satellite: foil-clad body, two solar wings with cells, a dish and thrusters.
+  satellite(b,foil,cell,frame,dark) {
+    turned(b,[0,-66,0],[[0,0],[40,0],[44,4],[44,56],[40,60],[40,64],[44,68],[44,118],[36,122],[0,122]],foil,{seg:8,kind:KINDS.steel,
+      paint:(c,a,v)=>lit(c,.82+.3*dice(Math.round(a*8/TAU)%8,Math.round(v*9)))});
+    for(let k=0;k<4;k++){const a=k*PI/2+.4;turned(b,[27*cos(a),-86,27*sin(a)],[[9,0],[7,10],[4,16],[4,22]],dark,{seg:10,kind:KINDS.steel});}
+    turned(b,[0,54,0],[[14,0],[14,34],[26,38]],frame,{seg:12,kind:KINDS.steel});
+    const bowl=[[4,92],[26,95],[48,103],[68,116],[84,135],[86,137],[82,136],[66,119],[46,107],[24,99],[0,97]];
+    turned(b,[0,0,0],bowl.map(([r,h])=>[r,h]),frame,{seg:32,kind:KINDS.gloss});
+    for(let k=0;k<3;k++){const a=k*TAU/3;limb(b,[[62*cos(a),114,62*sin(a)],[0,186,0]],1.8,dark,{seg:5});}
+    turned(b,[0,178,0],[[0,0],[9,3],[10,14],[4,20],[0,20]],dark,{seg:10,kind:KINDS.gloss});
+    for(const s of [-1,1]) {
+      limb(b,[[s*42,0,0],[s*240,0,0]],4,frame,{seg:7,kind:KINDS.steel});
+      for(let i=0;i<2;i++) {
+        const x=s*(92+i*98);
+        b.box(92,118,4,frame,{pos:[x,0,0]});
+        for(let p=0;p<4;p++)for(let q=0;q<5;q++)for(const f of [-1,1])
+          b.box(20,20.5,1.3,Object.assign(lit(cell,.8+.5*dice(p,q,i+s)),{kind:'gloss'}),{pos:[x+(p-1.5)*22,(q-2)*22.6,f*2.6]});
+      }
+    }
+  },
+  // Flat rings around a planet with many fine bands. tilt is a rotation as for the core.
+  rings(b,[x,y,z],r0,r1,colours,tilt) {
+    const R=CT3D.M4.rot3(tilt),n=22,seg=96,seed=r0*.01;
+    const at=(r,a,h)=>{const p=[r*cos(a),h,r*sin(a)];return [x+R[0]*p[0]+R[1]*p[1]+R[2]*p[2],y+R[3]*p[0]+R[4]*p[1]+R[5]*p[2],z+R[6]*p[0]+R[7]*p[1]+R[8]*p[2]];};
+    const up=[R[1],R[4],R[7]];
+    for(let j=0;j<n;j++) {
+      const own=dice(j,seed),a=r0+(r1-r0)*j/n,e=r0+(r1-r0)*(j+(own<.18?.35:.96))/n,c=lit(blend(colours[0],colours[1],dice(j,seed,1)),.55+.6*own);
+      for(const s of [-1,1])skin(b,seg,1,(u,v)=>({p:at(a+(e-a)*v,u*TAU,s*1.5),c}),{round:true,away:()=>scale(up,s)});
+    }
+  },
+  // Beach umbrella with sagging gores and a fringe. pos is the tip, lean shifts the rim.
+  parasol(b,[x,y,z],r,drop,lean,colours) {
+    const n=10;
+    for(let k=0;k<n;k++)skin(b,4,6,(u,v)=>{
+      const a=(k+u)/n*TAU,q=2*u-1,j=Math.round(v*6),t=min(1,j/5),R=r*t*(1-.06*(1-q*q)*t),low=j===6?drop*.24*(.55+.45*sqrt(1-q*q)):0;
+      return {p:[x+R*cos(a),y-drop*(.35*t+.65*t*t)-(lean*t*cos(a)+.05*r*(1-q*q)*t)-low,z+R*sin(a)],c:lit(colours[k%2],j===6?.86:1),m:[(k+u)*26,r*t+low]};
+    },{kind:KINDS.cloth,away:()=>[0,1,.01]});
+    for(let k=0;k<n;k++){const a=k/n*TAU;limb(b,[[x,y-drop*.9,z],[x+r*.62*cos(a),y-drop*.50-lean*.62*cos(a),z+r*.62*sin(a)]],1.3,hex('8a7a64'),{seg:4});}
+    turned(b,[x,y-3,z],[[7,0],[5,6],[2,13],[0,15]],hex('c9a86a'),{seg:8,kind:KINDS.steel});
+  },
+  // Grazing cow, as long as 110 s. d is the side it looks to.
+  cow(b,[x,y,z],s,d,hide,patch,horn,bell) {
+    const at=(a,h,e)=>[x+d*a*s,y+h*s,z+e*s];
+    skin(b,18,14,(u,v)=>{
+      const a=u*TAU,X=-46+92*v,r=sin(PI*(.05+.90*v))**.34*(v<.02||v>.98?.55:1),h=19*r*(1+.10*sin(PI*v)),w=17*r;
+      const spot=cloud(X*.045+2,a*.9+x*.01,5+(floor(abs(x))%7),2)>.03;
+      return {p:at(X,48+h*sin(a)+(X>20?(X-20)*.12:0),w*cos(a)),c:lit(spot?patch:hide,.88+.14*sin(a)),m:[0,0]};
+    },{round:true,away:p=>sub(p,[p[0],y+48*s,z])});
+    for(const a of [-33,30])for(const q of [-1,1]) {
+      limb(b,[at(a,40,q*10),at(a+(a<0?-3:1),21,q*11),at(a,5,q*11)],[7*s,4.6*s,3.8*s],hide,{seg:7,end:false});
+      limb(b,[at(a,6,q*11),at(a,0,q*11)],[4.4*s,5*s],hex('3a2c28'),{seg:7});
+    }
+    limb(b,[at(34,56,0),at(50,68,0),at(60,69,0)],[14*s,11*s,10.5*s],patch,{seg:10});
+    limb(b,[at(56,69,0),at(68,61,0),at(76,56,0)],[10.5*s,8.4*s,7.6*s],patch,{seg:10});
+    limb(b,[at(74,57,0),at(80,54,0)],[7.8*s,7*s],hex('e4b5a0'),{seg:9});
+    for(const q of [-1,1]) {
+      limb(b,[at(53,78,q*6),at(54,86,q*13),at(57,92,q*13)],[2.6*s,2*s,.7*s],horn,{seg:6});
+      limb(b,[at(52,73,q*9),at(48,72,q*20)],[4.2*s,2*s],patch,{seg:6});
+      b.sphere(1,hex('1c1a1e'),{pos:at(64,68,q*8.4),scale:[2*s,2.2*s,1.4*s],seg:7,ring:5});
+    }
+    limb(b,[at(-45,60,0),at(-52,44,0),at(-51,24,0)],[2.4*s,1.8*s,1.5*s],hide,{seg:5});
+    limb(b,[at(-51,26,0),at(-51,16,0)],[3*s,2*s],patch,{seg:6});
+    pillow(b,at(-20,26,0),[20*s,12*s,16*s],6*s,hex('e4b5a0'),{kind:'plain',seg:10,ring:6});
+    turned(b,at(44,38,8),[[5.6*s,0],[5*s,4*s],[3.6*s,10*s],[0,12*s]],bell,{seg:10,kind:KINDS.steel});
+  },
+  // Round vault, drum or onion from a smooth curve through [radius, height].
+  onion(b,pos,points,colour,kind=0,seg=24) {
+    const n=points.length-1,fine=[];
+    for(let i=0;i<n;i++)for(let k=0;k<4;k++) {
+      const [a,p,q,c]=[points[max(0,i-1)],points[i],points[i+1],points[min(n,i+2)]],t=k/4;
+      fine.push([0,1].map(d=>max(0,.5*(2*p[d]+(q[d]-a[d])*t+(2*a[d]-5*p[d]+4*q[d]-c[d])*t*t+(3*p[d]-a[d]-3*q[d]+c[d])*t*t*t))));
+    }
+    turned(b,pos,[...fine,points[n]],colour,{seg,kind});
+  },
+  // Free-standing kitchen mixer. x is the middle of its foot, y the worktop.
+  mixer(b,[x,y,z],colour) {
+    const chrome=hex('c9d2d6');
+    pillow(b,[x,y+22,z],[340,44,190],22,colour,{seg:24,ring:12});
+    pillow(b,[x-112,y+150,z],[92,270,132],40,colour,{seg:24,ring:14});
+    turned(b,[x+66,y+42,z],[[0,0],[50,0],[54,5],[62,10],[88,40],[104,78],[110,116],[115,118],[115,123],[106,122],[97,80],[60,34]],chrome,{seg:32,kind:KINDS.steel});
+    turned(b,[x+66,y+144,z],[[104,0],[70,6],[30,13],[0,12]],hex('f3dcae'),{seg:24,kind:KINDS.gloss,flute:(a,v)=>1+.02*sin(5*a+v*7)});
+    // The head lies along x: a body of rotation, slightly flattened.
+    const long=330,rows=16;
+    skin(b,24,rows,(u,v)=>{
+      const a=u*TAU,t=2*v-1,r=v===0||v===1?.001:58*(1-abs(t)**4.2)**.46*(1-.10*t);
+      return {p:[x+10+t*long/2,y+334+r*1.02*sin(a),z+r*1.12*cos(a)],c:colour,m:[0,0]};
+    },{kind:KINDS.gloss,round:true,away:(p,u,v)=>[2*(2*v-1)**9,sin(u*TAU),cos(u*TAU)]});
+    b.box(250,7,5,Object.assign(hex('e9eef0'),{kind:'steel'}),{pos:[x+6,y+334,z+64]});
+    turned(b,[x+178,y+313,z],[[0,0],[17,2],[20,18],[17,38],[0,41]],chrome,{seg:14,kind:KINDS.steel});
+    turned(b,[x+66,y+252,z],[[0,0],[13,0],[15,8],[24,12],[28,34]],chrome,{seg:18,kind:KINDS.steel});
+  },
+  // Horn of a record player: twelve petals that open towards d.
+  horn(b,from,d,long,wide,outer,inner) {
+    const t=unit(d),n=unit(V3.cross([0,1,0],t)),s=V3.cross(t,n),seg=48;
+    for(const [lift,colour,sign] of [[0,outer,1],[-2.5,inner,-1]])skin(b,seg,12,(u,v)=>{
+      const a=u*TAU,petal=1+.075*abs(cos(6*a))*v**2,r=(7+(wide-7)*(v**2.6*.86+.14*v))*petal+lift*(sign<0?1:0);
+      const p=add(add(from,scale(t,long*v-(v>.9?long*.35*(v-.9)*(v-.9):0))),add(scale(n,r*cos(a)),scale(s,r*sin(a))));
+      return {p,c:lit(colour,.86+.22*abs(cos(6*a))),m:[0,0]};
+    },{kind:KINDS.steel,round:true,away:(p,u,v)=>scale(sub(p,add(from,scale(t,long*v+wide*.6*v))),sign)});
+  },
+  // One tier of a cake: sponge, filling, and icing that runs down the side. top is the height of the glaze.
+  tier(b,[x,y,z],r,tall,sponge,cream,glaze,seed) {
+    turned(b,[x,y,z],[[r*.985,0],[r,5],[r,tall*.30],[r*1.012,tall*.31],[r*1.012,tall*.42],[r,tall*.43],[r,tall*.96]],sponge,{seg:40,kind:KINDS.plaster,
+      paint:(c,a,v)=>v>.40&&v<.75?cream:lit(c,.92+.16*noise(cos(a)*7+seed,sin(a)*7+v*9,5))});
+    // The lower rim follows runs of different length.
+    const seg=162,run=a=>{const f=a/TAU*18,k=floor(f+1e-6),q=max(0,f-k),own=.16+.62*dice(seed,k%18)**1.4;return .15+own*(.5-.5*cos(TAU*q))**.72*.66;};
+    const rows=[[0,1],[.55,1],[.90,1],[.985,.985],[1.03,.93],[1.042,.80],[1.045,.45],[1.05,.12],[1.022,0]];
+    skin(b,seg,rows.length-1,(u,v)=>{
+      const a=u*TAU,[R,h]=rows[Math.round(v*(rows.length-1))],reach=tall*run(a),bead=v>.7?1+.012*sin(PI*min(1,reach/tall*1.5)):1;
+      return {p:[x+r*R*bead*cos(a),y+tall*1.045-(1-h)*reach,z+r*R*bead*sin(a)],c:lit(glaze,1),m:[0,0]};
+    },{kind:KINDS.gloss,round:true,away:(p,u,v)=>[cos(u*TAU)*v,1.05-v,sin(u*TAU)*v]});
+  },
+  // Piped rosette: a twisted star that ends in a tip.
+  rosette(b,[x,y,z],r,colour,seed=0) {
+    turned(b,[x,y,z],[[r*.7,0],[r,r*.22],[r*.96,r*.42],[r*.70,r*.66],[r*.42,r*.92],[r*.16,r*1.18],[0,r*1.34]],colour,
+      {seg:24,kind:KINDS.gloss,flute:(a,v)=>1+.13*(1-v*.5)*cos(8*(a+2.1*v)+seed),paint:(c,a,v)=>lit(c,.93+.09*cos(8*(a+2.1*v)+seed))});
+  },
+  berry(b,[x,y,z],r,colour,stem) {
+    turned(b,[x,y-r,z],[[0,0],[r*.5,r*.12],[r*.87,r*.5],[r,r],[r*.90,r*1.48],[r*.55,r*1.85],[r*.18,r*1.88],[0,r*1.78]],colour,{seg:16,kind:KINDS.gloss});
+    if(stem)limb(b,[[x,y+r*.8,z],[x+r*.2,y+r*1.5,z],[x+r*.7,y+r*2.2,z]],[r*.07,r*.05,r*.07],stem,{seg:5});
+  },
+  // Rugged boulder in place of a smooth ellipsoid.
+  rock(b,[x,y,z],[w,h,d],colour,{kind='rock',rough=.34,top}={}) {
+    const seed=1+floor(1e6*dice(x,y,z)),reach=max(w,h,d),seg=reach>90?30:18,ring=reach>90?16:10;
+    skin(b,seg,ring,(u,v)=>{
+      const a=u*TAU,q=(v-.5)*PI,n=[cos(q)*cos(a),sin(q),cos(q)*sin(a)],s=n[0]*1.7+n[1]*.9,t=n[2]*1.7-n[1]*.8;
+      const k=1-rough*.55+rough*ridge(s,t,seed,3)*.8+rough*.35*noise(s*3,t*3,seed+5);
+      return {p:[x+n[0]*w*k,y+n[1]*h*k,z+n[2]*d*k],c:lit(top?blend(colour,top,smooth(.15,.75,n[1]+.5*noise(s*4,t*4,seed+7))):colour,.62+.50*k+.16*n[1]),m:[u*max(1,Math.round(TAU*(w+d)/256))*128,v*PI*h]};
+    },{kind:KINDS[kind],round:true,away:p=>sub(p,[x,y,z])});
+  },
+  // Giant kelp: a stalk that sways and carries long ruffled blades with floats at their root.
+  kelp(b,[x,y,z],tall,colour,tip) {
+    // The current bends the whole plant one way. Long ruffled blades rise from floats and trail with it.
+    const seed=dice(x,z),drift=.75+.5*seed,bend=t=>[x+tall*(.30*drift*t*t+.055*sin(5.2*t+seed*6)*t),y+tall*(t-.10*t*t*t),z+tall*.05*sin(4.1*t+seed*9)*t];
+    limb(b,Array.from({length:8},(_,k)=>bend(k/7)),[4.6,4.3,3.9,3.5,3,2.5,1.9,1.2],lit(colour,.72),{seg:4});
+    const count=max(8,Math.round(tall/44));
+    for(let k=0;k<count;k++) {
+      const t=.09+.91*(k+.6*dice(seed,k))/count,root=bend(min(1,t)),side=k%2?1:-1,phase=6*dice(seed,k,4);
+      const long=tall*(.17+.10*dice(seed,k,2))*(1.2-.35*t)+36,w=13+7*dice(seed,k,3),open=side>0?.55+.35*dice(k,seed):-.35-.35*dice(k,seed);
+      const dz=.55*(dice(seed,k,6)-.5);
+      turned(b,add(root,[side*4,-3,dz*6]),[[0,0],[3.8,4],[0,9]],blend(colour,tip,.6),{seg:4});
+      skin(b,6,2,(u,v)=>{
+        const q=2*v-1,wide=w*sin(PI*min(1,.08+.94*u))**.6,wave=sin(u*15+phase+q*.8)*w*.30*u,lean=open*(1-.45*u)+.55*drift*u;
+        return {p:[root[0]+side*4+sin(lean)*long*u+cos(lean)*(q*wide+wave*.6),root[1]+cos(lean*.9)*long*u*(1-.12*u)-sin(lean)*(q*wide+wave*.6),root[2]+dz*long*u+wave+abs(q)*w*.3],
+          c:lit(blend(colour,tip,.15+u*.7),q?.90:1.16)};
+      },{away:()=>[0,.3,1]});
+    }
+  },
+  // Branching coral with swollen pale tips.
+  // depth counts the forks: three close to the board, two in the haze.
+  coral(b,[x,y,z],tall,colour,tip,seed=0,flat=.35,depth=3) {
+    const grow=(p,yaw,lean,r,long,level)=>{
+      const d=unit([sin(lean)*cos(yaw),cos(lean),sin(lean)*sin(yaw)*flat]),mid=add(p,scale(d,long*.5)),end=add(p,scale(add(d,[0,.12,0]),long));
+      const c=blend(tip,colour,min(1,level/depth));
+      limb(b,[p,add(mid,[r*.3*sin(seed+level*3),0,r*.3]),end],[r,r*.84,r*.72],c,{kind:KINDS.rock,seg:level>1?6:5,end:level===0,shade:v=>.88+.2*v});
+      if(!level)return;
+      const n=level>1||depth<3?3:2;
+      for(let k=0;k<n;k++) {
+        const h=dice(seed+k,p[0]+level,p[1]),a=yaw+(k-(n-1)/2)*2.1+h;
+        grow(end,a,min(1.25,lean*.55+.38+.34*h),r*.70,long*(.66+.20*h),level-1);
+      }
+    };
+    for(let k=-1;k<=1;k++)grow([x+k*tall*.05,y,z],k*1.4+seed,abs(k)*.62+.08,tall*.062,tall*(depth>2?.32:.40)*(1-.16*abs(k)),depth);
+  },
+  // Sea fan: a flat net of fine twigs in one plane.
+  fan(b,[x,y,z],tall,colour,seed=0) {
+    const twig=(p,a,long,r,level)=>{
+      const q=[p[0]+long*sin(a),p[1]+long*cos(a),p[2]+long*.12*sin(a*2+seed)];
+      limb(b,[p,q],[r,r*.72],lit(colour,.8+.08*(4-level)),{kind:KINDS.rock,seg:5,end:level===0});
+      if(level)for(const s of [-1,1])twig(q,a+s*(.30+.14*dice(q[0],q[1],seed)),long*(.80+.1*dice(q[1],seed)),r*.70,level-1);
+    };
+    for(const s of [-.42,0,.42])twig([x+s*8,y,z],s,tall*.27,tall*.035,4);
+  },
+  // Group of tube sponges with open mouths.
+  sponge(b,glow,[x,y,z],r,tall,colour,inside) {
+    const lean=.10*(dice(x,z)-.5),n=9;
+    skin(b,16,n,(u,v)=>{
+      const a=u*TAU,w=r*(.72+.34*v+.07*sin(v*11+x)+.05*sin(3*a+v*5)),h=tall*v;
+      return {p:[x+w*cos(a)+lean*h,y+h,z+w*sin(a)],c:lit(blend(colour,inside,.45*v**3),.66+.44*v),m:[u*128,h]};
+    },{kind:KINDS.rock,round:true,away:(p,u)=>[cos(u*TAU),0,sin(u*TAU)]});
+    skin(b,16,3,(u,v)=>{
+      const a=u*TAU,w=r*1.06*(1-.12*v-.88*max(0,v-.9)*10),h=tall+(v===0?0:-tall*.16*v);
+      return {p:[x+w*cos(a)+lean*tall,y+h+(v===0?0:1),z+w*sin(a)],c:lit(inside,1-.75*v)};
+    },{round:true,away:(p,u)=>[-cos(u*TAU),.6,-sin(u*TAU)]});
+    if(glow)limb(glow,Array.from({length:17},(_,k)=>[x+r*1.05*cos(k*TAU/16)+lean*tall,y+tall,z+r*1.05*sin(k*TAU/16)]),r*.10,inside,{seg:5,end:false});
+  },
+  // Jellyfish: a ribbed bell with a frilled hem, curled mouth arms and fine threads.
+  jelly(b,[x,y,z],r,colour,pale,seed) {
+    const profile=[[1.0,-.16],[1.05,-.04],[1.0,.16],[.86,.42],[.62,.66],[.34,.80],[0,.85]];
+    skin(b,32,6,(u,v)=>{
+      const a=u*TAU,[R,h]=profile[Math.round(v*6)],frill=v<.2?1+.06*cos(16*a):1;
+      return {p:[x+r*R*frill*cos(a),y+r*(h-(v===0?.05*cos(16*a):0)),z+r*R*frill*sin(a)],c:blend(colour,pale,clamp((v<.08?.7:0)+.30*max(0,cos(8*a))**3*(1-v)+.35*v,0,1))};
+    },{kind:KINDS.gloss,round:true,away:p=>sub(p,[x,y-r*.3,z])});
+    skin(b,24,3,(u,v)=>{
+      const a=u*TAU,R=r*(1-v)*.98;
+      return {p:[x+R*cos(a),y-r*.15+r*.42*sin(v*PI/2),z+R*sin(a)],c:lit(blend(colour,pale,.2),.6)};
+    },{round:true,away:()=>[0,-1,0]});
+    for(let k=0;k<5;k++) {
+      const a=k*TAU/5+seed,long=r*(1.7+.6*dice(seed,k));
+      skin(b,10,2,(u,v)=>{
+        const q=2*v-1,w=r*.12*(1-u*.8)*(1+.25*sin(u*26+k)),curl=sin(u*5+k)*r*.09;
+        return {p:[x+cos(a)*r*(.18+.10*u)+q*w*cos(a+1.4)+curl,y-r*.05-long*u,z+sin(a)*r*(.18+.10*u)+q*w*sin(a+1.4)+curl*.8+r*.05*q*sin(u*26+k)],c:blend(pale,colour,.3+.4*u)};
+      },{away:()=>[0,0,1]});
+    }
+    for(let k=0;k<12;k++) {
+      const a=k*TAU/12,long=r*(1.6+1.5*dice(seed,k,7));
+      limb(b,Array.from({length:6},(_,j)=>{const t=j/5;return [x+cos(a)*r*(.98-.2*t)+r*.12*sin(t*6+k)*t,y-r*.15-long*t,z+sin(a)*r*(.98-.2*t)];}),[1.5,1.3,1.1,.9,.7,.4],pale,{seg:4});
+    }
+  },
+  // Bubble: a thin bright rim, a light patch where the sky shows and its small counterpart below.
+  bubble(b,[x,y,z],r) {
+    const w=max(.5,r*.06),rim=hex('d9f7f6'),shine=hex('f4fffd');
+    skin(b,16,3,(u,v)=>{const a=u*TAU,q=v*TAU,R=r*.95+w*cos(q);return {p:[x+R*cos(a),y+R*sin(a),z+w*sin(q)],c:rim};},
+      {kind:KINDS.gloss,round:true,away:(p,u,v)=>[cos(u*TAU)*cos(v*TAU),sin(u*TAU)*cos(v*TAU),sin(v*TAU)]});
+    // Both patches follow the rim.
+    for(const [from,to,R,wide] of [[1.9,2.9,.66,.13],[-1.2,-.4,.74,.06]])skin(b,5,1,(u,v)=>{
+      const a=from+(to-from)*u,k=r*(R+wide*(2*v-1)*sin(PI*u));
+      return {p:[x+k*cos(a),y+k*sin(a),z+r*.2],c:shine};
+    },{kind:KINDS.gloss,away:()=>[0,0,1]});
+  },
+  // Fish seen from the side: a round body with tail, back fin, belly fin and eyes. It swims towards +x.
+  fish(b,[x,y,z],size,colour) {
+    const belly=blend(colour,[1,.95,.85],.55),L=size;
+    skin(b,14,12,(u,v)=>{
+      const a=u*TAU,t=v,r=sin(PI*min(1,t*.94+.03))**.75*(1-.45*t*t),X=1.05-2.25*t;
+      return {p:[x+L*X,y+L*(.56*r*sin(a)+.03*cos(t*3)),z+L*.38*r*cos(a)],c:lit(blend(colour,belly,smooth(.1,-.8,sin(a))),.92+.12*sin(t*36)*(t>.25&&t<.85)*sin(a*6))};
+    },{kind:KINDS.gloss,round:true,away:(p,u,v)=>[(.4-v)*1.5,sin(u*TAU),cos(u*TAU)]});
+    const fin=(points,bow)=>skin(b,5,3,(u,v)=>{
+      const p=mixed(mixed(points[0],points[1],u),mixed(points[3],points[2],u),v);
+      return {p:[x+L*p[0],y+L*p[1]*(1+(bow||0)*sin(PI*u)*v),z+L*(p[2]||0)+L*.03*sin(u*16)*v],c:lit(colour,1.08-.34*v*(u*5%2<1?1:.4))};
+    },{away:()=>[0,0,1]});
+    fin([[-1.05,.10,0],[-1.05,-.10,0],[-1.78,-.62,0],[-1.78,.62,0]]);
+    fin([[.35,.46,0],[-.70,.30,0],[-.88,.62,0],[-.05,.88,0]],.12);
+    fin([[.05,-.46,0],[-.55,-.32,0],[-.78,-.72,0],[-.30,-.80,0]]);
+    for(const s of [-1,1]) {
+      fin([[.36,.0,s*.33],[.30,-.20,s*.33],[-.22,-.34,s*.52],[-.16,.02,s*.54]]);
+      b.sphere(1,hex('f3ead2'),{pos:[x+L*.68,y+L*.13,z+s*.235*L],scale:[L*.13,L*.13,L*.06],seg:10,ring:7});
+      b.sphere(1,hex('14171f'),{pos:[x+L*.70,y+L*.13,z+s*.282*L],scale:[L*.075,L*.08,L*.035],seg:9,ring:6});
+    }
+  },
+  // Arching leaf with a pale midrib, folded halves and a wavy rim. Same arguments as leaf() of the core.
+  frond(b,[x,y,z],heading,reach,rise,half,dark,light) {
+    const C=cos(heading),S=sin(heading),seed=dice(heading,reach,rise),n=11;
+    for(const s of [-1,1])skin(b,n,3,(u,v)=>{
+      const w=half*sin(PI*min(1,.06+.94*u)**.82)**.85*v,wave=half*.13*sin(u*19+seed*9)*v*v;
+      const d=reach*u*(1-.06*u),h=rise*(1.62*u-.62*u*u*(1+.55*u))+half*.34*v*(1-.4*u)+wave,q=s*w;
+      const vein=abs(sin((u*9-v*1.1)*PI))<.22?1.12:1;
+      return {p:[x+C*d-S*q,y+h,z+S*d+C*q],c:lit(blend(light,dark,smooth(0,.30,v)),v===0?1.12:vein*(1-.10*v)*(.80+.28*u))};
+    },{away:()=>[0,1,.001]});
+  },
+  // Pot with a rolled rim, soil and a dense crown of fronds.
+  // big stretches the crown of the plant. Towards the board it stays short.
+  planter(b,[x,y,z],pot,leaves,seed,big=1) {
+    turned(b,[x,y-13,z],[[56,0],[62,4],[70,48],[81,96],[90,99],[93,108],[90,119],[82,120],[79,108],[0,107]],pot,{seg:36,kind:KINDS.gloss});
+    turned(b,[x,y+93,z],[[79,0],[60,6],[30,9],[0,8]],hex('4a3324'),{seg:18,kind:KINDS.rock});
+    for(let k=0;k<20;k++) {
+      const a=k*2.39996+seed,t=k/19,own=dice(seed,k),front=1-.42*max(0,sin(a)),reach=(62+66*t)*(.85+.3*own)*big*front,rise=(188-120*t)*(.85+.3*own)*big,[dark,light]=leaves[k%leaves.length];
+      pieces.frond(b,[x+5*cos(a),y+98,z+5*sin(a)],a,reach,rise,(20+9*dice(k,seed,1))*big,dark,light);
+    }
+  },
+  // Tuft of long sea grass.
+  seagrass(b,[x,y,z],tall,colours,seed,count=16) {
+    for(let k=0;k<count;k++) {
+      const a=k*2.39996+seed,own=dice(seed,k),r=5+34*sqrt(k/count),X=x+r*cos(a),Z=z+.6*r*sin(a),h=tall*(.55+.55*own),w=5+4*dice(k,seed,1),lean=(own-.5)*.9,[dark,light]=colours[k%colours.length];
+      skin(b,8,2,(u,v)=>{
+        const q=2*v-1,s=sin(u*4.4+seed+k)*u*h*.09,W=w*(1-u**3);
+        return {p:[X+lean*h*.42*u*u+s+q*W*cos(k),y+h*u,Z+q*W*.6*sin(k)+s*.5+(q?0:W*.35)],c:lit(blend(dark,light,u),q?.9:1.12)};
+      },{away:()=>[0,.1,1]});
+    }
+  },
+  // Planet with bands or craters. Its colours come from smooth noise around the ball.
+  planet(b,[x,y,z],r,colours,{craters=0,bands=0,seg=72,ring=40}={}) {
+    const seed=1+floor(1e5*dice(x,y,z)),pits=Array.from({length:craters},(_,k)=>{
+      const q=-.9+1.8*dice(seed,k),a=TAU*dice(seed,k,1),s=sqrt(1-q*q);return [[s*cos(a),q,s*sin(a)],.05+.20*dice(seed,k,2)**3];
+    });
+    skin(b,seg,ring,(u,v)=>{
+      const a=u*TAU,q=(v-.5)*PI,n=[cos(q)*cos(a),sin(q),cos(q)*sin(a)];
+      const f=(s,k)=>.5*(cloud(n[0]*s+7,n[1]*s-n[2]*s*.7,seed+k)+cloud(n[2]*s-5,n[1]*s+n[0]*s*.6,seed+k+9));
+      let h=0,c;
+      if(bands){const t=n[1]*bands+1.3*f(1.6,1);c=blend(colours[0],colours[1],.5+.5*sin(t*PI));c=blend(c,colours[2],smooth(.35,.9,sin(t*PI*2.7+2)));c=lit(c,1+.35*f(5,3));}
+      else {const t=f(1.5,1);c=blend(colours[0],colours[1],smooth(-.10,.16,t));c=blend(c,colours[2],smooth(.10,.34,f(3.2,4)));c=lit(c,1+.45*f(7,6));}
+      for(const [p,w] of pits) {
+        const d=hypot(n[0]-p[0],n[1]-p[1],n[2]-p[2])/w;
+        if(d<1.5){const rim=Math.exp(-(((d-1)/.17)**2)),floor_=smooth(1,.65,d);h+=w*(.10*rim-.13*floor_);c=lit(c,1+.30*rim-.26*floor_);}
+      }
+      return {p:[x+n[0]*r*(1+h),y+n[1]*r*(1+h),z+n[2]*r*(1+h)],c};
+    },{round:true,away:p=>sub(p,[x,y,z])});
+  }
+};
+return pieces;
+};

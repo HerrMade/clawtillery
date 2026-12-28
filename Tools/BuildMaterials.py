@@ -138,8 +138,8 @@ def pyro(name):
 
 
 grounds = 'Timber', 'Stone', 'Grain', 'Slate', 'Lawn', 'Reef', 'Enamel', 'Alloy', 'Frost', 'Felt'
-# Order of KINDS in runtime/Facades.cjs. Slope in red and green, brightness in blue. Glass follows without a picture.
-walls = 'Wall_brick', 'Wall_roof', 'Wall_board', 'Wall_plaster', 'Wall_block', 'Wall_leaf'
+# Order of KINDS in runtime/Facades.cjs. Slope in red and green, brightness in blue. Glass, gloss and steel follow without a picture.
+walls = 'Wall_brick', 'Wall_roof', 'Wall_board', 'Wall_plaster', 'Wall_block', 'Wall_leaf', 'Wall_cloth', 'Wall_metal', 'Wall_rock'
 WHITE = .4  # Mean brightness in the wall pictures, as in RenderSurfaces.py.
 STEEP = 1.5  # Slope at the ends of the relief pictures, the same number as in RenderSurfaces.py.
 
@@ -373,9 +373,9 @@ def atelier():
 
 
 skins = {}
-# Same names as $Surfaces in Package-Windows.ps1. The last three are the skies of Brief30.json.
+# Same names as $Surfaces in Package-Windows.ps1. Three skies come from Brief30.json, RenderLagoon.py paints the fourth.
 labels = ('Timber', 'Stone', 'Grain', 'Lawn', 'Enamel', 'Slate', 'Felt', 'Reef', 'Alloy', 'Frost',
-          'Sunset', 'Day', 'Night', 'Pelt',
+          'Sunset', 'Day', 'Night', 'Lagoon', 'Pelt',
           'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_screens') + tuple(name + '_Form' for name in grounds) + walls
 for label in labels:
     loaded = surface(label)
@@ -1094,6 +1094,8 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 def is_kind(rank):
                     return sat(add(number(1), mul(link(add(kind, number(-rank)), node('Abs', -2000)), number(-2))))
                 spread, pane, shot, clad = node('TextureCoordinate', -2600, coordinate_index=2), is_kind(len(walls) + 1), None, None
+                gloss, steel = is_kind(len(walls) + 2), is_kind(len(walls) + 3)
+                sleek = sat(add(add(pane, gloss), steel))
                 for rank, label in enumerate(walls, 1):
                     if label in skins:
                         share = is_kind(rank)
@@ -1120,11 +1122,13 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 aged = mul(mul(aged, mottle), add(number(1), mul(streak, number(-.15))))
                 aged = mul(aged, add(number(1), mul(scuff, number(.09))))
                 aged = blend(aged, add(mul(aged, number(.8)), vec(.052, .047, .038)), mul(dust, number(.32)))
+                # Lacquer and polished metal are kept clean, dust only dulls them a little.
+                aged = blend(aged, base, mul(sat(add(gloss, steel)), number(.7)))
                 base = blend(aged, base, sat(glow))
 
                 # Bump from screen derivatives of a height in world units. The epsilon keeps grazing pixels finite.
                 rise = add(add(mul(grain, number(.045)), mul(fine, number(.022))), mul(scuff, number(-.03)))
-                rise = mul(rise, flip(pane))
+                rise = mul(rise, flip(sleek))
                 facet = link(node('VertexNormalWS', -2600), node('Normalize', -2400))
                 spot = node('WorldPosition', -2900)
                 du, dv = link(spot, node('DDX', -2700)), link(spot, node('DDY', -2700))
@@ -1154,6 +1158,12 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 rough = add(add(number(.60), mul(stain, number(.16))), add(mul(grain, number(.10)), mul(dust, number(.16))))
                 rough = link(add(rough, mul(streak, number(-.08))), node('Clamp', -500, min_default=.3, max_default=1.0))
                 rough = blend(rough, number(.07), pane)
+                haze = add(mul(stain, number(.07)), mul(dust, number(.12)))
+                rough = blend(rough, add(number(.17), haze), gloss)
+                rough = blend(rough, add(number(.27), haze), steel)
+                rough = add(rough, mul(is_kind(walls.index('Wall_metal') + 1), number(-.17)))
+                rough = sat(add(rough, mul(is_kind(walls.index('Wall_cloth') + 1), number(.2))))
+                output(mul(steel, number(.88)), 'METALLIC')
             if not ground:
                 coat = mul(param('Coat', 0), lit)
                 if fur:
@@ -1400,7 +1410,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 light = add(light, mul(mul(core, fill), lit))
             output(mul(shade, lit), 'BASE_COLOR')
             output(rough, 'ROUGHNESS')
-            output(shine if textured else blend(number(.38), number(.65), pane) if matt else number(.2 if ground else .38), 'SPECULAR')
+            output(shine if textured else blend(number(.38), number(.6), sleek) if matt else number(.2 if ground else .38), 'SPECULAR')
             if not solid:
                 output(param('Opacity', 1), 'OPACITY_MASK')
             output(light, 'EMISSIVE_COLOR')
@@ -1545,7 +1555,7 @@ if ticket:
     u.log('Clawtillery surfaces ready')
 else:
     # Without the panoramas the game keeps the plain SkyAtmosphere sky.
-    if all(k in skins for k in ('Sunset', 'Day', 'Night')):
+    if all(k in skins for k in ('Sunset', 'Day', 'Night', 'Lagoon')):
         sky('M_Sky')
         sky('M_SkyLite', lite=True)
     generate('M_Paint')

@@ -1,5 +1,5 @@
 'use strict';
-// Houses, walls and hills of the Ultra backdrop: sound geometry, the old outline, and no influence on the match.
+// Houses, walls, hills and showpieces of the Ultra backdrop: sound geometry, the old outline, and no influence on the match.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {test}=require('node:test');
 const root=path.join(__dirname,'..');
@@ -125,16 +125,16 @@ for(const level of maps)test('The backdrop is sound and keeps its outline / '+le
       for(let a=0;a<9;a++)if(!Number.isFinite(v[k+a]))assert.fail(n.name+' has a broken vertex');
       const {part,colour}=split(v,k);
       if(part[0])clad++;
-      if(!(part[0]>=0&&part[0]<=7&&colour.every(c=>c>=0&&c<=1.005)))assert.fail(n.name+' colour '+[...v.slice(k+6,k+9)]);
+      if(!(part[0]>=0&&part[0]<=KINDS.steel&&colour.every(c=>c>=0&&c<=1.005)))assert.fail(n.name+' colour '+[...v.slice(k+6,k+9)]);
       // The core leaves a few normals empty. Unreal then takes the one of the triangle.
       const long=Math.hypot(v[k+3],v[k+4],v[k+5]);
       if(long>.01&&Math.abs(long-1)>.01)assert.fail(n.name+' normal '+long);
     }
     // Nothing may grow towards the board. +Z of every side points into play.
     const [,front]=extent(v,2),[,limit]=extent(then[i].mesh.data,2);
-    assert.ok(front<=limit+6||front<-300,`${n.name} comes ${(front-limit).toFixed(1)} closer`);
+    assert.ok(front<=limit+6||front+n.pos[2]<-300,`${n.name} comes ${(front-limit).toFixed(1)} closer`);
     const [,top]=extent(v,1),[,high]=extent(then[i].mesh.data,1);
-    assert.ok(top<=high+90,`${n.name} rises ${(top-high).toFixed(1)} higher`);
+    assert.ok(top<=high+110,`${n.name} rises ${(top-high).toFixed(1)} higher`);
   });
   // Space and sea have hardly any timber or masonry.
   assert.ok(clad>(/orbit|aquarium/.test(level)?50:1000),'only '+clad+' corners carry a material');
@@ -173,6 +173,76 @@ test('The calls of the core return after every backdrop, also after an error',()
   assert.equal(Object.keys(craft).length,Object.keys(plain).length);
 });
 
+test('Signs, sweets, ships, machines and reef are sound and keep their size',()=>{
+  const at=[100,20,-900],red=paint('bb344d'),pale=paint('e9d8b5'),dark=paint('212531'),gold=paint('e6a23e'),leaf=[[paint('205030'),paint('80b050')]],lamps=new MeshBuilder();
+  // Size limits: [x from, x to, y from, y to, z from, z to] around the place of the piece, and the most triangles.
+  const pieces={
+    letters:[b=>land.letters(b,{A:'024406 1434'},'A',at,60,red),400],
+    awning:[b=>land.awning(b,at,200,90,40,24,[red,pale]),2600,[-107,107,-80,4,-4,95]],
+    flag:[b=>land.flag(b,at,80,30,red,.4),800],
+    ship:[b=>land.ship(b,lamps,at,{colour:paint('774435'),trim:gold,sails:[pale,red],flag:{colour:dark,notch:.3,pub:false},lamp:gold}),16000],
+    sloop:[b=>land.sloop(b,0,320,red,pale,gold),6000],
+    launch:[b=>land.launch(b,false),9000],
+    truss:[b=>land.truss(b,[0,0,0],[300,200,0],40,40,gold),4000],
+    wheel:[b=>land.wheel(b,at,60,8,dark,pale),4000],
+    balloon:[b=>land.balloon(b,[red,pale,gold]),16000],
+    mixer:[b=>land.mixer(b,at,red),12000],
+    parasol:[b=>land.parasol(b,at,150,62,34,[red,pale]),2500],
+    tier:[b=>land.tier(b,at,140,100,gold,pale,red,3),6000,[-150,150,-1,112,-150,150]],
+    rosette:[b=>land.rosette(b,at,20,pale),800,[-23,23,-1,28,-23,23]],
+    berry:[b=>land.berry(b,at,16,red,leaf[0][0]),600],
+    onion:[b=>land.onion(b,at,[[37,0],[47,14],[31,38],[11,62],[15,72],[1,118]],red),2500],
+    cow:[b=>land.cow(b,at,1.1,-1,pale,red,gold,gold),9000],
+    pillow:[b=>land.pillow(b,at,[100,60,40],12,red),2000,[-50.1,50.1,-30.1,30.1,-20.1,20.1]],
+    planter:[b=>land.planter(b,at,red,leaf,3),4000,[-135,135,-20,260,-135,95]],
+    rock:[b=>land.rock(b,at,[118,108,85],pale),1000,[-140,140,-130,130,-102,102]],
+    kelp:[b=>land.kelp(b,at,400,...leaf[0]),500,[-120,330,-5,480,-110,110]],
+    seagrass:[b=>land.seagrass(b,at,120,leaf,3),1000],
+    coral:[b=>land.coral(b,at,160,red,pale,2),4000,[-150,150,-15,215,-90,90]],
+    fan:[b=>land.fan(b,at,200,red,1),3000],
+    sponge:[b=>land.sponge(b,null,at,22,130,gold,red),600],
+    jelly:[b=>land.jelly(b,at,60,red,pale,1),2000],
+    bubble:[b=>land.bubble(b,at,10),140,[-10.7,10.7,-10.7,10.7,-1,2.1]],
+    fish:[b=>land.fish(b,at,50,red),1300],
+    planet:[b=>land.planet(b,at,400,[red,pale,dark],{craters:20}),6000,[-410,410,-410,410,-410,410]],
+    airship:[b=>land.airship(b,red,pale,dark,gold),16000],
+    satellite:[b=>land.satellite(b,gold,dark,pale,dark),9000],
+  };
+  for(const [name,[draw,most,box]] of Object.entries(pieces)) {
+    const v=build(draw);let wrong=0;
+    assert.ok(v.length>0&&v.length/27<=most,`${name}: ${v.length/27} triangles`);
+    for(let i=0;i<v.length;i+=27) {
+      const [a,b,c]=[0,9,18].map(k=>v.slice(i+k,i+k+3)),n=V3.cross(V3.sub(b,a),V3.sub(c,a)),l=V3.len(n);
+      if(l>1e-4&&V3.dot(n,[3,4,5].map(k=>v[i+k]+v[i+9+k]+v[i+18+k]))/l<-.6)wrong++;
+      for(const k of [0,9,18]) {
+        const {part,colour}=split(v,i+k);
+        assert.ok(v.slice(i+k,i+k+9).every(Number.isFinite),name+' has a broken corner');
+        assert.ok(Math.abs(V3.len(v.slice(i+k+3,i+k+6))-1)<.01,name+' normal');
+        assert.ok(part[0]>=0&&part[0]<=KINDS.steel&&colour.every(q=>q>=0&&q<=1.005),name+' colour '+colour);
+      }
+    }
+    assert.ok(wrong<=v.length/27*.01,`${name}: ${wrong} of ${v.length/27} turned inwards`);
+    assert.deepEqual(build(draw),v,name+' changes from one time to the next');
+    if(box)for(const a of [0,1,2]) {
+      const [low,high]=extent(v,a).map(x=>x-at[a]);
+      assert.ok(low>=box[2*a]&&high<=box[2*a+1],`${name} axis ${a}: ${low.toFixed(1)} to ${high.toFixed(1)}`);
+    }
+  }
+});
+
+test('The reef lies under water at every hour',()=>{
+  const stage=read('Source/ClawtilleryUE/ClawStage.cpp'),depths=/FMood Depths\[\]=\s*\{(.+?)\};/s.exec(stage)[1];
+  assert.deepEqual([...depths.matchAll(/\{TEXT\("(\w+)"\),TEXT\("(\w+)"\)/g)].map(m=>m.slice(1,3)),[['day','Lagoon'],['sunset','Lagoon'],['night','Lagoon']]);
+  assert.match(stage,/\{TEXT\("aquarium"\),TEXT\("Lagoon"\)/);
+  // The picture undoes the mapping of the dome.
+  const paints=read('Tools/RenderLagoon.py'),[,line,crop,bend]=/^SKYLINE, CROP, BEND = ([.\d]+), ([.\d]+), ([.\d]+)$/m.exec(paints);
+  assert.ok(stage.includes('Skyline='+line+';')&&stage.includes('Crop='+crop+';'));
+  assert.equal(/FPlate Lagoon\{.+?,([.\d]+),0\.0\};/.exec(stage)[1],bend);
+  assert.ok(fs.existsSync(path.join(root,'Tools/Surfaces/Lagoon.png')));
+  const pack=read('Tools/Package-Windows.ps1');
+  assert.ok(pack.includes("'Lagoon'")&&pack.includes("'T_Lagoon'")&&read('Tools/BuildMaterials.py').includes("'Lagoon'"));
+});
+
 test('Lower grades keep the light shapes',()=>{
   createView(match('harbor'),'ultra');
   for(const quality of ['low','high'])for(const level of ['harbor','winter','abbey']) {
@@ -188,23 +258,24 @@ test('Lower grades keep the light shapes',()=>{
 test('Unreal, Blender and the package know the same materials',()=>{
   const materials=read('Tools/BuildMaterials.py'),render=read('Tools/RenderSurfaces.py'),pack=read('Tools/Package-Windows.ps1');
   const names=text=>[...text.matchAll(/'Wall_([a-z]+)'/g)].map(m=>m[1]);
-  const order=Object.entries(KINDS).filter(([k])=>k!=='glass').map(([k])=>k);
+  const order=Object.entries(KINDS).filter(([,k])=>k<KINDS.glass).map(([k])=>k);
   assert.deepEqual(names(/^walls = (.+)$/m.exec(materials)[1]),order);
-  assert.deepEqual(names(/^WALLS = (.+)$/m.exec(render)[1]).sort(),[...order].sort());
-  assert.equal(KINDS.glass,order.length+1);
+  assert.deepEqual(names(/^WALLS = (.+?)\}/ms.exec(render)[1]).sort(),[...order].sort());
+  // Glass, gloss and steel follow without a picture, in this order.
+  assert.deepEqual(['glass','gloss','steel'].map(k=>KINDS[k]-order.length),[1,2,3]);
   assert.equal(/^WHITE = ([\d.]+)/m.exec(materials)[1],/^WHITE = ([\d.]+)/m.exec(render)[1]);
   for(const name of order) {
     assert.ok(pack.includes("'Wall_"+name+"'"),name);
     assert.ok(fs.existsSync(path.join(root,'Tools/Surfaces/Wall_'+name+'.png')),name);
   }
-  assert.ok(pack.includes("'Facades.cjs'"));
+  assert.ok(pack.includes("'Facades.cjs'")&&pack.includes("'Showpieces.cjs'"));
   // Quarter units and pictures of 128 units, also in the C++ part.
   assert.ok(read('Source/ClawtilleryUE/ClawStage.cpp').includes('Part[1]/'+(SPAN*STEP)+'.0'));
 });
 
 test('The core carries every patch',()=>{
   for(const name of ['art','dioramas','scenery']) {
-    const patch=JSON.parse(read('Tools/'+name+'.balance.json')).filter(p=>/CT\.craft|Facades|(plaster|roof|brick|board|block|glass):/.test(p.replace));
+    const patch=JSON.parse(read('Tools/'+name+'.balance.json')).filter(p=>/CT\.craft|Facades|(plaster|roof|brick|board|block|glass|cloth|metal|rock|gloss|steel):/.test(p.replace));
     assert.ok(patch.length>0,name);
     for(const {replace} of patch)assert.equal(read('runtime/core/'+name+'.js').split(replace).length,2,name+': '+replace.slice(0,60));
   }

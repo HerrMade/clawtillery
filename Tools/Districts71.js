@@ -25,17 +25,18 @@ function dressDistrict(id,u){
   function tafel(x,y,z,tall,text,board,paint,lit=false){
     const width=tall*(text.length-.33),w=width/.84,H=tall*1.85;
     m.box(x,y,z,w+12,H+12,9,nut);
-    m.box(x,y,z+4,w,H,6,board);
+    m.box(x,y,z+4,w,H,6,'board:'+board);
     schrift(lit?u.l:u.b,text,x,y,z+10,width,paint);
   }
   function wimpel(x,y,z,s,c){
     m.box(x,y+46*s,z,4*s,92*s,4*s,nut);
-    both([x,y+92*s,z],[x,y+52*s,z],[x+62*s,y+72*s,z+9*s],c);
+    if(CT.craft)CT.craft.flag(u.b,[x,y+92*s,z],62*s,38*s,rgb(c),.4);
+    else both([x,y+92*s,z],[x,y+52*s,z],[x+62*s,y+72*s,z+9*s],c);
   }
   function light(x,y,z,size,tone){
     m.pot(x,y-size*.25,z,size*.91,size*.71,.28*size,night,8);
     g.pot(x,y,z,size*.64,size*.8,size*1.55,tone,8);
-    m.pot(x,y+size*1.55,z,size*1.02,size*.31,size*.62,copper,8);
+    m.pot(x,y+size*1.55,z,size*1.02,size*.31,size*.62,'steel:'+copper,8);
     m.pot(x,y+size*2.15,z,.14*size,.13*size,.29*size,gold,6);
     for(const a of [-1,1])m.box(x+a*size*.61,y+size*.81,z+size*.36,size*.12,size*1.74,size*.12,dusk);
   }
@@ -76,7 +77,7 @@ function dressDistrict(id,u){
   }
   // A single serving hatch with a regular behind it. The roof tells the trade.
   function standl(x,y,z,s,text,hue,steel){
-    m.box(x,y+84*s,z,250*s,168*s,108*s,steel?'a3b0bb':'8a5637');
+    m.box(x,y+84*s,z,250*s,168*s,108*s,steel?'metal:a3b0bb':'8a5637');
     m.box(x,y+34*s,z+55*s,254*s,56*s,8*s,hue);
     g.box(x,y+110*s,z+56*s,204*s,66*s,6*s,'ffcd86');
     m.ball(x-44*s,y+98*s,z+62*s,23*s,20*s,8*s,night,8,5);
@@ -86,7 +87,8 @@ function dressDistrict(id,u){
     }
     for(let k=0;k<3;k++)m.pot(x+(34+k*22)*s,y+80*s,z+66*s,7*s,5*s,(26+k%2*8)*s,['b8493e','d9a53c',paper][k],7);
     m.box(x,y+77*s,z+76*s,244*s,8*s,46*s,'d9cdb4');
-    for(let k=-3;k<=3;k++)m.box(x+k*37*s,y+158*s,z+84*s,37*s,8*s,74*s,k%2?paper:hue,[.32,0,0]);
+    if(CT.craft)CT.craft.awning(u.b,[x,y+169*s,z+50*s],262*s,72*s,24*s,17*s,[rgb(hue),rgb(paper)],9);
+    else for(let k=-3;k<=3;k++)m.box(x+k*37*s,y+158*s,z+84*s,37*s,8*s,74*s,k%2?paper:hue,[.32,0,0]);
     m.box(x,y+173*s,z-4*s,272*s,12*s,124*s,steel?dusk:'e6f0f4');
     tafel(x,y+214*s,z+30*s,30*s,text,'3a2a34','ffdb9c',true);
   }
@@ -116,7 +118,7 @@ function dressDistrict(id,u){
   }
   function krughaus(x,y,z,s){
     // Somebody lives in the big mug. Foam roof, pewter handle, front door.
-    const pewter='c7b28c';
+    const pewter='steel:c7b28c';
     m.pot(x,y,z,83*s,79*s,180*s,'a95d28',14);
     for(let k=-3;k<=3;k++)m.box(x+80*s*sin(k*.42),y+88*s,z+80*s*cos(k*.42),14*s,158*s,9*s,'c67d36',[0,k*.42,0]);
     for(const q of [0,162])m.pot(x,y+q*s,z,89*s,89*s,14*s,pewter,14);
@@ -130,10 +132,10 @@ function dressDistrict(id,u){
   }
   function flaschenturm(x,y,z,s){
     // A bottle for a lighthouse, with the lamp under the cork.
-    const glas='2c6450';
+    const glas='gloss:2c6450';
     m.pot(x,y,z,54*s,54*s,168*s,glas,14);
     m.pot(x,y+168*s,z,54*s,21*s,48*s,glas,14);
-    m.pot(x,y+216*s,z,21*s,18*s,62*s,'3b7a5f',12);
+    m.pot(x,y+216*s,z,21*s,18*s,62*s,'gloss:3b7a5f',12);
     m.pot(x,y+58*s,z,56*s,56*s,72*s,'ead7ab',14);
     for(const q of [60,121])m.pot(x,y+q*s,z,57*s,57*s,5*s,brick,14);
     schrift(u.b,'RUM',x,y+94*s,z+60*s,66*s,'6d2e2b');
@@ -148,8 +150,8 @@ function dressDistrict(id,u){
       const X=x+a*s,Y=y+b*s,r=64*s;
       m.pot(X,Y,z-76*s,r*.84,r,76*s,'8f5a33',12,face);
       m.pot(X,Y,z,r,r*.84,62*s,'9c6439',12,face);
-      m.pot(X,Y,z-9*s,r*1.03,r*1.03,16*s,dusk,12,face);
-      m.rim(X,Y,z+60*s,r*.85,6*s,dusk,face);
+      m.pot(X,Y,z-9*s,r*1.03,r*1.03,16*s,'steel:'+dusk,12,face);
+      m.rim(X,Y,z+60*s,r*.85,6*s,'steel:'+dusk,face);
       windowAt(X,Y-2*s,z+62*s,r*.6,r*.6,lit);
     };
     fass(-67,64,saffron);fass(67,64,null);fass(0,177,bone);
@@ -205,6 +207,7 @@ function dressDistrict(id,u){
   }
   function schiff(tx,Z,pub){
     // Tall ship with a jib, curved strips of canvas, spars, stays and stern lights.
+    if(CT.craft)return CT.craft.ship(u.b,u.l,[tx,h,Z],{colour:rgb(pub?'5b4038':'7a4a2c'),trim:rgb(pub?'c98a4a':'d9c08c'),sails:(pub?['efd7a4','d9b67c']:['e2d6b6','a03c42']).map(rgb),flag:{colour:rgb(pub?rose:'18222b'),notch:.3,pub},lamp:rgb(saffron)});
     const y=h+95;
     m.pot(tx,h-29,Z,80,152,122,pub?dusk:'83492f',14);
     m.pot(tx,y-12,Z,153,154,10,pub?copper:paper,14);
@@ -230,21 +233,22 @@ function dressDistrict(id,u){
   }
 
   // Pirates: a toy beach at one scale, no houses.
+  const dune=(x,y,z,w,H,d,c)=>CT.craft?CT.craft.hill(u.b,[x,y,z],[w,H,d],rgb(c),{rough:.07,soil:rgb('b98350')}):m.ball(x,y,z,w,H,d,c,14,5);
   function sandburg(x,z,s){
-    m.ball(x,h-14,z,235*s,52*s,120*s,'b98350',14,5);
+    dune(x,h-14,z,235*s,52*s,120*s,'b98350');
     const tower=(a,d,w,t)=>{
       const X=x+a*s,Z=z+d*s,Y=h+20*s,r=w*.72*s;
-      m.pot(X,Y,Z,w*s,w*.78*s,t*s,sand,10);
-      m.pot(X,Y+t*s,Z,w*.86*s,w*.86*s,11*s,'e8c084',10);
+      m.pot(X,Y,Z,w*s,w*.78*s,t*s,'plaster:'+sand,10);
+      m.pot(X,Y+t*s,Z,w*.86*s,w*.86*s,11*s,'plaster:e8c084',10);
       for(let k=0;k<6;k++){
         const q=k*tau/6;
-        m.box(X+r*cos(q),Y+(t+19)*s,Z+r*sin(q),w*.3*s,20*s,w*.34*s,'e8c084',[0,-q,0]);
+        m.box(X+r*cos(q),Y+(t+19)*s,Z+r*sin(q),w*.3*s,20*s,w*.34*s,'plaster:e8c084',[0,-q,0]);
       }
       return Y+(t+8)*s;
     };
     tower(-128,-8,52,118);tower(122,4,47,96);
     wimpel(x,tower(0,-46,66,196),z-46*s,1.25*s,'2f7f7f');
-    m.box(x,h+58*s,z+20*s,250*s,78*s,44*s,sand);
+    m.box(x,h+58*s,z+20*s,250*s,78*s,44*s,'plaster:'+sand);
     // A scallop for the gate, with raised ribs.
     m.ball(x,h+54*s,z+43*s,33*s,37*s,9*s,'e9c2ab',10,5);
     for(let k=-2;k<=2;k++)m.wire([[x,h+24*s,z+50*s],[x+30*s*sin(k*.5),h+(54+30*cos(k*.5))*s,z+47*s]],3*s,'c98f7b');
@@ -260,18 +264,18 @@ function dressDistrict(id,u){
   }
   function schatztruhe(x,z,s){
     const y=h-14*s,wood='87502f',r=60*s;
-    m.ball(x,h-16,z+10,195*s,44*s,122*s,sand,12,5);
+    dune(x,h-16,z+10,195*s,44*s,122*s,sand);
     m.box(x,y+62*s,z,200*s,100*s,120*s,wood);
     for(let k=0;k<5;k++){
       const a=PI*(.5+(k+.5)/5);
       m.box(x,y+172*s+r*sin(a),z-r+r*cos(a),204*s,r*.68,9*s,k%2?wood:'955c38',[-a,0,0]);
     }
     for(const a of [-80,80]){
-      m.box(x+a*s,y+62*s,z+2*s,18*s,104*s,124*s,gold);
-      m.box(x+a*1.22*s,y+172*s,z-r-2*s,12*s,2*r,14*s,gold);
+      m.box(x+a*s,y+62*s,z+2*s,18*s,104*s,124*s,'steel:'+gold);
+      m.box(x+a*1.22*s,y+172*s,z-r-2*s,12*s,2*r,14*s,'steel:'+gold);
     }
     g.ball(x,y+110*s,z,84*s,30*s,50*s,'f0b552',12,5);
-    for(let k=0;k<5;k++)m.pot(x+(k*47-94)*s,y+(118+9*cos(k*2))*s,z+(30-k%2*16)*s,15*s,15*s,5*s,k%2?'f3cf7e':gold,8);
+    for(let k=0;k<5;k++)m.pot(x+(k*47-94)*s,y+(118+9*cos(k*2))*s,z+(30-k%2*16)*s,15*s,15*s,5*s,'steel:'+(k%2?'f3cf7e':gold),8);
     m.box(x,y+84*s,z+64*s,34*s,36*s,8*s,dusk);
     m.ball(x,y+88*s,z+69*s,6*s,8*s,3*s,gold,6,4);
   }
@@ -280,9 +284,10 @@ function dressDistrict(id,u){
       const a=k*tau/10;
       return [X+150*s*cos(a),top+(-62-34*cos(a))*s,z+150*s*sin(a)];
     };
-    m.ball(x,h-18,z,155*s,36*s,95*s,sand,12,5);
+    dune(x,h-18,z,155*s,36*s,95*s,sand);
     m.wire([[x,h-12,z],[X,top,z]],6*s,paper);
-    for(let k=0;k<10;k++){
+    if(CT.craft)CT.craft.parasol(u.b,[X,top+14*s,z],150*s,72*s,34*s,[rgb(c),rgb(paper)]);
+    else for(let k=0;k<10;k++){
       m.tri([X,top+14*s,z],edge(k+1),edge(k),k%2?paper:c);
       m.tri([X,top+10*s,z],edge(k),edge(k+1),k%2?'b7a98c':'6d4540');
     }
@@ -290,8 +295,8 @@ function dressDistrict(id,u){
   }
   function kuebel(x,z,s){
     const y=h-16,top=y+150*s;
-    m.ball(x,h-18,z,190*s,40*s,110*s,sand,12,5);
-    m.pot(x,y,z,60*s,84*s,150*s,verdigris,14);
+    dune(x,h-18,z,190*s,40*s,110*s,sand);
+    m.pot(x,y,z,60*s,84*s,150*s,'gloss:'+verdigris,14);
     m.ball(x,top-4*s,z,80*s,26*s,80*s,'e8c084',12,5);
     m.rim(x,top,z,85*s,6*s,paper);
     m.wire([[x-85*s,top,z],[x-66*s,top+58*s,z+8*s],[x,top+86*s,z+12*s],[x+66*s,top+58*s,z+8*s],[x+85*s,top,z]],5*s,paper);
@@ -334,18 +339,25 @@ function dressDistrict(id,u){
     if(side%2){sardinen(tx,Z);return}
     // A riveted harbour jib, trolley and a suspended shipping crate.
     const yy=h+403,lo=tx-86,hi=tx+272;
-    for(const s of [-1,1])m.wire([[tx+64*s,h-20,Z],[tx+14*s,yy,Z]],13,'a25335');
-    m.box(tx+92,yy,Z,364,31,44,'be6132');
+    if(CT.craft){
+      for(const s of [-1,1])CT.craft.truss(u.b,[tx+62*s,h-20,Z],[tx+18*s,yy-12,Z],32,46,rgb('a25335'));
+      CT.craft.truss(u.b,[lo,yy,Z],[hi,yy,Z],34,42,rgb('be6132'));
+      CT.craft.pillow(u.b,[tx,yy-34,Z+6],[92,58,64],9,rgb('d9a24c'));
+      m.box(tx,yy-28,Z+38,66,28,4,'glass:7fb2bf');
+    }else{
+      for(const s of [-1,1])m.wire([[tx+64*s,h-20,Z],[tx+14*s,yy,Z]],13,'a25335');
+      m.box(tx+92,yy,Z,364,31,44,'be6132');
+    }
     m.wire([[lo,yy,Z],[tx,yy+104,Z],[hi,yy,Z]],4,night);
-    for(let i=0;i<5;i++)m.box(tx,h+83+i*65,Z+1,91-i*12,7,9,'75404a');
+    for(let i=0;i<5&&!CT.craft;i++)m.box(tx,h+83+i*65,Z+1,91-i*12,7,9,'75404a');
     g.box(tx,yy+106,Z,11,12,11,rose);
     for(const s of [-1,1])m.wire([[hi-40,yy,Z],[hi-40+s*51,h+169,Z]],2.6,night);
-    m.box(hi-40,h+131,Z,112,76,80,verdigris);
+    m.box(hi-40,h+131,Z,112,76,80,'metal:'+verdigris);
     for(let k=-2;k<=2;k++)m.box(hi-40+k*18,h+130,Z+42,5,73,4,night);
   }
   function sardinen(x,z){
     // The fish hall is an opened tin, rolled lid and all.
-    const y=h+40,tin='9fabb0',lip='c5ced0';
+    const y=h+40,tin='steel:9fabb0',lip='steel:c5ced0';
     m.box(x,h+26,z,520,28,230,'8a6248');
     for(let k=-1;k<=1;k++)m.pot(x+210*k,h-42,z+96,13,13,60,dusk,8);
     m.box(x,y+58,z,300,116,150,tin);
@@ -356,10 +368,10 @@ function dressDistrict(id,u){
       windowAt(x+172*q,y+58,z+70,30,42,saffron);
     }
     m.box(x-30,y+122,z,270,4,126,'6b5a35');
-    m.box(x,y+58,z+76,284,86,5,'8f3e3a');
+    m.box(x,y+58,z+76,284,86,5,'gloss:8f3e3a');
     schrift(u.b,'SARDINEN',x,y+58,z+82,250,paper);
     for(let k=0;k<4;k++){
-      const X=x-136+62*k,Z=z+(k%2?18:-14),c=k%2?'6d8c98':'86a3ab';
+      const X=x-136+62*k,Z=z+(k%2?18:-14),c=k%2?'gloss:6d8c98':'gloss:86a3ab';
       m.pot(X,y+112,Z,25,9,76,c,8);
       for(const q of [-1,1])both([X,y+182,Z],[X+q*32,y+226,Z],[X+q*3,y+210,Z],c);
     }
@@ -419,6 +431,7 @@ function dressDistrict(id,u){
     m.ball(x+W*1.3,y+H*1.3,z-w*.3,w*.115,w*.085,w*.115,'584241',10,5);
   }
   function kuh(x,y,z,s,d){
+    if(CT.craft)return CT.craft.cow(u.b,[x,y,z],s,d,rgb('eadcc4'),rgb('8a4a33'),rgb(bone),rgb(gold));
     m.box(x,y+46*s,z,86*s,42*s,34*s,'eadcc4');
     m.box(x-d*14*s,y+52*s,z+1,38*s,33*s,36*s,'8a4a33');
     for(const a of [-32,32])for(const q of [-1,1])m.box(x+a*s,y+13*s,z+q*11*s,9*s,32*s,9*s,'d8c5a4');
@@ -452,7 +465,10 @@ function dressDistrict(id,u){
     m.pot(X,y+138*s,z+30*s,17*s,17*s,5,paper,14,face);
     m.box(X,y+144*s,z+30*s+7,3*s,14*s,2,night);m.box(X+5*s,y+138*s,z+30*s+7,12*s,3*s,2,night);
     let Y=y+231*s;
-    for(const [r,R,H] of [[37,47,14],[47,31,24],[31,11,24],[11,15,10],[15,1,46]]){
+    if(CT.craft){
+      CT.craft.onion(u.b,[X,Y,z],[[37,0],[47,16],[42,30],[25,48],[13,62],[15,72],[7,88],[2,118],[0,119]].map(([r,t])=>[r*s,t*s]),rgb('4c7c6b'));
+      Y+=118*s;
+    }else for(const [r,R,H] of [[37,47,14],[47,31,24],[31,11,24],[11,15,10],[15,1,46]]){
       m.pot(X,Y,z,r*s,R*s,H*s,'4c7c6b',10);Y+=H*s;
     }
     m.ball(X,Y,z,6*s,6*s,6*s,gold,6,4);
@@ -463,12 +479,15 @@ function dressDistrict(id,u){
     // shaded bulbs above the awnings' hem, well over the bomb silhouettes.
     for(let j=-2;j<=2;j++){
       const x=j*464,cloth=(j+side)%2?'1f4a50':'663440';
-      m.box(x,833,-330,467,24,101,dusk);
+      m.box(x,833,-330,467,24,101,'metal:'+dusk);
       m.box(x,798,-294,459,44,40,'2a3d48');
-      m.box(x,749,-237,450,12,124,cloth,[.42,0,0]);
-      m.box(x,703,-181,450,41,12,cloth);
-      for(let k=-3;k<=3;k++)m.ball(x+k*64,683,-181,32,16,6,cloth,8,4);
-      m.box(x,692,-173,450,4,3,'a98d62');
+      if(CT.craft)CT.craft.awning(u.b,[x,776,-294],454,113,48,40,[rgb(cloth),rgb('b3a283')],9);
+      else{
+        m.box(x,749,-237,450,12,124,cloth,[.42,0,0]);
+        m.box(x,703,-181,450,41,12,cloth);
+        for(let k=-3;k<=3;k++)m.ball(x+k*64,683,-181,32,16,6,cloth,8,4);
+        m.box(x,692,-173,450,4,3,'a98d62');
+      }
       m.box(x-222,480,-312,21,614,41,'21304a');
       for(let r=0;r<4;r++){
         const Y=175+150*r;
@@ -482,7 +501,7 @@ function dressDistrict(id,u){
     }
     for(const x of [-558,-186,186,558]){
       m.box(x,882,-140,3,316,3,night);
-      m.pot(x,692,-140,41,11,36,'2b4a50',12);
+      m.pot(x,692,-140,41,11,36,'gloss:2b4a50',12);
       g.ball(x,691,-140,14,9,14,'e3bd8c',8,4);
     }
     tafel(0,812,-262,40,['GREISSLER','WURST','SEMMELN','GURKERL'][side],'2e2a30','e8d3a4');
@@ -496,25 +515,25 @@ function dressDistrict(id,u){
       for(const q of [-1,1]){
         const X=x+82*q,Y=y-26-q*8;
         for(const k of [-1,1])m.wire([[X,y+58,z],[X+k*36,Y+13,z]],1.6,dusk);
-        m.pot(X,Y,z,22,40,13,copper,12);
+        m.pot(X,Y,z,22,40,13,'steel:'+copper,12);
       }
       for(let k=0;k<3;k++)m.ball(x-98+16*k,y-14+k%2*12,z,15,14,14,k%2?'a9544a':'7f8b4c',7,4);
       m.pot(x+82,y-21,z,14,11,30,'8a8f94',8);
     }else if(side===1){
       for(let k=0;k<5;k++){
         const X=x-104+52*k,Y=y+54-26*sin((k+.5)*PI/5);
-        m.wire([[X-22,Y+8,z],[X-10,Y-6,z],[X+10,Y-6,z],[X+22,Y+8,z]],12,k%2?'8f4a36':'a35a3e');
+        m.wire([[X-22,Y+8,z],[X-10,Y-6,z],[X+10,Y-6,z],[X+22,Y+8,z]],12,k%2?'gloss:8f4a36':'gloss:a35a3e');
         m.ball(X+25,Y+11,z,4,4,4,paper,5,3);
       }
       m.box(x,y+66,z,240,6,6,nut);
     }else if(side===2){
       const knot=[[30,-46,6],[8,-10,7],[-26,34,3],[-58,40,0],[-76,8,0],[-62,-34,0],[-30,-58,0],[0,-62,0],
         [30,-58,0],[62,-34,0],[76,8,0],[58,40,0],[26,34,-3],[-8,-10,-7],[-30,-46,6]];
-      m.wire(knot.map(([a,b,d])=>[x+a,y+b+22,z+d*1.6]),12,'a4632f');
+      m.wire(knot.map(([a,b,d])=>[x+a,y+b+22,z+d*1.6]),12,'gloss:a4632f');
       for(let k=0;k<6;k++)m.box(x-50+k*20,y-46+(k-2.5)**2*2,z+12,5,5,4,paper,[0,0,k]);
     }else{
-      m.pot(x,y-50,z,50,50,92,'7c9468',14);
-      m.pot(x,y+42,z,44,44,20,'8f3e3a',14);
+      m.pot(x,y-50,z,50,50,92,'gloss:7c9468',14);
+      m.pot(x,y+42,z,44,44,20,'steel:8f3e3a',14);
       m.box(x,y-6,z+49,54,38,5,paper);
       for(const q of [-1,1])m.wire([[x+q*34,y-40,z+38],[x+q*38,y-8,z+36],[x+q*31,y+28,z+38]],9,'556f35');
       m.wire([[x-15,y-6,z+53],[x,y-11,z+54],[x+15,y-3,z+53]],6,'556f35');
@@ -562,7 +581,8 @@ function dressDistrict(id,u){
     if(side===0){
       // One moon for the whole town. Its craters happen to be a paw.
       const x=-620,y=1010,z=-1650;
-      g.ball(x,y,z,150,150,150,'d5dfea',22,12);
+      if(CT.craft)CT.craft.planet(u.l,[x,y,z],148,[rgb('d5dfea'),rgb('b3bfce'),rgb('e6edf3')],{craters:9,seg:72,ring:44});
+      else g.ball(x,y,z,150,150,150,'d5dfea',22,12);
       g.ball(x,y-30,z+139,54,40,15,'aebccd',10,5);
       for(const [a,b] of [[-66,24],[-25,66],[25,66],[66,24]])g.ball(x+a,y+b,z+127,19,23,14,'aebccd',8,4);
     }
@@ -571,14 +591,14 @@ function dressDistrict(id,u){
     // Shirts, odd socks and long johns on the line.
     const c=['d8cfc0','8f5a62','6b7f8e','c3a27e'][(k+side)%4],Y=y-4;
     if(k%3===0){
-      m.box(x,Y-28,z,38,52,4,c);
-      for(const s of [-1,1])m.box(x+s*25,Y-15,z,18,22,4,c,[0,0,s*.4]);
+      m.box(x,Y-28,z,38,52,4,'cloth:'+c);
+      for(const s of [-1,1])m.box(x+s*25,Y-15,z,18,22,4,'cloth:'+c,[0,0,s*.4]);
     }else if(k%3===1)for(const s of [-1,1]){
       m.box(x+s*13,Y-22,z,11,40,4,s>0?c:'b7a58c');
       m.box(x+s*13+6,Y-43,z,22,11,4,s>0?c:'b7a58c');
     }else{
-      m.box(x,Y-11,z,36,20,4,c);
-      for(const s of [-1,1])m.box(x+s*10,Y-46,z,14,54,4,c,[0,0,s*.06]);
+      m.box(x,Y-11,z,36,20,4,'cloth:'+c);
+      for(const s of [-1,1])m.box(x+s*10,Y-46,z,14,54,4,'cloth:'+c,[0,0,s*.06]);
     }
   }
 
@@ -611,24 +631,29 @@ function dressDistrict(id,u){
       for(let k=0;k<24;k++){
         const angle=k*PI/12,C=cos(angle),S=sin(angle);
         const piece=(r,t,w,dep,d,c,b)=>b.box(X+r*C,384+r*S,-657+d,t,w,dep,c,[0,0,angle]);
-        piece(209,34,53,56,0,'353656',m);
-        piece(213,25,48,18,37,k%3?'a7acc1':'7f6470',m);
+        piece(209,34,53,56,0,'metal:353656',m);
+        piece(213,25,48,18,37,'metal:'+(k%3?'a7acc1':'7f6470'),m);
         if(k%2)piece(206,9,20,6,50,'ffc78c',g);
-        if(k%3===0)piece(117,160,12,22,0,'34406e',m);
+        if(k%3===0)piece(117,160,12,22,0,'steel:34406e',m);
       }
-      m.ball(X,384,-650,63,63,70,'323655',16,8);
+      m.ball(X,384,-650,63,63,70,'gloss:323655',16,8);
       g.ball(X,384,-595,27,27,27,'ffd6a0',12,6);
     }else{
       // Last orders before the vacuum: a sausage stand, and a hut opposite.
       const x=-440,y=300,z=-850;
-      m.ball(x,y-40,z,255,66,165,'5a6084',12,5);
-      m.ball(x+30,y-96,z-10,150,74,105,'474d70',10,5);
+      if(CT.craft){
+        CT.craft.rock(u.b,[x,y-40,z],[258,68,167],rgb('6a6f92'),{rough:.16});
+        CT.craft.rock(u.b,[x+30,y-96,z-10],[150,78,105],rgb('545a7e'),{rough:.5});
+      }else{
+        m.ball(x,y-40,z,255,66,165,'5a6084',12,5);
+        m.ball(x+30,y-96,z-10,150,74,105,'474d70',10,5);
+      }
       if(side===0){
         const s=1.2,Y=y+282*s;
         standl(x,y,z+20,s,'WÜRSTEL','8e3f41',true);
-        m.wire([[x-112*s,Y+14*s,z],[x-58*s,Y,z],[x,Y-4*s,z],[x+58*s,Y,z],[x+112*s,Y+14*s,z]],22*s,'9c4f33');
+        m.wire([[x-112*s,Y+14*s,z],[x-58*s,Y,z],[x,Y-4*s,z],[x+58*s,Y,z],[x+112*s,Y+14*s,z]],22*s,'gloss:9c4f33');
         for(const q of [-1,1]){
-          m.ball(x+q*114*s,Y+14*s,z,20*s,21*s,21*s,'8a4229',8,5);
+          m.ball(x+q*114*s,Y+14*s,z,20*s,21*s,21*s,'gloss:8a4229',8,5);
           m.box(x+q*62*s,y+224*s,z,9*s,104*s,9*s,dusk);
         }
         m.wire(Array.from({length:11},(_,k)=>[x+(k*18-90)*s,Y+(k%2?9:-7)*s,z+23*s]),4*s,'dbb04e');
@@ -645,38 +670,39 @@ function dressDistrict(id,u){
     // Hammered brass hot-water pipes with elbows, compression fittings and a towel rail.
     for(const s of [-1,1]){
       const x=s*936;
-      m.wire([[x,0,-328],[x,720,-328],[x-s*14,760,-328],[x-s*62,777,-328],[x-s*201,777,-328]],14,copper);
-      for(let k=0;k<5;k++)m.pot(x,125+137*k,-328,20,20,27,gold,12);
-      m.rim(x,340,-284,44,7,'b5574a',face);
+      m.wire([[x,0,-328],[x,720,-328],[x-s*14,760,-328],[x-s*62,777,-328],[x-s*201,777,-328]],14,'steel:'+copper);
+      for(let k=0;k<5;k++)m.pot(x,125+137*k,-328,20,20,27,'steel:'+gold,12);
+      m.rim(x,340,-284,44,7,'gloss:b5574a',face);
       m.box(x,340,-301,12,84,9,copper);m.box(x,340,-301,84,12,9,copper);
       windowAt(x-s*224,554,-432,303,399,'6bc9d9','295168');
       for(let k=-1;k<=1;k++)m.box(x-s*224+k*81,554,-414,11,410,19,'e7c48e');
-      m.box(x-s*174,318,-235,224,13,16,gold);
+      m.box(x-s*174,318,-235,224,13,16,'steel:'+gold);
       for(let j=0;j<2;j++){
         const w=x-s*(124+j*92),Y=201+32*j;
-        for(let i=0;i<6;i++)m.box(w-35+i*14,Y+(318-Y)/2,-226+4*sin(i*1.5),16,318-Y,11, j?'5f789c':'cf8f76');
+        for(let i=0;i<6;i++)m.box(w-35+i*14,Y+(318-Y)/2,-226+4*sin(i*1.5),16,318-Y,11,j?'cloth:5f789c':'cloth:cf8f76');
         m.box(w,Y+14,-214,85,11,5,milk);
       }
     }
     // Plain glazed frieze. The ornament is the sign.
-    for(let j=-4;j<=4;j++)m.box(j*189,914,-408,187,51,32,j%2?'2b6d79':'327782');
+    for(let j=-4;j<=4;j++)m.box(j*189,914,-408,187,51,32,j%2?'gloss:2b6d79':'gloss:327782');
     m.box(0,884,-402,1700,7,34,'e7d7b2');
     if(side%2===0){
       const x=303;
       tafel(x,730,-452,36,'TRÖPFERLBAD','efe8d6','24536b');
-      m.wire([[x,826,-470],[x,836,-440],[x,826,-412],[x,810,-408]],8,copper);
-      m.pot(x,790,-408,34,12,22,gold,12);
+      m.wire([[x,826,-470],[x,836,-440],[x,826,-412],[x,810,-408]],8,'steel:'+copper);
+      m.pot(x,790,-408,34,12,22,'steel:'+gold,12);
     }else{
       // Enamel boiler with its pilot flame.
       const x=side===1?-468:468;
-      m.box(x,690,-452,118,190,46,'efe6d3');
-      m.box(x,690,-429,98,166,4,'e0d3b9');
-      m.pot(x,785,-452,23,23,150,'b9b3a5',10);
+      if(CT.craft)CT.craft.pillow(u.b,[x,690,-452],[118,190,46],14,rgb('efe6d3'));
+      else m.box(x,690,-452,118,190,46,'efe6d3');
+      m.box(x,690,-429,98,166,4,'gloss:e0d3b9');
+      m.pot(x,785,-452,23,23,150,'steel:b9b3a5',10);
       m.pot(x,742,-428,21,21,7,paper,14,face);
       m.box(x+4,746,-419,3,17,2,brick,[0,0,-.6]);
       m.box(x,648,-427,56,34,5,night);
       for(let k=-1;k<=1;k++)g.pot(x+k*14,637,-421,6,1,k?17:23,'ffa45e',6);
-      for(const q of [-1,1])m.box(x+q*36,522,-456,10,150,10,copper);
+      for(const q of [-1,1])m.box(x+q*36,522,-456,10,150,10,'steel:'+copper);
     }
   }
   function crags(){
@@ -691,9 +717,18 @@ function dressDistrict(id,u){
         coral(p[0],p[1],r*.72,p[2],a+.47,k-1);
         coral(p[0],p[1],r*.77,p[2],a-.43,k-1);
       };
-      for(let l=-1;l<=1;l++)coral(X,72,99+l*17,z,1.57+l*.75,3);
+      if(CT.craft){
+        const C=CT.craft;
+        C.rock(u.b,[X,30,z-6],[96,58,54],rgb('5f6272'),{top:rgb('76795a')});
+        if(j===0)C.fan(u.b,[X,72,z],262,rgb('b8436c'),j+side);
+        else{
+          C.coral(u.b,[X,68,z],250,rgb('c96238'),rgb('ffd6a8'),j+side+4,.36);
+          C.coral(u.b,[X-78,34,z+16],112,rgb('8e4aa0'),rgb('f0c8f4'),j+side+9,.36);
+        }
+      }else for(let l=-1;l<=1;l++)coral(X,72,99+l*17,z,1.57+l*.75,3);
       for(let k=-1;k<=2;k++){
         const x=X+161+k*29,H=81+68*vary(k,j);
+        if(CT.craft){CT.craft.sponge(u.b,null,[x,h-8,z+35],18,H,rgb('5b4392'),rgb('d987b4'));continue;}
         m.pot(x,h-8,z+35,16,24,H,'463583',9);
         g.pot(x,h+H-12,z+35,26,26,7,'c9709c',9);
         m.pot(x,h+H-5,z+35,20,20,2,'170d48',9);
@@ -702,20 +737,20 @@ function dressDistrict(id,u){
   }
   function taucher(x,z){
     // Lost diving helmet, now let to somebody with a reading lamp.
-    const y=h+16,brass='a96f3c';
-    m.ball(x,h-22,z,250,56,120,'c49a68',14,5);
-    m.pot(x,y,z,138,104,42,copper,16);
-    m.pot(x,y+40,z,108,108,16,gold,16);
-    for(let k=-2;k<=2;k++)m.ball(x+126*sin(k*.5),y+26,z+126*cos(k*.5),9,9,9,gold,6,4);
+    const y=h+16,brass='steel:a96f3c';
+    dune(x,h-22,z,250,56,120,'c49a68');
+    m.pot(x,y,z,138,104,42,'steel:'+copper,16);
+    m.pot(x,y+40,z,108,108,16,'steel:'+gold,16);
+    for(let k=-2;k<=2;k++)m.ball(x+126*sin(k*.5),y+26,z+126*cos(k*.5),9,9,9,'steel:'+gold,6,4);
     m.ball(x,y+138,z,106,110,106,brass,18,9);
-    m.rim(x,y+140,z+98,52,11,gold,face);
+    m.rim(x,y+140,z+98,52,11,'steel:'+gold,face);
     g.pot(x,y+140,z+100,46,46,9,'ffd694',16,face);
     m.box(x,y+140,z+112,7,92,5,copper);m.box(x,y+140,z+112,92,7,5,copper);
     for(const q of [-1,1]){
-      m.ball(x+q*102,y+140,z+18,16,34,34,gold,10,6);
+      m.ball(x+q*102,y+140,z+18,16,34,34,'steel:'+gold,10,6);
       m.ball(x+q*112,y+140,z+18,11,23,23,night,8,5);
     }
-    m.pot(x,y+240,z,26,20,22,gold,10);
+    m.pot(x,y+240,z,26,20,22,'steel:'+gold,10);
     m.wire([[x,y+258,z],[x+16,y+330,z-20],[x-36,y+420,z-30],[x+12,y+520,z-40],[x-8,y+640,z-50]],8,dusk);
     m.box(x+238,y+34,z+40,12,120,12,larch,[0,0,.08]);
     tafel(x+240,y+84,z+48,28,'TIEFGANG',larch,paper);
@@ -736,7 +771,7 @@ function dressDistrict(id,u){
         m.ball(x,h+top+248,Z,10,14,10,gold,6,5);
       }
       // Pinions beside the stained glass, with worn forked banners.
-      const x=s*290,y=539,cloth=s>0?'1d526a':'7d3a48';
+      const x=s*290,y=539,cloth=s>0?'cloth:1d526a':'cloth:7d3a48';
       m.box(x,y,-330,135,13,19,copper);
       m.box(x,y-134,-328,102,264,13,cloth);
       for(const q of [-1,1]){
@@ -761,8 +796,8 @@ function dressDistrict(id,u){
     for(let j=-1;j<=1;j++){
       const x=j*468+51*(side%2),y=619+88*cos(j*3.1+side*.65),z=-185;
       m.pot(x,y+47,z,4,4,1034-y,night,7);
-      m.pot(x,y+45,z,56,13,47,copper,16);
-      m.pot(x,y+28,z,84,58,18,gold,16);
+      m.pot(x,y+45,z,56,13,47,'steel:'+copper,16);
+      m.pot(x,y+28,z,84,58,18,'steel:'+gold,16);
       g.pot(x,y,z,78,79,31,bone,16);
       m.pot(x,y-9,z,88,87,12,dusk,16);
       g.ball(x,y-11,z,54,22,54,saffron,12,6);
@@ -823,13 +858,13 @@ function dressDistrict(id,u){
     for(let j=0;j<2;j++){
       const p=x-290+j*118,r=j?37:51,y=430+36*vary(side,j);
       hook(p,y);
-      m.ball(p,y,-98,r,r,15,copper,14,7);
-      m.rim(p,y,-89,r-4,5,gold,face);
-      m.ball(p,y,-85,r*.7,r*.7,6,cast,14,7);
+      m.ball(p,y,-98,r,r,15,'steel:'+copper,14,7);
+      m.rim(p,y,-89,r-4,5,'steel:'+gold,face);
+      m.ball(p,y,-85,r*.7,r*.7,6,'steel:'+cast,14,7);
     }
     hook(x-70,560);
-    m.box(x-70,520,-104,9,110,7,'b9b3a5');
-    m.ball(x-70,452,-98,27,21,20,'b9b3a5',10,6);
+    m.box(x-70,520,-104,9,110,7,'steel:b9b3a5');
+    m.ball(x-70,452,-98,27,21,20,'steel:b9b3a5',10,6);
     m.ball(x-70,461,-92,21,12,17,cast,10,5);
     hook(x+5,570);
     m.pot(x+5,424,-104,19,19,112,'c58a55',12);
@@ -847,7 +882,7 @@ function dressDistrict(id,u){
       m.box(575*s,262,z,286,15,139,nut);
       for(let k=-1;k<=1;k++){
         const a=575*s+k*83,H=70+21*vary(k,s);
-        m.pot(a,270,z,33,33,H,k?'3a6a60':'9d4a40',12);
+        m.pot(a,270,z,33,33,H,k?'gloss:3a6a60':'gloss:9d4a40',12);
         m.pot(a,270+H,z,37,35,17,'956033',12);
         m.box(a,271+H*.5,z+33,43,33,6,paper);
         m.box(a,271+H*.5,z+37,23,6,2,night);
@@ -862,9 +897,9 @@ function dressDistrict(id,u){
     const x=496*free,y=h-3,z=-285,s=.82,Y=y+238*s;
     standl(x,y,z,s,'PUNSCH','8f3f49',false);
     m.box(x,y+208*s,z-18,34*s,62*s,34*s,larch);
-    m.pot(x,Y,z-18,32*s,42*s,62*s,'9b3f45',12);
-    m.pot(x,Y+56*s,z-18,45*s,45*s,8*s,paper,12);
-    m.rim(x+50*s,Y+32*s,z-18,19*s,6*s,'9b3f45',face);
+    m.pot(x,Y,z-18,32*s,42*s,62*s,'gloss:9b3f45',12);
+    m.pot(x,Y+56*s,z-18,45*s,45*s,8*s,'gloss:'+paper,12);
+    m.rim(x+50*s,Y+32*s,z-18,19*s,6*s,'gloss:9b3f45',face);
     for(const q of [-1,1])light(314*q,h+187,-47,33,saffron);
   }
   switch(id){
