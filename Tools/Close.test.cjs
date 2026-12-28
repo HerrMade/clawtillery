@@ -273,6 +273,28 @@ test('the lens takes the free shoulder and falls back to the core view when cram
  assert.equal(look(1/60),camera);assert.equal(rig.pivot.visible,false);
  assert.deepEqual(camera.pos,[0,6,32]);
 });
+// Only a ray along the way was tested. A ledge beside it then filled a third of the picture for a few frames.
+test('on the way to a shoulder the lens keeps clear of ground beside it',()=>{
+ const rig={root:{pos:[0,0,0]},pivot:{visible:false},hideBody:true},core=[0,6,32];
+ const camera={pos:core,target:[0,6,0],fov:1.3};
+ for(const [water,back] of [[-50,[0,0,-1]],[-50,[0,0,1]],[9,[0,-1,0]]]) {
+   // A post right behind the way, from one unit behind the lens on. The last two cases leave no room to move off it.
+   const gap=(x,y,z)=>Math.hypot(Math.max(0,2.5-x,x-5.5),Math.max(0,33-z));
+   const terrain={rayCast:()=>null,sphereHit:(x,y,z,r)=>gap(x,y,z)<r?{dist:0}:null,sphereNormal:()=>back};
+   const scene={close:null,view:{camera,director:{mode:'follow',lastSubject:rig},cats:new Map([[0,rig]]),
+     state:{terrain,cats:[{id:0,hp:100,alive:true}],level:{},objs:[],turn:{catId:0,waterLevel:water}},roots:[],renderer:{render(){}}}};
+   let f,last=core,moved=0;
+   for(let i=0;i<120;i++) {
+     f=Scene.prototype.closeFollow.call(scene,{},1/60);
+     assert.ok(gap(...f.pos)>=2||f.pos.every((x,j)=>x===core[j]),'lens '+gap(...f.pos)+' from the post in frame '+i);
+     if(back[2]<0)assert.ok(Math.hypot(...sub(f.pos,last))<3.5,'jump in frame '+i);
+     moved=Math.max(moved,core[2]-f.pos[2]);last=f.pos;
+     assert.ok(Math.hypot(...sub(sub(f.target,f.pos),[0,0,-32]))<1e-9,'the view turned');
+   }
+   assert.ok(f.pos[0]>13.9,'shoulder never reached');
+   if(back[2]<0)assert.ok(moved>0&&moved<=2,'moved '+moved);
+ }
+});
 test('the distance limit has hysteresis and other views stay untouched',()=>{
  const rig={root:{pos:[0,0,0]},pivot:{visible:false},hideBody:true};
  const director={mode:'follow',lastSubject:rig};
