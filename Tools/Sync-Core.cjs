@@ -50,7 +50,9 @@ const portrait=loadPatch(path.join(artPath,'Portrait.patch.json'));
 const sculpt=JSON.parse(fs.readFileSync(path.join(artPath,'sculpt.json'),'utf8'));
 let alreadyPatched=false;
 const modules=files.map(name=>{
+ // Thin walls get a vertex for each side, see Wand87.
  let source=fs.readFileSync(path.join(src,name+'.js'));
+ if(name==='game/mesher')source=Buffer.from(applyPatch(toLf(source),loadPatch(path.join(__dirname,'mesher.balance.json'))));
  // Unreal consumes individual matrices. Reserve four more slots for the movable eyelids.
  if(['art/art','game/sim','game/rules','game/ai','game/view','game/toyart','game/scenery','game/dioramas','game/worldlife'].includes(name)){
    const crlf=source.includes('\r\n');

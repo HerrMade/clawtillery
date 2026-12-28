@@ -1,0 +1,42 @@
+[
+  {
+    "find": "\n  // First density seen per terrain. A second view or a quality change on the\n",
+    "replace": "\n  // A wall about one cell thick can put its front and its back into the same cell. One shared vertex\n  // would pinch both to the middle of the wall, so every sheet in such a cell gets a vertex of its own.\n  const edgeOf = new Int8Array(64).fill(-1);\n  for (let e = 0; e < edges.length; e += 2) edgeOf[edges[e] * 8 + edges[e + 1]] = edgeOf[edges[e + 1] * 8 + edges[e]] = e / 2;\n  // The corners of the six faces, in order around each face.\n  const faces = [];\n  for (const [u, v, w] of [[1, 2, 4], [2, 4, 1], [4, 1, 2]])\n    for (const base of [0, w]) faces.push([base, base | u, base | u | v, base | v]);\n\n  // Links the crossed edges of a cell into sheets, returns how many there are and fills sheet[edge].\n  const root = new Int8Array(12), sheet = new Int8Array(12);\n  const find = e => { while (root[e] !== e) e = root[e]; return e; };\n  function sheets(solid, joined) {\n    for (let e = 0; e < 12; e++) root[e] = e;\n    for (let f = 0; f < 6; f++) {\n      const c = faces[f], ring = c.map((a, i) => edgeOf[a * 8 + c[(i + 1) & 3]]);\n      const cut = ring.filter((e, i) => solid(c[i]) !== solid(c[(i + 1) & 3]));\n      if (cut.length === 2) root[find(cut[0])] = find(cut[1]);\n      // Two solid corners across. Both cells at this face see the same four samples and so agree.\n      else if (cut.length === 4) {\n        const around = joined(c) === solid(c[0]) ? 1 : 0;\n        for (const i of [around, around + 2])\n          root[find(ring[(i + 3) & 3])] = find(ring[i]);\n      }\n    }\n    let count = 0;\n    sheet.fill(-1);\n    for (let e = 0; e < 12; e++) {\n      if (solid(edges[2 * e]) === solid(edges[2 * e + 1])) continue;\n      const r = find(e);\n      if (sheet[r] < 0) sheet[r] = count++;\n      if (r !== e) sheet[e] = sheet[r];\n    }\n    return count;\n  }\n  // Corner patterns that can hold more than one sheet. All others take the short way.\n  const several = new Uint8Array(256);\n  for (let mask = 0; mask < 256; mask++) {\n    const solid = c => !!(mask >> c & 1);\n    if (sheets(solid, () => true) > 1 || sheets(solid, () => false) > 1) several[mask] = 1;\n  }\n\n  // First density seen per terrain. A second view or a quality change on the\n"
+  },
+  {
+    "find": "      const n = terrain.K + 1;\n      this.points = new Float32Array(n ** 3 * 9);\n      this.cuts = new Float32Array(n ** 3);\n      // Palette index per vertex, only for themes with crisp materials.\n      this.tones = theme?.crisp ? new Uint8Array(n ** 3) : null;\n      this.saved = this.tones ? new Float32Array(12) : null;\n",
+    "replace": "      const n = terrain.K + 1;\n      // One vertex per cell, then the further ones of cells with several sheets (at most four each).\n      this.points = new Float32Array(n ** 3 * 36);\n      this.cuts = new Float32Array(n ** 3 * 4);\n      this.forks = new Int32Array(n ** 3);\n      this.forked = new Int32Array((n ** 3 + 1) * 12);\n      this.extra = n ** 3 * 9;\n      // Palette index per vertex, only for themes with crisp materials.\n      this.tones = theme?.crisp ? new Uint8Array(n ** 3 * 4) : null;\n      this.saved = this.tones ? new Float32Array(12) : null;\n"
+  },
+  {
+    "find": "    // face and holds the blue ratio, which frees the blue slot for the cut.\n    cutTag(p,a,b) {\n      const m=this.points, cuts=this.cuts;\n      let most=0, warm=0, blue=0;\n      for(let n=0;n<4;n++) {\n        const v=p-(n&1?a:0)-(n&2?b:0);\n        most=Math.max(most,cuts[v/9]);\n",
+    "replace": "    // face and holds the blue ratio, which frees the blue slot for the cut.\n    cutTag(...quad) {\n      const m=this.points, cuts=this.cuts;\n      let most=0, warm=0, blue=0;\n      for(const v of quad) {\n        most=Math.max(most,cuts[v/9]);\n"
+  },
+  {
+    "find": "    // changed in place, so cutTag sees the new colour; restore() undoes it.\n    paint(p,a,b) {\n      const tones=this.tones, tone=tones[p/9], r=p-a, s=p-b, q=p-a-b;\n      if(tones[r/9]===tone && tones[s/9]===tone && tones[q/9]===tone) return false;\n",
+    "replace": "    // changed in place, so cutTag sees the new colour; restore() undoes it.\n    paint(p,r,s,q) {\n      const tones=this.tones, tone=tones[p/9], quad=[p,r,s,q];\n      if(tones[r/9]===tone && tones[s/9]===tone && tones[q/9]===tone) return false;\n"
+  },
+  {
+    "find": "      for(let n=0;n<4;n++) {\n        const v=p-(n&1?a:0)-(n&2?b:0), from=palette[tones[v/9]];\n        for(let c=0;c<3;c++) {\n",
+    "replace": "      for(let n=0;n<4;n++) {\n        const v=quad[n], from=palette[tones[v/9]];\n        for(let c=0;c<3;c++) {\n"
+  },
+  {
+    "find": "\n    restore(p,a,b) {\n      const m=this.points, saved=this.saved;\n      for(let n=0;n<4;n++) {\n        const v=p-(n&1?a:0)-(n&2?b:0);\n        for(let c=0;c<3;c++) m[v+6+c]=saved[n*3+c];\n      }\n    }\n",
+    "replace": "\n    restore(...quad) {\n      const m=this.points, saved=this.saved;\n      for(let n=0;n<4;n++)\n        for(let c=0;c<3;c++) m[quad[n]+6+c]=saved[n*3+c];\n    }\n\n    // The vertex a face uses in cell p for the lattice edge from corner a to corner b.\n    at(p,a,b) {\n      const fork=this.forks[p/9];\n      return fork ? this.forked[fork*12+edgeOf[a*8+b]] : p;\n    }\n"
+  },
+  {
+    "find": "    vertex(p,i,j,k) {\n      const s=this.samples, t=this.terrain, C=t.C;\n",
+    "replace": "    vertex(p,i,j,k) {\n      const s=this.samples, ISO=this.terrain.ISO;\n      let mask=0;\n      for(let c=0;c<8;c++) if(s[c]>=ISO)mask|=1<<c;\n      this.forks[p/9]=0;\n      const count=several[mask] ? sheets(c=>s[c]>=ISO,c=>s[c[0]]+s[c[1]]+s[c[2]]+s[c[3]]>=4*ISO) : 1;\n      if(count<2) { this.place(p,i,j,k,-1); return; }\n      const fork=this.forks[p/9]=++this.forkCount;\n      for(let n=0;n<count;n++) {\n        const at=n ? this.extra+9*this.extras++ : p;\n        for(let e=0;e<12;e++) if(sheet[e]===n)this.forked[fork*12+e]=at;\n        this.place(at,i,j,k,n);\n      }\n    }\n\n    // One vertex at the mean crossing of a sheet, or of the whole cell for only=-1.\n    place(p,i,j,k,only) {\n      const s=this.samples, t=this.terrain, C=t.C;\n"
+  },
+  {
+    "find": "      for (let e=0; e<edges.length; e+=2) {\n        const a=edges[e], b=edges[e+1];\n",
+    "replace": "      for (let e=0; e<edges.length; e+=2) {\n        if(only>=0 && sheet[e/2]!==only) continue;\n        const a=edges[e], b=edges[e+1];\n"
+  },
+  {
+    "find": "      let cursor=0;\n      // Use the material of the solid endpoint for both triangles of a\n",
+    "replace": "      let cursor=0;\n      this.forkCount=this.extras=0;\n      // Use the material of the solid endpoint for both triangles of a\n"
+  },
+  {
+    "find": "            if ((s[1<<axis]>=ISO)===solid || (!i && axis!==0) || (!j && axis!==1) || (!k && axis!==2)) continue;\n            const a=off[(axis+(solid?1:2))%3], b=off[(axis+(solid?2:1))%3];\n            const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;\n            const painted=this.tones!==null && !box && this.paint(p,a,b);\n            const tag=box?0:this.cutTag(p,a,b);\n            put(p,box,tag); put(p-a,box,tag); put(p-a-b,box,tag);\n            put(p,box,tag); put(p-a-b,box,tag); put(p-b,box,tag);\n            if(painted)this.restore(p,a,b);\n          }\n",
+    "replace": "            if ((s[1<<axis]>=ISO)===solid || (!i && axis!==0) || (!j && axis!==1) || (!k && axis!==2)) continue;\n            const u=(axis+(solid?1:2))%3, v=(axis+(solid?2:1))%3, a=off[u], b=off[v], U=1<<u, V=1<<v, W=1<<axis;\n            const p0=this.at(p,0,W), pa=this.at(p-a,U,U|W), pb=this.at(p-b,V,V|W), pc=this.at(p-a-b,U|V,7);\n            const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;\n            const painted=this.tones!==null && !box && this.paint(p0,pa,pb,pc);\n            const tag=box?0:this.cutTag(p0,pa,pb,pc);\n            put(p0,box,tag); put(pa,box,tag); put(pc,box,tag);\n            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);\n            if(painted)this.restore(p0,pa,pb,pc);\n          }\n"
+  }
+]

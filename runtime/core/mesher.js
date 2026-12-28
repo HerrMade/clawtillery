@@ -7,6 +7,48 @@
   for (let i = 0; i < 8; ++i)
     for (const axis of [1, 2, 4]) if (!(i & axis)) edges.push(i, i | axis);
 
+  // A wall about one cell thick can put its front and its back into the same cell. One shared vertex
+  // would pinch both to the middle of the wall, so every sheet in such a cell gets a vertex of its own.
+  const edgeOf = new Int8Array(64).fill(-1);
+  for (let e = 0; e < edges.length; e += 2) edgeOf[edges[e] * 8 + edges[e + 1]] = edgeOf[edges[e + 1] * 8 + edges[e]] = e / 2;
+  // The corners of the six faces, in order around each face.
+  const faces = [];
+  for (const [u, v, w] of [[1, 2, 4], [2, 4, 1], [4, 1, 2]])
+    for (const base of [0, w]) faces.push([base, base | u, base | u | v, base | v]);
+
+  // Links the crossed edges of a cell into sheets, returns how many there are and fills sheet[edge].
+  const root = new Int8Array(12), sheet = new Int8Array(12);
+  const find = e => { while (root[e] !== e) e = root[e]; return e; };
+  function sheets(solid, joined) {
+    for (let e = 0; e < 12; e++) root[e] = e;
+    for (let f = 0; f < 6; f++) {
+      const c = faces[f], ring = c.map((a, i) => edgeOf[a * 8 + c[(i + 1) & 3]]);
+      const cut = ring.filter((e, i) => solid(c[i]) !== solid(c[(i + 1) & 3]));
+      if (cut.length === 2) root[find(cut[0])] = find(cut[1]);
+      // Two solid corners across. Both cells at this face see the same four samples and so agree.
+      else if (cut.length === 4) {
+        const around = joined(c) === solid(c[0]) ? 1 : 0;
+        for (const i of [around, around + 2])
+          root[find(ring[(i + 3) & 3])] = find(ring[i]);
+      }
+    }
+    let count = 0;
+    sheet.fill(-1);
+    for (let e = 0; e < 12; e++) {
+      if (solid(edges[2 * e]) === solid(edges[2 * e + 1])) continue;
+      const r = find(e);
+      if (sheet[r] < 0) sheet[r] = count++;
+      if (r !== e) sheet[e] = sheet[r];
+    }
+    return count;
+  }
+  // Corner patterns that can hold more than one sheet. All others take the short way.
+  const several = new Uint8Array(256);
+  for (let mask = 0; mask < 256; mask++) {
+    const solid = c => !!(mask >> c & 1);
+    if (sheets(solid, () => true) > 1 || sheets(solid, () => false) > 1) several[mask] = 1;
+  }
+
   // First density seen per terrain. A second view or a quality change on the
   // same island still recognises every crater that was cut in the meantime.
   const originals = new WeakMap();
@@ -23,10 +65,14 @@
       this.terrain = terrain;
       this.theme = theme;
       const n = terrain.K + 1;
-      this.points = new Float32Array(n ** 3 * 9);
-      this.cuts = new Float32Array(n ** 3);
+      // One vertex per cell, then the further ones of cells with several sheets (at most four each).
+      this.points = new Float32Array(n ** 3 * 36);
+      this.cuts = new Float32Array(n ** 3 * 4);
+      this.forks = new Int32Array(n ** 3);
+      this.forked = new Int32Array((n ** 3 + 1) * 12);
+      this.extra = n ** 3 * 9;
       // Palette index per vertex, only for themes with crisp materials.
-      this.tones = theme?.crisp ? new Uint8Array(n ** 3) : null;
+      this.tones = theme?.crisp ? new Uint8Array(n ** 3 * 4) : null;
       this.saved = this.tones ? new Float32Array(12) : null;
       this.output = new Float32Array(terrain.K ** 3 * 3 * 54);
       this.samples = new Float32Array(8);
@@ -196,11 +242,10 @@
 
     // Offset for the red slot of an excavated face, or 0. It is constant per
     // face and holds the blue ratio, which frees the blue slot for the cut.
-    cutTag(p,a,b) {
+    cutTag(...quad) {
       const m=this.points, cuts=this.cuts;
       let most=0, warm=0, blue=0;
-      for(let n=0;n<4;n++) {
-        const v=p-(n&1?a:0)-(n&2?b:0);
+      for(const v of quad) {
         most=Math.max(most,cuts[v/9]);
         warm+=m[v+6]+m[v+7]; blue+=m[v+8];
       }
@@ -210,14 +255,14 @@
     // Give a mixed face the material at its centroid. Scaling by the palette
     // ratio keeps the shade and AO of each corner. The shared vertices are
     // changed in place, so cutTag sees the new colour; restore() undoes it.
-    paint(p,a,b) {
-      const tones=this.tones, tone=tones[p/9], r=p-a, s=p-b, q=p-a-b;
+    paint(p,r,s,q) {
+      const tones=this.tones, tone=tones[p/9], quad=[p,r,s,q];
       if(tones[r/9]===tone && tones[s/9]===tone && tones[q/9]===tone) return false;
       const m=this.points, saved=this.saved, crisp=this.theme.crisp, palette=crisp.palette;
       const to=palette[crisp.at((m[p]+m[r]+m[s]+m[q])/4,
         (m[p+1]+m[r+1]+m[s+1]+m[q+1])/4,(m[p+2]+m[r+2]+m[s+2]+m[q+2])/4)];
       for(let n=0;n<4;n++) {
-        const v=p-(n&1?a:0)-(n&2?b:0), from=palette[tones[v/9]];
+        const v=quad[n], from=palette[tones[v/9]];
         for(let c=0;c<3;c++) {
           saved[n*3+c]=m[v+6+c];
           if(from!==to)m[v+6+c]*=to[c]/from[c];
@@ -226,18 +271,39 @@
       return true;
     }
 
-    restore(p,a,b) {
+    restore(...quad) {
       const m=this.points, saved=this.saved;
-      for(let n=0;n<4;n++) {
-        const v=p-(n&1?a:0)-(n&2?b:0);
-        for(let c=0;c<3;c++) m[v+6+c]=saved[n*3+c];
-      }
+      for(let n=0;n<4;n++)
+        for(let c=0;c<3;c++) m[quad[n]+6+c]=saved[n*3+c];
+    }
+
+    // The vertex a face uses in cell p for the lattice edge from corner a to corner b.
+    at(p,a,b) {
+      const fork=this.forks[p/9];
+      return fork ? this.forked[fork*12+edgeOf[a*8+b]] : p;
     }
 
     vertex(p,i,j,k) {
+      const s=this.samples, ISO=this.terrain.ISO;
+      let mask=0;
+      for(let c=0;c<8;c++) if(s[c]>=ISO)mask|=1<<c;
+      this.forks[p/9]=0;
+      const count=several[mask] ? sheets(c=>s[c]>=ISO,c=>s[c[0]]+s[c[1]]+s[c[2]]+s[c[3]]>=4*ISO) : 1;
+      if(count<2) { this.place(p,i,j,k,-1); return; }
+      const fork=this.forks[p/9]=++this.forkCount;
+      for(let n=0;n<count;n++) {
+        const at=n ? this.extra+9*this.extras++ : p;
+        for(let e=0;e<12;e++) if(sheet[e]===n)this.forked[fork*12+e]=at;
+        this.place(at,i,j,k,n);
+      }
+    }
+
+    // One vertex at the mean crossing of a sheet, or of the whole cell for only=-1.
+    place(p,i,j,k,only) {
       const s=this.samples, t=this.terrain, C=t.C;
       let x=0,y=0,z=0,n=0;
       for (let e=0; e<edges.length; e+=2) {
+        if(only>=0 && sheet[e/2]!==only) continue;
         const a=edges[e], b=edges[e+1];
         if ((s[a]>=t.ISO)===(s[b]>=t.ISO)) continue;
         const f=(t.ISO-s[a])/(s[b]-s[a]);
@@ -283,6 +349,7 @@
       if(!mixed)return this.empty;
       const s=this.samples, m=this.points, out=this.output, off=this.offset;
       let cursor=0;
+      this.forkCount=this.extras=0;
       // Use the material of the solid endpoint for both triangles of a
       // surface-net face. No new geometry, z-fighting or extra draw calls.
       // For paper only, the RGB slots carry (height-64, length, width)
@@ -312,13 +379,14 @@
           if (i<i0 || j<j0 || k<k0) continue;
           for (let axis=0; axis<3; ++axis) {
             if ((s[1<<axis]>=ISO)===solid || (!i && axis!==0) || (!j && axis!==1) || (!k && axis!==2)) continue;
-            const a=off[(axis+(solid?1:2))%3], b=off[(axis+(solid?2:1))%3];
+            const u=(axis+(solid?1:2))%3, v=(axis+(solid?2:1))%3, a=off[u], b=off[v], U=1<<u, V=1<<v, W=1<<axis;
+            const p0=this.at(p,0,W), pa=this.at(p-a,U,U|W), pb=this.at(p-b,V,V|W), pc=this.at(p-a-b,U|V,7);
             const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;
-            const painted=this.tones!==null && !box && this.paint(p,a,b);
-            const tag=box?0:this.cutTag(p,a,b);
-            put(p,box,tag); put(p-a,box,tag); put(p-a-b,box,tag);
-            put(p,box,tag); put(p-a-b,box,tag); put(p-b,box,tag);
-            if(painted)this.restore(p,a,b);
+            const painted=this.tones!==null && !box && this.paint(p0,pa,pb,pc);
+            const tag=box?0:this.cutTag(p0,pa,pb,pc);
+            put(p0,box,tag); put(pa,box,tag); put(pc,box,tag);
+            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);
+            if(painted)this.restore(p0,pa,pb,pc);
           }
         }
       }
