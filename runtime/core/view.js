@@ -1540,6 +1540,46 @@
       }
       return ahead?.p||this.followEye(at,eye);
     }
+    // A swing carries the cat behind posts and ledges faster than the lens can follow. Look a moment
+    // ahead and move to a free place early. It stays on the same side of the cat, so the keys keep
+    // their direction in the picture.
+    hangView(pivot,target,cat,yaw,tilt,far,dt) {
+      const terrain=this.view.state.terrain,kept=this.mode==='swing' && this.hang?.id===cat.id ? this.hang : null;
+      const place=(side,rise)=>along(target,aim(yaw+side,tilt+rise),far);
+      // Free share of the line to the lens, 0 if the lens would end up in the fur right now.
+      const room=(side,rise)=>{
+        const ray=V.sub(place(side,rise),pivot),dir=V.norm(ray),length=V.len(ray);
+        let least=1;
+        for(const lead of [0,.12,.26]) {
+          const from=V.add(pivot,[(cat.vx||0)*lead,(cat.vy||0)*lead,(cat.vz||0)*lead]);
+          if(lead && terrain.solid(...from))break;
+          const hit=terrain.rayCast(from,dir,length+6);
+          if(hit)least=min(least,max(0,hit.dist-6)/length);
+          if(!lead && least*length<85)return 0;
+        }
+        return max(least,.01);
+      };
+      const pick=sides=>{
+        let best=0,spot=null;
+        for(const side of sides)for(const rise of [0,.3,.6,.95,-.35]) {
+          const free=room(side,rise),same=kept && kept.goal[0]===side && kept.goal[1]===rise;
+          const score=free ? 1+free-.16*abs(side-1.93)-.2*abs(rise)+(same?.3:0) : 0;
+          if(score>best){best=score;spot=[side,rise];}
+        }
+        return spot;
+      };
+      // The usual place wins as soon as it is free again. Only a cat pressed against a wall on that
+      // side is seen from behind or from across.
+      const goal=room(1.93,0)>.97 ? [1.93,0] :
+        pick([1.93,1.6,2.26,1.27,2.59,.94,.6]) || pick([PI,3.78,.1,4.4]) || kept?.goal || [1.93,0];
+      const ease=kept ? approach(5,dt) : 1,was=kept||{side:goal[0],rise:goal[1]};
+      const hang=this.hang={id:cat.id,goal,side:lerp(was.side,goal[0],ease),rise:lerp(was.rise,goal[1],ease)};
+      // On a short rope the way there can lead behind the post the cat hangs on. Then cut once
+      // instead of diving into the fur.
+      if(kept && !room(hang.side,hang.rise) && room(...goal)){[hang.side,hang.rise]=goal;hang.cut=true;}
+      hang.eye=place(hang.side,hang.rise);
+      return hang;
+    }
     followEye(pivot,eye) {
       const terrain=this.view.state.terrain, delta=V.sub(eye,pivot);
       const yaw=Math.atan2(delta[2],delta[0]), wanted=V.len(delta);
@@ -2038,8 +2078,9 @@
         // Look over a low anchor before the line of sight crosses a
         // bank. Keep the clipping ray on the cat, not inside the ground.
         const tilt=.19+.16*smooth(0,16,-span[1]);
-        eye=along(target,aim(yaw+1.93,tilt),clamp(92+length*.96,125,280)*zoom);
-        eye=this.followEye(pivot,eye);
+        const hang=this.hangView(pivot,target,active,yaw,tilt,clamp(92+length*.96,125,280)*zoom,dt);
+        eye=hang.eye;
+        if(hang.cut)this.eye=eye.slice();
       } else if(hit) {
         mode='knockback'; eye=along(pivot,aim(yaw+2.25,.36),146*zoom);
       } else if(!sighting && this.impact && t<this.impact.until && !ui.aimMode && !(ui.followRetreat && turn.phase==='retreat')) {
@@ -2284,6 +2325,11 @@
       }
       const previousEye=cam.pos;
       cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);
+      // The lens still lags a little behind its free place. The post may already be in between.
+      if(mode==='swing' && V.len(V.sub(cam.pos,pivot))<60) {
+        const free=this.safe(eye.slice(),pivot,turn.waterLevel,Infinity);
+        if(V.len(V.sub(free,pivot))>V.len(V.sub(cam.pos,pivot))+25){cam.pos=free;this.eye=free.slice();}
+      }
       // Smoothing can cut through a cave lip. At close range check the
       // whole near plane on alternative paths, keeping the same heading.
       if(close && mode==='follow' && V.len(V.sub(cam.pos,pivot))<29) {
