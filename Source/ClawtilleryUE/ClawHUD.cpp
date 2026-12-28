@@ -2238,25 +2238,35 @@ void AClawHUD::DrawWinner()
 	const int32 HeroCount = Heroes.Num();
 	const float TileW = (InW - Gap * FMath::Max(0, HeroCount - 1)) / FMath::Max(1, HeroCount);
 	const bool bWide = TileW >= 230.f, bTrail = TileW >= 480.f, bLife = !bWon || HeroCount > 1;
+	// Three tiles in a row are tight. A narrower face leaves the names more room.
+	const float FaceSpan = TileW < 300.f ? 68.f : FaceW;
+	const float HeroW = TileW - FaceSpan - 22.f - (bTrail ? 200.f : 0.f);
+	// All names share one size. It follows the longest one, so nobody is cut off next to a bigger name.
+	const float NameMost = HeroCount == 1 ? 40.f : 30.f;
+	float NameSize = NameMost;
+	for (const int32 Index : Heroes)
+	{
+		const float Wide = TextWidth(Cats[Index].Name, NameMost);
+		if (Wide > HeroW) { NameSize = FMath::Min(NameSize, FMath::Max(20.f, NameMost * .97f * HeroW / Wide)); }
+	}
 	for (int32 i = 0; i < HeroCount; ++i)
 	{
 		const FClawCatView& Hero = Cats[Heroes[i]];
 		const FLinearColor Shade = bWon ? Tint : Legible(TeamTint(Hero.Team));
 		const float TileX = L + (TileW + Gap) * i, TileY = Y + TileTop;
-		const float FaceX = TileX + (bWide ? FaceW : TileW) * .5f;
+		const float FaceX = TileX + (bWide ? FaceSpan : TileW) * .5f;
 		Fill(FMath::Lerp(Solid, Shade, .07f), TileX, TileY, TileW, TileH);
-		if (bWide) { Fill(FMath::Lerp(Solid, Shade, .22f), TileX, TileY, FaceW, TileH); }
+		if (bWide) { Fill(FMath::Lerp(Solid, Shade, .22f), TileX, TileY, FaceSpan, TileH); }
 		Fill(Shade, TileX, TileY + TileH - 4.f, TileW, 4.f);
-		CatFace(Hero.Portrait, Hero.bLook, FaceX, TileY + (bWide ? 37.f : 28.f), bWide ? 72.f : 54.f);
+		CatFace(Hero.Portrait, Hero.bLook, FaceX, TileY + (bWide ? 37.f : 28.f), bWide ? FMath::Min(72.f, FaceSpan) : 54.f);
 		if (!bWide)
 		{
 			Label(Hero.Name, FaceX, TileY + 53.f, 20.f, Cream, .5f, TileW - 8.f);
 			continue;
 		}
-		if (bFeast) { Badge(EClawIcon::Medal, TileX + FaceW - 6.f, TileY + TileH - 23.f, 36.f); }
-		const float NameSize = HeroCount == 1 ? 40.f : 30.f;
-		const float HeroX = TileX + FaceW + 22.f, HeroW = TileW - FaceW - 32.f - (bTrail ? 190.f : 0.f);
-		Label(Hero.Name, HeroX, TileY + (bLife ? 46.f - NameSize : 17.f), NameSize, Cream, 0.f, HeroW);
+		if (bFeast) { Badge(EClawIcon::Medal, TileX + FaceSpan - 6.f, TileY + TileH - 23.f, 36.f); }
+		const float HeroX = TileX + FaceSpan + 16.f;
+		Label(Hero.Name, HeroX, TileY + (bLife ? 46.f - NameSize : 17.f + (NameMost - NameSize) * .5f), NameSize, Cream, 0.f, HeroW);
 		if (bLife)
 		{
 			Label(FString::Printf(TEXT("%d LP"), FMath::Max(1, FMath::RoundToInt(Hero.Hp))), HeroX, TileY + 48.f, 22.f, Gold, 0.f, HeroW);
