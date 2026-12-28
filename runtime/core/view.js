@@ -2381,7 +2381,12 @@
         }
         // An edge often brushes the boom for a single picture. Gather speed, or the lens twitches each time.
         this.brush=clamp((this.brush||0)+(near<Infinity?dt:-dt)/.05,0,1);
-        if(near<Infinity) this.boomLength=min(this.boomLength,max(32,last-720*this.brush**2*dt,near));
+        if(near<Infinity){
+          // A wall beside the arm may shorten it. Only what is in front of the lens may push it into the fur.
+          // Straight above the cat a view from the side is better.
+          const least=dir[1]>.8 || terrain.rayCast(pivot,dir,length+4) ? 32 : min(length,70);
+          this.boomLength=min(this.boomLength,max(least,last-720*this.brush**2*dt,near));
+        }
       }
       const previousEye=cam.pos;
       cam.pos=highShot && shaken[1]>level.height+5 ? shaken : this.safe(shaken,anchor,turn.waterLevel);

@@ -52,6 +52,14 @@ function play(frame,hz,script,total,look) {
  }
 }
 
+test('a wall beside the boom does not push the lens into the fur',t=>{
+ const {s,v,cat,frame}=world(t),{terrain}=s,cast=terrain.rayCast;
+ for(let i=0;i<60;i++)frame(1);
+ terrain.rayCast=function(from,dir,length){return Math.abs(from[2]-cat.z)>4&&dir[0]<0?{dist:30}:cast.call(this,from,dir,length);};
+ for(let i=0;i<90;i++)frame(1);
+ const reach=far(v.director.camera.pos,[cat.x,cat.y+6,cat.z]);
+ assert.ok(reach>60,`the lens sits ${reach.toFixed(0)} units from the cat`);
+});
 test('a cat falling past an overhang keeps the open view until it is below the ledge',t=>{
  // A ledge with room underneath, right behind the cat.
  const {v,cat,frame}=world(t,terrain=>terrain.addBox(720,FLOOR+90,800,68,8,90));
