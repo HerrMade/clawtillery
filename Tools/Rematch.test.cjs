@@ -84,9 +84,11 @@ test('rematch room: same code, seats and lines, everything else starts from zero
   const old=plain(host.config);
   assert.equal(host.keep(true),true);
   finish(host);
+  assert.equal(host.sending,true,'nobody has the result yet');
   await consume(t,guests);
   await pause(1300); // longer than one heartbeat
   assert.equal(host.delivering,true,'the kept room was closed');
+  assert.equal(host.sending,false,'everybody has the result');
   assert.ok(guests.every(g=>g.state==='play'&&!g.ended),'a guest left the result by itself');
   assert.equal(say(first),true);
 
@@ -342,6 +344,7 @@ test('rematch match: two map changes without a new room or process',{timeout:180
       assert.equal(p.view.turn.phase,'over');
     }
     assert.equal(host.net.delivering,true,'the HUD would report the room as closed');
+    assert.equal(host.net.sending,false,'the HUD would still report a transfer');
 
     host.ask({netAction:'rematch'},0);
     await until(table,'lobby',()=>table.every(p=>p.net.state==='lobby'),{steps:0,rest:5});

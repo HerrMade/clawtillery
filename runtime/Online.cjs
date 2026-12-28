@@ -202,7 +202,7 @@ class Online {
     const {room,bridge}=this,net={...room.status(),mine:false};
     // The result stays on screen, even after the others have left.
     if(bridge?.match.sim.turn.phase==='over')
-      return {...this.result(req),net:{...net,...this.behind(),state:'play',code:'',message:'',ready:false,delivering:!!room.delivering}};
+      return {...this.result(req),net:{...net,...this.behind(),state:'play',code:'',message:'',ready:false,delivering:!!room.delivering,sending:!!room.sending}};
     // The host said goodbye. A guest plays out what already arrived before it shows the end.
     if(!net.host&&(late||room.ended||net.state==='hold')&&this.ticks.length)Object.assign(net,{state:'play',message:''});
     if(bridge&&net.host&&(room.interrupted||net.state==='hold')) {
@@ -219,7 +219,7 @@ class Online {
     }
     const frame=!bridge?this.open(req):net.host?this.lead(req):this.follow(req);
     const {team,phase}=this.bridge.match.sim.turn;
-    if(net.host && phase==='over') { room.finishMatch(this.bridge.match.sim.turn.firstTeam); net.delivering=!!room.delivering; }
+    if(net.host && phase==='over') { room.finishMatch(this.bridge.match.sim.turn.firstTeam); net.delivering=!!room.delivering; net.sending=!!room.sending; }
     if(phase==='over')Object.assign(net,this.behind());
     net.mine=!room.ended&&room.state==='play'&&phase!=='over'&&team===net.seat&&this.current;
     return {...frame,net};

@@ -177,7 +177,8 @@ struct FClawNet
 	int32 Left = 0; // seconds until the opening gives up or the room behind the result closes
 	bool bHost = false;
 	bool bReady = false;
-	bool bDelivering = false;
+	bool bDelivering = false; // the room is still there behind the result
+	bool bSending = false; // a guest does not have the whole result yet
 	bool bMine = false;
 	bool bAskLeave = false;
 	FClawUpdate Update;
