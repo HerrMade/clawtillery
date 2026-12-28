@@ -2150,7 +2150,14 @@
         eye=hang.eye;
         if(hang.cut)this.eye=eye.slice();
       } else if(hit) {
-        mode='knockback'; eye=along(pivot,aim(yaw+2.25,.36),146*zoom);
+        mode='knockback';
+        // Start on the side where the lens already is. Always taking the same side of the cat
+        // led straight over her head, with the view spinning by half a turn.
+        const place=V.sub(cam.pos,pivot);
+        if(this.mode!=='knockback' || this.flung?.id!==hit.id)
+          this.flung={id:hit.id,yaw:Math.hypot(place[0],place[2])>20 ? Math.atan2(place[2],place[0]) : yaw+2.25};
+        this.flung.yaw+=clamp(wrapped(yaw+2.25-this.flung.yaw),-dt*.9,dt*.9);
+        eye=along(pivot,aim(this.flung.yaw,.36),146*zoom);
         // A cat often falls back into the crater that threw it. Rise before the rim gets in between:
         // look at the place where it will be in a moment, but not below the ground.
         const step=V.scale([hit.vx||0,hit.vy||0,hit.vz||0],.3),far=V.len(step),ahead=pivot.slice();
