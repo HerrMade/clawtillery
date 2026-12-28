@@ -854,6 +854,8 @@
     // Ease out when an event interrupts a take, never choose random vowels.
     // True while a run along a steep slope is drawn through one of its tiny hops.
     hopping() { return time(this.view.clock,this.hopAt)<.07; }
+    // For a moment longer the body is still drawn beside its real place.
+    settling() { return time(this.view.clock,this.hopAt)<.4; }
     talk(voice,dt) {
       const v=this.voice||(this.voice={on:0,open:0,wide:0,round:0,press:0,loud:0,accent:0});
       if(voice){
@@ -933,12 +935,17 @@
       this.surfaceY=sample.y;
       if(walking && !rattle && rise>.55 && rise>travel*.6 && rise<=7)m.climb=t;
       const snap=Math.hypot(dx,dy,dz)>100;
-      const y=this.p[1];
+      const [x,y,z]=this.p;
       this.p=V.lerp(this.p,xyz(sample),snap?1:blend);
       if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));
       // A low frame rate must not amplify the short vertical pulse from a single sample.
-      if(rattle && !snap && abs(dy)<7)
-        this.p[1]=clamp(lerp(y,sample.y,approach(6,min(dt,1/60))),sample.y-1.3*rattle,sample.y+1.3*rattle);
+      if(rattle && !snap && abs(dy)<7){
+        const soft=approach(6,min(dt,1/60));
+        this.p[1]=clamp(lerp(y,sample.y,soft),sample.y-1.3*rattle,sample.y+1.3*rattle);
+        // Each slip also throws her back a little. Trail that sideways too, on the same short leash.
+        const ax=(x-sample.x)*(1-soft),az=(z-sample.z)*(1-soft),leash=min(1,1.3*rattle/max(.001,Math.hypot(ax,az)));
+        this.p[0]=sample.x+ax*leash;this.p[2]=sample.z+az*leash;
+      }
       const yawStep=wrapped((flyingJet?sample.yaw:c.yaw)-this.yaw)*(walking && !snap && !this.view.aiming ? approach(26,dt):blend);
       this.yaw+=yawStep;
       this.turnLag=lerp(this.turnLag,clamp(yawStep/max(.001,dt*4),-1,1),approach(9,dt));

@@ -85,8 +85,12 @@
     "replace": "      if(walking && !rattle && rise>.55 && rise>travel*.6 && rise<=7)m.climb=t;\n"
   },
   {
+    "find": "      const y=this.p[1];\n      this.p=V.lerp(this.p,xyz(sample),snap?1:blend);",
+    "replace": "      const [x,y,z]=this.p;\n      this.p=V.lerp(this.p,xyz(sample),snap?1:blend);"
+  },
+  {
     "find": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n",
-    "replace": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n      // A low frame rate must not amplify the short vertical pulse from a single sample.\n      if(rattle && !snap && abs(dy)<7)\n        this.p[1]=clamp(lerp(y,sample.y,approach(6,min(dt,1/60))),sample.y-1.3*rattle,sample.y+1.3*rattle);\n"
+    "replace": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n      // A low frame rate must not amplify the short vertical pulse from a single sample.\n      if(rattle && !snap && abs(dy)<7){\n        const soft=approach(6,min(dt,1/60));\n        this.p[1]=clamp(lerp(y,sample.y,soft),sample.y-1.3*rattle,sample.y+1.3*rattle);\n        // Each slip also throws her back a little. Trail that sideways too, on the same short leash.\n        const ax=(x-sample.x)*(1-soft),az=(z-sample.z)*(1-soft),leash=min(1,1.3*rattle/max(.001,Math.hypot(ax,az)));\n        this.p[0]=sample.x+ax*leash;this.p[2]=sample.z+az*leash;\n      }\n"
   },
   {
     "find": "      if(rig && e.e==='land') {\n        const duplicate=",
@@ -94,7 +98,7 @@
   },
   {
     "find": "    talk(voice,dt) {\n",
-    "replace": "    // True while a run along a steep slope is drawn through one of its tiny hops.\n    hopping() { return time(this.view.clock,this.hopAt)<.07; }\n    talk(voice,dt) {\n"
+    "replace": "    // True while a run along a steep slope is drawn through one of its tiny hops.\n    hopping() { return time(this.view.clock,this.hopAt)<.07; }\n    // For a moment longer the body is still drawn beside its real place.\n    settling() { return time(this.view.clock,this.hopAt)<.4; }\n    talk(voice,dt) {\n"
   },
   {
     "find": "          eye=along(target,aim(this.chaseYaw+PI-.38,elevation),radius*zoom);\n          target=along(target,aim(heading,proj.pitch||0),proj.type==='roboVac'?10:22);",
