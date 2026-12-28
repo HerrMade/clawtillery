@@ -1580,7 +1580,7 @@
       hang.eye=place(hang.side,hang.rise);
       return hang;
     }
-    followEye(pivot,eye) {
+    followEye(pivot,eye,boom=false) {
       const terrain=this.view.state.terrain, delta=V.sub(eye,pivot);
       const yaw=Math.atan2(delta[2],delta[0]), wanted=V.len(delta);
       // Lower the orbit before a low ceiling forces a sudden zoom.
@@ -1601,8 +1601,26 @@
         const ridge=terrain.rayCast(low,V.norm(toEye),V.len(toEye));
         return ridge ? length*.68 : length;
       };
+      // The follow boom is wider than one ray. Where only its edge brushes a bank it would pull the lens
+      // into the fur, so rest a little higher. If no height suits the whole boom, one ray decides.
+      const across=aim(yaw+PI/2);
+      const wide=angle=>{
+        const dir=aim(yaw,angle);
+        for(const from of [V.add(pivot,[0,6,0]),along(pivot,across,5),along(pivot,across,-5)]) {
+          const hit=terrain.rayCast(from,dir,radius);
+          if(hit && hit.dist>4 && hit.dist-4<goal) return false;
+        }
+        return true;
+      };
+      let thin=false;
+      const fits=(angle,length)=>{
+        if(length<goal) return false;
+        if(!boom || wide(angle)) return true;
+        thin=true;
+        return false;
+      };
       let best=pitch, score=room(pitch);
-      if(score>=goal) return pitch===requested && radius===wanted ? eye : along(pivot,aim(yaw,pitch),radius);
+      if(fits(pitch,score)) return pitch===requested && radius===wanted ? eye : along(pivot,aim(yaw,pitch),radius);
       // Try the closest angles first, keeping the longest usable one if
       // the cat is boxed in. Refine the boundary to avoid steps on slopes.
       // A low tunnel may only have room below the cat's shoulders.
@@ -1614,16 +1632,17 @@
           if(sign>0 ? a>=1.49 : a<=floor) continue;
           let b=clamp(a+step*sign,floor,1.49);
           const r=room(b);
-          if(r>=goal) {
+          if(fits(b,r)) {
             for(let k=0;k<3;k++) {
               const mid=(a+b)/2;
-              if(room(mid)>=goal) b=mid; else a=mid;
+              if(fits(mid,room(mid))) b=mid; else a=mid;
             }
             return along(pivot,aim(yaw,b),radius);
           }
           if(r>score) { score=r; best=b; }
         }
       }
+      if(thin) return this.followEye(pivot,eye);
       // A perfectly level orbit can fit between a low roof and flat ground
       // even when the angular samples either side run into solid terrain.
       if(ceiling && room(0)>score) best=0;
@@ -2266,7 +2285,7 @@
             }
           }
         }
-        eye=this.followEye(pivot,eye);
+        eye=this.followEye(pivot,eye,true);
         // Watch for the underside of an arch behind a moving cat while
         // there is still open sky directly above the subject.
         if(!swoop && active && radius>42){
