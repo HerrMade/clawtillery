@@ -110,6 +110,26 @@ test('a short attack rests on the cat and then eases over to the knockback',()=>
  }
  assert.equal(shown,core,'the beat must end');
 });
+// The boom took the approach for a collision, kept its length and swung far over the cat. In the second
+// match a hill passes in between, which used to drop the lens into her fur.
+test('the flight from the map to the first cat goes straight to its place',t=>{
+ for(const [level,seed] of [['harbor',700],['winter',703]]) {
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-start-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir),frame=(steps,extra={})=>h.frame({steps,width:1280,height:720,quality:'low',inputs:[],...extra});
+   frame(0,{init:{level,seed,scheme:'mayhem',players:2,catsPerTeam:2,bots:0,voice:'off'}});
+   const d=h.scene.view.director;
+   let shown=0,off=0;
+   for(let i=0;i<330&&shown<70;i++) {
+     frame(1);
+     if(d.mode!=='follow')continue;
+     shown++;
+     off=Math.max(off,far(d.camera.pos,d.eye));
+   }
+   assert.equal(shown,70);
+   assert.ok(off<100,`${level}: the lens is ${off.toFixed(0)} units off its way`);
+ }
+});
 test('an impact shortens the beat and the map ends it at once',()=>{
  const a=bench();
  a.view.state.objs.push({kind:'proj',id:1,type:'hairball',x:40,y:0,z:0});
