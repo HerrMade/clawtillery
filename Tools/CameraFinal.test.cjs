@@ -650,6 +650,10 @@ for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run alon
   const cat=sim.activeCat();
   Object.assign(cat,{x,z,y:sim.terrain.topAt(x,z)+9.5,vx:0,vy:0,vz:0,grounded:true,state:'idle'});
   step(30);
+  // She stops before such a slope now (Steilhang83). Rough ground can still make her hop, so provoke it here:
+  // a wedged cat may step anywhere.
+  const walk=sim._walk;
+  sim._walk=function(c,...way){const {wedged}=c;c.wedged=true;walk.call(this,c,...way);c.wedged=wedged;};
   step(1,{inputs:[{key:'W',down:true}]});
   let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded,slips=0,blinks=0,place,way;const y=[];
   const cadence=beat(hz);
