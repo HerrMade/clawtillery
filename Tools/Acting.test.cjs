@@ -279,3 +279,22 @@ test('a real hit makes the cat wince, fades and does not depend on the frame rat
   assert.ok(effect(240)<.01,'the wince does not fade');
   assert.deepEqual(run(host.events,40,8),run(host.events,40,1));
 });
+
+// The weapon points straight ahead, so a lens in front of the cat on turn looks into the muzzle.
+test('a portrait shows the armed cat from the side away from its weapon',t=>{
+  const {host,step,view}=start(t);
+  for(let i=0;i<200&&host.match.sim.turn.phase!=='aim';i++)step(4);
+  const {cats,turn}=host.match.sim,living=cats.filter(c=>c.alive!==false&&c.hp>0);
+  const swing=index=>{
+    const frame=step(0,{portrait:index});
+    assert.ok(Number.isFinite(frame.camera.focus),'the portrait has a clear view');
+    const {yaw}=view.cats.get(living[index].id),[x,,z]=sub(frame.camera.pos,frame.camera.target);
+    const side=Math.atan2(z,x)-yaw;
+    return Math.atan2(Math.sin(side),Math.cos(side));
+  };
+  const armed=living.findIndex(c=>c.id===turn.catId);
+  const angle=swing(armed);
+  assert.ok(angle<-.4&&angle>-1.2,`the armed cat is seen from ${angle}`);
+  // The others carry nothing. The first free view from the front stays the best one.
+  assert.ok(living.some((c,i)=>i!==armed&&Math.abs(swing(i))<.01),'an unarmed cat still looks into the lens');
+});

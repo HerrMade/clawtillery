@@ -997,9 +997,11 @@ class Scene {
  portrait(index,cats) {
    const v=this.view,living=cats.filter(c=>c.alive!==false&&c.hp>0&&v.cats.get(c.id)),n=living.length;
    if(!n) return null;
-   const rig=v.cats.get(living[(index%n+n)%n].id),root=rig.root.pos;
+   const {id}=living[(index%n+n)%n],rig=v.cats.get(id),root=rig.root.pos;
    const pivot=[root[0],root[1]+6,root[2]];
-   const {axis,reach}=v.director.portraitAngle(pivot,rig.yaw,.22)||{};
+   // The cat on turn points its weapon straight ahead, on its right. Seen from the other side it does not cover the face.
+   const yaw=rig.yaw-(id===v.state.turn.catId?.6:0);
+   const {axis,reach}=v.director.portraitAngle(pivot,yaw,.22)||{};
    const d=Math.min(72,reach-4);
    if(!axis||!(d>=30)) return null;
    const pos=pivot.map((p,i)=>p+axis[i]*d);
