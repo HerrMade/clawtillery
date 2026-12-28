@@ -2037,7 +2037,9 @@
           T.target = null; consume(); break;
         }
         case 'scratchDig':
-          cat.digT = 2.6; cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35)); cat.digAcc = 0;
+          cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));
+          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }
+          cat.digT = 2.6; cat.digAcc = 0;
           this.emit({ e: 'msg', text: `${cat.name} gräbt wie verrückt!` });
           consume(); break;
         case 'yarnSwing': {
@@ -2363,8 +2365,14 @@
       if(turn.weapon==='tomcatAce' && turn.phase==='retreat' && !this.objs.some(o=>o.type==='tomcatAce'))this._endControl();
     }
 
+    // Something to scratch: rock around the paws or close ahead. Otherwise the cat would run on through the air.
+    _digs(c) {
+      const d = c.digDir;
+      return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
+    }
     _dig(c, dt) {
       c.digT -= dt; c.state = 'walk'; c.grounded = true;
+      if (c.digAcc + dt > 0.06 && !this._digs(c)) c.digT = 0;
       const d = c.digDir, sp = 55 * dt;
       if(CT.Levels.contact(this,c.x+d[0]*sp,c.y+d[1]*sp,c.z+d[2]*sp,CAT_HIT)){
         c.digT=0;c.grounded=false;c.state='air';c.vx=c.vy=c.vz=0;

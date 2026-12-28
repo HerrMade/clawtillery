@@ -289,6 +289,14 @@
     "replace": "            if (info.kind === 'target') { this._fail('Wähle ein Ziel auf der Karte.'); break; }\n            if (info.needsTarget && !T.target) { this._fail('Setze zuerst den Laserpunkt auf der Karte.'); break; }\n            if (info.kind === 'power') { T.charging = true; T.power = 0; }\n            // On the ground a click only makes the jet ready, a second one changes nothing. In mid-air it starts at once.\n            else if (T.weapon === 'jetpack' && cat.grounded) { T.jetReady = jetClick = true; this._lastFireT = this.time; }\n            else this._trigger(cat, 1, poseUsed && a.atTrigger);\n            break;\n          }\n"
   },
   {
+    "find": "          cat.digT = 2.6; cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35)); cat.digAcc = 0;\n",
+    "replace": "          cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));\n          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n          cat.digT = 2.6; cat.digAcc = 0;\n"
+  },
+  {
+    "find": "    _dig(c, dt) {\n      c.digT -= dt; c.state = 'walk'; c.grounded = true;\n",
+    "replace": "    // Something to scratch: rock around the paws or close ahead. Otherwise the cat would run on through the air.\n    _digs(c) {\n      const d = c.digDir;\n      return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);\n    }\n    _dig(c, dt) {\n      c.digT -= dt; c.state = 'walk'; c.grounded = true;\n      if (c.digAcc + dt > 0.06 && !this._digs(c)) c.digT = 0;\n"
+  },
+  {
     "find": "        if (T.phase !== 'aim' && T.phase !== 'retreat') return;\n        if (T.weapon==='tomcatAce' && T.phase==='retreat')return;\n      }\n      // turning & aiming is always allowed (also while charging)\n",
     "replace": "        if (T.phase !== 'aim' && T.phase !== 'retreat') return;\n        if (T.weapon==='tomcatAce' && T.phase==='retreat')return;\n      }\n      // The first real push starts a ready jet and pays for it, also in the tick of the click itself.\n      // Turning costs no fuel and up is still the tilt of the view here, so neither of them takes off.\n      if (T.jetReady && canFire) {\n        if (held.jumpHeld || Boolean(held.fwd) !== Boolean(held.back)) this._fire(cat,1);\n        else if (jetClick) this.emit({ e: 'msg', text: 'Fauch-Jet bereit! Starte mit Leertaste, W oder S.' });\n      }\n      // turning & aiming is always allowed (also while charging)\n"
   },
