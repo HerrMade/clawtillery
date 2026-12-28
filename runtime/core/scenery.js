@@ -717,7 +717,8 @@
         break;
       }
       case 'tree': {
-        fir(b,0,0,0,1,true);
+        if(studio&&CT.craft)CT.craft.conifer(b,[0,0,0],1,0,true,true);
+        else fir(b,0,0,0,1,true);
         for(let i=0;i<19;i++){
           const a=i*2.39,y=.2+i*.036,r=.349-y*.283;
           ball(b,[r*cos(a),y,r*sin(a)],.035,[gold,berry,aqua][i%3],6,4);

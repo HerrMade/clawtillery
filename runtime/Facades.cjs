@@ -267,14 +267,15 @@ const land={
     }
   },
   // Distant conifer: whorls of drooping boughs around a trunk, some of them longer than others.
-  conifer(b,[x,y,z],tall,yaw,snow) {
+  // full: a Christmas tree of the board, wide enough to carry the baubles of the core.
+  conifer(b,[x,y,z],tall,yaw,snow,full) {
     const seed=1+floor(1e6*dice(x,y,z)),whorls=9,tips=11,bark=[.23,.15,.10];
     for(let i=0;i<6;i++) {
       const p=k=>{const a=k/6*TAU;return [[x+cos(a)*tall*.026,y,z+sin(a)*tall*.026],[cos(a),0,sin(a)],bark];};
       b.vert(...p(i)).vert([x,y+tall*.9,z],[0,1,0],bark).vert(...p(i+1));
     }
     for(let j=0;j<whorls;j++) {
-      const t=j/(whorls-1),reach=tall*(.225*(1-t)**.85+.022),top=y+tall*(.20+.80*t),drop=tall*(.115-.045*t);
+      const t=j/(whorls-1),reach=tall*(full?.28*(1-t)**.8+.05:.225*(1-t)**.85+.022),top=y+tall*(.20+.80*t),drop=tall*(.115-.045*t);
       const rim=Array.from({length:2*tips},(_,i)=>{
         const a=yaw+(i+j*.7)/(2*tips)*TAU,long=i%2?.62:.86+.28*dice(seed,j,i),r=reach*long;
         return {a,r,low:top-drop*(i%2?.62:1)*(.85+.3*dice(seed,i,j)),deep:i%2};

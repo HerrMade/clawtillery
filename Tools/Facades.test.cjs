@@ -3,7 +3,10 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {test}=require('node:test');
 const root=path.join(__dirname,'..');
-const {createView}=require('../runtime/Visuals.cjs');
+const visuals=require('../runtime/Visuals.cjs');
+// The core meshes the ground within a time budget and leaves parts for later on a busy computer.
+// With the clock stopped every view is complete.
+const createView=(...a)=>{const now=performance.now;performance.now=()=>0;try{return visuals.createView(...a);}finally{performance.now=now;}};
 const facades=require('../runtime/Facades.cjs');
 const {land,stage,craft,plain,KINDS,SPAN,STEP}=facades;
 const {V3,MeshBuilder}=CT3D;
@@ -18,6 +21,11 @@ const extent=(v,a)=>{let low=Infinity,high=-Infinity;for(let i=a;i<v.length;i+=9
 const backdrop=view=>{
   const found=[],walk=(n,on)=>{on||=/^(backdrop|panorama|Ultra diorama)$/.test(n.name);if(on&&n.mesh)found.push(n);for(const c of n.children)walk(c,on);};
   walk(view.root,false);return found;
+};
+// Everything else: ground, cats, tools and the objects on the board.
+const board=view=>{
+  const found=[],walk=n=>{if(/^(backdrop|panorama|Ultra diorama)$/.test(n.name))return;if(n.mesh)found.push(n);n.children.forEach(walk);};
+  walk(view.root);return found;
 };
 // The same map with the drawing calls of the core.
 const untouched=(level,quality='ultra')=>{const old=facades.land;facades.land=null;try{return createView(match(level),quality);}finally{facades.land=old;}};
@@ -132,10 +140,30 @@ for(const level of maps)test('The backdrop is sound and keeps its outline / '+le
   assert.ok(clad>(/orbit|aquarium/.test(level)?50:1000),'only '+clad+' corners carry a material');
   assert.ok(sum<600000,sum+' triangles');
   t.diagnostic(sum+' triangles, '+(100*clad/sum/3).toFixed(0)+' % clad');
+  // Outside of the backdrop only the Christmas trees change, and with them the tape around their branches.
+  const mine=board(view),core=board(old),changed=new Set();
+  assert.equal(mine.length,core.length);
+  mine.forEach((n,i)=>{
+    assert.equal(n.name,core[i].name);
+    const p=n.mesh.data,q=core[i].mesh.data;
+    if(p.length!==q.length||p.some((x,k)=>x!==q[k]))changed.add(n.name);
+  });
+  assert.deepEqual([...changed].sort(),level==='winter'?['hazard band','tree']:[]);
   // The random stream and everything on the board stay the same.
   const cells=v=>[...v.cells.values()].flat().map(({x,y,z,yaw,size})=>[x,y,z,yaw,size]);
   assert.deepEqual(cells(view),cells(old));
   assert.deepEqual(view.props.map(({x,y,z,size})=>[x,y,z,size]),old.props.map(({x,y,z,size})=>[x,y,z,size]));
+});
+
+test('Baubles hang on the branches of the Christmas tree',()=>{
+  const v=build(b=>land.conifer(b,[0,0,0],1,0,true,true));
+  // The same places as in propModel of the core.
+  for(let i=0;i<19;i++) {
+    const a=i*2.39,y=.2+i*.036,r=.349-y*.283,at=[r*Math.cos(a),y,r*Math.sin(a)];
+    let near=Infinity;
+    for(let k=0;k<v.length;k+=9)near=Math.min(near,Math.hypot(v[k]-at[0],v[k+1]-at[1],v[k+2]-at[2]));
+    assert.ok(near<.075,'bauble '+i+' hangs '+near.toFixed(3)+' away from the branches');
+  }
 });
 
 test('The calls of the core return after every backdrop, also after an error',()=>{
