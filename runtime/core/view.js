@@ -2093,7 +2093,17 @@
         target=along(eye,dir,60);
       } else {
         const swoop=1-smooth(.06,.95,time(t,this.turnTime));
-        const heading=ui.myTurn && Number.isFinite(ui.cameraYaw) ? ui.cameraYaw : yaw;
+        const orbiting=ui.myTurn && Number.isFinite(ui.cameraYaw), wanted=orbiting ? ui.cameraYaw : yaw;
+        // Between an orbit and the place behind the cat the straight way leads through the cat.
+        // Walk the lens around it instead. Neither the turn of the cat nor the shot waits for that.
+        if(!ui.myTurn || this.mode!=='follow' || this.lastSubject!==rig)this.swing=null;
+        else if(orbiting!==this.orbiting) {
+          const turn=wrapped(this.heading-wanted);
+          this.swing=abs(turn)>.35 ? {turn,left:1,seconds:.14+.1*abs(turn)} : null;
+        }
+        if(this.swing && (this.swing.left-=dt/this.swing.seconds)<=0)this.swing=null;
+        const heading=this.swing ? wrapped(wanted+this.swing.turn*smooth(0,1,this.swing.left)) : wanted;
+        this.orbiting=orbiting;this.heading=heading;
         const tilt=ui.myTurn ? ui.cameraTilt || 0 : 0;
         const axis=aim(heading), radius=(127+140*swoop)*zoom;
         const manual=Number.isFinite(ui.cameraYaw)||ui.shoulder||abs(tilt)>.01;
