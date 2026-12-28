@@ -254,6 +254,28 @@ for(const [name,ground,build] of [
    assert.ok(share>.25,`a shoulder view in only ${Math.round(100*share)} % of the pictures at ${hz} Hz`);
  }
 });
+test('a cat that falls back into its crater is seen all the way down, without a leap to the rim',t=>{
+ for(const hz of RATES) {
+   const {s,v,other,frame}=world(t),{director}=v;
+   // Like after a giant paw: a pit under the cat, and the cat high above it.
+   for(const deep of [0,24,48])s.terrain.carve(other.x,FLOOR-deep,other.z,52);
+   Object.assign(other,{y:FLOOR+110,vy:60,state:'air',grounded:false,hurtT:.01});
+   s.turn.phase='settle';s.turn.timer=9;director.knocked=other.id;
+   let last=null,seen=0;
+   play(frame,hz,{},110,(f,{done,steps})=>{
+     const mode=director.mode,lens=f.camera.pos.slice(),eye=director.eye.slice();
+     if(last&&last.mode===mode&&mode==='knockback') {
+       const jump=far(lens,last.lens)-far(eye,last.eye);
+       assert.ok(jump<25*Math.max(1,steps),`the lens jumps ${jump.toFixed(0)} units after tick ${done} at ${hz} Hz`);
+       seen++;
+     }
+     last={mode,lens,eye};
+   });
+   assert.ok(seen>25,`the camera watches the fall: ${seen} pictures`);
+   assert.ok(other.y<FLOOR-20,`the cat lies in the crater: ${other.y.toFixed(0)}`);
+ }
+});
+
 test('a bottle right behind the cat sends the lens to where it can see past it',()=>{
  const bottle={kind:'bottle',x:370,y:100,z:400,r:18,h:83};
  const {state,run}=bench((x,y)=>100-y,{props:[bottle]}),level=()=>[0,0];
