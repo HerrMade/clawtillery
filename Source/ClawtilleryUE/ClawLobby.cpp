@@ -800,8 +800,9 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	int32 Total = 0;
 	if (Net->TryGetNumberField(TEXT("players"), Total) && Total > 0) { Room.Players = FMath::Min(Total, ClawLobbyUi::MostSeats); }
 	const bool bWasReady = Room.bReady;
-	Room.bReady = Room.bMine = Room.bDelivering = false;
+	Room.bReady = Room.bMine = Room.bDelivering = Room.bSending = false;
 	Net->TryGetBoolField(TEXT("delivering"), Room.bDelivering);
+	Net->TryGetBoolField(TEXT("sending"), Room.bSending);
 	Net->TryGetBoolField(TEXT("ready"), Room.bReady);
 	if (Next == FClawNet::Lobby && Room.bReady != bWasReady) { Room.Flash.Empty(); }
 	Net->TryGetBoolField(TEXT("mine"), Room.bMine);
@@ -1128,7 +1129,7 @@ void AClawHUD::DrawAskLeave()
 	if (Trim > 0 && bTrimFits) { Outcome = TEXT("Freie Plätze entfallen, Platz und Farbe können wechseln. Danach sagen alle Gäste mit F5 neu zu."); }
 	else if (Trim > 0) { Outcome = TEXT("Die Besetzung hat sich gerade geändert. Es wird nichts verkleinert."); }
 	else if (bDone && RematchOf(*this).bKept) { Outcome = TEXT("Der Raum schließt dann sofort für alle. Eine Revanche mit diesem Code ist nicht mehr möglich."); }
-	else if (bDone && Room.bDelivering) { Outcome = TEXT("Das Ergebnis wird noch an deine Mitspieler \u00FCbertragen. Warte am besten einen Moment."); }
+	else if (bDone && Room.bSending) { Outcome = TEXT("Das Ergebnis wird noch an deine Mitspieler \u00FCbertragen. Warte am besten einen Moment."); }
 	else if (bDone) { Outcome = TEXT("Das Match ist vorbei. Du kommst zur\u00FCck ins Men\u00FC."); }
 	else if (bMatch) { Outcome = TEXT("Die laufende Partie endet dann f\u00FCr alle. Ein erneuter Beitritt ist nicht m\u00F6glich."); }
 	else if (Room.bHost) { Outcome = TEXT("Du bist Gastgeber. Der Raum schlie\u00DFt dann f\u00FCr alle Mitspieler."); }
@@ -1621,7 +1622,7 @@ void AClawHUD::DrawOnline()
 		if (Teams.IsValidIndex(Room.Seat))
 		{
 			Fill(Teams[Room.Seat].Color, X + 5.f, Y + 12.f, 6.f, 44.f);
-			const bool bSending = bOver && Room.bDelivering;
+			const bool bSending = bOver && Room.bSending;
 			Label(bSending ? FString(TEXT("Ergebnis wird noch \u00FCbertragen ...")) : FString::Printf(TEXT("Dein Team: %s"), *Teams[Room.Seat].Name),
 				X + 70.f, Y + 38.f, 22.f, bSending ? Gold : Muted, 0.f, W - 84.f);
 		}

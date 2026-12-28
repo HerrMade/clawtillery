@@ -305,6 +305,8 @@ class Room {
   get state() { return (this.#phase === 'hold' || this.ended) && this.#inbox.length ? 'play' : this.#phase; }
   get players() { return this.#players; }
   get delivering() { return !!this.#delivering; }
+  // A kept room goes on delivering until the rematch. This only lasts until everybody has the result.
+  get sending() { return this.delivering && this.#seats.slice(1).some(p => p && !p.left && p.ack !== this.#tail); }
   get rounds() { return this.#rounds; }
 
   // tavernBill: in the lobby the switch of the host, during a match whether the rule really applies.
