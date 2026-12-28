@@ -249,10 +249,11 @@ class Wings {
 // The view never turns, because shots use the yaw of the cat and not the crosshair.
 // Lengths are world units for a cat of normal size. backs is extra distance where there is room,
 // lens the free radius around the eye, spare what a new shoulder needs on top, frame the share
-// of the picture that may hold the middle of the cat. ease is in seconds. leave is the distance at
-// which the core shows the body again, rest how long a shoulder has to stay free before a cat that
-// lost its last one returns.
-const CLOSE={hide:23,show:26,side:14,lifts:[12,10],backs:[16,8],lens:2,spare:1,frame:.8,ease:.15,leave:58,rest:.25};
+// of the picture that may hold the middle of the cat. ease is in seconds, yield the number of half
+// units by which the lens moves off ground beside its way. leave is the distance at which the core
+// shows the body again, rest how long a shoulder has to stay free before a cat that lost its last
+// one returns.
+const CLOSE={hide:23,show:26,side:14,lifts:[12,10],backs:[16,8],lens:2,spare:1,frame:.8,ease:.15,yield:6,leave:58,rest:.25};
 // Can the lens move by shift, stay dry and still see the cat along sight? The original eye
 // may hug a wall, so the tested sphere grows on the way.
 function shoulderFree({terrain,turn},eye,shift,sight,r) {
@@ -1203,7 +1204,22 @@ class Scene {
    // Easing to a new shoulder can leave the tested path, so stop short of any terrain.
    const shift=place(s.shift),reach=Math.hypot(...shift);
    const hit=v.state.terrain?.rayCast?.(pos,shift.map(x=>x/reach),reach+lens);
-   const keep=hit?Math.max(0,hit.dist-lens)/reach:1,move=p=>p.map((x,i)=>x+keep*shift[i]);
+   let keep=hit?Math.max(0,hit.dist-lens)/reach:1,aside=[0,0,0];
+   const move=p=>p.map((x,i)=>x+keep*shift[i]+aside[i]);
+   // The ray only feels what lies ahead. Ground beside the way would still cut into the picture. The lens
+   // moves off it by a hair, and only back towards the eye of the core where that is not enough.
+   const touch=()=>!!v.state.terrain?.sphereHit?.(...move(pos),lens);
+   if(keep>0&&touch()) {
+     const spot=move(pos);
+     for(let i=0;i<CLOSE.yield&&touch();i++) {
+       const n=v.state.terrain.sphereNormal(...move(pos),lens+1,lens);
+       aside=aside.map((x,j)=>x+.5*n[j]);
+     }
+     if(touch()||move(pos)[1]-lens<turn.waterLevel||!openLine(v.state,spot,move(pos),0)) {
+       aside=[0,0,0];
+       while(keep>0&&touch())keep=Math.max(0,keep-.5/reach);
+     }
+   }
    // Eye and target move together, which preserves the look direction.
    const framed={...camera,pos:move(pos),target:move(target)};
    // Refresh the matrices too, so a click picks the point under the visible crosshair.
