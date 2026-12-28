@@ -63,6 +63,7 @@
     }
     reset() {
       this.presented=null;this.steadyAt=0;this.showAt=0;
+      this.supplyPause=0;
       this.job=null;this.replans=0;this.candidates=0;this.probes=0;
       this.dodge=null;this.rescue=null;this.jetUsed=false;this.flanked=false;this.portUsed=false;this.waitPort=0;this.axis=null;this.trackAt=0;this.pilotAim=null;this.geared=false;this.gearT=0;this.holds=0;this.noShell=false;
       this.plan = null; this.gen = null; this.t = 0; this.stage = 'think'; this.walkT = 0; this.fired = false;
@@ -133,6 +134,16 @@
       }
       if (this.stage === 'move') return this._moveStep(cat, dt, out);
       if (this.stage === 'think') {
+        // Listen for the public drop, never read its destination. Wait only before
+        // the first plan, outside the worker budget. Never interrupt a shot or rescue.
+        if(!this.thinkT && !this.moved && this.t<2 && T.timer>14 &&
+           !T.shots && !T.charging && !this._floodRisk(cat)){
+          if(sim.objs.some(o=>o.kind==='crate' && !o.dead && !o.landed)){
+            this.supplyPause=.32+.06*((T.round+cat.id*3)%5);
+            return out;
+          }
+          if(this.supplyPause>0){this.supplyPause-=dt;return out;}
+        }
         this.thinkT += dt;
         if(this._thinkAsync(cat))return out;
         if (!this.gen) this.gen = this._planner(cat);
@@ -882,10 +893,10 @@
       const reach=Math.min(470,(s.turn.timer-14)*WALK*.5), dry=s.turn.waterLevel+12+this._rise();
       let pick=null,score=0;
       for(const o of s.objs){
-        if(o.kind!=='crate'||o.dead||o.trig||this._spotTrap(cat,o))continue;
+        if(o.kind!=='crate'||o.dead||!o.landed||o.trig||this._spotTrap(cat,o))continue;
         const d=Math.hypot(o.x-cat.x,o.z-cat.z);
         if(d>reach)continue;
-        const y=o.landed?o.y:s.terrain.topAt(o.x,o.z);
+        const y=o.y;
         const kind=o.type==='fake'?'weapon':o.type;
         const worth={health:cat.hp<60?250:128,weapon:158,utility:134,epic:264,gold:365}[kind]||0;
         const value=worth-.46*d-Math.abs(y+9-cat.y);
@@ -921,7 +932,7 @@
     _steer(cat,out,leg,dt,tx,tz) {
       // Don't cross a revealed decoy on the way to a different pickup.
       for(const o of this.sim.objs){
-        if(o.kind!=='crate'||o.dead||!this._spotTrap(cat,o))continue;
+        if(o.kind!=='crate'||o.dead||!o.landed||!this._spotTrap(cat,o))continue;
         const x=o.x-cat.x,z=o.z-cat.z;
         if(Math.hypot(x,o.y+9-cat.y,z)<51 && x*Math.cos(leg.yaw)+z*Math.sin(leg.yaw)>0)return false;
       }
@@ -947,11 +958,10 @@
       }
       if(m.crate){
         const o=this.sim.objs.find(k=>k.id===m.crate&&!k.dead);
-        if(!o || o.trig || this._spotTrap(cat,o)){
+        if(!o || !o.landed || o.trig || this._spotTrap(cat,o)){
           this._endMove();return out;
         }
         m.x=o.x;m.z=o.z;
-        if(!o.landed&&Math.hypot(m.x-cat.x,m.z-cat.z)<17&&m.t<m.max)return out;
         if(Math.hypot(m.x-cat.x,m.z-cat.z)<83)m.scanT=0;
       }
       const dist = Math.hypot(m.x - cat.x, m.z - cat.z);
@@ -1057,7 +1067,7 @@
       r.t = (r.t || 0) + dt;
       if(r.crate!=null){
         const o=this.sim.objs.find(k=>k.id===r.crate && !k.dead);
-        if(!o || o.trig || this._spotTrap(cat,o))r.time=0;
+        if(!o || !o.landed || o.trig || this._spotTrap(cat,o))r.time=0;
       }
       if ((!r.time || r.t>r.time) && r.t>.72 && cat.grounded && !CT.activeVac(this.sim)){
         out.actions.push({a:'endRetreat'});return out;

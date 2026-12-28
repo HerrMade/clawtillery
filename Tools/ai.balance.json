@@ -235,5 +235,33 @@
   {
     "find": "        if(can('hound')&&enemies[0]===t.c&&d>80&&d<580&&Math.abs(t.y-oy)<65&&\n          this._evalBoom(ctx,t.x,t.y,t.z,75,39).loss===0)\n          consider({...goal,weapon:'hound',score:30-d*.022});\n",
     "replace": "        // Follow the run first. Between most islands the hound drowns, and behind a wall its fuse burns down.\n        if(can('hound')&&enemies[0]===t.c&&d>80&&d<700){\n          const h=yield* CT.Arsenal.runHound(sim,{...cat,yaw});\n          const ev=h&&this._evalBoom(ctx,h.x,h.y,h.z,h.radius,h.damage);\n          if(ev&&!ev.loss&&ev.gain>0)consider({...goal,weapon:'hound',boom:[h.x,h.y,h.z],score:ev.gain-4});\n        }\n"
+  },
+  {
+    "find": "      this.presented=null;this.steadyAt=0;this.showAt=0;",
+    "replace": "      this.presented=null;this.steadyAt=0;this.showAt=0;\n      this.supplyPause=0;"
+  },
+  {
+    "find": "      if (this.stage === 'think') {\n        this.thinkT += dt;",
+    "replace": "      if (this.stage === 'think') {\n        // Listen for the public drop, never read its destination. Wait only before\n        // the first plan, outside the worker budget. Never interrupt a shot or rescue.\n        if(!this.thinkT && !this.moved && this.t<2 && T.timer>14 &&\n           !T.shots && !T.charging && !this._floodRisk(cat)){\n          if(sim.objs.some(o=>o.kind==='crate' && !o.dead && !o.landed)){\n            this.supplyPause=.32+.06*((T.round+cat.id*3)%5);\n            return out;\n          }\n          if(this.supplyPause>0){this.supplyPause-=dt;return out;}\n        }\n        this.thinkT += dt;"
+  },
+  {
+    "find": "        if(o.kind!=='crate'||o.dead||o.trig||this._spotTrap(cat,o))continue;",
+    "replace": "        if(o.kind!=='crate'||o.dead||!o.landed||o.trig||this._spotTrap(cat,o))continue;"
+  },
+  {
+    "find": "        const y=o.landed?o.y:s.terrain.topAt(o.x,o.z);",
+    "replace": "        const y=o.y;"
+  },
+  {
+    "find": "        if(o.kind!=='crate'||o.dead||!this._spotTrap(cat,o))continue;",
+    "replace": "        if(o.kind!=='crate'||o.dead||!o.landed||!this._spotTrap(cat,o))continue;"
+  },
+  {
+    "find": "        if(!o || o.trig || this._spotTrap(cat,o)){\n          this._endMove();return out;\n        }\n        m.x=o.x;m.z=o.z;\n        if(!o.landed&&Math.hypot(m.x-cat.x,m.z-cat.z)<17&&m.t<m.max)return out;",
+    "replace": "        if(!o || !o.landed || o.trig || this._spotTrap(cat,o)){\n          this._endMove();return out;\n        }\n        m.x=o.x;m.z=o.z;"
+  },
+  {
+    "find": "        if(!o || o.trig || this._spotTrap(cat,o))r.time=0;",
+    "replace": "        if(!o || !o.landed || o.trig || this._spotTrap(cat,o))r.time=0;"
   }
 ]
