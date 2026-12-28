@@ -1889,9 +1889,15 @@
         const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];
         const inward=q<.001?0:(go[0]*n[0]+go[1]*n[2])/q;
         if(inward<0){
-          const off=Math.abs(sp)*.1/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
-          const way=Math.hypot(x,z), fit=Math.min(1,Math.abs(sp)/way);
-          if(way>Math.abs(sp)*.25)this._walk(cat,dir,dt,[x*fit,z*fit]);
+          // The wall is measured from coarse blocks. Where it is a little off, lean away further.
+          const x0=cat.x, z0=cat.z;
+          for(const lean of [.1,.25,.45]){
+            const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
+            const way=Math.hypot(go[0]-inward*n[0],go[1]-inward*n[2]), fit=Math.min(1,Math.abs(sp)/Math.hypot(x,z));
+            if(way<=Math.abs(sp)*.23)break;
+            this._walk(cat,dir,dt,[x*fit,z*fit]);
+            if(cat.x!==x0 || cat.z!==z0)break;
+          }
         }
         return;
       }
