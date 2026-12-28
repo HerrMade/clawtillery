@@ -29,7 +29,7 @@ Nach der Prüfung schließt du das Spiel und bestätigst die Installation. Das S
 
 Die ZIP-Datei vollständig entpacken und `ClawtilleryUE.exe` starten. Der Unterordner `ClawtilleryUE\runtime` muss dabei bleiben. Eine Installation ist nicht nötig. Steuerung und Startparameter stehen in [Spielen.txt](Tools/Spielen.txt).
 
-- **P** öffnet die erste Partie oder setzt die Kampagne fort. **F5** führt nach einem Missionssieg weiter. **L** wählt die Lokalrunde mit Zeche und Standardregeln. **T** wechselt zwischen klassischer Flut und Punktewertung.
+- **P** öffnet die erste Partie oder setzt die Kampagne fort. **F5** führt nach einem Missionssieg weiter. **L** wählt die Lokalrunde mit Zeche und Standardregeln. **T** wechselt zwischen klassischer Flut und Punktewertung. Voreingestellt ist die Wertung nur in der Schaumschlacht.
 - **O** öffnet die Schnelleinstellungen. In der Pause kannst du Maustempo, ruhige Kamera, Untertitel und Lautstärken direkt anpassen. Online läuft die Partie beim Einstellen weiter.
 - **F1** öffnet in der Match-Einrichtung den Editor „Team anpassen“ für Namen, Farben, Aussehen, Mausempfindlichkeit und Sprachpaket. Gespeicherte Änderungen im Editor gelten ab dem nächsten Match.
 - **F2** öffnet die Match-Einrichtung mit Karte, Regelwerk, Teams, Katzen, Bots und Kisten.

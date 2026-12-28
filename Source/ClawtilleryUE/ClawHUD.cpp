@@ -499,6 +499,18 @@ bool FClawSetup::IsEnabled(int32 Id) const
 	return Id != Skill || Value[Bots] > 0;
 }
 
+bool FClawSetup::ScoresTide() const
+{
+	return Tide == EClawTide::Points || (Tide == EClawTide::Map && LevelKey() == TEXT("bath"));
+}
+
+void FClawSetup::ToggleTide()
+{
+	const bool bWanted = !ScoresTide();
+	Tide = EClawTide::Map;
+	if (ScoresTide() != bWanted) { Tide = bWanted ? EClawTide::Points : EClawTide::Draw; }
+}
+
 bool FClawSetup::IsQuick() const
 {
 	return SchemeKey() == TEXT("quick");
@@ -566,7 +578,8 @@ FString FClawSetup::Hint() const
 	{
 	case Map: return FString(ClawSetupData::MapNotes[Value[Map]]);
 	case Rules:
-		if (bTideHelp) return bTidePoints ? TEXT("Würde die Flut alle holen, zählen zuerst die Katzen, dann die LP. Bei Gleichstand bleibt es remis.") : TEXT("Klassisch. Holt die Flut alle Teams zugleich, endet die Partie unentschieden.");
+		if (bTideHelp && IsTideOpen()) return TEXT("Die Karte entscheidet: In der Schaumschlacht zählen Katzen und LP, auf allen anderen Karten bleibt es remis.");
+		if (bTideHelp) return ScoresTide() ? TEXT("Würde die Flut alle holen, zählen zuerst die Katzen, dann die LP. Bei Gleichstand bleibt es remis.") : TEXT("Klassisch. Holt die Flut alle Teams zugleich, endet die Partie unentschieden.");
 		return FString(ClawSetupData::RuleNotes[Value[Rules]]);
 	case Bill:
 		return FString::Printf(TEXT("Wer ein Kr\u00FCgerl sprengt, zahlt %d LP am Ende seines n\u00E4chsten Zugs. ")
@@ -2556,8 +2569,9 @@ void AClawHUD::DrawSetup()
 	};
 	Fact(EClawIcon::Rules, TEXT("Regelwerk"), Setup.Text(FClawSetup::Rules), RX + 22.f, 222.f);
 	Fill(Slot, RX + 312.f, FactMid - 20.f, 2.f, 40.f);
-	Plate(Setup.bTidePoints ? DeepTeal : Slot, RX + 318.f, FactMid - 26.f, 250.f, 52.f);
-	Fact(EClawIcon::FlagEnd, TEXT("T · Letzte Flut"), Setup.bTidePoints ? TEXT("Katzen, LP") : TEXT("Remis"), RX + 322.f, 180.f);
+	const bool bTideScored = Setup.ScoresTide();
+	Plate(bTideScored ? DeepTeal : Slot, RX + 318.f, FactMid - 26.f, 250.f, 52.f);
+	Fact(EClawIcon::FlagEnd, TEXT("T · Letzte Flut"), bTideScored ? TEXT("Katzen, LP") : Setup.IsTideOpen() ? TEXT("Je nach Karte") : TEXT("Remis"), RX + 322.f, 180.f);
 	Button(EKeys::T, RX + 318.f, FactMid - 26.f, 250.f, 52.f);
 	// The short match is always one key or click away, wherever it stands in the list of rule sets.
 	const bool bQuick = Setup.IsQuick();

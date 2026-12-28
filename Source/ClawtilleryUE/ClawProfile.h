@@ -4,6 +4,13 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 
+// What happens when the last tide would take all teams at once: the default of the map, scored
+// by cats and HP, or a draw.
+enum class EClawTide : uint8 { Map, Points, Draw };
+
+/** The choice as the host process reads it. The default of the map is never sent, it knows that one itself. */
+inline const TCHAR* ClawTideKey(EClawTide Tide) { return Tide==EClawTide::Points ? TEXT("points") : TEXT("draw"); }
+
 struct FClawProfile
 {
     struct FMatch
@@ -11,12 +18,14 @@ struct FClawProfile
         FString Map=TEXT("tavern"), Scheme=TEXT("standard");
         int32 Players=4, Cats=4, Bots=0, Skill=2, Crates=-1;
         // "Die Zeche", optional in the file. A wish for the pub: with any other map it stays without effect.
-        bool bTavernBill=false, bTidePoints=false;
+        bool bTavernBill=false;
+        // Last tide of a free match. By default the map decides, see FClawSetup::ScoresTide().
+        EClawTide Tide=EClawTide::Map;
 
         bool operator==(const FMatch& Other) const
         {
             return Map==Other.Map && Scheme==Other.Scheme && Players==Other.Players && Cats==Other.Cats
-                && Bots==Other.Bots && Skill==Other.Skill && Crates==Other.Crates && bTavernBill==Other.bTavernBill && bTidePoints==Other.bTidePoints;
+                && Bots==Other.Bots && Skill==Other.Skill && Crates==Other.Crates && bTavernBill==Other.bTavernBill && Tide==Other.Tide;
         }
     };
 

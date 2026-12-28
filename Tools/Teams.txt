@@ -90,7 +90,9 @@ match           Vorauswahl für das nächste Match
   bots          0 bis zur Zahl der Teams, Bots übernehmen die letzten Plätze
   skill         Bot-Stärke: 1 leicht, 2 mittel, 3 schwer
   crates        Kisten pro Runde, 0 bis 4, oder -1 für automatisch
-  tidePoints    true wertet die letzte Flut nach Katzen und LP, sonst Remis.
+  tidePoints    true wertet die letzte Flut auf jeder Karte nach Katzen und LP.
+                Sonst gilt die Vorgabe: Schaumschlacht mit Wertung, sonst Remis.
+  tideDraw      true lässt die letzte Flut auch in der Schaumschlacht remis enden.
   tavernBill    true aktiviert „Die Zeche“ in freien Partien auf tavern.
                 Ohne diesen Eintrag ist die Regel aus. Unabhängig von tipsy.
 

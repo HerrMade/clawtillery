@@ -293,8 +293,9 @@ class Host {
     const seed=config.seed??Math.floor(Math.random()*2**31);
     const level=config.level&&config.level!=='random'?config.level:CT.Levels.list[seed%CT.Levels.list.length].id;
     // HP, turn time and the first tide come from the rule set unless a mission overrides them.
+    // A mission has its own goal and never scores the tide.
     const match=new Match({players:4,catsPerTeam:4,bots:0,retreat:5,
-      mode:'classic',scheme:'standard',weather:'auto',sky:'auto',safeStart:false,tideRule:'draw',funLoot:false,
+      mode:'classic',scheme:'standard',weather:'auto',sky:'auto',safeStart:false,tideRule:index<0?CT.tideRule(null,level):'draw',funLoot:false,
       ...config,level,seed});
     // Let the establishing shot finish before spending any of the first turn.
     // The local host and every replay client go through this same entry point.

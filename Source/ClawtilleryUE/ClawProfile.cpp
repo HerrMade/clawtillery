@@ -442,8 +442,11 @@ namespace ClawProfileUtil
         SetMember(Json,Start,TEXT("crates"),FString::FromInt(Wanted.Crates));
         // An older file only gets this field once the rule is switched on.
         int32 From=0,To=0;
-        if (Wanted.bTidePoints || FindMember(Json,Start,TEXT("tidePoints"),From,To))
-            SetMember(Json,Start,TEXT("tidePoints"),Wanted.bTidePoints?TEXT("true"):TEXT("false"));
+        const bool bPoints=Wanted.Tide==EClawTide::Points,bDraw=Wanted.Tide==EClawTide::Draw;
+        if (bPoints || FindMember(Json,Start,TEXT("tidePoints"),From,To))
+            SetMember(Json,Start,TEXT("tidePoints"),bPoints?TEXT("true"):TEXT("false"));
+        if (bDraw || FindMember(Json,Start,TEXT("tideDraw"),From,To))
+            SetMember(Json,Start,TEXT("tideDraw"),bDraw?TEXT("true"):TEXT("false"));
         if (Wanted.bTavernBill || FindMember(Json,Start,TEXT("tavernBill"),From,To))
             SetMember(Json,Start,TEXT("tavernBill"),Wanted.bTavernBill?TEXT("true"):TEXT("false"));
     }
@@ -567,13 +570,18 @@ bool FClawProfile::Parse(const FString& Source,FString& Why)
     ReadWhole(Round,TEXT("skill"),1,3,Match.Skill,MatchPrefix);
     ReadWhole(Round,TEXT("crates"),-1,4,Match.Crates,MatchPrefix);
     // Optional, files from older versions do not know "Die Zeche".
-    Match.bTidePoints=false;
-    if (Round.IsValid() && Round->HasField(TEXT("tidePoints")))
+    // Every older file says false here without anybody having chosen it. So false leaves the
+    // decision to the map, and a draw on every map has a field of its own.
+    Match.Tide=EClawTide::Map;
+    auto ReadTide=[&](const TCHAR* Key,EClawTide Rule)
     {
-        const TSharedPtr<FJsonValue> Tide=Field(Round,TEXT("tidePoints"),EJson::Boolean);
-        if (Tide.IsValid()) Match.bTidePoints=Tide->AsBool();
-        else Flag(MatchPrefix+TEXT("tidePoints"));
-    }
+        if (!Round.IsValid() || !Round->HasField(Key)) return;
+        const TSharedPtr<FJsonValue> Tide=Field(Round,Key,EJson::Boolean);
+        if (!Tide.IsValid()) Flag(MatchPrefix+Key);
+        else if (Tide->AsBool()) Match.Tide=Rule;
+    };
+    ReadTide(TEXT("tideDraw"),EClawTide::Draw);
+    ReadTide(TEXT("tidePoints"),EClawTide::Points);
     Match.bTavernBill=false;
     if (Round.IsValid() && Round->HasField(TEXT("tavernBill")))
     {
@@ -1217,6 +1225,30 @@ bool FClawProfile::SelfTest(FString& Problem)
         Expect(Reopen.bTipsy && Reopen.bMixVoices && Reopen.bOnlyMyLanguage &&
                Reopen.VoiceBank==TEXT("endry") && Reopen.Teams[0].Cats[0].Look[8]==10 &&
                Reopen.Teams[3].Cats[3].Look[8]==25,TEXT("Sprachrollen und Kneipenmodus laden"));
+    }
+
+    // Nobody has to have chosen a false for the last tide, so it leaves the rule to the map.
+    {
+        FClawProfile Plain,Unset,Scored,Drawn,Wrong;
+        const bool bRead=Plain.Parse(Valid,Reason) && Unset.Parse(Custom(TEXT("\"tidePoints\": false, "),4,4,0,2),Reason)
+            && Scored.Parse(Custom(TEXT("\"tidePoints\": true, "),4,4,0,2),Reason)
+            && Drawn.Parse(Custom(TEXT("\"tidePoints\": false, \"tideDraw\": true, "),4,4,0,2),Reason)
+            && Wrong.Parse(Custom(TEXT("\"tideDraw\": 1, "),4,4,0,2),Reason);
+        Expect(bRead && Plain.Match.Tide==EClawTide::Map && Unset.Match.Tide==EClawTide::Map && Scored.Match.Tide==EClawTide::Points
+            && Drawn.Match.Tide==EClawTide::Draw && Wrong.Match.Tide==EClawTide::Map && Drawn.Issues==Plain.Issues
+            && Wrong.Issues==Plain.Issues+1,TEXT("letzte Flut lesen, ohne Wahl entscheidet die Karte"));
+
+        Expect(WriteBytes(Own,Before),TEXT("Datei fuer die letzte Flut schreiben"));
+        for (const EClawTide Rule:{EClawTide::Draw,EClawTide::Points,EClawTide::Draw,EClawTide::Map})
+        {
+            FClawProfile Writer,Reader;
+            Writer.LoadFromFolder(Folder,false,false);
+            FMatch Choice=Writer.Match;
+            Choice.Tide=Rule;
+            Writer.Save(Choice);
+            Reader.LoadFromFolder(Folder,false,false);
+            Expect(Writer.Notice.IsEmpty() && Reader.Match==Choice,TEXT("Wahl der letzten Flut speichern und laden"));
+        }
     }
 
     // "Die Zeche" is optional and has nothing to do with the tipsy voices.

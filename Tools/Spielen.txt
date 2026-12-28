@@ -64,6 +64,8 @@ Regelwerke
 T wählt die letzte Flut. Gehen alle gemeinsam unter, gibt es klassisch
 ein Remis. Mit Wertung zählen vor dem Untergang zuerst die lebenden Katzen,
 dann ihre LP. Ein echter Gleichstand bleibt remis. Rettungen gehen vor.
+In der Schaumschlacht steigt das Wasser ab Runde 2, dort ist die Wertung
+voreingestellt. Auf allen anderen Karten ist es das klassische Remis.
 Mit R oder einem Klick auf „Schnelle Runde“ wählst du 60 LP und 30 Sekunden
 pro Zug. Ab Runde 7 steigt das Wasser schneller. „Kistenchaos“ lässt dir
 einen kleinen Vorrat und bringt bei Automatik ab der zweiten Runde vier

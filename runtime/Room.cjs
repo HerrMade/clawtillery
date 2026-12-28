@@ -179,7 +179,7 @@ function seal(raw) {
       !within(seed, 0, 0x7fffffff) || !Array.isArray(teams) || teams.length !== players) return null;
   const slots = SLOTS.slice(0, catsPerTeam);
   return {level, scheme, players, catsPerTeam, bots: 0, seed,
-    ...(raw.tideRule==='points'?{tideRule:'points'}:{}),
+    tideRule: raw.tideRule === 'points' ? 'points' : 'draw',
     tavernBill: CT.Bill?.enabled({tavernBill: raw.tavernBill}, level) === true,
     ...(within(crates, 0, 4) && {cratesPerRound: crates}),
     ...(within(raw.startSeat, 0, players-1) && {startSeat:raw.startSeat}),
@@ -280,7 +280,9 @@ class Room {
   // Switch of the host for "Die Zeche", on a guest as last reported. It belongs to the room and not to
   // a match: a rematch on another map plays without the rule, the next one in the pub has it again.
   #bill = false;
-  #points = false;
+  // Wish of the host for the last tide: points, draw, or auto for the default of the map. Like the bill it
+  // belongs to the room, because a rematch may be on another map. start() turns it into the rule.
+  #tide = 'auto';
   #aborted = false; // the last match ended early and the group may go on, on a guest as last reported
   #update = null;
 
@@ -313,15 +315,20 @@ class Room {
     return {state, host: this.host, seat: this.seat, players: this.#players, names: [...this.#names],
       ...(this.#update ? this.#update.status() : {}),
       code: this.host && state === 'lobby' ? this.#code : '', message: this.#update?.status().message ?? this.#text(state), ready: this.#ready, mine: false,
-      version: STAMP, ...(this.#points?{tidePoints:true}:{}), tavernBill: this.config ? this.config.tavernBill : this.#bill,
+      version: STAMP, ...(this.config ? this.config.tideRule === 'points' && {tidePoints: true} : this.#tideNote), tavernBill: this.config ? this.config.tavernBill : this.#bill,
       rounds: this.#rounds, kept: this.#keep, asked: this.#again, link: this.#link, left: this.#countdown, compact:this.#compactSize,
       agree: !this.host && state === 'lobby' && this.#online && !this.#agreed};
+  }
+
+  // What guests are told about the last tide before they agree. Nothing means a draw.
+  get #tideNote() {
+    return this.#tide === 'points' ? {tidePoints: true} : this.#tide === 'auto' ? {tideAuto: true} : {};
   }
 
   start() {
     if (!this.#ready || (this.#lobbyUntil && performance.now()>=this.#lobbyUntil)) return false;
     // The plan of a finished match only knows whether the rule applied there, so the switch goes in anew.
-    const config = seal({...this.#plan, tideRule:this.#points?'points':'draw', tavernBill: this.#bill, teams: this.#teams(),
+    const config = seal({...this.#plan, tideRule: CT.tideRule(this.#tide, this.#plan.level), tavernBill: this.#bill, teams: this.#teams(),
       sensitivities: this.#seats.map(p => p.who.sensitivity)});
     if (!config) { this.fail(TEXT.internal); return false; }
     this.config = config;
@@ -453,7 +460,7 @@ class Room {
     ++this.#epoch;
     for (const p of seats.slice(1)) this.#post(p.ws, {t:'welcome',seat:p.seat,players:n,
       names:this.#names,e:this.#epoch,config:null,held:false,who:-1,left:0,
-      r:this.#rounds,agreed:false,tavernBill:this.#bill,...(this.#points?{tidePoints:true}:{})});
+      r:this.#rounds,agreed:false,tavernBill:this.#bill,...this.#tideNote});
     this.#roster();
     return true;
   }
@@ -626,7 +633,7 @@ class Room {
     if (!known(level, scheme)) return this.fail(TEXT.setup);
     this.#wanted = wanted || 'random';
     this.#bill = init?.tavernBill === true;
-    this.#points = init?.tideRule === 'points';
+    this.#tide = ['points', 'draw'].includes(init?.tideRule) ? init.tideRule : 'auto';
     const players = this.#players = whole(init?.players, 2, 4, 4);
     this.#plan = {level, scheme, players, catsPerTeam: whole(init?.catsPerTeam, 1, 4, 4), seed,
       cratesPerRound: init?.cratesPerRound};
@@ -714,7 +721,7 @@ class Room {
   #roster() {
     this.#active = this.#time;
     this.#names = this.#teams().map(t => t?.name ?? '');
-    this.#cast({t: 'lobby', players: this.#players, names: this.#names, tavernBill:this.#bill,...(this.#points?{tidePoints:true}:{}),
+    this.#cast({t: 'lobby', players: this.#players, names: this.#names, tavernBill:this.#bill,...this.#tideNote,
       left: this.#countdown, aborted: this.#aborted});
   }
 
@@ -808,7 +815,7 @@ class Room {
     peer.seen = this.#time;
     this.#post(ws, {t: 'welcome', seat: peer.seat, players: this.#players, names: this.#names, e: this.#epoch,
       config: this.config ? this.#plan : null, held: this.#phase === 'hold', who: this.#waiting,
-      left: this.#left, r: this.#rounds, agreed: peer.agreed, tavernBill:this.#bill,...(this.#points?{tidePoints:true}:{})});
+      left: this.#left, r: this.#rounds, agreed: peer.agreed, tavernBill:this.#bill,...this.#tideNote});
     for (const text of this.#log.slice(have - this.#base)) this.#post(ws, text);
     if (this.config) this.#review(); else this.#roster();
     return peer;
@@ -1023,7 +1030,7 @@ class Room {
       this.seat = m.seat;
       this.#players = m.players;
       this.#bill = m.tavernBill === true;
-      this.#points = m.tidePoints === true;
+      this.#tide = m.tidePoints === true ? 'points' : m.tideAuto === true ? 'auto' : 'draw';
       if (!this.config) {
         this.#roll(m.names);
         if (m.config) this.#adopt(m.config);
@@ -1042,7 +1049,7 @@ class Room {
     } else if (!this.#online) this.#ws.terminate();
     else if (m.t === 'lobby') {
       this.#bill = m.tavernBill === true;
-      this.#points = m.tidePoints === true;
+      this.#tide = m.tidePoints === true ? 'points' : m.tideAuto === true ? 'auto' : 'draw';
       this.#aborted = m.aborted === true;
       // Clocks differ, so the time left is sent and counted down here. Only the host acts on it.
       const left = whole(m.left, 0, KEEP / 1000, 0);
