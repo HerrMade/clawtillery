@@ -129,7 +129,9 @@ Installation erhalten. Schließe weitere Kopien des Spiels aus diesem Ordner.
 „Installieren und schließen“ (U) beendet das Spiel und startet die neue
 Version im gleichen Ordner. Danach mit der Einladung erneut beitreten.
 Clawtillery.json mit Teams und Einstellungen bleibt lokal und wird übernommen.
-Die alte Version liegt daneben im Ordner Clawtillery-Vorher-… .
+Die alte Version liegt daneben im Ordner Clawtillery-Vorher-… . Er belegt
+fast 1 GB. Läuft die neue Version gut, kannst du ihn löschen. Hast du eigene
+Dateien in den Spielordner gelegt, hol sie vorher dort heraus.
 Wenn Windows Dateien sperrt, schließe die anderen Programme und versuche
 es erneut. Ältere Pakete ohne Versionsabgleich brauchen einmalig die ZIP.
 

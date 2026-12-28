@@ -375,7 +375,7 @@ async function recover(base,leaf,e){
       :'Die bisherige Version ist nicht vollständig lesbar und wird deshalb nicht gestartet.',
     (e.kept?'Der Spielordner heißt jetzt: ':'Spielordner: ')+home,'Teams und Einstellungen stehen dort unverändert in Clawtillery.json.',
     ...(fs.existsSync(stage)?['Der Download belegt noch Platz und kann weg, sobald das Spiel wieder läuft: '+stage]:[]),'',
-    whole?'Neuer Versuch: Ursache beheben, mit derselben Einladung beitreten und die Version erneut laden.'
+    whole?'Neuer Versuch: Ursache beheben und das Update noch einmal laden, im Menü über „Updates“ (U) oder über die Einladung des Gastgebers.'
       :locked?'Neuer Versuch: Virenschutz, Sicherung und offene Fenster beenden lassen, dann ClawtilleryUE.exe im Spielordner öffnen.'
       :'Neuer Versuch: Die vollständige ZIP in einen neuen Ordner entpacken und Clawtillery.json neben die neue ClawtilleryUE.exe kopieren.'].join('\r\n')};
 }
