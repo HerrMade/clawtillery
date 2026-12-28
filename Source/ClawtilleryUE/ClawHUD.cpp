@@ -435,6 +435,17 @@ namespace ClawSetupData
 		TEXT("Ehrw\u00FCrdige Hallen, unheilige Krallen.")
 	};
 	static_assert(UE_ARRAY_COUNT(MapNotes) == UE_ARRAY_COUNT(MapTable), "Every map needs one note");
+	// The same words as SCHEMES in sim.js, except for the crates: a number chosen here overrides that rule set.
+	static const TCHAR* const RuleNotes[] = {
+		TEXT("7 Waffen und 4 Hilfsmittel zum Start. Spezialwaffen gibt’s in Kisten."),
+		TEXT("Alle Waffen ab Runde eins, mehr Kisten und Vorräte. Schutz und Rettung sind begrenzt."),
+		TEXT("Raketen, Granaten und Luftangriffe für Distanzduelle."),
+		TEXT("Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter."),
+		TEXT("Mehr Bretter und Tunnel für deine Festung."),
+		TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7."),
+		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor.")
+	};
+	static_assert(UE_ARRAY_COUNT(RuleNotes) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one note");
 	static const TCHAR* const Grades[] = {TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer")};
 	constexpr int32 MapCount = static_cast<int32>(UE_ARRAY_COUNT(MapTable));
 	constexpr int32 RuleCount = static_cast<int32>(UE_ARRAY_COUNT(RuleTable));
@@ -556,9 +567,7 @@ FString FClawSetup::Hint() const
 	case Map: return FString(ClawSetupData::MapNotes[Value[Map]]);
 	case Rules:
 		if (bTideHelp) return bTidePoints ? TEXT("Würde die Flut alle holen, zählen zuerst die Katzen, dann die LP. Bei Gleichstand bleibt es remis.") : TEXT("Klassisch. Holt die Flut alle Teams zugleich, endet die Partie unentschieden.");
-		if (SchemeKey() == TEXT("quick")) { return FString(TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7.")); }
-		if (SchemeKey() == TEXT("cratechaos")) { return FString(TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor.")); }
-		return FString(TEXT("Das Regelwerk gilt f\u00FCr alle Teams."));
+		return FString(ClawSetupData::RuleNotes[Value[Rules]]);
 	case Bill:
 		return FString::Printf(TEXT("Wer ein Kr\u00FCgerl sprengt, zahlt %d LP am Ende seines n\u00E4chsten Zugs. ")
 			TEXT("Pfote und Bierdeckel reichen sie auch ans eigene Team weiter."), BillHp);

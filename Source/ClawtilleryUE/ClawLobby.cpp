@@ -72,6 +72,11 @@ namespace ClawLobbyUi
 	static const FLinearColor Muted = Srgb(154, 168, 194);
 	static const FLinearColor Alarm = Srgb(255, 84, 84);
 
+	static FString CatsText(int32 PerTeam)
+	{
+		return PerTeam == 1 ? FString(TEXT("1 Katze pro Team")) : FString::Printf(TEXT("%d Katzen pro Team"), PerTeam);
+	}
+
 	// Colour and name of a seat are fixed, see SEATS in runtime/Room.cjs.
 	static const FLinearColor SeatTint[MostSeats] = {Srgb(237, 69, 64), Srgb(64, 133, 242), Srgb(77, 204, 107), Srgb(250, 204, 64)};
 	static const TCHAR* const SeatColour[MostSeats] = {TEXT("Rot"), TEXT("Blau"), TEXT("Gr\u00FCn"), TEXT("Gelb")};
@@ -1052,7 +1057,7 @@ void AClawHUD::DrawAskHost()
 	Tile(EClawIcon::Map, Setup.Text(FClawSetup::Map), L, 330.f);
 	Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules), L + 344.f, 330.f);
 	Tile(EClawIcon::People, FString::Printf(TEXT("%d Spieler"), Seats), L + 688.f, 232.f);
-	Tile(EClawIcon::Cat, FString::Printf(TEXT("%d Katzen pro Team"), Setup.Value[FClawSetup::Cats]), L + 934.f, 290.f);
+	Tile(EClawIcon::Cat, CatsText(Setup.Value[FClawSetup::Cats]), L + 934.f, 290.f);
 
 	const FLinearColor StateColor = bHostChecking ? Gold : bHostReady ? Teal : Alarm;
 	Fill(Slot,L,Y+246.f,InW,130.f);
@@ -1427,7 +1432,7 @@ void AClawHUD::DrawLobby()
 	{
 		Tile(EClawIcon::Map, Setup.Text(FClawSetup::Map), L, TileW);
 		Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules) + (Memo.bTidePoints ? TEXT(" · Flutpunkte") : TEXT("")), L + TileW + 16.f, TileW);
-		Tile(EClawIcon::Cat, FString::Printf(TEXT("%d Katzen pro Team"), Setup.Value[FClawSetup::Cats]), L + 2.f * (TileW + 16.f), TileW);
+		Tile(EClawIcon::Cat, CatsText(Setup.Value[FClawSetup::Cats]), L + 2.f * (TileW + 16.f), TileW);
 		if (bNextMap)
 		{
 			// As in the setup: the tile goes forward, the left arrow goes back.
