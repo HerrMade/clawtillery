@@ -25,6 +25,8 @@
   // Barrel tips relative to the grip, in the same model coordinates as Art.
   const barrels={clawShotgun:[19,3,0],alleySMG:[17.2,3.9,0],yarnRocket:[18,3,0],
     laserMissile:[17.8,3,0],sniper:[21,3,0],iceCannon:[16,3,0],flamethrower:[17,3,0]};
+  // Seconds the view stays with the last hit, and how far it still glides to the cat of the next turn.
+  const LINGER=.6, NEXT_DOOR=240;
 
   class Effects {
     constructor(root,rng,high) {
@@ -2382,6 +2384,13 @@
 
         rate=swoop?7:22;
       }
+      // The next turn often begins a few pictures after the last hit. Going back to the shooter for that long
+      // is only a flash, so stay with the scene for a moment.
+      const watched=['chase','impact','knockback'].includes(this.mode);
+      if(mode!=='follow' || turn.phase!=='settle' || !watched || !(ui.myTurn || this.calm))this.lingerAt=undefined;
+      else if(time(t,this.lingerAt??=t)<LINGER) {
+        mode=this.mode;eye=this.eye.slice();target=this.focus.slice();fov=cam.fov;
+      }
       if(mode!==this.mode) {
         this.boomLength=Infinity;
         if(mode==='swing' && (this.mode==='aim'||this.mode==='target')){this.eye=eye.slice();this.focus=target.slice();}
@@ -2392,8 +2401,10 @@
           this.arc=min(180,.18*V.len(V.sub(this.eye,eye)));
         }
       }
-      // The calm camera cuts to the next cat instead of racing across the map.
-      if(this.calm && mode==='follow' && (this.lastSubject!==rig || this.mode==='intro')) {
+      // The calm camera cuts to the next cat instead of racing across the map. So does the normal one for the
+      // player's own turn when she stands far away, just as it does after a hit.
+      const across=ui.myTurn && this.mode==='follow' && V.len(V.sub(this.eye,eye))>NEXT_DOOR;
+      if((this.calm || across) && mode==='follow' && (this.lastSubject!==rig || this.mode==='intro')) {
         this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;
       }
       // The opening flight ends far above the map. From there the lens sets off gently, comes round the cat instead
