@@ -358,3 +358,17 @@ test('a cat keeps sliding where the wall is measured slightly off', () => {
     assert.ok(Math.hypot(cat.x - start.x, cat.z - start.z) > 20, `yaw ${yaw}: stuck at ${at(cat)}`);
   }
 });
+
+test('a cat running along a wall does not stick to it', () => {
+  // The wall was exactly beside her. She stood still, a few degrees to either side the way was open.
+  for (const [level, x, y, z, yaw] of [
+    ['kitchen', 991.94, 273.6, 254.57, -0.892], ['abbey', 1309.71, 166.11, 1412.05, 0.876],
+  ]) {
+    const world = open(level, 611);
+    for (const turn of [-.03, 0, .03]) {
+      const cat = Object.assign(world.cat(x, y, z), {grounded: true, state: 'idle', yaw: yaw + turn});
+      for (let i = 0; i < 48; i++) advance(world, cat, true, level + ' wall');
+      assert.ok(Math.hypot(cat.x - x, cat.z - z) > 40, `${level}, turned ${turn}: stuck at ${at(cat)}`);
+    }
+  }
+});

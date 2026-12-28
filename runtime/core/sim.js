@@ -1887,8 +1887,9 @@
         }
         // Slide along a wall of terrain the way props already allow. Head-on the cat still stops.
         const n=T.sphereNormal(nx,cat.y+rise,nz,CAT_HIT+1.5), q=n[0]*n[0]+n[2]*n[2];
-        const inward=q<.001?0:(go[0]*n[0]+go[1]*n[2])/q;
-        if(inward<0){
+        // Along the wall a block can still be in the way, with a normal that points sideways or even ahead.
+        const inward=q<.001?0:Math.min(0,(go[0]*n[0]+go[1]*n[2])/q);
+        if(q>=.001){
           // The wall is measured from coarse blocks. Where it is a little off, lean away further.
           const x0=cat.x, z0=cat.z;
           for(const lean of [.1,.25,.45]){
