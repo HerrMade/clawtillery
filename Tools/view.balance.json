@@ -78,11 +78,11 @@
   },
   {
     "find": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n",
-    "replace": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n      if(rattle && !snap && abs(dy)<7)\n        this.p[1]=clamp(lerp(y,sample.y,approach(6,dt)),sample.y-1.3*rattle,sample.y+1.3*rattle);\n"
+    "replace": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n      // A low frame rate must not amplify the short vertical pulse from a single sample.\n      if(rattle && !snap && abs(dy)<7)\n        this.p[1]=clamp(lerp(y,sample.y,approach(6,min(dt,1/60))),sample.y-1.3*rattle,sample.y+1.3*rattle);\n"
   },
   {
     "find": "      if(rig && e.e==='land') {\n        const duplicate=",
-    "replace": "      if(rig && e.e==='land') {\n        if(!e.hard && rig.hopping())return;\n        const duplicate="
+    "replace": "      if(rig && e.e==='land') {\n        if(!e.hard)rig.groundAt=t; // A landing can fall between two drawn frames.\n        if(!e.hard && rig.hopping())return;\n        const duplicate="
   },
   {
     "find": "    talk(voice,dt) {\n",

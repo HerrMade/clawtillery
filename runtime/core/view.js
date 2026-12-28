@@ -936,8 +936,9 @@
       const y=this.p[1];
       this.p=V.lerp(this.p,xyz(sample),snap?1:blend);
       if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));
+      // A low frame rate must not amplify the short vertical pulse from a single sample.
       if(rattle && !snap && abs(dy)<7)
-        this.p[1]=clamp(lerp(y,sample.y,approach(6,dt)),sample.y-1.3*rattle,sample.y+1.3*rattle);
+        this.p[1]=clamp(lerp(y,sample.y,approach(6,min(dt,1/60))),sample.y-1.3*rattle,sample.y+1.3*rattle);
       const yawStep=wrapped((flyingJet?sample.yaw:c.yaw)-this.yaw)*(walking && !snap && !this.view.aiming ? approach(26,dt):blend);
       this.yaw+=yawStep;
       this.turnLag=lerp(this.turnLag,clamp(yawStep/max(.001,dt*4),-1,1),approach(9,dt));
@@ -2984,6 +2985,7 @@
       // On borderline slopes the same resting contact can emit 'land'
       // every tick. Don't restart the squash and dust until contact breaks.
       if(rig && e.e==='land') {
+        if(!e.hard)rig.groundAt=t; // A landing can fall between two drawn frames.
         if(!e.hard && rig.hopping())return;
         const duplicate=!e.hard && time(t,rig.contactAt)<.11 &&
           V.len(V.sub(rig.p,rig.contactPos))<1;

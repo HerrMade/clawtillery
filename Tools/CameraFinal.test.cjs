@@ -525,7 +525,7 @@ test('the view past a shelf never ends up behind a cat beside the charge',t=>{
    assert.ok(along<8||size(sub(to,ray.map(x=>x*along)))>=15,'the cat fills the picture');
  }
 });
-for(const [x,z] of [[475,739],[1322,968]])test(`a run along a slope too steep to stand on is drawn smoothly and without landings (${x}, ${z})`,t=>{
+for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run along a slope too steep to stand on is drawn smoothly and without landings at ${hz} Hz (${x}, ${z})`,t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-hop-')),host=new Host(dir);
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
   const step=(steps,more)=>host.frame({width:1280,height:720,quality:'low',steps,inputs:[],...more});
@@ -537,9 +537,10 @@ for(const [x,z] of [[475,739],[1322,968]])test(`a run along a slope too steep to
   step(30);
   step(1,{inputs:[{key:'W',down:true}]});
   let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded;const y=[];
-  for(let i=0;i<90;i++) {
-    const frame=step(1);
-    if(i<30){ground=cat.grounded;continue;}
+  const cadence=beat(hz);
+  for(let i=0;i<hz*1.5;i++) {
+    const frame=step(cadence[i%cadence.length]);
+    if(i<hz*.5){ground=cat.grounded;continue;}
     hops+=cat.grounded!==ground;ground=cat.grounded;
     thuds+=(frame.fx||[]).filter(e=>e.id==='land').length;
     const drawn=host.scene.view.cats.get(cat.id).p[1];
