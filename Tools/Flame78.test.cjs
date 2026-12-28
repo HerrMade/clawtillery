@@ -132,3 +132,43 @@ test('a view without an arena sends no jet',()=>{
  s.view={quality:'low',state:{objs:[],turn:{phase:'aim'},terrain:null},objects:new Map()};
  assert.equal(s.combustion([],1/60,{},[]).jets,'');
 });
+test('every danger circle lies on the ground, on land and below a roof',t=>{
+ // Unreal has no terrain shader that could paint the circle, so all of it has to be drawn as dashes.
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-ue-ring-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ let covered=0,open=0;
+ for(const level of ['backyard','tavern']) {
+   const h=new Host(dir),step=(steps,extra={})=>h.frame({inputs:[],steps,width:1280,height:720,...extra});
+   step(0,{quality:'high',init:{level,seed:5,players:4,catsPerTeam:4}});
+   for(let i=0;i<6;i++)step(8);
+   const {sim}=h.match,{view}=h.scene,{terrain}=sim,r=40;
+   const floor=(x,y,z)=>terrain.solid(x,y,z)&&!terrain.solid(x,y+6,z);
+   const spots=sim.cats.map(c=>({x:c.x,y:c.y-10,z:c.z}));
+   // Places on a floor that has a ceiling or a roof within the reach of the circle.
+   for(let x=60;x<sim.level.width-60&&spots.length<40;x+=40)for(let z=60;z<sim.level.depth-60;z+=40)
+     for(let y=sim.turn.waterLevel+8;y<240;y+=6)if(floor(x,y,z)&&terrain.topAt(x,z)>y+30&&terrain.topAt(x,z)<y+66)spots.push({x,y:y+3,z});
+   for(const at of spots) {
+     const now=sim.time;
+     sim.arena.effects=[{type:'bigPaw',team:0,owner:0,...at,r,born:now,start:now+60,until:now+90,pending:true}];
+     step(0);step(1);
+     const mesh=view.toyMeshes.get('dash'),eye=view.camera.pos;
+     const dashes=view.toyNodes.filter(n=>n.parent&&n.mesh===mesh&&n.pos[0]===at.x&&n.pos[2]===at.z&&n.scale[0]===r);
+     const flat=view.toyNodes.some(n=>n.parent&&n.mesh!==mesh&&n.pos[0]===at.x&&n.pos[2]===at.z&&(n.scale[0]===r));
+     if(flat&&!dashes.length)continue; // level ground gets one whole ring
+     const near=Array.from({length:28},(_,j)=>{
+       const a=j*Math.PI/14-sim.time*.18;return Math.hypot(at.x+r*Math.cos(a)-eye[0],at.y-eye[1],at.z+r*Math.sin(a)-eye[2]);
+     }).filter(d=>d<90).length;
+     assert.ok(dashes.length>=28-near,`${level}: only ${dashes.length} of 28 dashes around ${JSON.stringify(at)}`);
+     for(const n of dashes) {
+       const a=-n.rot[1],x=at.x+r*Math.cos(a),z=at.z+r*Math.sin(a),y=n.pos[1];
+       assert.ok(!terrain.solid(x,y,z),`${level}: a dash is inside the ground`);
+       const top=terrain.topAt(x,z);
+       if(top<=sim.turn.waterLevel)continue;
+       if(terrain.solid(x,y-5,z))open++;
+       if(top>y+20){covered++;assert.ok(terrain.solid(x,y-5,z),`${level}: a dash floats below a roof`);}
+     }
+   }
+ }
+ assert.ok(open>300,`only ${open} dashes on the ground`);
+ assert.ok(covered>20,`only ${covered} dashes below a roof`);
+});

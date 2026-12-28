@@ -711,13 +711,15 @@
     // Weapon areas are collected first, then painted onto the terrain.
     const zones=[];
     const zone=(p,r,color,strength,first)=>zones[first?'unshift':'push']([p,r,color,strength]);
-    const grounded=(x,y,z,band)=>{
-      const water=s.turn.waterLevel;
-      for(let h=0;h<=band;h+=6){
-        if(y-h>=water && s.terrain.solid(x,y-h,z))return true;
-        if(y+h>=water && s.terrain.solid(x,y+h,z))return true;
+    // The surface closest to height y, so a circle below a roof stays on the floor.
+    const footing=(x,y,z,band)=>{
+      const top=h=>s.terrain.solid(x,h,z)&&!s.terrain.solid(x,h+3,z);
+      for(let d=0;d<=band;d+=3)for(const h of [y-d,y+d])if(top(h)){
+        let low=h,high=h+3;
+        for(let i=0;i<4;i++){const m=(low+high)/2;if(s.terrain.solid(x,m,z))low=m;else high=m;}
+        return high;
       }
-      return false;
+      return s.terrain.topAt?.(x,z)??y;
     };
     if(arena.stops?.length && arena.stage<arena.stops.length){
       for(let j=arena.stage;j<arena.stops.length;j++){
@@ -1046,8 +1048,8 @@
         }
       }
     }
-    // The first four areas are painted by the terrain shader. Follow local
-    // elevations with instanced dashes where it cannot reach (including water).
+    // The browser paints the first four areas in its terrain shader. Unreal has no such paint, so
+    // every circle follows the local elevations with instanced dashes, on land as well as on water.
     const paint=view.env.zones ||= {count:0,areas:new Float32Array(16),colors:new Float32Array(16)};
     paint.count=min(4,zones.length);
     const decks=s.level&&CT.Levels?.ferries?.(s.level,s.time);
@@ -1061,14 +1063,17 @@
       for(let j=0;j<28;j++){
         const a=j*TAU/28-now*.18,x=p[0]+r*cos(a),z=p[2]+r*sin(a);
         const deck=decks?.find(d=>Math.abs(x-d.x)<=d.hx&&Math.abs(z-d.z)<=d.hz&&d.y>s.turn.waterLevel);
-        if(i<4&&!deck&&grounded(x,p[1],z,band))continue;
-        const surface=deck?.y??s.terrain.topAt?.(x,z)??p[1];
+        const surface=deck?.y??footing(x,p[1],z,band);
         const h=max(surface,s.turn.waterLevel)+max(2.4,r*.026);
         low=min(low,h);high=max(high,h);
         open.push([a,h]);
       }
       if(open.length===28&&high-low<1)ring([p[0],high,p[2]],r,color,strength);
-      else for(const [a,h] of open)draw('dash',[p[0],h,p[2]],r,[0,-a,0],color,strength,.56);
+      // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.
+      else for(const [a,h] of open){
+        const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));
+        if(near>24)draw('dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);
+      }
     });
     while(pool.length>count)view.root.remove(pool.pop());
   }
