@@ -117,6 +117,34 @@ function markHazards(view,scene) {
     return {root,body,band,clear:body.alpha};
   });
 }
+// The core clears the scenery in front of the cat whose turn it is. A cat thrown behind a counter or a palm
+// stayed hidden for her whole flight, although the lens follows her. near keeps the way to her closed, or
+// everything between two ends of the map would vanish for a moment. width is the free lane, short its end.
+const FLIGHT={near:260,width:6,short:10,step:6};
+function clearFlight(view,{props,decals}) {
+  const {state,director,camera:{pos}}=view;
+  if(view.overview||director.mode!=='knockback')return;
+  const cat=state.cats.find(c=>c.id===director.knocked&&c.alive);
+  if(!cat)return;
+  const way=[cat.x-pos[0],cat.y+4-pos[1],cat.z-pos[2]],far=Math.hypot(...way),end=far-FLIGHT.short;
+  if(far>FLIGHT.near||end<=0)return;
+  const {level}=state,flat=Math.hypot(way[0],way[2])**2||1;
+  const hides=(p,index)=>{
+    const dx=p.x-pos[0],dz=p.z-pos[2],t=Math.max(0,Math.min(1,(dx*way[0]+dz*way[2])/flat));
+    if(Math.hypot(dx-way[0]*t,dz-way[2]*t)>p.r*1.5+FLIGHT.width)return false;
+    for(let d=0;d<end;d+=FLIGHT.step)
+      if(CT.Levels.contact(state,...pos.map((v,i)=>v+way[i]*d/far),FLIGHT.width,null,index))return true;
+    return false;
+  };
+  props.forEach((n,i)=>{const node=n.children[0];if(node.visible&&hides(level.props[i],i))node.visible=false;});
+  for(const n of decals) {
+    const {cover,branches}=n.userData;
+    if(n.visible&&(branches||(cover?[cover]:[])).some(p=>{
+      const i=level.fixtures?.indexOf(p)??-1;
+      return i>=0&&hides(p,level.props.length+i);
+    }))n.visible=false;
+  }
+}
 class NativeView extends CT.View {
   get mesher() { return this[MESHER]; }
   set mesher(mesher) {
@@ -131,6 +159,7 @@ class NativeView extends CT.View {
   }
   update(...args) {
     super.update(...args);
+    if(this[STAGE])clearFlight(this,this[STAGE]);
     // A prop that broke or lost its ground cannot go off any more. Opacity is not inherited.
     for(const {root,body,band,clear} of this[STAGE]?.hazards||[]) {
       band.visible=root.userData.fall==null;
@@ -151,4 +180,4 @@ function createView(sim,quality='ultra') {
   v.ready=true;
   return v;
 }
-module.exports={createView};
+module.exports={createView,clearFlight};
