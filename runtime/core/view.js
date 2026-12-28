@@ -2403,7 +2403,7 @@
       // player is meant to see yet, and clipping there would drop the lens to the ground in one picture.
       const led=this.eyeWas ? V.len(V.sub(this.eye,this.eyeWas)) : Infinity;
       this.eyeWas=this.eye.slice();
-      if(!close && (mode==='follow'||mode==='impact'||(mode==='chase' && proj?.type==='sunbeam')) && !(highShot && shaken[1]>level.height+5)) {
+      if(!close && (mode==='follow'||(mode==='chase' && proj?.type==='sunbeam')) && !(highShot && shaken[1]>level.height+5)) {
         const terrain=view.state.terrain,open=p=>p[1]>turn.waterLevel+6 && !terrain.sphereHit(...p,5);
         const ray=V.sub(shaken,target),travel=V.len(V.sub(this.focus,target))>52;
         if((travel || !terrain.rayCast(target,V.norm(ray),V.len(ray))) && open(shaken))cam.pos=shaken;
