@@ -291,3 +291,29 @@ test('the distance limit has hysteresis and other views stay untouched',()=>{
  director.mode='follow';director.lastSubject={};assert.deepEqual(look(32),[false,true]);
  director.lastSubject=rig;rig.hideBody=false;assert.deepEqual(look(60),[false,true]);
 });
+// The smoke that marks a crate from afar used to stand as a wall across the picture of a cat beside it.
+test('the smoke of a crate fades right before the lens and stays a signal from afar',t=>{
+ const fs=require('node:fs'),path=require('node:path'),{Host}=require('../runtime/Host.cjs');
+ const cache=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-smoke-'));
+ const h=new Host(cache),size={width:1280,height:720},go=n=>h.frame({...size,steps:n,inputs:[]});
+ t.after(()=>{h.scene?.closeTiles?.();fs.rmSync(cache,{recursive:true,force:true,maxRetries:3});});
+ h.frame({...size,steps:0,inputs:[],init:{level:'backyard',seed:11,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,crateRate:0}});
+ const s=h.match.sim;
+ for(let i=0;i<300&&s.turn.phase!=='aim';i++)go(4);
+ const {parts}=h.scene.view.fx,c=s.activeCat(),tint=[.25,.67,1]; // the blue of a utility crate
+ const thickest=back=>{
+   const x=c.x-back*Math.cos(c.yaw),z=c.z-back*Math.sin(c.yaw);
+   s.objs=[{id:s.nextId++,kind:'crate',type:'utility',x,y:c.y,z,vx:0,vy:0,vz:0,yaw:0,spin:0,landed:true,rest:true,team:-1,round:1}];
+   parts.length=0;
+   let most=0;
+   for(let i=0;i<60;i++) {
+     go(2);
+     for(const p of h.scene.view.fx.parts)
+       if(p.r===tint[0]&&p.g===tint[1]&&p.b===tint[2]&&p.start===6)most=Math.max(most,p.alpha);
+   }
+   return most;
+ };
+ const near=thickest(60),away=thickest(-320);
+ assert.ok(near<.2,`beside the lens: ${near.toFixed(2)}`);
+ assert.ok(away>.4,`from afar: ${away.toFixed(2)}`);
+});

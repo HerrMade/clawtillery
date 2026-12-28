@@ -59,5 +59,9 @@
   {
     "find": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n",
     "replace": "          eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);\n          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n"
+  },
+  {
+    "find": "          fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,o.trig?.26:.48);\n          if(rare)fx.shape(",
+    "replace": "          // The smoke leads to a crate from afar. Right before the lens it would be a wall across the picture.\n          const clear=smooth(50,190,V.len(V.sub(this.camera.pos,origin)));\n          if(clear>.04)fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,(o.trig?.26:.48)*clear);\n          if(rare&&clear>.3)fx.shape("
   }
 ]

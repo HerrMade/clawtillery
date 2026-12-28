@@ -3179,8 +3179,10 @@
           rec.flare=t+(rare?.09:.14);
           const origin=V.add(pos,[0,o.landed?19:52,0]);
           const wind=this.state.turn.wind;
-          fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,o.trig?.26:.48);
-          if(rare)fx.shape('star',V.add(origin,[13*sin(5*t),3,13*cos(5*t)]),smoke,2.2,0,.68,[0,25,0]);
+          // The smoke leads to a crate from afar. Right before the lens it would be a wall across the picture.
+          const clear=smooth(50,190,V.len(V.sub(this.camera.pos,origin)));
+          if(clear>.04)fx.dot(origin,smoke,6,1.32,[wind[0]*12+sin(5*t)*6,36,wind[1]*12],-3,false,13,(o.trig?.26:.48)*clear);
+          if(rare&&clear>.3)fx.shape('star',V.add(origin,[13*sin(5*t),3,13*cos(5*t)]),smoke,2.2,0,.68,[0,25,0]);
           if(fake)fx.dot(V.add(pos,[7,25,3]),[1,.74,.15],2.4,.4,[7,16,2],34,true,-3);
         }
         if(o.trig&&fake)model.emissive=.6+.55*sin(t*37);
