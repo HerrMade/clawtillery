@@ -153,6 +153,10 @@
     "replace": "      // The follow boom is wider than one ray. Where only its edge brushes a bank it would pull the lens\n      // into the fur, so rest a little higher. If no height suits the whole boom, one ray decides.\n      const across=aim(yaw+PI/2);\n      const wide=angle=>{\n        const dir=aim(yaw,angle);\n        for(const from of [V.add(pivot,[0,6,0]),along(pivot,across,5),along(pivot,across,-5)]) {\n          const hit=terrain.rayCast(from,dir,radius);\n          if(hit && hit.dist>4 && hit.dist-4<goal) return false;\n        }\n        return true;\n      };\n      let thin=false;\n      const fits=(angle,length)=>{\n        if(length<goal) return false;\n        if(!boom || wide(angle)) return true;\n        thin=true;\n        return false;\n      };\n      let best=pitch, score=room(pitch);\n      if(fits(pitch,score)) return pitch===requested"
   },
   {
+    "find": "      } else this.hillLift=0;\n      this.lastSubject=rig;\n",
+    "replace": "      } else this.hillLift=0;\n      // Shortly before the lens gets to a blast, clipping may still drop it into the crater, and it creeps out\n      // of there again. If the place it is heading for shows the blast, go there right away.\n      if(mode==='impact' && this.mode===mode && V.len(V.sub(cam.pos,previousEye))>led+60) {\n        const terrain=view.state.terrain,ray=V.sub(eye,target),reach=V.len(ray);\n        if(V.len(V.sub(cam.pos,target))<.6*reach && eye[1]>turn.waterLevel+6 && !terrain.sphereHit(...eye,5) &&\n            !terrain.rayCast(target,V.norm(ray),reach)) {\n          this.eye=eye.slice();this.focus=target.slice();this.eyeWas=eye.slice();cam.pos=eye.slice();\n        }\n      }\n      this.lastSubject=rig;\n"
+  },
+  {
     "find": "          if(r>=goal) {\n            for(let k=0;k<3;k++) {\n              const mid=(a+b)/2;\n              if(room(mid)>=goal) b=mid; else a=mid;",
     "replace": "          if(fits(b,r)) {\n            for(let k=0;k<3;k++) {\n              const mid=(a+b)/2;\n              if(fits(mid,room(mid))) b=mid; else a=mid;"
   },
