@@ -475,7 +475,10 @@ def sky(name, lite=False):
         body = mul(body, add(number(1), mul(mul(crest, crest), scalar('Flare', 1))))
     # All columns meet at the zenith. Fade to the average of the top rows before they pinch.
     crown = tap(node('Constant2Vector', r=.5, g=.06), 8)
-    body = mul(blend(body, crown, ease(add(mul(rise, number(2.8)), number(-1.4)))), grade)
+    body = blend(body, crown, ease(add(mul(rise, number(2.8)), number(-1.4))))
+    # The night picture is neon blue. DressSky takes part of its colour out.
+    plain = binary('DotProduct', body, node('Constant3Vector', constant=u.LinearColor(.3, .59, .11, 1)))
+    body = mul(blend(plain, body, scalar('Colour', 1)), grade)
     low = mist
     if not lite:
         # Backlight around the real key light. It scales the painted clouds and keeps their detail.
@@ -503,7 +506,7 @@ def sky(name, lite=False):
     u.log('Clawtillery generated ' + key)
 
 
-def generate(name, water=False, spark=False, solid=False, ground=False, fur=False, lite=False, edge=False):
+def generate(name, water=False, spark=False, solid=False, ground=False, fur=False, lite=False, edge=False, matt=False):
     key = folder + '/' + name
     material = assets.load_asset(key) if assets.does_asset_exist(key) else (
         u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew()))
@@ -1057,6 +1060,51 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 base = mul(mul(base, mul(grain, patch)), add(number(1), mul(speck, near)), -1500)
                 flank = blend(vec(.78, .76, .8), vec(1, 1, 1), link(up, node('Saturate', -1900)))
                 base = mul(base, flank, -1300)
+            if matt:
+                material.set_editor_property('tangent_space_normal', False)
+                # Weathered scenery: stains, rain streaks, scuffs and dust. The pattern lives in model space,
+                # so it has no seams and stays put on moving parts.
+                def scatter(scale, levels):
+                    return link(mul(place, scale if not isinstance(scale, (int, float)) else number(scale), -2000),
+                                node('Noise', -1900, scale=1.0, levels=levels, turbulence=False,
+                                     output_min=-1.0, output_max=1.0))
+
+                def ramp(expr, low, high):
+                    return sat(mul(add(expr, number(-low)), number(1 / (high - low))))
+
+                height = node('ComponentMask', -2300, r=True, g=False, b=False, a=False)
+                link(node('TextureCoordinate', -2600, coordinate_index=1), height)
+                place = node('AppendVector', -2200)
+                link(uv, place, 'A')
+                link(height, place, 'B')
+                place = mul(mul(place, number(100), -2150), param('Density', 1), -2100)
+                close = sat(binary('Divide', number(520), node('PixelDepth', -2600), -1900))
+                stain, grain = scatter(.022, 3), mul(scatter(1.7, 2), close)
+                fine = mul(scatter(6.5, 1), mul(close, close))
+                scuff = mul(ramp(scatter(.38, 3), .50, .56), close)
+                upright = link(sat(mul(link(up, node('Abs', -2200)), number(1.6))), node('OneMinus', -1150))
+                streak = mul(ramp(scatter(vec(.60, .60, .03), 2), .10, .7), upright)
+                dust = mul(ramp(up, .55, .95), ramp(stain, -.35, .45))
+                grey = binary('DotProduct', base, vec(.3, .59, .11), -1400)
+                aged = blend(base, grey, number(.10))
+                mottle = add(number(1), add(mul(stain, number(.17)), add(mul(grain, number(.045)), mul(fine, number(.05)))))
+                aged = mul(mul(aged, mottle), add(number(1), mul(streak, number(-.15))))
+                aged = mul(aged, add(number(1), mul(scuff, number(.09))))
+                aged = blend(aged, add(mul(aged, number(.8)), vec(.052, .047, .038)), mul(dust, number(.32)))
+                base = blend(aged, base, sat(glow))
+
+                # Bump from screen derivatives of a height in world units. The epsilon keeps grazing pixels finite.
+                rise = add(add(mul(grain, number(.045)), mul(fine, number(.022))), mul(scuff, number(-.03)))
+                facet = link(node('VertexNormalWS', -2600), node('Normalize', -2400))
+                spot = node('WorldPosition', -2900)
+                du, dv = link(spot, node('DDX', -2700)), link(spot, node('DDY', -2700))
+                across, down = binary('CrossProduct', dv, facet, -2500), binary('CrossProduct', facet, du, -2500)
+                area = binary('DotProduct', du, across, -2300)
+                slope = add(mul(across, link(rise, node('DDX', -700))), mul(down, link(rise, node('DDY', -700))))
+                slope = mul(slope, binary('Divide', area, add(mul(area, area), number(1e-9)), -1400))
+                slope = link(slope, node('Clamp', -500, min_default=-.4, max_default=.4))
+                bent = link(binary('Subtract', facet, slope, -450), node('Normalize', -400))
+                output(mul(bent, node('TwoSidedSign', -2600), -300), 'NORMAL')
             shade = base
             light = mul(base, glow)
             if textured:
@@ -1065,6 +1113,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
             elif ground and lite:
                 light = add(light, mul(mul(base, vec(.05, .055, .065)), lit))
             rough = worn if textured else number(.86 if ground else .5)
+            if matt:
+                rough = add(add(number(.60), mul(stain, number(.16))), add(mul(grain, number(.10)), mul(dust, number(.16))))
+                rough = link(add(rough, mul(streak, number(-.08))), node('Clamp', -500, min_default=.3, max_default=1.0))
             if not ground:
                 coat = mul(param('Coat', 0), lit)
                 if fur:
@@ -1461,6 +1512,7 @@ else:
         sky('M_SkyLite', lite=True)
     generate('M_Paint')
     generate('M_Solid', solid=True)
+    generate('M_Weathered', solid=True, matt=True)
     generate('M_CrewRim', solid=True, edge=True)
     generate('M_Coat', solid=True, fur=True)
     groom('M_Strand')
