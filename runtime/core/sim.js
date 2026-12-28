@@ -69,7 +69,7 @@
     tomcatAce: { name: "Kater-Ass", cat: 'Launchers', kind: 'instant', boom: [69,74], ammo: 1, minRound: 2, desc: "Klick zum Starten und heb ab. Lenk mit WASD, klick bei SCHARF zum Zünden. Aufschläge knallen immer." },
     fishbone: { name: "Grätenbumerang", cat: 'Launchers', kind: 'power', speed: 810, boom: [28, 34], ammo: 2, desc: "Wirf die Gräte, sie fliegt hinaus und schwingt zurück. Pass auf deine eigenen Schnurrhaare auf!" },
     hairball: { name: "Haarballgranate", cat: 'Throwables', kind: 'power', speed: 895, fuse: true, boom: [56, 48], ammo: -1, desc: "Springt um Ecken und trifft eine größere Fläche als die Wollrakete. Stell den Zünder mit 1–5 ein." },
-    catnipCluster: { name: "Minz-Streubombe", cat: 'Throwables', kind: 'power', speed: 895, fuse: true, boom: [36, 28], ammo: 3, desc: "Wirf sie und sie zerplatzt in fünf Katzenminz-Minibomben. Geteiltes Leid ist fünffaches Leid." },
+    catnipCluster: { name: "Minz-Streubombe", cat: 'Throwables', kind: 'power', speed: 895, fuse: true, boom: [56, 28], ammo: 3, desc: "Wirf sie und sie zerplatzt in fünf Katzenminz-Minibomben. Geteiltes Leid ist fünffaches Leid." },
     saintBell: { name: "St. Schnurrs Glocke", cat: 'Throwables', kind: 'power', speed: 805, fixedFuse: 3, boom: [113,94], ammo: 1, minRound: 2, desc: "Wirf sie und gönn ihr drei Sekunden plus kurzen Chor. Der letzte Schlag reißt einen Krater in Domgröße." },
     sardineSwarm: { name: "Sardinenschwarm", cat: 'Throwables', kind: 'power', speed: 835, boom: [49,38], ammo: 1, desc: "Wirf ihn auf Land oder Wasser. Er teilt sich in fünf Sardinen, die flach dahinhüpfen und nacheinander hochgehen." },
     milkBomb: { name: "Milchkannen-Bombe", cat: 'Throwables', kind: 'power', speed: 755, fixedFuse: 4, boom: [125, 100], ammo: 1, minRound: 3, desc: "Gewaltig. Setz sie mit Bedacht ein, denn Milch verschütten ist hier das kleinere Problem." },
@@ -95,7 +95,7 @@
     ...(CT.Arsenal?{chainTuna:{impact:true,spin:7,boom:W.chainTuna.boom},litter:{impact:true,spin:5,boom:W.litter.boom}}:{}),
     yarnRocket: { impact: true, wind: 1, boom: [48, 50], catImpulse: .79 },
     hairball: { bounce: 0.45, boom: W.hairball.boom, spin: 8 },
-    catnipCluster: { bounce: 0.45, boom: [36, 28], spin: 8, cluster: 5 },
+    catnipCluster: { bounce: 0.45, boom: [56, 28], spin: 8, cluster: 5 }, // as wide as the hairball
     catnipBomblet: { impact: true, catDelay: .10, wind: 0.4, boom: [40, 22], spin: 10 },
     laserMissile: { impact: true, homing: true, boom: [44, 48] },
     fishbone: { impact: true, boomerang: true, boom: [28, 34], spin: 14 },

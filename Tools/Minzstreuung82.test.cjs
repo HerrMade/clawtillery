@@ -47,3 +47,13 @@ test('the find from the crate beats the hairball on a direct hit and in the area
   assert.ok(mid[0] < mid[1], text);
   assert.ok(far[0] > far[1] + 3, text);
 });
+
+test('the first burst reaches as far as the hairball, so a near miss still hurts', () => {
+  assert.deepEqual(CT.WEAPONS.catnipCluster.boom, CT.PROJ.catnipCluster.boom);
+  assert.equal(CT.PROJ.catnipCluster.boom[0], CT.PROJ.hairball.boom[0]);
+  const at = d => [burst('catnipCluster', d).loss, burst('hairball', d).loss];
+  for (const d of [30, 45]) {
+    const [mint, ball] = at(d);
+    assert.ok(mint > ball * .7, `${d}: ${mint} against ${ball}`);
+  }
+});

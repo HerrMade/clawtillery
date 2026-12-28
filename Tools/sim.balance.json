@@ -383,5 +383,13 @@
  {
   "find": "const a = this.rng() * Math.PI * 2, s = 80 + this.rng() * 120;",
   "replace": "const a = this.rng() * Math.PI * 2, s = 25 + this.rng() * 50; // about 1.5 s in the air, lands 35 to 130 units out"
- }
+ },
+  {
+    "find": "speed: 895, fuse: true, boom: [36, 28], ammo: 3",
+    "replace": "speed: 895, fuse: true, boom: [56, 28], ammo: 3"
+  },
+  {
+    "find": "catnipCluster: { bounce: 0.45, boom: [36, 28], spin: 8, cluster: 5 },",
+    "replace": "catnipCluster: { bounce: 0.45, boom: [56, 28], spin: 8, cluster: 5 }, // as wide as the hairball"
+  }
 ]
