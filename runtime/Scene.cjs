@@ -189,6 +189,60 @@ class Sight {
    return veils;
  }
 }
+// Closest distance from a point to the triangles, or r if none is nearer.
+function clearance(data,[x,y,z],r) {
+ for(let i=0;i<data.length;i+=27) {
+   // Nearly all triangles fail one of these plain bounds.
+   if(Math.min(data[i],data[i+9],data[i+18])>x+r||Math.max(data[i],data[i+9],data[i+18])<x-r) continue;
+   if(Math.min(data[i+1],data[i+10],data[i+19])>y+r||Math.max(data[i+1],data[i+10],data[i+19])<y-r) continue;
+   if(Math.min(data[i+2],data[i+11],data[i+20])>z+r||Math.max(data[i+2],data[i+11],data[i+20])<z-r) continue;
+   const p=[0,9,18].map(k=>[data[i+k]-x,data[i+k+1]-y,data[i+k+2]-z]);
+   const n=cross3(minus(p[1],p[0]),minus(p[2],p[0])),area=dot3(n,n);
+   // Above the face the plane is nearest, otherwise one of the edges.
+   if(area>1e-9&&p.every((a,k)=>dot3(cross3(minus(p[(k+1)%3],a),a),n)<=0)) r=Math.min(r,Math.abs(dot3(n,p[0]))/Math.sqrt(area));
+   else p.forEach((a,k)=>{
+     const e=minus(p[(k+1)%3],a),t=within(-dot3(a,e)/(dot3(e,e)||1),0,1);
+     r=Math.min(r,Math.hypot(...a.map((v,j)=>v+t*e[j])));
+   });
+ }
+ return r;
+}
+// The stalls, trees and signs around the map come in four sides. The core drops a whole side as soon as
+// its lens is over the edge of the map, even with all of it in the picture. After the opening flight a side
+// stays instead, until the lens comes too near or something of it covers what the camera follows. A side that
+// had to go returns with the next cut or behind the edge, so nothing flickers. near is the free radius
+// around the lens, slack the part of the way in front of the subject that may be covered, cut a leap of the lens.
+const WINGS={near:26,slack:12,cut:60};
+class Wings {
+ constructor() {this.gone=new Set();this.last=null;}
+ update(view,{pos}) {
+   const {director,clock}=view,sides=(view.ultraSet||view.lowSet)?.sides||[];
+   const cut=!this.last||Math.hypot(...minus(pos,this.last))>WINGS.cut;
+   this.last=pos.slice();
+   for(const wing of sides) {
+     if(wing.side.visible||cut) this.gone.delete(wing);
+     if(wing.side.visible||this.gone.has(wing)) continue;
+     if(director.mode==='intro'||this.inTheWay(wing.side,pos,director.focus)) {this.gone.add(wing);continue;}
+     wing.side.visible=true;
+     for(const move of wing.motion||[]) move(clock);
+   }
+ }
+ inTheWay(side,pos,subject) {
+   const way=minus(subject,pos),len=Math.hypot(...way),part=Math.max(0,1-WINGS.slack/(len||1));
+   const test=node=>{
+     const data=node.mesh?.data;
+     if(data) {
+       const inverse=M4.invert(node.worldMatrix()),local=p=>Array.from(M4.point(inverse,p)).slice(0,3);
+       const from=local(pos),ray=minus(local(subject),from).map(x=>x*part),{min,max}=extent(data);
+       const scale=Math.hypot(...minus(local([pos[0]+1,pos[1],pos[2]]),from)),r=WINGS.near*scale;
+       if(from.every((x,j)=>x>min[j]-r&&x<max[j]+r)&&clearance(data,from,r)<r) return true;
+       if(touches({min,max},from,ray)&&pierces(data,from,ray)) return true;
+     }
+     return (node.children||[]).some(test);
+   };
+   return test(side);
+ }
+}
 // Follow view squeezed against the active cat, for example under an arch. The core hides
 // the body within 49 units, although the lens is only inside the fur below about 23.
 // In between the cat stays visible and the lens moves to a free shoulder beside and above it.
@@ -1214,6 +1268,7 @@ class Scene {
    }
    if(this.share&&ui.lensPercent&&ui.lensPercent!==100)
      camera={...camera,fov:CT.clamp(camera.fov*(1+this.share*(ui.lensPercent/100-1)),.42,1.58)};
+   (this.wings??=new Wings()).update(v,camera);
    const keep=this.holdCats(steps,ui,camera.pos);
    const fluffy=new Set();
    for(const rig of v.cats.values()) if(rig.breed===1||rig.breed===3) fluffy.add(rig.batch);

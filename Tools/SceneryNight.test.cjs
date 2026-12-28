@@ -274,3 +274,37 @@ test('bath: the tap above the rim never covers the cat below it',t=>{
   assert.ok(shown>0,'the tap is never drawn');
   t.diagnostic(covered+' covered views, tap drawn in '+shown);
 });
+for(const [quality,level,pos,subject] of [['ultra','orbit',[7,519,2010],[-68,468,1896]],['low','winter',[1186,283,1591],[1291,232,1678]]])
+test(`${level}/${quality}: scenery beyond the edge stays in the picture until it is in the way`,t=>{
+  const {scene,view,frame}=open(t,level,quality);
+  for(let i=0;i<20;i++)frame(4);
+  const {sides}=view.ultraSet||view.lowSet,tick=view.ultra?CT.tickUltraSet:CT.tickLowSet,{director}=view;
+  const wings=scene.wings,look=(at,on,mode='knockback')=>{
+    view.camera.pos=at.slice();director.focus=on.slice();director.mode=mode;tick(view,1/60);
+    wings.update(view,{pos:at});
+    return sides.map(({side})=>side.visible);
+  };
+  const core=sides.map(({side,x,z})=>(pos[0]-side.pos[0])*x+(pos[2]-side.pos[2])*z>10),beyond=core.indexOf(false);
+  assert.ok(beyond>=0,'the lens is not over the edge');
+  const wing=sides[beyond],inward=pos.map((v,k)=>v+30*[wing.x,0,wing.z][k]);
+  const all=[true,true,true,true],without=all.map((_,k)=>k!==beyond);
+  // Out over the edge behind a thrown cat.
+  assert.deepEqual(look(inward,subject),all);
+  assert.deepEqual(look(pos,subject),all,'the scenery vanished at the edge');
+  // Any corner of a prop is as near as it gets, and a side that is gone does not flicker.
+  const node=wing.side.children.find(n=>n.mesh?.count),m=node.worldMatrix(),d=node.mesh.data;
+  const corner=CT3D.M4.point(m,[d[0],d[1],d[2]]).slice(0,3),close=corner.map((v,k)=>v+[3,3,3][k]);
+  assert.deepEqual(look(close,close),without,'the lens is inside a prop');
+  const step=close.map((v,k)=>v+40*[0,1,0][k]);
+  assert.deepEqual(look(step,step),without,'the side came back without a cut');
+  assert.deepEqual(look(pos,subject),all,'a cut has to bring the side back');
+  // A prop between the lens and the cat.
+  const middle=[0,1,2].map(k=>(d[k]+d[9+k]+d[18+k])/3),hit=CT3D.M4.point(m,middle).slice(0,3);
+  const from=pos,over=hit.map((v,k)=>v+(v-from[k])*.2);
+  look(inward,subject);
+  assert.equal(look(from,over)[beyond],false,'a prop covers the cat');
+  // The opening flight keeps the view of the island free, as before.
+  look(inward,subject);
+  assert.deepEqual(look(pos,subject,'intro'),core);
+  assert.deepEqual(look(pos,subject),core,'a side popped in after the flight');
+});
