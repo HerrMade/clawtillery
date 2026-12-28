@@ -1886,20 +1886,32 @@
       const rise = Math.max(0.5, Math.abs(sp) * 1.2); // ~50 deg: steeper slopes need a jump
       // Include the current height exactly. Starting the whole grid at
       // e.g. 1.88 raised and dropped a walker on perfectly flat ground.
-      for (let i=Math.ceil(rise*2);i>=-10;i--) {
+      // The deck of a ferry is not part of the terrain. A step along the hull must not lead down through it.
+      const aboard=onDeck(this,cat), low=aboard && onDeck(this,cat,nx,nz) ? 0 : -10;
+      // Uphill onto a slope too steep to stand on she only slips back, over and over. Such a slope is a wall.
+      // From the deck she needs a firm hold as well, since the terrain below is water.
+      const slips=y=>{
+        if(cat.wedged || y<cat.y-.6)return false;
+        if(!T.sphereHit(nx,y-2,nz,CAT_HIT))return aboard && y>cat.y+.7;
+        const n=T.sphereNormal(nx,y,nz,CAT_HIT+1.5,CAT_HIT);
+        return n[1]<.5 && (aboard ? y>cat.y+.7 : along || n[0]*go[0]+n[2]*go[1]<0) && !CT.Levels.contact(this,nx,y-CAT_HIT-2,nz,0);
+      };
+      let steep=false;
+      for (let i=Math.ceil(rise*2);i>=low;i--) {
         const dy=Math.min(rise,i*.5);
         const hit = T.sphereHit(nx, cat.y + dy, nz, CAT_HIT);
         if (!hit) top=dy;
+        else if (top !== null && slips(cat.y+top)) {top=null;steep=true;break;}
         else if (top !== null) { cat.x = nx; cat.z = nz; cat.y += top; cat.moved = true; return; }
       }
       // Assist only a short step with a clear landing, never a continuous cliff.
       if (top === null) {
         if(along)return;
         const ahead = Math.sign(sp) * 8;
-        for (let h=3; h<=6; h++) {
+        for (let h=3; h<=6 && !steep; h++) {
           if (T.sphereHit(nx, cat.y+h, nz, CAT_HIT) ||
               T.sphereHit(nx+f[0]*ahead,cat.y+h,nz+f[1]*ahead,CAT_HIT)) continue;
-          if (!T.sphereHit(nx+f[0]*ahead,cat.y+h-3,nz+f[1]*ahead,CAT_HIT)) continue;
+          if (!T.sphereHit(nx+f[0]*ahead,cat.y+h-3,nz+f[1]*ahead,CAT_HIT) || slips(cat.y+h)) continue;
           cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;
         }
         // Slide along a wall of terrain the way props already allow. Head-on the cat still stops.
