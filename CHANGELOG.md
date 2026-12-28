@@ -6,6 +6,12 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 28. Dezember 2026
 
+### [v0.1.0-20261228-201037](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-201037) · Fassaden, Berge und Bäume
+
+- Auf Ultra zeigen Wände und Dächer Ziegel, Holz, Putz und Naturstein mit Relief. Fenster spiegeln die Umgebung. Die Kulissen aller 13 Karten wurden überarbeitet.
+- Berge und Hügel bekommen Grate, Rinnen und Schnee. Laub, Tannen, Efeu und Schilf sind feiner ausgearbeitet. Auf der Winterkarte hängt der Baumschmuck jetzt an verzweigten Ästen.
+- Auf Low bleibt die Geometrie gleich. Im Garten ändern sich einzelne Gebäudefarben. Die Positionen der Hindernisse und die Spielregeln bleiben unverändert.
+
 ### [v0.1.0-20261228-191303](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-191303) · Fairere Bots, ruhigere Kamera und neue Landschaften
 
 - Bots steuern Kisten erst an, wenn sie gelandet sind und stillstehen. Ihre Reaktionszeit variiert.
