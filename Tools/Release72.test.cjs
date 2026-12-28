@@ -133,6 +133,8 @@ test('guest recovery verifies every old file before allowing a restart',async t=
  const restored=await x.R.recover(x.base,leaf,{code:'EACCES'})
  assert.equal(restored.start,true)
  assert.match(restored.text,/Schreibzugriff/)
+ // The update window needs no invitation, so the advice has to fit both ways.
+ assert.match(restored.text,/Updates.*\(U\).*Einladung/)
  fs.writeFileSync(path.join(x.base,game),'altered')
  const broken=await x.R.recover(x.base,leaf,{code:'ENOSPC'})
  assert.equal(broken.start,false)

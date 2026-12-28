@@ -21,7 +21,7 @@ Ist der Gast neuer als der Host, muss zuerst der Host aktualisieren. Über eine 
 ## Lokale Dateien
 
 - Der Gast benötigt Schreibrechte im übergeordneten Ordner und Platz für eine vollständige weitere Kopie plus 160 MiB Reserve. Andere Instanzen aus diesem Ordner vor der Installation schließen.
-- Die alte Version mit ihrem Profil bleibt als `Clawtillery-Vorher-…` neben dem Spielordner. Eigene Zusatzdateien außerhalb der zentralen Konfigurationsdatei bleiben in der Sicherung.
+- Die alte Version mit ihrem Profil bleibt als `Clawtillery-Vorher-…` neben dem Spielordner. Eigene Zusatzdateien außerhalb der zentralen Konfigurationsdatei bleiben in der Sicherung. Das Spiel löscht sie nie. Läuft die neue Version, kann der Ordner weg, er belegt fast 1 GB.
 - Die Anzeige zählt die fehlenden Daten vor der Übertragungskompression. Unveränderte Blöcke werden lokal kopiert. Bei Verbindungsabbruch kann der Gast über die Einladung neu beginnen.
 - Das Update überträgt kein persönliches Profil. Für die Partie sendet die Lobby weiterhin die ausgewählten Teamdaten. Ein abgebrochener Download ändert die aktuelle Installation nicht.
 - Der Helfer kopiert die lokale Konfiguration erst nach dem Schließen des Spiels. Wenn Windows den Ordnerwechsel blockiert, weitere Spielinstanzen schließen und den ursprünglichen Pfad prüfen. Wird der PC genau zwischen den beiden Umbenennungen ausgeschaltet, kann das alte Spiel noch im Sicherungsordner gestartet werden.
