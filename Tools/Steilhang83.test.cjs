@@ -55,3 +55,17 @@ test('she still walks over the upper edge and slides down', () => {
   walk(m, cat, 240);
   assert.ok(cat.y < 225, `she stays at ${cat.y.toFixed(1)}`);
 });
+
+test('she gets around the foot of a steep rock instead of stopping there', () => {
+  // The hops used to carry her past these corners. Now sliding has to lead her away from the rock.
+  for (const [x, y, z, yaw] of [[457.7, 164.2, 1249.1, 1.75], [382.8, 272.7, 339.3, -1.61], [382.8, 272.7, 339.3, -1.36]]) {
+    const m = new Match({level: 'aquarium', seed: 601, scheme: 'mayhem', players: 2, catsPerTeam: 1, crateRate: 0,
+      suddenDeath: 999, turnTime: 300});
+    for (let i = 0; i < 900 && m.sim.turn.phase !== 'aim'; i++) m.step();
+    const cat = m.sim.activeCat();
+    Object.assign(cat, {x, y: y + .05, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, state: 'idle', grounded: true});
+    walk(m, cat, 40);
+    const way = Math.hypot(cat.x - x, cat.z - z);
+    assert.ok(way > 15, `${x}/${z}, heading ${yaw}: only ${way.toFixed(1)} on`);
+  }
+});

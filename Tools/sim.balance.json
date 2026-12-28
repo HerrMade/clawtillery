@@ -491,5 +491,9 @@
   {
     "find": "        const ahead = Math.sign(sp) * 8;\n        for (let h=3; h<=6; h++) {\n          if (T.sphereHit(nx, cat.y+h, nz, CAT_HIT) ||\n              T.sphereHit(nx+f[0]*ahead,cat.y+h,nz+f[1]*ahead,CAT_HIT)) continue;\n          if (!T.sphereHit(nx+f[0]*ahead,cat.y+h-3,nz+f[1]*ahead,CAT_HIT)) continue;\n          cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;\n",
     "replace": "        const ahead = Math.sign(sp) * 8;\n        for (let h=3; h<=6 && !steep; h++) {\n          if (T.sphereHit(nx, cat.y+h, nz, CAT_HIT) ||\n              T.sphereHit(nx+f[0]*ahead,cat.y+h,nz+f[1]*ahead,CAT_HIT)) continue;\n          if (!T.sphereHit(nx+f[0]*ahead,cat.y+h-3,nz+f[1]*ahead,CAT_HIT) || slips(cat.y+h)) continue;\n          cat.x=nx;cat.z=nz;cat.y+=h;cat.moved=true;return;\n"
+  },
+  {
+    "find": "          const x0=cat.x, z0=cat.z;\n          for(const lean of [.1,.25,.45]){\n            const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];\n",
+    "replace": "          const x0=cat.x, z0=cat.z;\n          for(const lean of [.1,.25,.45,.8,1.4]){\n            const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];\n"
   }
 ]

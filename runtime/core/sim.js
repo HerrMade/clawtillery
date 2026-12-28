@@ -1921,7 +1921,7 @@
         if(q>=.001){
           // The wall is measured from coarse blocks. Where it is a little off, lean away further.
           const x0=cat.x, z0=cat.z;
-          for(const lean of [.1,.25,.45]){
+          for(const lean of [.1,.25,.45,.8,1.4]){
             const off=Math.abs(sp)*lean/Math.sqrt(q)-inward, x=go[0]+off*n[0], z=go[1]+off*n[2];
             const way=Math.hypot(go[0]-inward*n[0],go[1]-inward*n[2]), fit=Math.min(1,Math.abs(sp)/Math.hypot(x,z));
             if(way<=Math.abs(sp)*.23)break;
