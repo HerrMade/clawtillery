@@ -31,7 +31,7 @@ const {CT} = globalThis;
 const DT = 1 / 60, SEATS = 4, ROOT = path.resolve(__dirname, '..') + path.sep;
 // Same rules as a fresh local game in runtime/Host.cjs, with a bot on every seat.
 const HOUSE = {players: SEATS, catsPerTeam: 4, bots: SEATS, retreat: 5,
-  mode: 'classic', safeStart: false, tideRule: 'draw', funLoot: false};
+  mode: 'classic', safeStart: false, funLoot: false};
 const SHORT = {hp: 40, turnTime: 20, suddenDeath: 3}; // smoke only, so that one match reaches its verdict quickly
 const MAPS = CT.Levels.list.map(l => l.id), SCHEMES = Object.keys(CT.SCHEMES);
 const PERSONAS = ['sniper', 'bomber', 'brawler', 'trickster']; // play styles of core/ai.js
@@ -100,7 +100,7 @@ class Bout {
     const {level, scheme, botLevel, seed} = spec;
     this.spec = spec;
     this.random = CT.rng(spec.noise);
-    this.match = steady(this.random, () => new Match({...HOUSE, botSeed:spec.noise, ...rules, level, scheme, botLevel, seed}));
+    this.match = steady(this.random, () => new Match({...HOUSE, tideRule: CT.tideRule(null, level), botSeed:spec.noise, ...rules, level, scheme, botLevel, seed}));
     const sim = this.sim = this.match.sim, {cfg, turn: T} = sim;
     // Optional read-only probe, see TurnWait70.cjs. It hands every input on unchanged and stays out of the digest.
     this.planning = new Map();
