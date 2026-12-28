@@ -94,9 +94,9 @@ test('the first step of the escape follows the mouse travel of the same tick', (
 });
 
 // ------------------------------------------------------------ landing
-// The cat in front of an edge touches the floor and the wall at once. The jump used to count as a landing there.
-test('a cat stays aboard and can jump while the ferry lies against the ship', () => {
-  // The hull held her back. She fell through the deck and was lifted again, and most jumps went unheard.
+test('a cat stands still on the deck while the ferry lies against the ship', () => {
+  // The hull held her back. She fell through the deck and was lifted again, 20 times a second. A jump key is
+  // kept until she touches the ground, but a jump without that buffer was lost in between.
   for (let wait = 0; wait < 6; wait++) {
     const m = new Match({level: 'pirates', seed: 601, scheme: 'mayhem', players: 2, catsPerTeam: 1, crateRate: 0,
       suddenDeath: 999, turnTime: 300});
@@ -118,6 +118,7 @@ test('a cat stays aboard and can jump while the ferry lies against the ship', ()
   }
 });
 
+// The cat in front of an edge touches the floor and the wall at once. The jump used to count as a landing there.
 test('a jump right at a ledge leads up onto it, and at a wall it is a normal hop', () => {
   const peak = (m, c) => { let top = c.y; for (let i = 0; i < 70; i++) { m.step(); top = Math.max(top, c.y); } return top; };
   const free = flat(), jumper = free.sim.activeCat(), floor = jumper.y;
