@@ -2358,12 +2358,16 @@
       if(mode!==this.mode) {
         this.boomLength=Infinity;
         if(mode==='swing' && (this.mode==='aim'||this.mode==='target')){this.eye=eye.slice();this.focus=target.slice();}
-        if(mode==='follow' && (this.mode==='target' || this.mode==='aim' || (ui.myTurn && ['chase','impact','knockback','free'].includes(this.mode)))) { this.eye=eye.slice(); this.focus=target.slice(); }
-        if(mode==='follow' && !ui.myTurn && ['impact','chase','knockback'].includes(this.mode)) {
+        if(mode==='follow' && (this.mode==='target' || this.mode==='aim' || ((ui.myTurn || this.calm) && ['chase','impact','knockback','free'].includes(this.mode)))) { this.eye=eye.slice(); this.focus=target.slice(); }
+        if(mode==='follow' && !ui.myTurn && !this.calm && ['impact','chase','knockback'].includes(this.mode)) {
           this.returnAt=t;
           this.eye=cam.pos.slice();
           this.arc=min(180,.18*V.len(V.sub(this.eye,eye)));
         }
+      }
+      // The calm camera cuts to the next cat instead of racing across the map.
+      if(this.calm && mode==='follow' && (this.lastSubject!==rig || this.mode==='intro')) {
+        this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;
       }
       if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {
         const u=(t-this.returnAt)/1.02;

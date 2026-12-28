@@ -1199,6 +1199,7 @@ class Scene {
  frame(events,steps,ui) {
    const v=this.view;
    v.director.motionScale=ui.noShake?0:ui.calmCamera?.2:1;
+   v.director.calm=!!ui.calmCamera;
    if(ui.calmCamera)v.director.intro=0;
    v.update(steps/60,v.state,events,ui);v.render(steps/60);
    const calm=(this.leash??=new Leash()).update(v,ui,steps/60);

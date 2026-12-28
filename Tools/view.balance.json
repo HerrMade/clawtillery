@@ -93,6 +93,14 @@
     "replace": "      const [x,y,z]=this.p;\n      this.p=V.lerp(this.p,xyz(sample),snap?1:blend);"
   },
   {
+    "find": "        if(mode==='swing' && (this.mode==='aim'||this.mode==='target')){this.eye=eye.slice();this.focus=target.slice();}\n        if(mode==='follow' && (this.mode==='target' || this.mode==='aim' || (ui.myTurn && ['chase','impact','knockback','free'].includes(this.mode)))) { this.eye=eye.slice(); this.focus=target.slice(); }\n        if(mode==='follow' && !ui.myTurn && ['impact','chase','knockback'].includes(this.mode)) {\n          this.returnAt=t;\n",
+    "replace": "        if(mode==='swing' && (this.mode==='aim'||this.mode==='target')){this.eye=eye.slice();this.focus=target.slice();}\n        if(mode==='follow' && (this.mode==='target' || this.mode==='aim' || ((ui.myTurn || this.calm) && ['chase','impact','knockback','free'].includes(this.mode)))) { this.eye=eye.slice(); this.focus=target.slice(); }\n        if(mode==='follow' && !ui.myTurn && !this.calm && ['impact','chase','knockback'].includes(this.mode)) {\n          this.returnAt=t;\n"
+  },
+  {
+    "find": "      }\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n",
+    "replace": "      }\n      // The calm camera cuts to the next cat instead of racing across the map.\n      if(this.calm && mode==='follow' && (this.lastSubject!==rig || this.mode==='intro')) {\n        this.eye=eye.slice();this.focus=target.slice();this.boomLength=Infinity;\n      }\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n"
+  },
+  {
     "find": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n",
     "replace": "      if(walking && !snap && abs(dy)<7 && blend===1)this.p[1]=lerp(y,sample.y,approach(34,dt));\n      // A low frame rate must not amplify the short vertical pulse from a single sample.\n      if(rattle && !snap && abs(dy)<7){\n        const soft=approach(6,min(dt,1/60));\n        this.p[1]=clamp(lerp(y,sample.y,soft),sample.y-1.3*rattle,sample.y+1.3*rattle);\n        // Each slip also throws her back a little. Trail that sideways too, on the same short leash.\n        const ax=(x-sample.x)*(1-soft),az=(z-sample.z)*(1-soft),leash=min(1,1.3*rattle/max(.001,Math.hypot(ax,az)));\n        this.p[0]=sample.x+ax*leash;this.p[2]=sample.z+az*leash;\n      }\n"
   },
