@@ -243,5 +243,17 @@
   {
     "find": "        rig.hideTail=r<(rig.hideTail?88:79);\n        rig.hideBody=r<(rig.hideBody?58:49);\n        if(rig.hideTail && rig.nodes?.tail)rig.nodes.tail.visible=false;\n",
     "replace": "        rig.hideTail=r<(rig.hideTail?88:79);\n        // Where the opening flight comes to rest the wider limit counts, so a tight spot starts beside her shoulder.\n        rig.hideBody=r<(rig.hideBody||this.descent?58:49);\n        if(rig.hideTail && rig.nodes?.tail)rig.nodes.tail.visible=false;\n"
+  },
+  {
+    "find": "        const manual=Number.isFinite(ui.cameraYaw)||ui.shoulder||abs(tilt)>.01;\n        const localAim=ui.myTurn && turn.phase==='aim' && !manual && active===cat;\n        // Long, flat-ray guns project much farther than the grenade reticle.\n",
+    "replace": "        const manual=Number.isFinite(ui.cameraYaw)||ui.shoulder||abs(tilt)>.01;\n        // Already before the clock runs, or the view would shift just as the player takes over.\n        const localAim=ui.myTurn && ['start','aim'].includes(turn.phase) && !manual && active===cat;\n        const fresh=this.mode!=='follow' || this.lastSubject!==rig;\n        // Long, flat-ray guns project much farther than the grenade reticle.\n"
+  },
+  {
+    "find": "          const pressure=clamp(edge,-1,1)*(1-swoop)*smooth(75,103,radius);\n          this.lean=lerp(previous||0,pressure,approach(9,dt));\n          // Prefer the equipped side only when the automatic wall avoidance doesn't need the space.\n",
+    "replace": "          const pressure=clamp(edge,-1,1)*(1-swoop)*smooth(75,103,radius);\n          this.lean=lerp(previous||0,pressure,fresh?1:approach(9,dt));\n          // Prefer the equipped side only when the automatic wall avoidance doesn't need the space.\n"
+  },
+  {
+    "find": "          }\n          this.carry=lerp(this.mode==='follow'&&this.lastSubject===rig?this.carry||0:0,carry,approach(10,dt));\n          const offset=this.lean*min(42,radius*.34)+this.carry;\n",
+    "replace": "          }\n          this.carry=lerp(fresh?0:this.carry||0,carry,fresh?1:approach(10,dt));\n          const offset=this.lean*min(42,radius*.34)+this.carry;\n"
   }
 ]

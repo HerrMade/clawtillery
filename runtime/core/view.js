@@ -2238,7 +2238,9 @@
         const tilt=ui.myTurn ? ui.cameraTilt || 0 : 0;
         const axis=aim(heading), radius=(127+140*swoop)*zoom;
         const manual=Number.isFinite(ui.cameraYaw)||ui.shoulder||abs(tilt)>.01;
-        const localAim=ui.myTurn && turn.phase==='aim' && !manual && active===cat;
+        // Already before the clock runs, or the view would shift just as the player takes over.
+        const localAim=ui.myTurn && ['start','aim'].includes(turn.phase) && !manual && active===cat;
+        const fresh=this.mode!=='follow' || this.lastSubject!==rig;
         // Long, flat-ray guns project much farther than the grenade reticle.
         // Pitch the resting camera with the barrel, without touching the shot.
         const direct=localAim && ['sniper','clawShotgun','alleySMG','iceCannon'].includes(turn.weapon);
@@ -2280,7 +2282,7 @@
             edge+=.84*(near(-1)-near(1));
           }
           const pressure=clamp(edge,-1,1)*(1-swoop)*smooth(75,103,radius);
-          this.lean=lerp(previous||0,pressure,approach(9,dt));
+          this.lean=lerp(previous||0,pressure,fresh?1:approach(9,dt));
           // Prefer the equipped side only when the automatic wall avoidance doesn't need the space.
           const shoulder=aim(heading+PI/2),room=CT.aimSurface(view.state);
           let carry=18*(1-swoop)*smooth(75,110,radius)*(1-smooth(.015,.38,abs(this.lean)));
@@ -2290,7 +2292,7 @@
             const test=along(eye,shoulder,carry),ray=V.sub(test,pivot);
             if(room.sphereHit(...test,margin)||room.rayCast(pivot,V.norm(ray),V.len(ray)+5))carry=0;
           }
-          this.carry=lerp(this.mode==='follow'&&this.lastSubject===rig?this.carry||0:0,carry,approach(10,dt));
+          this.carry=lerp(fresh?0:this.carry||0,carry,fresh?1:approach(10,dt));
           const offset=this.lean*min(42,radius*.34)+this.carry;
           if(abs(offset)>.05){
             const side=aim(heading+PI/2),candidate=along(eye,side,offset);
