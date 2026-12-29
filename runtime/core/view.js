@@ -2812,9 +2812,10 @@
     const rng=CT.rng(3941+variant*739+(coast?360:0)),b=new Builder();
     const low=coast?[.063,.31,.31]:[.12,.34,.112];
     const high=coast?[.47,.82,.59]:[.66,.89,.24];
-    for(let i=0;i<17;i++){
-      const a=i*2.399+variant,d=1+Math.sqrt(rng())*4.8,theta=a+rng()*.92-.46;
-      const x=d*cos(a),z=d*sin(a),h=(3+rng()*6.2)*(1.18-.08*d),bend=1.5+rng()*2.9;
+    // On the lawn short blades fill the gaps between the tufts without a single extra node.
+    for(let i=0;i<(coast?17:62);i++){
+      const lawn=i>16,a=i*2.399+variant,d=lawn?9.6*Math.sqrt(.05+.95*rng()):1+Math.sqrt(rng())*4.8,theta=a+rng()*.92-.46;
+      const x=d*cos(a),z=d*sin(a),h=lawn?1.9+rng()*2.3:(3+rng()*6.2)*(1.18-.08*d),bend=(lawn?.8:1.5)+rng()*(lawn?1.6:2.9);
       const width=.31+rng()*.57;
       const top=V.lerp(high,[.92,.98,.44],rng()*.52);
       const step=(t)=>{
@@ -2828,6 +2829,12 @@
         const q=step(t);
         b.tri(p.l,p.r,q.l,[p.col,p.col,q.col],p.n,p.n,q.n);
         if(t!==1)b.tri(q.l,p.r,q.r,[q.col,p.col,q.col],q.n,p.n,q.n);
+        // The far side gets its own skin a hair behind. Seen from there the near one shows its back, whose turned
+        // normal points into the ground: half of every tuft was dark blue-grey.
+        const away=({r,l},e)=>[r,l].map(v=>[v[0]+cos(theta)*e,v[1]-e,v[2]+sin(theta)*e]);
+        const [pr,pl]=away(p,.05),[qr,ql]=away(q,.05),back=[cos(theta)*.7,1.4,sin(theta)*.7].map(v=>v/1.72);
+        b.tri(pr,pl,ql,[p.col,p.col,q.col],back,back,back);
+        if(t!==1)b.tri(pr,ql,qr,[p.col,q.col,q.col],back,back,back);
         p=q;
       }
     }
@@ -2913,9 +2920,9 @@
       // alignment on a parent so litter can lie flat at any heading.
       const rot=[Math.acos(clamp(p.ny,0,1)),Math.atan2(p.nx,p.nz),0];
       const size=.56+rng()*.51;
-      const grass=L.theme==='backyard'||L.theme==='harbor'&&variant;
+      const grass=L.theme==='backyard'||L.theme==='harbor'&&variant, lawn=soft&&L.theme==='backyard';
       const tint=[.89+rng()*.18,.9+rng()*.16,.9+rng()*.12];
-      view.cells.get(key).push({...p,grass,size,mesh,rot,yaw,tint,low:rng()<.34});
+      view.cells.get(key).push({...p,grass,lawn,size,mesh,rot,yaw,tint,low:rng()<.34});
     }
     view.drift=[];
     const dust=new Builder();
@@ -3047,7 +3054,8 @@
         p.mount.visible=!p.gone;
         if(!p.grass || p.gone)continue;
         const down=p.flat||this.besideLoot(p);
-        n.rot[0]=down?1.12:.17*sin(2.7*t+.043*p.x+.062*p.z);
+        // The wide lawn tuft must not lift its rim out of the ground, so it sways less and is pressed flat.
+        n.rot[0]=down?(p.lawn?0:1.12):(p.lawn?.06:.17)*sin(2.7*t+.043*p.x+.062*p.z);
         n.scale[1]=p.size*(down?.26:1);
       }
       for(let i=this.flying.length-1;i>=0;i--){
