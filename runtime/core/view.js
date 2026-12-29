@@ -2621,31 +2621,47 @@
       }
       // A shot that brushes past a wall or a roof closes the line to its point of view for a moment, and
       // the lens would drop from its free place onto the shot and stare at the ground. Stay out there as
-      // long as the shot itself is in sight. Behind an edge swing round until it shows again.
+      // long as the shot itself is in sight. Behind an edge swing round until it shows again. While the place
+      // behind the shot stays hidden, keep to the free one, or the lens would be drawn back and forth.
       if(mode==='chase' && !['tomcatAce','sunbeam'].includes(proj?.type) && !(highShot && shaken[1]>level.height+5)) {
         const terrain=view.state.terrain,open=p=>p[1]>turn.waterLevel+6 && !terrain.sphereHit(...p,5);
         // The aim runs ahead of the shot and may already lie below the ground.
         const at=proj && terrain.solid(...target) ? [proj.x,proj.y,proj.z] : target;
         const clear=p=>{const ray=V.sub(p,at);return !terrain.rayCast(at,V.norm(ray),V.len(ray));};
-        const full=V.sub(shaken,this.focus),sunk=V.len(V.sub(cam.pos,this.focus))<.5*V.len(full);
-        const seen=sunk && clear(shaken);
+        const hidden=!open(eye) || !clear(eye),aside=this.aside && this.mode===mode && hidden;
+        const full=aside ? V.sub(previousEye,at) : V.sub(shaken,this.focus);
+        const length=aside ? V.len(V.sub(eye,target)) : V.len(full);
+        // A short way in along the line is fine. A leap is not, and neither is one back in from a free place.
+        const room=V.len(V.sub(cam.pos,this.focus)),was=V.len(V.sub(previousEye,at));
+        const leap=this.mode===mode && (this.freed || was-room>max(8,dt*700));
+        const sunk=aside || room<(leap ? .97 : .5)*length;
+        this.freed=sunk;
+        const seen=sunk && !aside && clear(shaken);
+        this.aside=sunk && !seen && hidden;
         this.grazed=sunk && !seen ? (this.grazed||0)+dt : 0;
         if(seen && open(shaken))cam.pos=shaken;
         else if(sunk) {
           const back=Math.atan2(full[2],full[0]),low=Math.atan2(full[1],Math.hypot(full[0],full[2]));
-          let free=null;
-          for(const pan of [0,.35,-.35,.8,-.8,1.5,-1.5,2.3,-2.3,Math.PI])for(let a=pan?min(low,.9):low+.12;a<1.45 && !free;a+=.12) {
-            const p=along(at,aim(back+pan,a),V.len(full));
-            if(open(p) && clear(p))free=p;
+          let free=hidden ? null : eye;
+          const search=(reach,turn,a)=>{
+            for(;a<1.45 && !free;a+=.12) {
+              const p=along(at,aim(back+turn,a),reach);
+              if(open(p) && clear(p))free=p;
+            }
+          };
+          for(const reach of [length,.65*length]) {
+            search(reach,0,aside ? low : low+.12);
+            for(let turn=.32;turn<3.2;turn+=.32)for(const side of [turn,-turn])search(reach,side,min(low,.8));
           }
           // Swing there round the shot, not straight through it.
           const swing=()=>{
             const from=V.sub(previousEye,at),to=V.sub(free,at),k=approach(14,dt);
             return along(at,V.norm(V.lerp(V.norm(from),V.norm(to),k)),V.len(from)+(V.len(to)-V.len(from))*k);
           };
-          // Where that way is closed the lens waits, and only cuts once it lost the shot.
-          const ways=this.mode===mode ? [free && swing(),previousEye] : [shaken];
-          const p=ways.find(p=>p && open(p) && (this.grazed<.1 || clear(p))) || free;
+          // Where that way is closed the lens waits a moment, right at a wall as well, and cuts once it lost the shot.
+          const wait=this.grazed<.4 && was>.4*length && was<1.6*length;
+          const ways=this.mode===mode ? [free && swing(),wait && previousEye] : [shaken];
+          const p=ways.find(p=>p && (p===previousEye || open(p)) && (this.grazed<.1 || clear(p))) || free;
           if(p){cam.pos=p.slice();this.eye=p.slice();}
         }
       }
