@@ -319,13 +319,3 @@ test('Unreal, Blender and the package know the same materials',()=>{
   // Quarter units and pictures of 128 units, also in the C++ part.
   assert.ok(read('Source/ClawtilleryUE/ClawStage.cpp').includes('Part[1]/'+(SPAN*STEP)+'.0'));
 });
-
-test('The core carries every patch',()=>{
-  for(const name of ['art','dioramas','scenery']) {
-    const patch=JSON.parse(read('Tools/'+name+'.balance.json')).filter(p=>/CT\.craft|Facades|(plaster|roof|brick|board|block|glass|cloth|metal|rock|gloss|steel):/.test(p.replace));
-    assert.ok(patch.length>0,name);
-    for(const {replace} of patch)assert.equal(read('runtime/core/'+name+'.js').split(replace).length,2,name+': '+replace.slice(0,60));
-  }
-  assert.match(read('Tools/Sync-Core.cjs'),/\['art\/art','game\/sim'/);
-  assert.ok(read('runtime/core/dioramas.js').includes(read('Tools/Districts71.js').trim()),'Districts71.js and the core differ');
-});

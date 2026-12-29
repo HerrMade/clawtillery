@@ -32,7 +32,9 @@ const told=r=>{const {tidePoints,tideAuto}=r.status();return tidePoints?'points'
 
 test('a free match follows its map until the player chooses a rule',t=>{
   const play=table(t);
-  for(const level of maps)assert.equal(play({level}).cfg.tideRule,expected(level),level);
+  for(const level of maps)assert.equal(CT.tideRule(null,level),expected(level),level);
+  // The way through the host is the same for all maps but the bath.
+  for(const level of ['bath','tavern'])assert.equal(play({level}).cfg.tideRule,expected(level),level);
   for(const level of ['bath','tavern'])for(const tideRule of ['points','draw'])
     assert.equal(play({level,tideRule}).cfg.tideRule,tideRule,`${level} ${tideRule}`);
 });

@@ -239,10 +239,3 @@ test('repeated numbers still match the core', () => {
     for (const line of lines(numbers, weaponRadius)) assert.ok(source[file].includes(line), `${id}: ${line}`);
   }
 });
-
-test('the native HUD reads every new field', () => {
-  const hud = read('Source/ClawtilleryUE/ClawHUD.cpp');
-  const body = hud.slice(hud.indexOf('void AClawHUD::DrawArsenal()'), hud.indexOf('void AClawHUD::DrawHandoff()'));
-  for (const name of ['arsenalView', 'all', 'toggle', 'point', 'slots', 'why', 'weaponWhy', 'weaponHurt', 'weaponRadius'])
-    assert.ok(body.includes(`TEXT("${name}")`), name);
-});

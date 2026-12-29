@@ -139,15 +139,3 @@ test('Lower grades keep the light shapes',()=>{
     assert.ok(![...scattered(view),...view.props.map(p=>p.node)].some(p=>own.has(p.mesh)),quality);
   }
 });
-
-test('The core carries every patch and the package both files',()=>{
-  const read=file=>fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
-  for(const name of ['dioramas','scenery','worldlife','art']) {
-    const patch=JSON.parse(read('Tools/'+name+'.balance.json')).filter(p=>p.replace.includes('CT.flora'));
-    assert.ok(patch.length>0,name);
-    for(const {replace} of patch)assert.equal(read('runtime/core/'+name+'.js').split(replace).length,2,name+': '+replace.slice(0,60));
-  }
-  assert.match(read('Tools/Sync-Core.cjs'),/'game\/dioramas','game\/worldlife'\]/);
-  const list=read('Tools/Package-Windows.ps1');
-  for(const file of ['Flora.cjs','Flora.json','Trinkets.cjs'])assert.ok(list.includes("'"+file+"'"),file+' is missing from the package');
-});

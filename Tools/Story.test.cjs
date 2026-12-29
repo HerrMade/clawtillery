@@ -22,6 +22,7 @@ test('Campaign',async t=>{try {
       scheme:m.goal==='precision'?'artillery':m.scheme,limit:m.limit,turnTime:m.goal==='race'?m.limit:60,suddenDeath:20};
     for(const [key,value] of Object.entries(want))assert.equal(cfg[key],value,`${label}: ${key}`);
 
+    assert.equal(first.hour,m.sky,label+' hour');
     assert.deepEqual(first.teams.map(t=>t.name),['Verandapfoten',rivals[Math.floor(i/8)]],label);
     const ready=[12,8,35,4,35,16,35,35,35,8,4,16,35,35,8,48,35,35,16,4,8,35,48,35,35,8,4,35,48,35,8,48];
     assert.equal(CT.WEAPON_ORDER.filter(k=>host.match.sim._canUse(0,k)).length,ready[i],label+' supply');
