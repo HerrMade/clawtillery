@@ -2619,6 +2619,36 @@
         const limit=V.len(V.sub(previousEye,pivot))+max(4,dt*480);
         if(length>limit)cam.pos=this.safe(cam.pos,pivot,turn.waterLevel,limit);
       }
+      // A shot that brushes past a wall or a roof closes the line to its point of view for a moment, and
+      // the lens would drop from its free place onto the shot and stare at the ground. Stay out there as
+      // long as the shot itself is in sight. Behind an edge swing round until it shows again.
+      if(mode==='chase' && !['tomcatAce','sunbeam'].includes(proj?.type) && !(highShot && shaken[1]>level.height+5)) {
+        const terrain=view.state.terrain,open=p=>p[1]>turn.waterLevel+6 && !terrain.sphereHit(...p,5);
+        // The aim runs ahead of the shot and may already lie below the ground.
+        const at=proj && terrain.solid(...target) ? [proj.x,proj.y,proj.z] : target;
+        const clear=p=>{const ray=V.sub(p,at);return !terrain.rayCast(at,V.norm(ray),V.len(ray));};
+        const full=V.sub(shaken,this.focus),sunk=V.len(V.sub(cam.pos,this.focus))<.5*V.len(full);
+        const seen=sunk && clear(shaken);
+        this.grazed=sunk && !seen ? (this.grazed||0)+dt : 0;
+        if(seen && open(shaken))cam.pos=shaken;
+        else if(sunk) {
+          const back=Math.atan2(full[2],full[0]),low=Math.atan2(full[1],Math.hypot(full[0],full[2]));
+          let free=null;
+          for(const pan of [0,.35,-.35,.8,-.8,1.5,-1.5,2.3,-2.3,Math.PI])for(let a=pan?min(low,.9):low+.12;a<1.45 && !free;a+=.12) {
+            const p=along(at,aim(back+pan,a),V.len(full));
+            if(open(p) && clear(p))free=p;
+          }
+          // Swing there round the shot, not straight through it.
+          const swing=()=>{
+            const from=V.sub(previousEye,at),to=V.sub(free,at),k=approach(14,dt);
+            return along(at,V.norm(V.lerp(V.norm(from),V.norm(to),k)),V.len(from)+(V.len(to)-V.len(from))*k);
+          };
+          // Where that way is closed the lens waits, and only cuts once it lost the shot.
+          const ways=this.mode===mode ? [free && swing(),previousEye] : [shaken];
+          const p=ways.find(p=>p && open(p) && (this.grazed<.1 || clear(p))) || free;
+          if(p){cam.pos=p.slice();this.eye=p.slice();}
+        }
+      }
       // On the way to another place the point of view itself passes behind hills. They hide nothing the
       // player is meant to see yet, and clipping there would drop the lens to the ground in one picture.
       const led=this.eyeWas ? V.len(V.sub(this.eye,this.eyeWas)) : Infinity;
