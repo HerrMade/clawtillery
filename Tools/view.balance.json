@@ -273,6 +273,22 @@
     "replace": "    // A new state (landing, throw, hit, next weapon) sets the limbs to another pose in one picture. Carry\n    // the difference along and let it fade within about a tenth of a second, so they swing there instead.\n    // Steady motion stays below the thresholds and is drawn exactly as posed.\n    easeLimbs(dt,pitch,fresh) {\n      const eased=this.eased||(this.eased={}), keep=exp(-26*dt), pace=clamp(dt*60,1,2);\n      for(const id of EASED) {\n        const node=this.nodes[id];\n        if(!node)continue;\n        const old=eased[id], now=old||(eased[id]={goal:new Float64Array(6),step:new Float64Array(6),off:new Float64Array(6)});\n        const far=id==='hand'||PAWS.includes(id) ? 6 : 3;\n        for(let i=0;i<far;i++) {\n          const angle=i<3, part=angle?node.rot:node.pos, k=i%3;\n          // The aim itself is never delayed, only the pose around it.\n          const goal=part[k]-(id==='hand'&&i===2?pitch:0);\n          let step=goal-now.goal[i];\n          if(angle)step=wrapped(step);\n          const kink=step-now.step[i];\n          if(!old || fresh || dt>.1 || !Number.isFinite(kink)){ now.off[i]=0; step=0; }\n          else {\n            if(abs(kink)>(angle?.4:4.5)*pace){ now.off[i]-=step; step=0; }\n            now.off[i]*=keep;\n            if(abs(now.off[i])<.002)now.off[i]=0;\n          }\n          now.goal[i]=goal; now.step[i]=step;\n          if(now.off[i])part[k]+=now.off[i];\n        }\n      }\n    }\n    // Rest each pad on the ground under its actual contact (including the stride\n"
   },
   {
+    "find": "          const turn=wrapped(this.heading-wanted);\n          this.swing=",
+    "replace": "          // A flick of the mouse is no detour. Only what is left without it needs the walk around.\n          const flick=orbiting && this.hand?.rig===rig && Number.isFinite(ui.handYaw) ? ui.handYaw-this.hand.yaw : 0;\n          const turn=wrapped(this.heading+flick-wanted);\n          this.swing="
+  },
+  {
+    "find": "let target=pivot, eye, fov=.87, mode='follow', rate=9, dive=0;",
+    "replace": "let target=pivot, eye, fov=.87, mode='follow', rate=9, dive=0, byHand=false;"
+  },
+  {
+    "find": "        this.orbiting=orbiting;this.heading=heading;\n",
+    "replace": "        this.orbiting=orbiting;this.heading=heading;\n        byHand=orbiting && !this.swing;\n"
+  },
+  {
+    "find": "        this.focus=V.lerp(this.focus,target,alpha);\n        this.eye=V.lerp(this.eye,eye,alpha);\n      }\n",
+    "replace": "        const was=this.hand;\n        if(byHand && this.mode==='follow' && was?.rig===rig) {\n          // Carry eye and focus round the cat by exactly what the mouse has turned since the last picture. Easing\n          // towards the new place trailed the hand by a twentieth of a second and cut the corner on a quick turn.\n          // Keys, walls and the cat itself still move the lens gently.\n          const turn=ui.handYaw-was.yaw, lift=ui.handTilt-was.tilt;\n          if(turn || lift) {\n            const hub=[pivot[0],pivot[1]+9,pivot[2]], o=orbit(hub,this.eye), f=orbit(hub,this.focus);\n            this.eye=along(hub,aim(o.yaw+turn,clamp(o.pitch+lift,-1.5,1.5)),o.reach);\n            this.focus=along(hub,aim(f.yaw+turn,f.pitch),f.reach);\n          }\n        }\n        this.focus=V.lerp(this.focus,target,alpha);\n        this.eye=V.lerp(this.eye,eye,alpha);\n      }\n      this.hand=ui.myTurn && Number.isFinite(ui.handYaw) && Number.isFinite(ui.handTilt) ? {rig,yaw:ui.handYaw,tilt:ui.handTilt} : null;\n"
+  },
+  {
     "find": "  const PAWS=['legFL','legFR','legBL','legBR'];\n",
     "replace": "  const PAWS=['legFL','legFR','legBL','legBR'];\n  const EASED=[...PAWS,'hand','head','tail','earL','earR'];\n"
   },

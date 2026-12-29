@@ -68,7 +68,8 @@ const pick = (o, fields) => {
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const keyName = k => { const n = String(k).toUpperCase(); return ALIAS[n] ?? n; };
 const freshUi = () => ({aimMode: false, targetMode: false, menu: false, followRetreat: false,
-  cameraYaw: null, cameraTilt: 0, scopeZoom: 4, panX: 0, panZ: 0, mapZoom: 1});
+  cameraYaw: null, cameraTilt: 0, scopeZoom: 4, panX: 0, panZ: 0, mapZoom: 1,
+  handYaw: 0, handTilt: 0}); // all that the mouse has ever turned the orbit, so the lens can tell it from keys
 function whole(name, v, lo, hi) {
   if (!Number.isInteger(v) || v < lo || v > hi) throw new RangeError(`${name} must be an integer from ${lo} to ${hi}, got ${v}`);
 }
@@ -329,8 +330,11 @@ class Match {
       this.look[1] -= dy * gain;
     } else {
       const from = ui.cameraYaw ?? (sim.activeCat()?.yaw ?? 0) + this._queuedTurn();
-      ui.cameraYaw = wrap(from + dx * .004 * this.sensitivity);
-      ui.cameraTilt = CT.clamp(ui.cameraTilt + dy * .0035 * this.sensitivity, -.54, 1.04);
+      const turn = dx * .004 * this.sensitivity, tilt = ui.cameraTilt;
+      ui.cameraYaw = wrap(from + turn);
+      ui.cameraTilt = CT.clamp(tilt + dy * .0035 * this.sensitivity, -.54, 1.04);
+      ui.handYaw += turn;
+      ui.handTilt += ui.cameraTilt - tilt;
     }
     return true;
   }
