@@ -284,6 +284,9 @@ private:
     FClawWarmup Warmup;
     UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> WarmLooks;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> WarmModels;
+    // Stand-in for the character and venue lights, on the lens and only during the warm-up.
+    UPROPERTY() TObjectPtr<UPointLightComponent> WarmLamp;
+    UPointLightComponent* MakeWarmLamp();
     double WarmSince = 0.;
     int32 WarmedCount = 0;
     bool bSceneReady = false;

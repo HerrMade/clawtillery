@@ -13,6 +13,22 @@ const ENTRY={each:620*1024,total:640*1024,reveal:1280*1024};
 const TERRAIN_COPIES={each:3*1024*1024,total:12*1024*1024};
 // Set on heads whose tissue masks lie beside the geometry as .ctm.kin.
 const TISSUE=1<<16;
+const HIDDEN_SET=1<<17; // Same flag as HiddenSetBit in ClawStage.cpp.
+const BACKDROPS=new Set(['distant set','painted miniatures','local express']);
+// The fly-in first sees a whole side of the level roughly 2.6 seconds in.
+// Keep the large static meshes on the native stage, including the initially
+// hidden side. This costs a little load time once instead of a synchronous
+// file read and several hundred thousand vertex conversions during a pan.
+function residentSets(roots) {
+  const sets=[];
+  function walk(n) {
+    if(!n)return;
+    if(BACKDROPS.has(n.name)&&n.mesh?.data?.byteLength>=1024*1024)sets.push(n);
+    for(const child of n.children||[])walk(child);
+  }
+  for(const root of roots||[])walk(root);
+  return sets;
+}
 // Parts that follow the live expression. The regions match flex() in gl.js.
 const FACES=new Map([['head',5],['mouth',6],['open mouth',7]]);
 // Coat bits shared with ClawGroom.cpp. Bit 16 marks a surface that grows fibres
@@ -1356,6 +1372,13 @@ class Scene {
    // Props between the lens and a fresh blast turn thin. See Sight.
    const lens=v.renderer.canvas;
    const veils=(this.sight??=new Sight()).update(nodes,camera,lens.clientWidth/lens.clientHeight,events,steps/60);
+   if(this.quality==='ultra'){
+     for(const n of this.resident??=residentSets(v.roots)){
+       let parent=n;
+       while(parent&&parent.visible)parent=parent.parent;
+       if(parent)nodes.push({n,m:n.worldMatrix(),hiddenSet:true});
+     }
+   }
    const deep=/^(high|ultra)$/.test(this.quality),faces=[];
    let budget=INLINE.total,fresh=this.last.size?INLINE.fresh:0,entry=this.last.size?ENTRY.total:0,reveal=this.last.size?ENTRY.reveal:0;
    const inline={},next=new Map(),assets=[],reusable=[],tiles=[],overflow=[],out=Buffer.allocUnsafe((nodes.length+this.last.size)*RECORD);
@@ -1375,7 +1398,7 @@ class Scene {
      else if(i.kind==='fire'||i.kind==='dust')legacy.add(i.n);
    }
    const hushed=this.hushed(events,steps/60);
-   for(const {n,m,cat,coat} of nodes) {
+   for(const {n,m,cat,coat,hiddenSet} of nodes) {
      if(legacy.has(n)||Scene.mockFlame(n)||hushed&&n.name==='weapon signatures') continue;
      if(!n.mesh?.count || n.alpha<.06) continue;
      let id=this.instances.get(n);
@@ -1453,6 +1476,7 @@ class Scene {
        const craft=n.userData.weaponFinish||craftOf(String(n.name||''),n.alpha);
        if(craft>0 && craft<16)flags|=craft<<8;
      }
+     if(hiddenSet)flags|=HIDDEN_SET;
      DRAFT.writeUInt32LE(flags>>>0,76);
      // A resting node keeps its buffer. A changed one takes a spare, never a buffer of this.last.
      if(old?.equals(DRAFT))next.set(id,old);

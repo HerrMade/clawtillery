@@ -1171,3 +1171,29 @@ test('runtime via two pipes: load, select, aim, cancel, resume, shoot, crater an
  child.stdin.end('{"stop":true}\n');
  assert.equal(await new Promise(resolve=>child.once('exit',resolve)),0);
 });
+
+test('Ultra reveals its large winter scenery with flags, without reloading geometry',t=>{
+ const dir=sandbox(t),h=new Host(dir);
+ const frame=(steps,extra)=>h.frame({width:3840,height:2160,quality:'ultra',steps,...extra});
+ const first=frame(0,{init:{seed:476,players:4,catsPerTeam:4,bots:4,level:'winter',mode:'classic',scheme:'standard'}});
+ const hidden=1<<17,waiting=new Map(),initial=Buffer.from(first.instances,'base64');
+ for(let i=0;i<initial.length;i+=80)if(initial.readUInt32LE(i+76)&hidden){
+   const key=initial.readUInt32LE(i+4);
+   assert.ok(fs.statSync(path.join(dir,key+'.ctm')).size>=1024*1024);
+   waiting.set(initial.readUInt32LE(i),key);
+ }
+ assert.ok(waiting.size>=2,'the hidden winter backdrop and miniature set are loaded at the start');
+ const count=waiting.size;
+ for(let tick=0;tick<240&&waiting.size;tick+=4){
+   const next=frame(4),data=Buffer.from(next.instances,'base64');
+   for(let i=0;i<data.length;i+=80){
+     const id=data.readUInt32LE(i);
+     if(!waiting.has(id))continue;
+     const key=waiting.get(id);
+     assert.equal(data.readUInt32LE(i+4),key);
+     assert.ok(!next.assets.includes(key),'no file reload during the pan');
+     if(!(data.readUInt32LE(i+76)&hidden))waiting.delete(id);
+   }
+ }
+ assert.equal(waiting.size,0,'all '+count+' hidden backdrops became visible during the pan');
+});

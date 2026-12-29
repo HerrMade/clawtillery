@@ -261,6 +261,7 @@ namespace ClawScene
     static_assert(sizeof(FRecord) == 80, "Scene protocol mismatch");
     // Set on heads whose tissue masks lie beside the geometry as .ctm.kin.
     constexpr uint32 TissueBit=1u<<16;
+    constexpr uint32 HiddenSetBit=1u<<17; // Resident Ultra scenery, see Scene.cjs.
     // Live expression of one drawn face part, see FACES in Scene.cjs.
     struct FVisage { uint32 Id, Region; float Value[8]; };
     static_assert(sizeof(FVisage) == 40, "Face protocol mismatch");
@@ -699,6 +700,9 @@ namespace ClawWarm
     constexpr double Half=30.;
     // Far enough that the lens lies outside the blast light with its radius of 650.
     constexpr double Outside=2000.;
+    // Reach of the lamp: like the bounce card in a wide shot, and a ball that ends before the near plane.
+    constexpr float Glow=456.f;
+    constexpr float Pin=2.f;
 
     // One triangle per corner of a box, each folded into a single point. The bounds are real,
     // the draw call is real, but no pixel is covered.
@@ -764,6 +768,9 @@ void AClawStage::Tick(float DeltaSeconds)
         Model->SetMaterial(0,Look);
         Model->SetWorldLocation(Seat);
         WarmModels.Add(Model);
+        // Above low quality the parts use a second lighting channel as in the match, which also selects the
+        // light shader. So the lamp waits for the first of them.
+        if (bPart && !WarmLamp) WarmLamp=MakeWarmLamp();
     }
     // The only light with inverse square falloff first shines at a blast. Its volume is drawn
     // differently with the lens inside and outside, so show both. There is nothing to light yet.
@@ -772,6 +779,39 @@ void AClawStage::Tick(float DeltaSeconds)
         Flash->SetWorldLocation(Eye+Ahead*(bOdd ? ClawWarm::Near : ClawWarm::Outside));
         Flash->SetIntensity(100.f);
     }
+    // All other lights fall off by an exponent. The bounce card has no intensity in a wide shot, so the
+    // first one around the lens would otherwise appear in the middle of the opening flight.
+    if (WarmLamp)
+    {
+        // Beside a live scene the ball ends in front of the near plane: the same draw, but no lit surface.
+        WarmLamp->SetAttenuationRadius(bSceneReady ? ClawWarm::Pin : ClawWarm::Glow);
+        WarmLamp->SetRelativeLocation(FVector(bSceneReady ? 0. : bOdd ? ClawWarm::Outside : ClawWarm::Near,0.,0.));
+        // A shadowless radius change alone skips the light change set, see HeroFill in Show().
+        WarmLamp->MarkRenderTransformDirty();
+        WarmLamp->SetIntensity(1.f);
+    }
+}
+
+UPointLightComponent* AClawStage::MakeWarmLamp()
+{
+    auto* Lamp=NewObject<UPointLightComponent>(this);
+    Lamp->SetupAttachment(GetRootComponent());
+    Lamp->SetMobility(EComponentMobility::Movable);
+    // Everything that selects the light shader is the same as on HeroFill, HeroRim and DistrictLamps.
+    Lamp->SetCastShadows(false);
+    Lamp->bUseInverseSquaredFalloff=false;
+    Lamp->LightFalloffExponent=HeroFill->LightFalloffExponent;
+    Lamp->SourceRadius=HeroFill->SourceRadius;
+    Lamp->SoftSourceRadius=HeroFill->SoftSourceRadius;
+    Lamp->IndirectLightingIntensity=0.f;
+    Lamp->VolumetricScatteringIntensity=0.f;
+    // Dark until Tick() has placed it.
+    Lamp->SetIntensity(0.f);
+    AddInstanceComponent(Lamp);
+    Lamp->RegisterComponent();
+    // On the lens itself, because the camera may still move after this tick.
+    Lamp->AttachToComponent(Camera->GetCameraComponent(),FAttachmentTransformRules::KeepRelativeTransform);
+    return Lamp;
 }
 
 void AClawStage::CloseWarmup()
@@ -784,6 +824,8 @@ void AClawStage::CloseWarmup()
     WarmedCount=WarmModels.Num();
     for (const auto& Model:WarmModels) if (Model) Model->DestroyComponent();
     WarmModels.Empty();
+    if (WarmLamp) WarmLamp->DestroyComponent();
+    WarmLamp=nullptr;
     WarmLooks.Empty();
     if (!bSceneReady) Flash->SetIntensity(0.f);
 }
@@ -1760,6 +1802,8 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
     {
         bSceneReady=true;
         Flash->SetIntensity(0.f);
+        // Its wide reach must not touch this scene. The next Tick() lights it again as a ball on the lens.
+        if (WarmLamp) WarmLamp->SetIntensity(0.f);
     }
     using namespace ClawScene;
     // PlanGlide() uses up the announced steps, so note the simulated time first.
@@ -1968,6 +2012,10 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             if (!Reload(Slot,bSwap)) return false;
             Updated.Add(R.Id);
         }
+        // Keep large fixed scenery resident across camera cuts. In particular,
+        // revealing the fourth side needs no disk read or conversion in Show().
+        if ((Slot.Flags|R.Flags)&HiddenSetBit || bSwap)
+            Slot.Model->SetHiddenInGame((R.Flags&HiddenSetBit)!=0);
         Slot.Flags=R.Flags;
         const FLinearColor Tint(R.Tint[0],R.Tint[1],R.Tint[2],R.Tint[3]);
         UMaterialInterface* Look=((R.Flags&8) && !bLow) ? Fur.Get() : Solid.Get();
@@ -2401,6 +2449,8 @@ bool FClawWarmupTest::RunTest(const FString&)
     // Empty bounds would be culled from the shadow and velocity passes.
     TestTrue(TEXT("The bounds keep their size"),FBox(P).GetExtent().Equals(FVector(ClawWarm::Half),.001));
     TestTrue(TEXT("The bounds stay in front of the lens"),ClawWarm::Near>4.*ClawWarm::Half);
+    TestTrue(TEXT("The lamp is drawn with the lens inside and outside"),ClawWarm::Near<ClawWarm::Glow && ClawWarm::Outside>2.*ClawWarm::Glow);
+    TestTrue(TEXT("Beside a scene the lamp stays within the free space of the lens"),ClawWarm::Pin>0.f && ClawWarm::Pin<=2.f);
     return true;
 }
 
