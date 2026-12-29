@@ -140,7 +140,7 @@ class Online {
     if(this.dead)return {net:this.dead};
     try {
       const speed=req.mouseSensitivity;
-      if(Number.isFinite(speed)&&speed>=.2&&speed<=3)this.localSpeed=speed;
+      if(Number.isFinite(speed)&&speed>=.2&&speed<=6)this.localSpeed=speed;
       if(!this.room) {
         this.init=req.init||{};this.quality=req.quality;
         this.room=new Room(req.net,this.init,this.options);
@@ -286,7 +286,7 @@ class Online {
         if(!c||c.seat!==team||c.team!==team||c.round!==round||c.catId!==catId)continue;
         // A live adjustment travels with the active seat's input and obeys the
         // same turn/epoch checks. Never change anybody else's saved profile.
-        if(Number.isFinite(c.mouseSensitivity)&&c.mouseSensitivity>=.2&&c.mouseSensitivity<=3)
+        if(Number.isFinite(c.mouseSensitivity)&&c.mouseSensitivity>=.2&&c.mouseSensitivity<=6)
           m.sensitivity=c.mouseSensitivity;
         bridge.remote=screenSize(c.width,c.height);
         rawInputs(c.inputs,inputs,4*RAW);

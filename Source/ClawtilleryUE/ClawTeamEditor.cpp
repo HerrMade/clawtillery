@@ -731,7 +731,7 @@ FString FClawTeamEditor::Hint() const
     case Mix: return TEXT("Freie Pl\u00E4tze erhalten verschiedene Rollen. Die Mischung wechselt je Partie.");
     case LocalOnly: return TEXT("An ersetzt fremdsprachige Rollen durch dein Paket und begrenzt die Mischung.");
     case Tipsy: return TEXT("Nur Hafenkneipe und 18+. Ab Runde 2 zunehmend beschwipst. V spielt die letzte Stufe.");
-    case Mouse: return TEXT("Gilt f\u00FCr alle Spieler an diesem PC, von 0,20 bis 3,00.");
+    case Mouse: return TEXT("Gilt f\u00FCr alle Spieler an diesem PC, von 0,20 bis 6,00.");
     case Save: return TEXT("Ein Klick oder Enter speichert alle Teams in Clawtillery.json.");
     default: return TEXT("Mit Mausrad, Pfeilfl\u00E4chen oder Pfeiltasten \u00E4nderst du den Wert f\u00FCr diese Katze.");
     }
@@ -897,7 +897,7 @@ bool FClawTeamEditor::SelfTest(FString& Problem)
     Ed.Edited.Teams[0].Cats[0].Look[8]=0;
     Ed.Row=Mouse;
     for (int32 i=0;i<60;++i) Ed.Change(1);
-    const bool bTop=FMath::IsNearlyEqual(Ed.Edited.Sensitivity,3.,1.e-6);
+    const bool bTop=FMath::IsNearlyEqual(Ed.Edited.Sensitivity,6.,1.e-6);
     for (int32 i=0;i<60;++i) Ed.Change(-1);
     if (!Check(bTop && FMath::IsNearlyEqual(Ed.Edited.Sensitivity,.2,1.e-6),TEXT("Team-Editor: Maustempo"))) return false;
     Ed.bDirty=false;
@@ -1677,7 +1677,7 @@ bool AClawHUD::DrawTeamEditor()
         {
             if (i==FEd::Mouse)
             {
-                const float Share=FMath::Clamp(float((Ed.Edited.Sensitivity-.2)/2.8),0.f,1.f);
+                const float Share=FMath::Clamp(float((Ed.Edited.Sensitivity-.2)/5.8),0.f,1.f);
                 Fill(bPick?Gold:Teal,ValueL-14.f,RowY+RowH-9.f,(ValueR-ValueL+28.f)*Share,4.f);
             }
             for (int32 Dir=-1;Dir<=1;Dir+=2)

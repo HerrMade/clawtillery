@@ -2873,7 +2873,7 @@ void AClawHUD::DrawMouse()
 	using namespace ClawHudUtil;
 	BlockMenu(EClawLayer::Mouse);
 	constexpr float W = 1080.f, H = 814.f, ButtonW = 132.f, ButtonH = 100.f, TrackH = 60.f;
-	constexpr int32 Lowest = 2, Highest = 30, Usual = 10; // tenths, the same limits as in the profile
+	constexpr int32 Lowest = 2, Highest = 60, Usual = 10; // tenths, the same limits as in the profile
 	constexpr int32 Stops = Highest - Lowest + 1;
 	const float X = (ViewW - W) * .5f, Y = (ViewH - H) * .5f, L = X + 48.f, InW = W - 96.f, Mid = X + W * .5f;
 	Fill(Srgb(4, 6, 16, .72f), 0.f, 0.f, ViewW, ViewH);
@@ -2915,7 +2915,7 @@ void AClawHUD::DrawMouse()
 	for (int32 i = 0; i < Stops; ++i) { Hot(EClawTap::Mouse, L + StopW * i, TrackY, StopW, TrackH, Lowest + i); }
 	Label(TEXT("0,20 langsam"), L, TrackY + 61.f, 23.f, Muted);
 	Label(TEXT("Klicken, ziehen, Mausrad oder Pfeiltasten"), Mid, TrackY + 61.f, 23.f, Cream, .5f);
-	Label(TEXT("3,00 schnell"), L + InW, TrackY + 61.f, 23.f, Muted, 1.f);
+	Label(TEXT("6,00 schnell"), L + InW, TrackY + 61.f, 23.f, Muted, 1.f);
 
 	const TCHAR* const Options[]={TEXT("K  Ruhige Kamera"),TEXT("U  Untertitel"),TEXT("Stimmen"),TEXT("Effekte"),TEXT("Musik"),TEXT("Umgebung")};
 	const float Half=(InW-16.f)*.5f;

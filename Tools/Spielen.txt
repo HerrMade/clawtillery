@@ -39,7 +39,7 @@ auch in der Pause oder neben „Freies Spiel“ auf Mausempfindlichkeit klicken.
 Regler ziehen, Mausrad drehen oder mit + und − und den Pfeiltasten ändern.
 K beruhigt die Kamera, U schaltet Untertitel um. Die vier Tonregler
 lassen sich mit der Maus ändern. X stellt das Maustempo auf 1,00. Enter oder Esc schließt das Fenster.
-Der Wert von 0,20 bis 3,00 gilt sofort und bleibt in Clawtillery.json
+Der Wert von 0,20 bis 6,00 gilt sofort und bleibt in Clawtillery.json
 gespeichert. Lokal pausiert das Spiel, online läuft die Zeit weiter.
 
 Menüs mit der Maus

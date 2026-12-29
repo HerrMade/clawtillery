@@ -6,7 +6,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Online}=require('../runtime/Online.cjs');
 
-const SPEEDS=[.2,.4,.8,1.3,1.9,2.6,3];
+const SPEEDS=[.2,.4,.8,1.3,1.9,3,6];
 const plain=value=>JSON.parse(JSON.stringify(value));
 const move=dx=>[{dx,dy:0}];
 const moved=(seat,dx,gain)=>({seat,dx,gain});

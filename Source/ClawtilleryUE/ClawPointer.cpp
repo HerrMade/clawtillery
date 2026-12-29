@@ -293,7 +293,7 @@ public:
         Hud->ViewW=1920.f;
         Hud->ViewH=1080.f;
         Hud->MenuLayer=EClawLayer::Mouse;
-        constexpr float Left=468.f,StopW=984.f/29.f,TrackY=545.f,ButtonY=451.f,PlateY=769.f;
+        constexpr float Left=468.f,StopW=984.f/59.f,TrackY=545.f,ButtonY=451.f,PlateY=769.f;
         FClawMenuTap Item;
         Item.Type=EClawTap::Mouse;
         for (int32 Side=-1;Side<=1;Side+=2)
@@ -302,7 +302,7 @@ public:
             Hud->MenuHits.Add(FClawMenuHit{Item,Side<0?Left:1320.f,401.f,132.f,100.f});
         }
         Item.Step=0;
-        for (int32 i=0;i<29;++i)
+        for (int32 i=0;i<59;++i)
         {
             Item.Index=2+i;
             Hud->MenuHits.Add(FClawMenuHit{Item,Left+StopW*i,515.f,StopW,60.f});
@@ -353,7 +353,12 @@ public:
         Expect(TEXT("Release over another button"),TEXT("5 "));
         Drag(Notch(10),TrackY,1900.f,TrackY);
         Drag(Notch(10),TrackY,10.f,TrackY);
-        Expect(TEXT("Past both ends"),TEXT("30 2 "));
+        Expect(TEXT("Past both ends"),TEXT("60 2 "));
+        for (int32 At=2;At<=60;++At)
+        {
+            Drag(Notch(10),TrackY,Notch(At),TrackY);
+            Expect(TEXT("Drag to each sensitivity"),*FString::Printf(TEXT("%d "),At));
+        }
 
         // Directly after a drag: its remembered stop must not turn this press into another one.
         Drag(Left+60.f,700.f,Notch(20),TrackY);
