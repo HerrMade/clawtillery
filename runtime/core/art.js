@@ -2202,11 +2202,12 @@
         if(j%8) disc(b,[x,y,-2300],5.2,5.2,'bfe5ff',5);
         else glint(b,x,y,-2295,range(9,22),'f3f5ff');
       }
-      if(side)return;
+      // On Ultra one modelled moon hangs over the town.
+      if(side||CT.craft)return;
       disc(b,moon,142,142,'fffad4',48);
       for(const [x,y,r] of [[-54,52,22],[-86,16,12],[44,-63,29],[69,-19,10]]) disc(b,[moon[0]+x,moon[1]+y,-2038],r,r,'aea8a0');
     },.59,true);
-    if(!side)layer('moon haze',b=>{
+    if(!side&&!CT.craft)layer('moon haze',b=>{
       disc(b,[moon[0],moon[1],-2044],174,174,'6673b3',48);
       disc(b,[moon[0],moon[1],-2047],205,205,'485094',48);
     },0,true);
@@ -2320,6 +2321,11 @@
   const harbor=backdrop(({layer,W,H,L,range,pick,across,side,place})=>{
     const mid=W/2, level=L;
     if(!side)layer('last light',b=>{
+      if(CT.craft){
+        // Far out at sea, so the water covers its lower edge. The random numbers stay in step.
+        for(let j=0;j<14;j++)range(0,1);
+        return CT.craft.sun(b,[mid+(place==='tavern'?4500:1450),690,-15000],1050);
+      }
       disc(b,[mid+335,595,-2310],208,208,'ffdc7f',52);
       for(let j=0;j<7;j++) oval(b,[mid+range(80,540),436+23*j,-2260],[range(64,239),6,10],'ffa376',8,3);
     },.33,true);
