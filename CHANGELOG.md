@@ -6,6 +6,13 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 29. Dezember 2026
 
+### [v0.1.0-20261229-122128](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-122128) · Ruhigere Kamerafahrten und saubere Kraterränder
+
+- Die Kamera kann an Flaschen, Fässern und Pflanzen vorbeischwenken, ohne dass sie sofort wieder ins Bild blitzen. Bei einem Kameraschnitt und auf der Übersichtskarte endet die kurze Ausblendung.
+- Die Ultra-Version lädt große Kulissen bereits beim Kartenstart. Beim Anflug auf die erste Katze muss das Spiel dadurch weniger Modelle nachladen.
+- Krater erscheinen als Ganzes, auch wenn direkt daneben der nächste Treffer einschlägt. Dünne Wände zeigen weniger dunkle Kerben. Teppiche, Tische und Muster in Winterdorf, Abtei und Hafenkneipe haben glattere Kanten.
+- Die Giebel der Winterhäuser sind geschlossen. Kneipenschild, Plakat und Weihnachtsbaum stehen frei. Im Wohnzimmer steckt kein Blumentopf mehr im anderen.
+
 ### [v0.1.0-20261229-090603](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-090603) · Neue Kulissen und besser sichtbare Treffer
 
 - Auf Ultra bekommen die Karten mehr eigene Details. Im Bad hängen Handtücher, das Winterhaus hat Fenster und einen Türkranz, und das Riff behält bei jeder Tageszeit seine Unterwasserkulisse. Auf der Piratenkarte hat der Totenkopf jetzt Augenhöhlen, einzelne Zähne und einen Kiefer.
