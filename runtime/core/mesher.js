@@ -92,6 +92,10 @@
       this.pending = new Set(terrain.allChunks());
       this.total = this.pending.size;
       this.built = new Set();
+      // Chunks of the current crater still to do, and the finished ones that wait for them.
+      this.wave = new Set();
+      this.staged = new Map();
+      this.whole = false;
       this.nodes = new Map();
       this.tiles = new Map();
       this.empty = new Float32Array(0);
@@ -141,13 +145,31 @@
       this.invalidate();
       if (!this.pending.size) return 1;
       const t = this.terrain, size=t.K*t.C;
-      const order = Array.from(this.pending, id => {
+      if (!this.wave.size) this.wave = new Set(this.pending);
+      const order = Array.from(this.wave, id => {
         const a=id%t.cx, b=Math.floor(id/t.cx)%t.cy, c=Math.floor(id/(t.cx*t.cy));
         return {id, d: ((a+.5)*size-eye[0])**2 + ((b+.5)*size-eye[1])**2 + ((c+.5)*size-eye[2])**2};
       }).sort((a,b)=>a.d-b.d);
-      const dirty=new Set();
       for (const {id} of order) {
-        const data = this.buildChunk(id);
+        this.staged.set(id,this.buildChunk(id));
+        this.built.add(id);
+        this.pending.delete(id);
+        this.wave.delete(id);
+        if (performance.now() >= end) break;
+      }
+      const left = this.pending.size, progress = left ? Math.min(.999,this.built.size / this.total) : 1;
+      // A crater spans several chunks and may take more than one budget. New chunks beside old ones leave
+      // sharp holes between them, so all appear at once. What is dug meanwhile waits for the next round, so
+      // steady digging still shows. Only the first build of a map appears piece by piece.
+      if (this.whole && this.wave.size) return progress;
+      if (!left) this.whole=true;
+      this.publish();
+      return progress;
+    }
+
+    publish() {
+      const t = this.terrain, dirty=new Set();
+      for (const [id,data] of this.staged) {
         let node = this.nodes.get(id);
         if (!node && data.length) {
           node = new CT3D.Node('chunk'+id, new CT3D.Mesh(data));
@@ -178,10 +200,8 @@
           }
           node.box=[x0,y0,z0,x1,y1,z1];
         }
-        this.built.add(id);
-        this.pending.delete(id);
-        if (performance.now() >= end) break;
       }
+      this.staged.clear();
       for(const tile of dirty) {
         let length=0;
         const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
@@ -197,7 +217,6 @@
         tile.mesh.setData(data);
         tile.userData.box=length?box:null;
       }
-      return this.pending.size ? Math.min(.999,this.built.size / this.total) : 1;
     }
 
     top(i,k) {
