@@ -4,6 +4,16 @@ Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neu
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
+## 29. Dezember 2026
+
+### [v0.1.0-20261229-090603](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-090603) · Neue Kulissen und besser sichtbare Treffer
+
+- Auf Ultra bekommen die Karten mehr eigene Details. Im Bad hängen Handtücher, das Winterhaus hat Fenster und einen Türkranz, und das Riff behält bei jeder Tageszeit seine Unterwasserkulisse. Auf der Piratenkarte hat der Totenkopf jetzt Augenhöhlen, einzelne Zähne und einen Kiefer.
+- Auf Ultra verschwindet die Sonne am Horizont hinter dem Meer. Über den Dächern steht nur noch ein Mond. Auch Windmühle, Bergketten und Gasriese sind neu modelliert.
+- Nach kurzem Buddeln wechselt die Kamera nur bei ausreichend Platz in die Tunnelansicht. Folgt sie einer weggeschleuderten Katze aus der Nähe, blendet sie störende Gegenstände vor der Katze aus.
+- Bei Explosionen verdecken graue Rauchklumpen den Treffer seltener. Die Blitzkugel ist durchsichtiger, und in der Hafenkneipe zieht der Rauch am Gesicht des Wirts vorbei.
+- Schalen und Kissen zeigen weniger scharfe Kerben. Die Änderung betrifft die sichtbare Oberfläche. Die Kollision bleibt gleich.
+
 ## 28. Dezember 2026
 
 ### [v0.1.0-20261228-230447](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261228-230447) · Ruhigere Kamera und sicherer Halt
