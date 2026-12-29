@@ -5,9 +5,10 @@ global.window=globalThis;
 for (const name of 'gl art coats forge util matinee express dredge levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath'.split(' ')) require('./core/'+name);
 const {flora,dress}=require('./Flora.cjs');
 const facades=require('./Facades.cjs');
+const {furnish}=require('./Props.cjs');
 facades.install();
 const skip=()=>{};
-const MESHER=Symbol('native mesher'),STAGE=Symbol('native stage details');
+const MESHER=Symbol('native mesher'),STAGE=Symbol('native stage details'),PARTS=Symbol('parts of props');
 // Every entry of level.props goes off when a blast reaches it, see Arcade.blast in core/rules.js.
 // Each one wears the same warning band: slanted stripes and plates with a burst. Fixtures, shelf
 // bottles and the rest of the scenery never explode and stay bare. The band is ordinary opaque
@@ -126,7 +127,10 @@ class NativeView extends CT.View {
   // The core mounts the props of a stage with its first update.
   get stageDetails() { return this[STAGE]; }
   set stageDetails(scene) {
-    if(scene) markHazards(this,scene);
+    if(scene) {
+      this[PARTS]=this.ultra?furnish(this,scene):[];
+      markHazards(this,scene);
+    }
     this[STAGE]=scene;
   }
   update(...args) {
@@ -136,6 +140,7 @@ class NativeView extends CT.View {
       band.visible=root.userData.fall==null;
       band.alpha=body.alpha/clear;
     }
+    for(const {body,part,clear} of this[PARTS]||[])part.alpha=body.alpha/clear;
   }
 }
 function createView(sim,quality='ultra') {

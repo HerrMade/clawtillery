@@ -167,7 +167,7 @@ if (!$CheckOnly) {
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82'
-        'CraterFront70','GoalMark','Verwitterung','Flora','Facades','Anfahrt83'
+        'CraterFront70','GoalMark','Verwitterung','Flora','Facades','Props','Anfahrt83'
         'Flug83','Zugwechsel83','Uebergabe83','Steilhang83','Rumpf83'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen'
@@ -247,7 +247,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
-    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Trinkets.cjs','Facades.cjs','Showpieces.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
+    'Host.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Trinkets.cjs','Facades.cjs','Showpieces.cjs','Props.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',
     'core\aftermath.js',

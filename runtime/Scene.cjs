@@ -38,12 +38,13 @@ function hatWear(hat) {
 // Craft 9 to 15 selects rows 13 to 19 of the Recipes table in ClawStage.cpp.
 const PROPS=new Map(Object.entries({
  9:['vase','coaster','shell'], // glazed ceramic
- 10:['tap-#','tap#','fork','whisk','aerial','vent','brass pendulum','register','compass rose','doubloons'], // metal
- 11:['food','macaron','toadstool','ball','balloon','duck','soap'], // food and paint glaze
- 12:['linen sails','striped sail','hawser','satin bow','quilt buttons'], // stitched fabric
+ 10:['tap-#','tap#','fork','whisk','aerial','vent','brass pendulum','register','compass rose','doubloons',
+   'tin','fittings','pane frame'], // metal
+ 11:['food','macaron','toadstool','ball','balloon','duck','soap','bauble'], // food and paint glaze
+ 12:['linen sails','striped sail','hawser','satin bow','quilt buttons','yarn ball'], // stitched fabric
  13:['photovoltaic cells','glass'], // optics
- 14:['shelf','rope ferry'], // timber
- 15:['starfish','sponge','sponge ring #','ring #','crumbs','shingles','daisy','paper','pinwheel','paper pinwheel','tree'] // dry and porous
+ 14:['shelf','rope ferry','sea chest'], // timber
+ 15:['starfish','sponge','sponge ring #','ring #','crumbs','shingles','daisy','paper','pinwheel','paper pinwheel','tree','books'] // dry and porous
 }).flatMap(([id,names])=>names.map(name=>[name,Number(id)])));
 // Translucent props return 0 because M_Atelier is opaque.
 function propFinish(label,alpha) {
