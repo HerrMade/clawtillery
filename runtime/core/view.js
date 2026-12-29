@@ -1819,6 +1819,13 @@
       const half=max(abs(V.dot(to,lens.right))/this.aspect(),abs(V.dot(to,lens.up))/.9)/(z*margin);
       return 2*Math.atan(half);
     }
+    // A short scratch, or one that climbs, has the floor right behind the cat. From there the lens would
+    // sit in her fur until the end of the turn, so the tunnel view waits for some length behind her.
+    tunnelRoom(p){
+      const hit=this.view.state.terrain.rayCast(V.add(p,[0,2,0]),V.scale(this.tunnel.axis,-1),50);
+      return !hit || hit.dist>(this.mode==='dig'?42:49);
+    }
+
     // Track all surviving fish and the burst points as one moving group.
     // Guests have no projectile owner in snapshots. A turn boundary or the
     // short hold after the last pop ends the group even if a snapshot skips it.
@@ -2139,7 +2146,8 @@
           target=along(target,aim(heading,proj.pitch||0),(proj.type==='roboVac'?10:22)*(1-still));
         }
       } else if(active?.alive && this.tunnel?.id===active.id && this.tunnel.axis &&
-                (active.digT>0 || (turn.phase==='retreat' && V.len(V.sub(rig.p,this.tunnel.p))<22))) {
+                (active.digT>0 || (turn.phase==='retreat' && V.len(V.sub(rig.p,this.tunnel.p))<22)) &&
+                this.tunnelRoom(rig.p)) {
         // The usual off-axis follow camera looks into a tunnel wall. Follow
         // the actual cut, even if the player changes aim while digging.
         mode='dig'; rate=18;
