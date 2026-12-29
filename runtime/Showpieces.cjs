@@ -17,10 +17,10 @@ function skin(b,nu,nv,at,{kind=0,away,round=false}={}) {
   const get=(i,j)=>grid[round?(i+nu)%nu:i<0?0:i>nu?nu:i][j<0?0:j>nv?nv:j].p;
   const normal=grid.map((row,i)=>row.map((q,j)=>{
     let n=V3.cross(sub(get(i+1,j),get(i-1,j)),sub(get(i,j+1),get(i,j-1)));
-    // At a tip the ring shrinks to a point. Its neighbours know the direction.
+    // At a tip the ring shrinks to a point. Its neighbours know the direction. The last row repeats the first.
     if(V3.len(n)<1e-7) {
       const k=j?j-1:j+1;
-      n=round?sub(q.p,[0,0,0].map((_,a)=>grid.reduce((s,r)=>s+r[k].p[a],0)/grid.length)):V3.cross(sub(get(i+1,k),get(i-1,k)),sub(get(i,k+1),get(i,k-1)));
+      n=round?sub(q.p,[0,0,0].map((_,a)=>grid.reduce((s,r,m)=>m<nu?s+r[k].p[a]:s,0)/nu)):V3.cross(sub(get(i+1,k),get(i-1,k)),sub(get(i,k+1),get(i,k-1)));
     }
     n=V3.len(n)<1e-9?[0,1,0]:unit(n);
     return away&&V3.dot(n,away(q.p,i/nu,j/nv))<0?scale(n,-1):n;
