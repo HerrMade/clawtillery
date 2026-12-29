@@ -282,7 +282,7 @@ const pieces={
       for(let k=0;k<4;k++) {
         const X=x+(k-1.5)*31;
         b.box(24,25,2,lit(colour,.55),{pos:[X,57,s*32]});
-        b.box(20,21,2,k===2?Object.assign(hex('7fb2bf'),{kind:'glass'}):hex('ffe3a4'),{pos:[X,57,s*33]});
+        b.box(20,21,2,Object.assign(hex(k===2?'7fb2bf':'ffe3a4'),{kind:k===2?'glass':'gloss'}),{pos:[X,57,s*33]});
       }
       for(const q of [-1,1])for(const d of [-13,13])pieces.wheel(b,[x+q*42+d,9,s*30],10.5,2.6,hex('23272f'),hex('9aa4a8'),6);
       limb(b,[[x-66,16,s*24],[x-76,16,s*24]],[3,4],hex('4a4f59'),{seg:6});
@@ -634,6 +634,126 @@ const pieces={
       }
       return {p:[x+n[0]*r*(1+h),y+n[1]*r*(1+h),z+n[2]*r*(1+h)],c};
     },{round:true,away:p=>sub(p,[x,y,z])});
+  },
+  // Lit cottage window in front of a wall at z: a warm room behind four panes, curtains, a candle and snow on the sill.
+  casement(b,[x,y,z],w,h,{cat=false}={}) {
+    const W=w/2,H=h/2,oak=Object.assign(hex('8a5637'),{kind:'board'}),flame=[-W*.42,-H*.46],glow=hex('ffe9a6'),dusk=hex('c9702f'),deep=hex('6d3520');
+    // The room is brightest around the candle.
+    skin(b,26,26,(u,v)=>{
+      const X=(u-.5)*w,Y=(v-.5)*h,d=hypot(X-flame[0],(Y-flame[1])*.85)/w,far=smooth(.05,.95,d);
+      return {p:[x+X,y+Y,z+4],c:lit(blend(blend(glow,dusk,smooth(0,.75,far)),deep,smooth(.6,1.15,far)),1+.05*noise(X*.05,Y*.05,4))};
+    },{kind:KINDS.gloss,away:()=>[0,0,1]});
+    turned(b,[x+flame[0],y-H+3,z+8],[[7,0],[8,2],[5.6,3],[5.6,20],[4.8,22],[0,22]],hex('fff2d6'),{seg:14,kind:KINDS.gloss});
+    turned(b,[x+flame[0],y-H+25,z+8],[[0,0],[2.6,3],[2.9,6],[1.6,11],[0,15]],hex('fff6cf'),{seg:10,kind:KINDS.gloss});
+    if(cat) {
+      // A cat dozes on the sill, dark against the light.
+      const fur=hex('3a2530'),X=x+W*.50,Y=y-H+4;
+      const lump=(dx,dy,a,c,e=5)=>skin(b,18,10,(u,v)=>{const q=(v-.5)*PI,s=u*TAU;return {p:[X+dx+a*cos(q)*cos(s),Y+dy+c*sin(q),z+9+e*cos(q)*sin(s)],c:fur};},{round:true,away:p=>[(p[0]-X-dx)/a/a,(p[1]-Y-dy)/c/c,(p[2]-z-9)/e/e]});
+      lump(0,13,25,14);lump(-20,27,13,11.5);
+      for(const s of [-1,1])limb(b,[[X-20+s*7,Y+34,z+9],[X-20+s*9.5,Y+45,z+9]],[5,.6],fur,{seg:7,end:false});
+      limb(b,[[X+20,Y+8,z+10],[X+31,Y+5,z+11],[X+33,Y-8,z+13],[X+30,Y-20,z+14]],[4.2,4,3.6,3],fur,{seg:8});
+    }
+    // Curtains, gathered to the sides.
+    for(const s of [-1,1])skin(b,18,14,(u,v)=>{
+      const tie=.47-.34*smooth(.02,.52,v)+.07*smooth(.60,1,v),X=s*(W-3-(W*2*tie-6)*u);
+      return {p:[x+X,y+H-3-(h-8)*v,z+10+3.2*sin(u*17+v*1.5)*(.5+.5*v)],c:lit(hex('b8414e'),(.80+.24*sin(u*17+v*1.5))*(1-.12*v)),m:[u*W*.9,v*h]};
+    },{kind:KINDS.cloth,away:()=>[0,0,1]});
+    // Frame, glazing bars and sill.
+    for(const s of [-1,1]) {
+      b.box(15,h+30,26,oak,{pos:[x+s*(W+6),y,z+12]});
+      b.box(w+27,15,26,oak,{pos:[x,y+s*(H+7),z+12]});
+    }
+    b.box(8,h,9,oak,{pos:[x,y,z+19]});b.box(w,8,9,oak,{pos:[x,y,z+19]});
+    pillow(b,[x,y-H-18,z+18],[w+52,11,40],3,hex('9c6439'),{kind:'board'});
+    for(const [Y,l,d] of [[y-H-11,w+44,34],[y+H+16,w+34,28]])pieces.drift(b,[x,Y,z+15],l,d,9);
+    // Shutters, folded back against the wall.
+    for(const s of [-1,1])if(abs(s*(W+42))>0) {
+      const X=x+s*(W+35);
+      for(const k of [-1,1])b.box(6,h+20,7,Object.assign(hex('2f6b5f'),{kind:'board'}),{pos:[X+k*18,y,z+5]});
+      for(const k of [-1,0,1])b.box(36,7,7,Object.assign(hex('2f6b5f'),{kind:'board'}),{pos:[X,y+k*(H+6),z+5]});
+      for(let k=0;k<14;k++)b.box(31,3,h/16,Object.assign(hex('3b8070'),{kind:'board'}),{pos:[X,y-H+(k+.5)*h/14,z+4],rot:[-.9,0,0]});
+    }
+  },
+  // Snow lying on a ledge. Its edge hangs over a little and is never straight.
+  drift(b,[x,y,z],w,d,h) {
+    const snow=hex('eef6ff'),seed=floor(1e4*dice(x,y,z));
+    skin(b,max(12,Math.round(w/9)),10,(u,v)=>{
+      const q=2*u-1,a=v*PI,edge=(1-abs(q)**9),tall=h*(.75+.45*noise(u*w*.045,3,seed))*edge**.5,out=d/2*(1+.10*noise(u*w*.09,9,seed))*(.86+.14*edge);
+      const lip=v>0&&v<1?0:-h*.34*(.6+.7*noise(u*w*.12,5,seed));
+      return {p:[x+q*w/2,y+tall*sin(a)**.62+lip*edge,z+out*cos(a)],c:lit(snow,.93+.07*sin(a)),m:[u*w,v*(d+h)]};
+    },{kind:KINDS.plaster,away:(p,u,v)=>[0,sin(v*PI)+.2,cos(v*PI)]});
+  },
+  // Panelled cottage door, front at z. Leaves room for the wreath in its upper half.
+  door(b,[x,y,z],w,h,colour) {
+    const oak=Object.assign(hex('8a5637'),{kind:'board'}),wood=(l=1)=>Object.assign(lit(colour,l),{kind:'board'}),low=y-h/2,iron=hex('2b2f3a'),brass=hex('e2ab3f');
+    for(const s of [-1,1])b.box(16,h+14,18,oak,{pos:[x+s*(w/2+8),y+7,z+2]});
+    b.box(w+48,18,22,oak,{pos:[x,y+h/2+9,z+3]});
+    pieces.drift(b,[x,y+h/2+18,z+5],w+42,24,10);
+    // Stiles, rails and two raised panels below the wreath.
+    for(const s of [-1,1])b.box(15,h,6,wood(1.12),{pos:[x+s*(w/2-8),y,z+2]});
+    for(const Y of [low+12,low+h*.36,low+h-8])b.box(w-28,16,6,wood(1.12),{pos:[x,Y,z+2]});
+    for(const s of [-1,1])pillow(b,[x+s*w*.20,low+h*.185,z+1],[w*.31,h*.25,8],4,lit(colour,1.25),{kind:'board',seg:16,ring:8});
+    for(const Y of [low+30,low+h-30])for(const k of [0,1])limb(b,[[x-w/2+2,Y,z+6],[x-w/2+30-7*k,Y+(k?5:0),z+6]],[2.6,1.4],iron,{seg:6,kind:KINDS.steel});
+    skin(b,18,10,(u,v)=>{const a=u*TAU,q=(v-.5)*PI;return {p:[x+w/2-14+5.4*cos(q)*cos(a),y-20+5.4*sin(q),z+12+5.4*cos(q)*sin(a)],c:brass};},{kind:KINDS.steel,round:true,away:p=>sub(p,[x+w/2-14,y-20,z+12])});
+    b.box(9,24,3,Object.assign(brass,{kind:'steel'}),{pos:[x+w/2-14,y-22,z+6]});
+    pillow(b,[x,low+4,z+22],[w+46,13,52],4,hex('8d93a3'),{kind:'block'});
+    pieces.drift(b,[x-w*.42,low+10,z+24],36,36,7);
+  },
+  // Wreath of fir twigs with berries, small bells and a bow at the foot.
+  wreath(b,[x,y,z],r,berry,gold) {
+    limb(b,Array.from({length:33},(_,k)=>{const a=k/32*TAU;return [x+r*cos(a),y+r*sin(a),z];}),r*.17,hex('1c3a2c'),{seg:8,end:false});
+    const n=980;
+    for(let k=0;k<n;k++) {
+      const a=k/n*TAU+.04*dice(k,1),q=TAU*dice(k,2),C=cos(a),D=sin(a),long=r*(.17+.13*dice(k,3)),wide=r*.034,run=.75*(k%2?1:-1)*dice(k,4)+.35;
+      const o=[C*cos(q),D*cos(q),sin(q)];if(o[2]<-.4)continue;
+      const t=[-D,C,0],root=[x+r*C+o[0]*r*.12,y+r*D+o[1]*r*.12,z+o[2]*r*.12],dir=unit(add(o,scale(t,run))),side=scale(unit(V3.cross(dir,o[2]>.8?[1,0,0]:[0,0,1])),wide),n_=unit(add(o,[0,0,.5]));
+      const green=lit(hex(k%3?'2f6b46':'3f8354'),.75+.6*dice(k,5)),tip=add(root,scale(dir,long));
+      const [A,B]=V3.dot(V3.cross(scale(side,-1),sub(tip,root)),n_)>0?[add(root,side),sub(root,side)]:[sub(root,side),add(root,side)];
+      b.vert(A,n_,lit(green,.55)).vert(B,n_,lit(green,.55)).vert(tip,n_,lit(green,1.25));
+    }
+    const pearl=(X,Y,Z,s,c)=>skin(b,12,8,(u,v)=>{const a=u*TAU,q=(v-.5)*PI;return {p:[X+s*cos(q)*cos(a),Y+s*sin(q),Z+s*cos(q)*sin(a)],c};},{kind:KINDS.gloss,round:true,away:p=>sub(p,[X,Y,Z])});
+    for(let k=0;k<9;k++)for(let j=0;j<3;j++) {
+      const a=(k+.5)/9*TAU+PI/2+(j-1)*.09,R=r*(1+.07*(j%2?1:-1));
+      pearl(x+R*cos(a),y+R*sin(a),z+r*.24,r*(k%3?.055:.085),k%3?berry:gold);
+    }
+    // Bow.
+    const Y=y-r,Z=z+r*.30;
+    for(const s of [-1,1]) {
+      limb(b,Array.from({length:15},(_,k)=>{const a=k/14*TAU;return [x+s*r*.27*(1-cos(a)),Y+r*.17*sin(a),Z];}),r*.062,berry,{seg:8,end:false,kind:KINDS.cloth});
+      limb(b,[[x,Y,Z],[x+s*r*.16,Y-r*.28,Z],[x+s*r*.24,Y-r*.56,Z-1]],[r*.06,r*.075,r*.05],berry,{seg:8,kind:KINDS.cloth});
+    }
+    pearl(x,Y,Z+1,r*.12,berry);
+  },
+  // Snowman of three rolled balls with coal, carrot, knitted scarf, top hat and branches for arms.
+  snowman(b,[x,y,z],colours) {
+    const [snow,scarf,felt]=colours,coal=hex('20222b'),bark=hex('5a3b28'),carrot=hex('e8762f'),seed=1+floor(1e4*dice(x,z));
+    const roll=(h,r,s)=>skin(b,30,20,(u,v)=>{
+      const a=u*TAU,q=(v-.5)*PI,n=[cos(q)*cos(a),sin(q),cos(q)*sin(a)],l=1+.045*(cloud(n[0]*2.4+seed,n[1]*2.4+n[2]*1.9,seed+s)-.02);
+      return {p:[x+r*l*n[0],y+h+r*.96*l*n[1],z+r*l*n[2]],c:lit(snow,.94+.07*n[1]),m:[u*max(1,Math.round(TAU*r/128))*128,v*PI*r]};
+    },{kind:KINDS.plaster,round:true,away:p=>sub(p,[x,y+h,z])});
+    const dot=(p,s,c,kind=KINDS.gloss)=>skin(b,10,7,(u,v)=>{const a=u*TAU,q=(v-.5)*PI,k=s*(1+.12*(dice(Math.round(u*10)%10,v*7,p[0])-.5));return {p:[p[0]+k*cos(q)*cos(a),p[1]+k*sin(q),p[2]+k*.8*cos(q)*sin(a)],c};},{kind,round:true,away:q=>sub(q,p)});
+    roll(38,58,1);roll(98,43,2);roll(144,32,3);
+    // A skirt of snow where he stands.
+    turned(b,[x,y-8,z],[[84,0],[76,6],[64,11],[50,14],[0,14]],snow,{seg:30,kind:KINDS.plaster,flute:a=>1+.06*sin(3*a+seed)+.03*sin(7*a)});
+    for(let k=0;k<3;k++)dot([x,y+82+15*k,z+[41,43,38][k]],3.6,coal);
+    for(const s of [-1,1]) {
+      dot([x+s*11,y+153,z+29],4,coal);
+      const from=[x+s*36,y+106,z+4],to=[x+s*78,y+136,z+8];
+      limb(b,[from,mixed(from,to,.5).map((v,i)=>v+(i===1?-4:0)),to],[3.6,3,2],bark,{seg:7,kind:KINDS.board});
+      for(const [dx,dy] of [[15,4],[9,15],[-3,14]])limb(b,[mixed(from,to,.86),add(mixed(from,to,.86),[s*dx,dy,3])],[1.9,.9],bark,{seg:5});
+    }
+    for(let k=-2;k<=2;k++)dot([x+k*5.6,y+132.5+k*k*1.3,z+30-.5*k*k],2.3,coal);
+    limb(b,Array.from({length:9},(_,k)=>[x+k*.35,y+144-.25*k,z+28+k*3.4]),Array.from({length:9},(_,k)=>(5.4-.6*k)*(k%2?.93:1)),carrot,{seg:12,kind:KINDS.gloss});
+    // Scarf: a thick ring with ribs and one hanging end with a fringe.
+    limb(b,Array.from({length:41},(_,k)=>{const a=k/40*TAU;return [x+33*cos(a),y+121+2.5*sin(a*2+seed),z+33*sin(a)];}),7.6,scarf,{seg:12,end:false,kind:KINDS.cloth,shade:v=>.88+.2*(sin(v*TAU*24)>0)});
+    const band=u=>[x+20+4*sin(u*3),y+120-46*u,z+36+3.5*sin(u*2.6)+5*u];
+    skin(b,8,16,(u,v)=>{const [X,Y,Z]=band(v),q=2*u-1;return {p:[X+q*9.5,Y,Z+3.4*(1-q*q)],c:floor(v*8)%3===1?hex('fff0d8'):scarf,m:[u*19,v*46]};},{kind:KINDS.cloth,away:()=>[0,0,1]});
+    for(let k=-3;k<=3;k++){const [X,Y,Z]=band(1);limb(b,[[X+k*2.9,Y,Z+1],[X+k*3.2,Y-8,Z+1]],1.1,scarf,{seg:5});}
+    // Hat, a little askew.
+    const hat=new MeshBuilder();
+    turned(hat,[0,0,0],[[29,0],[41,.6],[42.5,2.2],[41,3.8],[29,4.6],[27.4,10],[26,24],[27,38],[26,42.5],[23,44],[0,44.5]],felt,{seg:32,kind:KINDS.cloth});
+    turned(hat,[0,0,0],[[28.4,5],[29,7],[28.4,14],[27.4,15.5]],scarf,{seg:32,kind:KINDS.cloth});
+    b.merge(hat,{pos:[x,y+166,z-1],rot:[-.05,0,-.13]});
   }
 };
 return pieces;

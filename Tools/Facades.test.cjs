@@ -180,6 +180,18 @@ test('The tip of a round piece points straight away from its middle',()=>{
   assert.ok(tips>=18);
 });
 
+test('Lit panes and lamps of the backdrop never show the rain streaks of a wall',()=>{
+  let seen=0;
+  for(const level of maps) {
+    const view=createView(match(level),'ultra');
+    for(const {side} of view.ultraSet?.sides||[])for(const n of side.children)if(n.name==='lamplight') {
+      const v=n.mesh.data;seen++;
+      for(let i=0;i<v.length;i+=9)if(split(v,i).part[0]<KINDS.glass)assert.fail(level+' has a pane of kind '+split(v,i).part[0]);
+    }
+  }
+  assert.ok(seen>20,'only '+seen+' sides with lamps');
+});
+
 test('Signs, sweets, ships, machines and reef are sound and keep their size',()=>{
   const at=[100,20,-900],red=paint('bb344d'),pale=paint('e9d8b5'),dark=paint('212531'),gold=paint('e6a23e'),leaf=[[paint('205030'),paint('80b050')]],lamps=new MeshBuilder();
   // Size limits: [x from, x to, y from, y to, z from, z to] around the place of the piece, and the most triangles.
@@ -211,6 +223,11 @@ test('Signs, sweets, ships, machines and reef are sound and keep their size',()=
     jelly:[b=>land.jelly(b,at,60,red,pale,1),2000],
     bubble:[b=>land.bubble(b,at,10),140,[-10.7,10.7,-10.7,10.7,-1,2.1]],
     fish:[b=>land.fish(b,at,50,red),1300],
+    casement:[b=>land.casement(b,at,166,166,{cat:true}),7000,[-140,140,-108,110,-4,40]],
+    drift:[b=>land.drift(b,at,200,30,9),700,[-101,101,-6,13,-17,17]],
+    door:[b=>land.door(b,at,136,254,red),2600,[-93,93,-131,158,-9,49]],
+    wreath:[b=>land.wreath(b,at,41,red,gold),8000,[-62,62,-68,62,-9,22]],
+    snowman:[b=>land.snowman(b,at,[pale,red,dark]),8000,[-92,92,-20,215,-92,92]],
     planet:[b=>land.planet(b,at,400,[red,pale,dark],{craters:20}),6000,[-410,410,-410,410,-410,410]],
     airship:[b=>land.airship(b,red,pale,dark,gold),16000],
     satellite:[b=>land.satellite(b,gold,dark,pale,dark),9000],

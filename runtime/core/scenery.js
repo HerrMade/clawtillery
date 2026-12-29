@@ -437,11 +437,13 @@
         box(b,[800,258,-268],702,451,415,'board:904454');
         for(const s of [-1,1]){
           box(b,[800+s*201,548,-268],440,65,521,'d4efff',[0,0,-s*.44]);
+          if(CT.craft){CT.craft.casement(b,[800+s*205,254,-60],166,166,{cat:s>0});continue;}
           box(b,[800+s*205,254,-49],179,179,26,'ffe275');
           box(b,[800+s*205,254,-31],195,17,17,oak);
           box(b,[800+s*205,254,-31],17,192,17,oak);
         }
         box(b,[800,181,-45],136,254,26,'1d6568');
+        if(CT.craft)CT.craft.door(b,[800,181,-32],136,254,rgb('1d6568'));
         box(b,[1061,568,-233],81,236,108,oak);
         box(b,[1061,686,-233],100,30,125,cream);
         const garland=[];
@@ -1611,6 +1613,7 @@
     clock.pos=[x,387,-136];
     for(const s of signs){
       const X=s*385,Z=i%2?-82:-158;
+      if(CT.craft){CT.craft.snowman(b,[X,H,Z],[rgb('eef6ff'),rgb(berry),rgb('274b52')]);continue;}
       ball(b,[X,H+64,Z],[54,59,53],cream);
       ball(b,[X,H+131,Z],42,'eff8ff');
       band(b,[X,H+105,Z],39,9,berry);
@@ -1631,8 +1634,9 @@
     },.21);
     smoke.alpha=.39;
     // Warm wreaths over the cottage doors and snow-covered hedges.
-    band(b,[0,223,-27],41,12,pine,face,20);
-    for(let k=0;k<12;k++)ball(b,[41*cos(k*PI/6),223+41*sin(k*PI/6),-18],6,k%2?berry:gold,6,3);
+    if(CT.craft)CT.craft.wreath(b,[0,223,-22],41,rgb(berry),rgb(gold));
+    else band(b,[0,223,-27],41,12,pine,face,20);
+    if(!CT.craft)for(let k=0;k<12;k++)ball(b,[41*cos(k*PI/6),223+41*sin(k*PI/6),-18],6,k%2?berry:gold,6,3);
     for(let k=-2;k<=2;k++) {
       const X=-x+68*k;
       if(CT.craft)CT.craft.treetop(b,[X,104,-263],[69,89+9*k,66],rgb('2f6b52'));
