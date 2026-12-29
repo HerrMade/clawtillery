@@ -173,6 +173,13 @@ test('The calls of the core return after every backdrop, also after an error',()
   assert.equal(Object.keys(craft).length,Object.keys(plain).length);
 });
 
+test('The tip of a round piece points straight away from its middle',()=>{
+  const v=build(b=>land.turned(b,[0,0,0],[[8,0],[6,2],[3,3],[0,3.4]],paint('e6a23e'),{seg:18}));
+  let tips=0;
+  for(let i=0;i<v.length;i+=9)if(Math.abs(v[i])+Math.abs(v[i+2])<1e-6&&v[i+1]>3){tips++;assert.ok(v[i+4]>.9999,'the tip leans, up '+v[i+4].toFixed(3));}
+  assert.ok(tips>=18);
+});
+
 test('Signs, sweets, ships, machines and reef are sound and keep their size',()=>{
   const at=[100,20,-900],red=paint('bb344d'),pale=paint('e9d8b5'),dark=paint('212531'),gold=paint('e6a23e'),leaf=[[paint('205030'),paint('80b050')]],lamps=new MeshBuilder();
   // Size limits: [x from, x to, y from, y to, z from, z to] around the place of the piece, and the most triangles.
