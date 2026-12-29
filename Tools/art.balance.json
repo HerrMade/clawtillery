@@ -79,12 +79,24 @@
    "replace": "tube(ring,[p(j),p(j+1)],11,'gloss:'+(j%6<3?cream:berry),7);"},
   {"find": "          tube(b,[[a,L+52,z]",
    "replace": "          if(CT.flora){CT.flora.palm(b,[a,L+52,z],y+70-L-52,i*2.1+j);continue;}\n          tube(b,[[a,L+52,z]"},
-  {"find": "      if(!windowSide)return;\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n",
-   "replace": "      if(!windowSide)return;\n      // The random numbers stay in step.\n      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806);return;}\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n"},
+  {"find": "      if(!windowSide)return;\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n      disc(b,[mid+260,876,-1055],115,115,'fff3ae',28);\n      for(let j=-3;j<=3;j++) oval(b,[mid+j*142,457,-1049],[169,range(98,239),35],'7fc687',9,4,true);\n      for(let j=0;j<4;j++)oval(b,[mid-330+58*j,922+29*(j%2),-1052],[103,58,14],cream);\n    },.24);\n",
+   "replace": "      if(!windowSide)return;\n      // The random numbers stay in step.\n      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806,hour);return;}\n      const [sky,orb,hills,puffs]={sunset:['ee8a66','ffd98a','7c6a5c','ffc3a0'],night:['25224f','f3efd6','2f3f5c','4b4775']}[hour]||['59baf2','fff3ae','7fc687',cream];\n      box(b,[mid,752,-1088],1070,806,34,sky);\n      disc(b,[mid+260,876,-1055],115,115,orb,28);\n      for(let j=-3;j<=3;j++) oval(b,[mid+j*142,457,-1049],[169,range(98,239),35],hills,9,4,true);\n      for(let j=0;j<4;j++)oval(b,[mid-330+58*j,922+29*(j%2),-1052],[103,58,14],puffs);\n    },.24);\n"},
   {"find": "      if(side)return;\n      disc(b,moon,142,142,'fffad4',48);\n",
    "replace": "      // On Ultra one modelled moon hangs over the town.\n      if(side||CT.craft)return;\n      disc(b,moon,142,142,'fffad4',48);\n"},
   {"find": "    if(!side)layer('moon haze',b=>{\n",
    "replace": "    if(!side&&!CT.craft)layer('moon haze',b=>{\n"},
+  {
+    "find": "  function backdrop(draw) {\n    return (rng,world)=>{\n      const root=new Node('backdrop'), {width,depth,height:H,waterLevel:L}=world;\n",
+    "replace": "  function backdrop(draw) {\n    return (rng,world,hour)=>{\n      const root=new Node('backdrop'), {width,depth,height:H,waterLevel:L}=world;\n"
+  },
+  {
+    "find": "        }\n        draw({layer,W,H,L,range,pick,across,side,place:world.id});\n      }\n",
+    "replace": "        }\n        draw({layer,W,H,L,range,pick,across,side,place:world.id,hour});\n      }\n"
+  },
+  {
+    "find": "\n  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side})=>{\n    const mid=W/2, tall=H+650, windowSide=side===0;\n",
+    "replace": "\n  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side,hour})=>{\n    const mid=W/2, tall=H+650, windowSide=side===0;\n"
+  },
   {"find": "      disc(b,[mid+335,595,-2310],208,208,'ffdc7f',52);\n",
    "replace": "      if(CT.craft){\n        // Far out at sea, so the water covers its lower edge. The random numbers stay in step.\n        for(let j=0;j<14;j++)range(0,1);\n        return CT.craft.sun(b,[mid+(place==='tavern'?4500:1450),690,-15000],1050);\n      }\n      disc(b,[mid+335,595,-2310],208,208,'ffdc7f',52);\n"}
 ]

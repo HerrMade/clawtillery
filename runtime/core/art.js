@@ -1868,7 +1868,7 @@
   // This keeps the same clearance for rectangular maps and avoids baking
   // transforms into thousands of vertices. Each layer is a single draw.
   function backdrop(draw) {
-    return (rng,world)=>{
+    return (rng,world,hour)=>{
       const root=new Node('backdrop'), {width,depth,height:H,waterLevel:L}=world;
       root.castShadow=false;
       const range=(a,b)=>a+(b-a)*rng(),pick=a=>a[(rng()*a.length)|0];
@@ -1886,7 +1886,7 @@
           const count=Math.floor((W/2+margin)/step);
           for(let i=-count;i<=count;i++)fn(W/2+i*step,i);
         }
-        draw({layer,W,H,L,range,pick,across,side,place:world.id});
+        draw({layer,W,H,L,range,pick,across,side,place:world.id,hour});
       }
       return root;
     };
@@ -2018,17 +2018,18 @@
     });
   });
 
-  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side})=>{
+  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side,hour})=>{
     const mid=W/2, tall=H+650, windowSide=side===0;
     layer('breakfast light',b=>{
       box(b,[mid,tall/2,-1140],W+2316,tall,42,'f5ba78');
       if(!windowSide)return;
       // The random numbers stay in step.
-      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806);return;}
-      box(b,[mid,752,-1088],1070,806,34,'59baf2');
-      disc(b,[mid+260,876,-1055],115,115,'fff3ae',28);
-      for(let j=-3;j<=3;j++) oval(b,[mid+j*142,457,-1049],[169,range(98,239),35],'7fc687',9,4,true);
-      for(let j=0;j<4;j++)oval(b,[mid-330+58*j,922+29*(j%2),-1052],[103,58,14],cream);
+      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806,hour);return;}
+      const [sky,orb,hills,puffs]={sunset:['ee8a66','ffd98a','7c6a5c','ffc3a0'],night:['25224f','f3efd6','2f3f5c','4b4775']}[hour]||['59baf2','fff3ae','7fc687',cream];
+      box(b,[mid,752,-1088],1070,806,34,sky);
+      disc(b,[mid+260,876,-1055],115,115,orb,28);
+      for(let j=-3;j<=3;j++) oval(b,[mid+j*142,457,-1049],[169,range(98,239),35],hills,9,4,true);
+      for(let j=0;j<4;j++)oval(b,[mid-330+58*j,922+29*(j%2),-1052],[103,58,14],puffs);
     },.24);
     layer('pantry',b=>{
       if(windowSide) {

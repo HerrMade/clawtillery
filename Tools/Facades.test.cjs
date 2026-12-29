@@ -245,6 +245,8 @@ test('Signs, sweets, ships, machines and reef are sound and keep their size',()=
     'packet, tin and jar':[b=>{for(let k=0;k<3;k++)land.goods(b,at,k,100,red,k);},2700,[-29,29,-1,104,-29,30]],
     pendant:[b=>land.pendant(b,at,at[1]+460),2600,[-90,90,-11,461,-90,90]],
     outlook:[b=>land.outlook(b,at,1070,806),12000,[-536,536,-404,404,-1,7]],
+    'outlook at night':[b=>land.outlook(b,at,1070,806,'night'),12200,[-536,536,-404,404,-1,7]],
+    'outlook at sunset':[b=>land.outlook(b,at,1070,806,'sunset'),12000,[-536,536,-404,404,-1,7]],
     'large fish':[b=>land.fish(b,at,67,pale),2200,[-125,75,-60,62,-42,42]],
     sun:[b=>land.sun(b,at,196),4000,[-197,197,-197,197,-1,1]],
     skull:[b=>land.skull(b,at,70),12000,[-76,76,-100,72,-48,56]],

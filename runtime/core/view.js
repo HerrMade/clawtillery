@@ -2820,7 +2820,7 @@
 
   function scenery(view) {
     const {theme,state,root}=view, L=state.level, rng=CT.rng(781);
-    const backdrop=theme.buildBackdrop(rng,L);
+    const backdrop=theme.buildBackdrop(rng,L,state.cfg?.sky);
     view.harborMotion=[];
     // Tight world bounds keep the walls behind the camera out of the pass.
     backdrop.traverse(n=>{

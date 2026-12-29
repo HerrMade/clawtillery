@@ -271,5 +271,9 @@
   {
     "find": "  const PAWS=['legFL','legFR','legBL','legBR'];\n",
     "replace": "  const PAWS=['legFL','legFR','legBL','legBR'];\n  const EASED=[...PAWS,'hand','head','tail','earL','earR'];\n"
+  },
+  {
+    "find": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L);\n    view.harborMotion=[];\n",
+    "replace": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L,state.cfg?.sky);\n    view.harborMotion=[];\n"
   }
 ]
