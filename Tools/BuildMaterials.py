@@ -865,9 +865,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                         attrs['const_mip_value'] = level
                     return link(coords, node('TextureSampleParameter2D' if label else 'TextureSample', -1800, **attrs))
 
-                def form(coords):
+                def form(coords, label='Form'):
                     # Slope along both picture axes and, in blue, the roughness.
-                    return link(coords, node('TextureSampleParameter2D', -1800, parameter_name='Form',
+                    return link(coords, node('TextureSampleParameter2D', -1800, parameter_name=label,
                                              texture=skins['Grain_Form'],
                                              sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
                                              sampler_source=u.SamplerSourceMode.SSM_FROM_TEXTURE_ASSET))
@@ -940,6 +940,31 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                     ratio = binary('Divide', binary('Subtract', a, b, -1600), peak, -1500)
                     return link(add(ratio, number(-mark)), node('Abs', -1400))
 
+                # A second ground on some maps, told apart by the paint: planks on the ships, soil under the
+                # lawn, worn flagstones on the plain floors of the abbey. Weave picks those hues, otherwise it lies on bare brown.
+                brown = gap(red, green, 6, -2.1)
+                woven = binary('Max', gap(green, red, 6, -2), cloth, -1200)
+                other = mul(blend(brown, woven, param('Weave', 0)), param('Second', 0))
+                span = param('UnderTile', 1 / 104)
+                shelf_top = mul(plan, span, -2100)
+                # Height runs across the picture, so planks lie level along a hull.
+                shelf_north, shelf_east = mul(pick(world, 'rb'), span), mul(pick(world, 'gb'), span)
+
+                def level_planks(coords):
+                    return binary('AppendVector', pick(coords, 'g'), pick(coords, 'r'), -1950)
+
+                shelf_north, shelf_east = level_planks(shelf_north), level_planks(shelf_east)
+                even = binary('Max', tap(shelf_top, 'Under', 9), floor, -1500)
+                body2 = blend(blend(tap(shelf_north, 'Under'), tap(shelf_east, 'Under'), turn), tap(shelf_top, 'Under'), top)
+                body2 = binary('Divide', body2, even, -1200)
+                under = blend(under, form(shelf_top, 'UnderForm'), other)
+
+                def upright(shot):
+                    return binary('AppendVector', level_planks(pick(shot, 'rg')), pick(shot, 'b'), -1700)
+
+                ahead = blend(ahead, upright(form(shelf_north, 'UnderForm')), other)
+                aside = blend(aside, upright(form(shelf_east, 'UnderForm')), other)
+
                 card = sat(add(number(1.5), mul(add(apart(red, green, .587), apart(green, blue, .312)), number(-20))))
                 plain = mul(invert(cloth), invert(card))
                 luma = grey(base)
@@ -947,6 +972,8 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 flat = sat(mul(add(up, number(-.74)), number(6)))
                 sand = mul(mul(mul(warm, invert(leaf)), plain), mul(flat, sat(add(mul(luma, number(5)), number(-.6)))))
                 rock = mul(mul(mul(cliff, wild), plain), add(number(1), mul(leaf, number(-.5))))
+                # Soil shows its layers and stones, planks and flagstones have none.
+                rock = blend(rock, mul(cliff, param('Beds', 0)), other)
                 crisp = sat(add(binary('Divide', number(1500), node('PixelDepth', -2600), -1900), number(-.25)))
 
                 sway = cloud(.011, -2.6, 2.6)
@@ -966,7 +993,8 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                             mul(sat(mul(add(thin, number(-.55)), number(4))), mul(ledge, number(.6))))
                 bed = mul(bed, add(number(1), mul(seam, number(-.3))))
 
-                detail = limit(blend(nap, body, hard), .3, 1.7)
+                detail = limit(blend(blend(nap, body, hard), body2, other), .3, 1.7)
+                hard = binary('Max', hard, other, -1100)
                 height = grey(detail)
                 tone = mul(param('Contrast', .7), add(number(1), mul(grey(base), number(-.4))))
                 # Venue skins lose contrast with distance, which hides repeats in wide shots.

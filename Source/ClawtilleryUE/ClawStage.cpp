@@ -1005,6 +1005,33 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         if (UTexture* Form=LoadObject<UTexture>(nullptr,*FString::Printf(TEXT("/Game/Claw/%s.%s"),*Name,*Name)))
             Paint->SetTextureParameterValue(TEXT("Form"),Form);
     };
+    // Second ground, see BuildMaterials.py. Beds: how clearly the layers of a cut show.
+    struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds; };
+    static const FUnder Unders[]=
+    {
+        {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
+        {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
+        {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
+    };
+    const FUnder* Under=nullptr;
+    for (const FUnder& Row:Unders) if (Venue.Contains(Row.Site)) { Under=&Row; break; }
+    const auto Load=[](const TCHAR* Image,const TCHAR* End)
+    {
+        const FString Name=FString::Printf(TEXT("T_%s%s"),Image,End);
+        return LoadObject<UTexture>(nullptr,*FString::Printf(TEXT("/Game/Claw/%s.%s"),*Name,*Name));
+    };
+    UTexture* Below=Under ? Load(Under->Image,TEXT("")) : nullptr;
+    UTexture* BelowForm=Below ? Load(Under->Image,TEXT("_Form")) : nullptr;
+    const bool bUnder=Below && BelowForm;
+    if (bUnder)
+    {
+        Paint->SetTextureParameterValue(TEXT("Under"),Below);
+        Paint->SetTextureParameterValue(TEXT("UnderForm"),BelowForm);
+        Set(TEXT("UnderTile"),1.f/Under->Width);
+        Set(TEXT("Weave"),Under->Weave);
+        Set(TEXT("Beds"),Under->Beds);
+    }
+    Set(TEXT("Second"),bUnder ? 1.f : 0.f);
     Set(TEXT("Cover"),Own ? 1.f : 0.f);
     Set(TEXT("Grit"),Own ? Own->Grit : 1.f);
     Set(TEXT("Gloss"),Own ? Own->Gloss : .3f);

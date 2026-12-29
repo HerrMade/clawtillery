@@ -83,6 +83,16 @@ test('Ultra swaps the models without moving anything / '+level,()=>{
   assert.deepEqual(swapped.props.map(({x,y,z,rotY,size})=>[x,y,z,rotY,size]),plain.props.map(({x,y,z,rotY,size})=>[x,y,z,rotY,size]));
 });
 
+test('Nothing grows on the planks of the pirate bay',()=>{
+  for(const quality of ['low','ultra']) {
+    const view=createView(match('pirates'),quality),{material}=view.state.level,planks=p=>material(p.x,p.y-2,p.z)>1;
+    const plants=scattered(view).filter(p=>p.grass||p.diorama);
+    assert.equal(plants.filter(planks).length,0,quality);
+    assert.ok(plants.length>100,'the sand stays green');
+    assert.ok(scattered(view).some(planks),'pebbles and litter stay');
+  }
+});
+
 // [level, things that lie on its board]
 const LOOSE={kitchen:['crumbs','fork','macaron','sprinkles','biscuit'],rooftops:['shingles','aerial','vent'],harbor:['starfish','hawser','shell']};
 test('Small things have sound faces and the size of the light shapes',()=>{
