@@ -163,7 +163,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     $ExtraTests = @(
-        'NameField80','Hundlauf82'
+        'NameField80','Hundlauf82','Leuchtschrift89'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88'
