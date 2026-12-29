@@ -785,16 +785,14 @@ def grain(rng):
 
 def frost(rng):
     size = 2048
-    drift, bend, near = field(rng, 512, 1, 3, 1.0), field(rng, 512, 2, 7, 1.0), field(rng, 512, 1, 4, 1.0)
+    bend, clump = field(rng, 512, 3, 9, 1.0), field(rng, size, 9, 34, 1.2)
     crisp, crumbs = field(rng, size, 200, 560, .2), field(rng, size, 40, 200, .7)
 
     def height(x, y):
-        # Wind ridges: a slow rise and a short, soft drop. They fade in and out along their length.
-        phase = 3 * (x + y) / W + 1.15 * read(drift, x, y) + .22 * read(bend, x, y)
-        t = np.mod(phase, 1)
-        ridge = smooth(0, .74, t) * (1 - smooth(.74, 1.0, t))
-        ridge *= .30 + .70 * smooth(-.35, .45, read(near, x, y))
-        return .34 * ridge + .10 * read(bend, x, y) + .030 * read(crumbs, x, y) + .010 * read(crisp, x, y)
+        # Fresh powder: low, soft cushions with small clumps on top. No ridge stands out, or the repeat shows.
+        cushion = read(clump, x, y)
+        return (.16 * read(bend, x, y) + .060 * smooth(-.1, .8, cushion) + .025 * cushion
+                + .034 * read(crumbs, x, y) + .010 * read(crisp, x, y))
 
     def tint(x, y):
         light = 1 + .05 * read(crisp, x, y) + .05 * read(crumbs, x, y)
