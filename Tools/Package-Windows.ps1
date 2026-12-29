@@ -163,7 +163,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     $ExtraTests = @(
-        'NameField80','Hundlauf82','Krater88'
+        'NameField80','Hundlauf82'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props'
@@ -171,7 +171,7 @@ if (!$CheckOnly) {
         'Flug83','Zugwechsel83','Uebergabe83','Steilhang83','Rumpf83','Flugkulisse84'
         'Blitz86','Buddel85','Knall84','Kneipe83','Wand87'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
-        'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen'
+        'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen','Krater88'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-concurrency=3') + $ExtraTests)
 }
