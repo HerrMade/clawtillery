@@ -387,6 +387,7 @@
     {cycle:24.5,run:1.42,duty:[.52,.35],lift:[2.7,3.1],lag:.17,bound:0,bob:.9,roll:.7,heft:.75,spring:18,mass:.9,crouch:.35,tail:-.16,swish:1.35,perk:.02}
   ];
   const PAWS=['legFL','legFR','legBL','legBR'];
+  const EASED=[...PAWS,'hand','head','tail','earL','earR'];
   // Ground contact below the hip in leg space (bean pads), matching Art's leg mesh.
   const PAW_R=7.9, PAW_X=.62;
   // Cats that get world-pinned stance paws this frame, nearest callers first.
@@ -641,6 +642,34 @@
           const target=blast ? (i<2?.74:-.65)-.54*sin(r.pitch)+.21*cos(r.roll+i*1.6) : 0;
           limb.v+=((target-limb.a)*(68+i*8)-limb.v*6)*h;
           limb.a=clamp(limb.a+limb.v*h,-1.8,2.1);
+        }
+      }
+    }
+    // A new state (landing, throw, hit, next weapon) sets the limbs to another pose in one picture. Carry
+    // the difference along and let it fade within about a tenth of a second, so they swing there instead.
+    // Steady motion stays below the thresholds and is drawn exactly as posed.
+    easeLimbs(dt,pitch,fresh) {
+      const eased=this.eased||(this.eased={}), keep=exp(-26*dt), pace=clamp(dt*60,1,2);
+      for(const id of EASED) {
+        const node=this.nodes[id];
+        if(!node)continue;
+        const old=eased[id], now=old||(eased[id]={goal:new Float64Array(6),step:new Float64Array(6),off:new Float64Array(6)});
+        const far=id==='hand'||PAWS.includes(id) ? 6 : 3;
+        for(let i=0;i<far;i++) {
+          const angle=i<3, part=angle?node.rot:node.pos, k=i%3;
+          // The aim itself is never delayed, only the pose around it.
+          const goal=part[k]-(id==='hand'&&i===2?pitch:0);
+          let step=goal-now.goal[i];
+          if(angle)step=wrapped(step);
+          const kink=step-now.step[i];
+          if(!old || fresh || dt>.1 || !Number.isFinite(kink)){ now.off[i]=0; step=0; }
+          else {
+            if(abs(kink)>(angle?.4:4.5)*pace){ now.off[i]-=step; step=0; }
+            now.off[i]*=keep;
+            if(abs(now.off[i])<.002)now.off[i]=0;
+          }
+          now.goal[i]=goal; now.step[i]=step;
+          if(now.off[i])part[k]+=now.off[i];
         }
       }
     }
@@ -1463,6 +1492,7 @@
         n.tail.rot[0]=lerp(n.tail.rot[0],-.59+.17*sin(beat*3),show*.84);
         n.tail.rot[1]=-.39*show;
       }else n.tail.rot[1]=0;
+      this.easeLimbs(dt,pack?0:c.pitch,snap);
       if(this.item) {
         const u=age('fire')<.32?1:min(1,age('equip')/.28);
         uniform(this.item,max(.01,1-(1-u)**3+sin(PI*u)*.22));
