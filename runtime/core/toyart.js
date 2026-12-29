@@ -1105,7 +1105,12 @@
       const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
       const x=f.x+f.dx*way, z=f.z+f.dz*way;
       d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
-    }else d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12};
+    }else{
+      // The lens looks at a point above the ground. The cats that are hit have to be in sight as well.
+      const sees=[{p:xyz(f,6),r:0}];
+      for(const k of state.cats)if(k.alive && V.len(V.sub(xyz(k),xyz(f)))<45)sees.push({p:xyz(k,5),r:9});
+      d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};
+    }
   }
   const update=CT.View.prototype.update;
   CT.View.prototype.update=function(dt,state,events=[],ui={}) {
