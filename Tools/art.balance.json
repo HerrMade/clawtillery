@@ -90,10 +90,6 @@
     "replace": "  function backdrop(draw) {\n    return (rng,world,hour)=>{\n      const root=new Node('backdrop'), {width,depth,height:H,waterLevel:L}=world;\n"
   },
   {
-    "find": "        }\n        draw({layer,W,H,L,range,pick,across,side,place:world.id});\n      }\n",
-    "replace": "        }\n        draw({layer,W,H,L,range,pick,across,side,place:world.id,hour});\n      }\n"
-  },
-  {
     "find": "\n  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side})=>{\n    const mid=W/2, tall=H+650, windowSide=side===0;\n",
     "replace": "\n  const kitchen=backdrop(({layer,W,H,L,range,pick,across,side,hour})=>{\n    const mid=W/2, tall=H+650, windowSide=side===0;\n"
   },

@@ -8,6 +8,13 @@ In Graz kämpfen die Teams über der Mur und auf der Murinsel.
 Im Schloss führen vier Rampen vom Innenhof auf die Wehrgänge.
 Im Weed Shop liegen zwischen den hohen Pflanztischen tiefe Laufwege.
 
+Kamera und Grafik
+
+Bleibt ein Geschoss unter einem Vorsprung liegen, hält die Kamera die freie
+Sichtposition. Nach einem Kameraschnitt sollen Katzen sofort sichtbar sein.
+Auf Ultra sträubt sich das Rückenfell in feinen Büscheln. Durch das Küchenfenster
+siehst du je nach Mission Morgenlicht, Abendrot oder den Nachthimmel.
+
 Spiel aktualisieren
 
 Im Spiel F2 und dann U drücken oder rechts neben „Team anpassen“ auf

@@ -4,7 +4,7 @@
 const patches={
  'art/art':[
   ['draw({layer,W,H,L,range,pick,across,side});',
-   'draw({layer,W,H,L,range,pick,across,side,place:world.id});'],
+   'draw({layer,W,H,L,range,pick,across,side,place:world.id,hour});'],
   ['const harbor=backdrop(({layer,W,H,L,range,pick,across,side})=>{',
    'const harbor=backdrop(({layer,W,H,L,range,pick,across,side,place})=>{'],
   ['const a=x+j*135,y=L+range(284,427),u=a+j*74;',
