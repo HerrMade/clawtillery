@@ -140,7 +140,7 @@ for(const level of maps)test('The backdrop is sound and keeps its outline / '+le
   assert.ok(clad>(/orbit|aquarium/.test(level)?50:1000),'only '+clad+' corners carry a material');
   assert.ok(sum<600000,sum+' triangles');
   t.diagnostic(sum+' triangles, '+(100*clad/sum/3).toFixed(0)+' % clad');
-  // Outside of the backdrop only the Christmas trees change, and with them the tape around their branches.
+  // Outside of the backdrop the facades change nothing. Props.cjs furnishes both views alike, see Props.test.cjs.
   const mine=board(view),core=board(old),changed=new Set();
   assert.equal(mine.length,core.length);
   mine.forEach((n,i)=>{
@@ -148,7 +148,7 @@ for(const level of maps)test('The backdrop is sound and keeps its outline / '+le
     const p=n.mesh.data,q=core[i].mesh.data;
     if(p.length!==q.length||p.some((x,k)=>x!==q[k]))changed.add(n.name);
   });
-  assert.deepEqual([...changed].sort(),level==='winter'?['hazard band','tree']:[]);
+  assert.deepEqual([...changed].sort(),[]);
   // The random stream and everything on the board stay the same.
   const cells=v=>[...v.cells.values()].flat().map(({x,y,z,yaw,size})=>[x,y,z,yaw,size]);
   assert.deepEqual(cells(view),cells(old));
