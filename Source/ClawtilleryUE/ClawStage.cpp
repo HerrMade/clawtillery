@@ -332,9 +332,9 @@ namespace ClawScene
             {TEXT("lounge"),  FHue(.19f,.118f,.07f),  FHue(.37f,.262f,.17f),  FHue(.87f,.8f,.69f), 32.f,.42f,0.f,.35f,.08f,.2f},    // milky coffee
             {TEXT("kitchen"), FHue(.5f,.47f,.405f),   FHue(.64f,.605f,.53f),  FHue(.9f,.88f,.82f), 26.f,.22f,0.f,.12f,.05f,.3f},    // milk
             {TEXT("bath"),    FHue(.225f,.205f,.262f),FHue(.43f,.405f,.47f),  FHue(.9f,.89f,.92f), 42.f,.2f,.15f,1.f,.06f,.2f},     // soap suds
-            {TEXT("backyard"),FHue(.066f,.054f,.031f),FHue(.215f,.176f,.104f),FHue(.74f,.7f,.57f), 26.f,.18f,.12f,.1f,.06f,.35f},   // loam pond
+            {TEXT("backyard"),FHue(.024f,.046f,.026f),FHue(.135f,.178f,.082f),FHue(.76f,.76f,.62f),26.f,.05f,.6f,.05f,.06f,.35f},   // garden pond
             {TEXT("pirates"), FHue(.02f,.056f,.056f), FHue(.155f,.262f,.214f),FHue(.86f,.82f,.72f),34.f,0.f,.9f,0.f,.06f,1.f},      // verdigris lagoon
-            {TEXT("harbor"),  FHue(.034f,.044f,.038f),FHue(.128f,.15f,.122f), FHue(.7f,.69f,.6f),  30.f,.2f,.15f,.15f,.07f,.9f},    // oily dock water
+            {TEXT("harbor"),  FHue(.012f,.05f,.056f), FHue(.085f,.215f,.2f),  FHue(.8f,.82f,.76f), 30.f,.06f,.6f,.08f,.07f,.9f},    // petrol dock water
             {TEXT("aquarium"),FHue(.026f,.056f,.034f),FHue(.14f,.222f,.128f), FHue(.78f,.82f,.7f), 26.f,0.f,1.f,0.f,.1f,.4f},       // kelp water
             {TEXT("orbit"),   FHue(.05f,.026f,.078f), FHue(.178f,.112f,.24f), FHue(.72f,.65f,.8f), 24.f,.3f,.1f,.12f,.34f,.1f},     // coolant
             {TEXT("abbey"),   FHue(.06f,.036f,.046f), FHue(.215f,.152f,.16f), FHue(.82f,.75f,.7f), 30.f,.1f,.3f,.05f,.1f,.3f},      // dusk in the cloister
