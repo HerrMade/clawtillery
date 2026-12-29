@@ -2063,7 +2063,7 @@
       const yaw=rig?.yaw||0, pitch=cat?.pitch||0;
       const pivot=settled ? cue.p : rig ? V.add(rig.root.pos,[0,6,0]) : this.center;
       const zoom=this.zoom;
-      let target=pivot, eye, fov=.87, mode='follow', rate=9, dive=0;
+      let target=pivot, eye, fov=.87, mode='follow', rate=9, dive=0, byHand=false;
       if(ui.targetMode || ui.aimMode || proj) this.intro=0;
       if(view.ready) this.intro=max(0,this.intro-dt);
       if(this.free && !ui.aimMode && !ui.targetMode) {
@@ -2267,12 +2267,15 @@
         // Walk the lens around it instead. Neither the turn of the cat nor the shot waits for that.
         if(!ui.myTurn || this.mode!=='follow' || this.lastSubject!==rig)this.swing=null;
         else if(orbiting!==this.orbiting) {
-          const turn=wrapped(this.heading-wanted);
+          // A flick of the mouse is no detour. Only what is left without it needs the walk around.
+          const flick=orbiting && this.hand?.rig===rig && Number.isFinite(ui.handYaw) ? ui.handYaw-this.hand.yaw : 0;
+          const turn=wrapped(this.heading+flick-wanted);
           this.swing=abs(turn)>.35 ? {turn,left:1,seconds:.14+.1*abs(turn)} : null;
         }
         if(this.swing && (this.swing.left-=dt/this.swing.seconds)<=0)this.swing=null;
         const heading=this.swing ? wrapped(wanted+this.swing.turn*smooth(0,1,this.swing.left)) : wanted;
         this.orbiting=orbiting;this.heading=heading;
+        byHand=orbiting && !this.swing;
         const tilt=ui.myTurn ? ui.cameraTilt || 0 : 0;
         const axis=aim(heading), radius=(127+140*swoop)*zoom;
         const manual=Number.isFinite(ui.cameraYaw)||ui.shoulder||abs(tilt)>.01;
@@ -2477,9 +2480,22 @@
         this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),
           lerp(d.from.reach,goal.reach,w));
       } else {
+        const was=this.hand;
+        if(byHand && this.mode==='follow' && was?.rig===rig) {
+          // Carry eye and focus round the cat by exactly what the mouse has turned since the last picture. Easing
+          // towards the new place trailed the hand by a twentieth of a second and cut the corner on a quick turn.
+          // Keys, walls and the cat itself still move the lens gently.
+          const turn=ui.handYaw-was.yaw, lift=ui.handTilt-was.tilt;
+          if(turn || lift) {
+            const hub=[pivot[0],pivot[1]+9,pivot[2]], o=orbit(hub,this.eye), f=orbit(hub,this.focus);
+            this.eye=along(hub,aim(o.yaw+turn,clamp(o.pitch+lift,-1.5,1.5)),o.reach);
+            this.focus=along(hub,aim(f.yaw+turn,f.pitch),f.reach);
+          }
+        }
         this.focus=V.lerp(this.focus,target,alpha);
         this.eye=V.lerp(this.eye,eye,alpha);
       }
+      this.hand=ui.myTurn && Number.isFinite(ui.handYaw) && Number.isFinite(ui.handTilt) ? {rig,yaw:ui.handYaw,tilt:ui.handTilt} : null;
       // Avoid dragging the camera through a cliff when the look-ahead
       // point is across it. Clip from the subject in settled follow shots.
       const close=V.len(V.sub(this.focus,pivot))<52 && (mode==='follow'||mode==='aim'||mode==='knockback');
