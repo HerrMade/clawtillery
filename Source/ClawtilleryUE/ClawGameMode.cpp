@@ -166,6 +166,17 @@ namespace
             Problem=TEXT("r.Skinning.Buffers.AsyncUpdate ist aktiv, muss aber 0 sein (Deadlock-Schutz, DefaultEngine.ini).");
             return false;
         }
+        const IConsoleVariable* RayResidency=IConsoleManager::Get().FindConsoleVariable(TEXT("r.RayTracing.UseReferenceBasedResidency"));
+        if (!RayResidency)
+        {
+            Problem=TEXT("r.RayTracing.UseReferenceBasedResidency fehlt in dieser Engine-Version. Absturzschutz neu pruefen.");
+            return false;
+        }
+        if (RayResidency->GetBool())
+        {
+            Problem=TEXT("r.RayTracing.UseReferenceBasedResidency ist aktiv, muss aber 0 sein (Absturzschutz, DefaultEngine.ini).");
+            return false;
+        }
         return true;
     }
 
