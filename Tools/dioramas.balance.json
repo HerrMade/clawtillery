@@ -123,5 +123,9 @@
   {"find": "          for(let j=0;j<4;j++){\n            const a=j*PI/2, rot=[0,0,-a], plank=",
    "replace": "          for(let j=0;j<4;j++){\n            if(CT.craft){CT.craft.vane(d.mesh,j*PI/2,rgb('efe3c6'),rgb('6f4630'),j===1?rgb(rust):null,j===2);continue;}\n            const a=j*PI/2, rot=[0,0,-a], plank="},
   {"find": "        ball(0,214,44,74,61,24,cream);\n        for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);\n        for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);\n        tri([-12,181,68],[12,181,68],[0,194,68],ink);\n",
-   "replace": "        if(CT.craft){CT.craft.skull(u.b,m.at(0,222,40),70);break;}\n        ball(0,214,44,74,61,24,cream);\n        for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);\n        for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);\n        tri([-12,181,68],[12,181,68],[0,194,68],ink);\n"}
+   "replace": "        if(CT.craft){CT.craft.skull(u.b,m.at(0,222,40),70);break;}\n        ball(0,214,44,74,61,24,cream);\n        for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);\n        for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);\n        tri([-12,181,68],[12,181,68],[0,194,68],ink);\n"},
+  {
+    "find": "    const m=atelier(u.b,0,H,-157),f=atelier(u.l,0,H,-157);\n    const flip=i%2?-1:1;\n",
+    "replace": "    const m=atelier(u.b,0,H,-157),f=atelier(u.l,0,H,-157);\n    // The parlour of the lounge brings its own potted plants to these spots.\n    if(id==='lounge')return;\n    const flip=i%2?-1:1;\n"
+  }
 ]

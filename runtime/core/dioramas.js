@@ -632,6 +632,8 @@
   function border(id,u){
     const {i,H}=u;
     const m=atelier(u.b,0,H,-157),f=atelier(u.l,0,H,-157);
+    // The parlour of the lounge brings its own potted plants to these spots.
+    if(id==='lounge')return;
     const flip=i%2?-1:1;
     for(const s of [-1,1]){
       const x=flip*s*641;
