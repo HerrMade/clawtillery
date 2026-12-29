@@ -917,8 +917,9 @@
       const retort=c.alive && c.hp>0 && age('banter')<1.55 && !winning;
       const voice=CT.Audio?.articulation?.(c.id);
       const say=this.talk(voice,dt), breedGait=this.walkStyle;
-      this.locator.visible=this.view.overview && c.alive;
-      if(this.locator.visible)uniform(this.locator,active?1.15+.09*sin(t*5):1);
+      // The names tell the teams apart on the map. Only the cat on turn wears a ring there.
+      this.locator.visible=this.view.overview && c.alive && active;
+      if(this.locator.visible)uniform(this.locator,1.15+.09*sin(t*5));
       this.root.visible=c.alive || drown<1.6 || death<2.6;
       if(!this.root.visible) return;
       this.pivot.visible=c.alive || drown<1.6;

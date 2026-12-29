@@ -88,6 +88,7 @@ namespace ClawHudUtil
 	constexpr float Tau = 6.2831853f;
 	constexpr float WorldSize = 1600.f; // simulation units
 	constexpr float TagLift = 34.f;     // simulation units above the cat position
+	constexpr float NameLight = .32f;  // least luminance of a name in its team colour, Tools/TeamRead70.test.cjs checks it
 	constexpr float TagInset = 8.f;     // layout units kept free between a cat tag and the screen edge
 	constexpr float TagGap = 4.f;       // layout units between a tag and the next tag or head
 	constexpr float TagGrip = 12.f;     // a tag that moves aside still reaches this far past the middle of its own cat
@@ -188,11 +189,11 @@ namespace ClawHudUtil
 		return FLinearColor::FromSRGBColor(Parsed);
 	}
 
-	static FLinearColor Legible(const FLinearColor& Color)
+	static FLinearColor Legible(const FLinearColor& Color, float Least = .2f)
 	{
 		const float Light = .2126f * Color.R + .7152f * Color.G + .0722f * Color.B;
-		if (Light >= .2f) { return Color; }
-		FLinearColor Result = Color + (FLinearColor::White - Color) * ((.2f - Light) / (1.f - Light));
+		if (Light >= Least) { return Color; }
+		FLinearColor Result = Color + (FLinearColor::White - Color) * ((Least - Light) / (1.f - Light));
 		Result.A = Color.A;
 		return Result;
 	}
@@ -1696,7 +1697,7 @@ void AClawHUD::DrawCatTags()
 		const bool bOwes = Bill.bSeen && Tag.Cat == Bill.Cat;
 		const float HealthW = TextWidth(Health, Px), ChangeW = Delta != 0 ? TextWidth(Change, Px) + 9.f : 0.f;
 		const float Fixed = MarkW + HealthW + ChangeW + (bRoof ? 30.f : 0.f) + (bOwes ? 26.f : 0.f) + 9.f;
-		float NameW = !Cat.bBoxed && (bOverview || Tag.Dist < 1800.f) ? FMath::Min(TextWidth(Cat.Name, Px), NameMax) + 10.f : 0.f;
+		float NameW = !Cat.bBoxed ? FMath::Min(TextWidth(Cat.Name, Px), NameMax) + 10.f : 0.f;
 		FTagWish Wish;
 		Wish.Cat = Tag.Cat;
 		Wish.U = Tag.U;
@@ -1726,7 +1727,8 @@ void AClawHUD::DrawCatTags()
 		float TextX = X + MarkW;
 		if (NameW > 0.f)
 		{
-			Label(Cat.Name, TextX, Y + 3.f, Px, Cream, 0.f, NameMax);
+			// The name alone tells the team, there is no mark on the cat or below it.
+			Label(Cat.Name, TextX, Y + 3.f, Px, Legible(Tint, NameLight), 0.f, NameMax);
 			TextX += NameW;
 		}
 		Label(Health, TextX, Y + 3.f, Px, Cat.bBoxed ? Muted : Cat.Hp <= 25.f ? Alarm : Gold);

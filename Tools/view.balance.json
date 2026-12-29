@@ -1,5 +1,9 @@
 [
   {
+    "find": "      this.locator.visible=this.view.overview && c.alive;\n      if(this.locator.visible)uniform(this.locator,active?1.15+.09*sin(t*5):1);\n",
+    "replace": "      // The names tell the teams apart on the map. Only the cat on turn wears a ring there.\n      this.locator.visible=this.view.overview && c.alive && active;\n      if(this.locator.visible)uniform(this.locator,1.15+.09*sin(t*5));\n"
+  },
+  {
     "find": "          if(overhead) {this.underUntil=t+.24;this.underRig=rig;}\n          if(t<this.underUntil && this.underRig===rig){\n            const r=min(55,radius);\n            let best=-Infinity;\n            for(let a=.12;a>-.94;a-=.08){\n              const axis=aim(heading+PI,a);\n",
     "replace": "          if(overhead) {this.underUntil=t+.24;this.underRig=rig;}\n          if(t<this.underUntil && this.underRig===rig){\n            const r=min(55,radius), high=eye;\n            let best=-Infinity, room=0;\n            for(let a=.12;a>-.94;a-=.08){\n              const axis=aim(heading+PI,a);\n"
   },
