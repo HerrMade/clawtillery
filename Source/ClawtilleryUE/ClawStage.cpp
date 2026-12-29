@@ -1288,12 +1288,85 @@ bool AClawStage::TerrainFileSelfTest(FString& Problem)
     return Fault==nullptr;
 }
 
+namespace ClawParking
+{
+    // Far below every map. A transform update keeps the scene proxy and its ray tracing geometry, hiding
+    // the component would rebuild both.
+    static const FVector Lot(0.,0.,-400000.);
+    constexpr int32 Room=640;
+    constexpr int64 Verts=900000;
+}
+
+int64 AClawStage::VertsOf(const FClawSlot& Slot)
+{
+    FProcMeshSection* Skin=Slot.Model ? Slot.Model->GetProcMeshSection(0) : nullptr;
+    return Skin ? Skin->ProcVertexBuffer.Num() : 0;
+}
+
+void AClawStage::Raze(FClawSlot& Slot)
+{
+    Shave(Slot);
+    if (Slot.Model) Slot.Model->DestroyComponent();
+    Slot.Model=nullptr;
+}
+
+// Takes over a part that the host no longer draws. Water, terrain and resident scenery never park,
+// nor does the cat with the bill, whose slip belongs to a part in the picture.
+bool AClawStage::Park(uint32 Id,FClawSlot& Slot)
+{
+    if (!Slot.Model || (Slot.Flags&(5u|ClawScene::HiddenSetBit))!=0) return false;
+    if (BillSlip && BillSlip->GetAttachParent()==Slot.Model) return false;
+    Evict(Id);
+    Slot.bGlide=Slot.bPlaced=false;
+    Slot.Model->SetWorldLocation(ClawParking::Lot);
+    ParkedVerts+=VertsOf(Slot);
+    Parked.Add(Id,MoveTemp(Slot));
+    ParkedIds.Add(Id);
+    return true;
+}
+
+// Steer() places the part, because it counts as new. Its way from the lot must not count as motion.
+bool AClawStage::Unpark(uint32 Id)
+{
+    FClawSlot Slot;
+    if (!Parked.RemoveAndCopyValue(Id,Slot)) return false;
+    ParkedIds.RemoveSingle(Id);
+    ParkedVerts-=VertsOf(Slot);
+    for (UProceduralMeshComponent* Mesh : {Slot.Model,Slot.Fuzz})
+        if (Mesh) Mesh->ResetSceneVelocity();
+    Parts.Add(Id,MoveTemp(Slot));
+    return true;
+}
+
+void AClawStage::Evict(uint32 Id)
+{
+    FClawSlot Slot;
+    if (!Parked.RemoveAndCopyValue(Id,Slot)) return;
+    ParkedIds.RemoveSingle(Id);
+    ParkedVerts-=VertsOf(Slot);
+    // The geometry may still serve another part.
+    if (Shelf && Slot.bIntact)
+        if (FProcMeshSection* Skin=Slot.Model->GetProcMeshSection(0)) Shelf->Store(Slot.Key,Slot.bTissue,*Skin);
+    Raze(Slot);
+}
+
+// Lets the oldest go, a few per scene so that clearing up is no hitch of its own.
+void AClawStage::TrimParked()
+{
+    for (int32 K=0;K<12 && !ParkedIds.IsEmpty() && (ParkedIds.Num()>ClawParking::Room || ParkedVerts>ClawParking::Verts);++K)
+        Evict(ParkedIds[0]);
+}
+
 void AClawStage::ResetStage()
 {
     ReleaseTerrainFiles();
     DropBill();
-    for (auto& Pair : Parts) { Shave(Pair.Value); if (Pair.Value.Model) Pair.Value.Model->DestroyComponent(); }
+    for (auto& Pair : Parts) Raze(Pair.Value);
     Parts.Empty();
+    for (auto& Pair : Parked) Raze(Pair.Value);
+    Parked.Empty();
+    ParkedIds.Empty();
+    ParkedVerts=0;
     ClearTurf();
     Shelf.Reset();
     Brush.Reset();
@@ -2082,6 +2155,17 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
     for (const auto& Item:Frame->GetArrayField(TEXT("assets"))) Changed.Add(static_cast<uint32>(Item->AsNumber()));
     if (!Shelf) Shelf=MakeShared<FClawShelf>();
     for (const uint32 Key:Changed) Shelf->Drop(Key);
+    // What changes while it is out of the picture would come back in its old shape.
+    if (!Changed.IsEmpty())
+    {
+        TArray<uint32,TInlineAllocator<16>> Stale;
+        for (const auto& Pair:Parked) if (Changed.Contains(Pair.Value.Key)) Stale.Add(Pair.Key);
+        for (const uint32 Id:Stale)
+        {
+            Parked.FindChecked(Id).bIntact=false;
+            Evict(Id);
+        }
+    }
     TArray<uint8> Bytes;
     const FString Moves=Frame->GetStringField(TEXT("instances"));
     if (!Moves.IsEmpty() && (!FBase64::Decode(Moves,Bytes) || Bytes.Num()%sizeof(FRecord))) return false;
@@ -2128,14 +2212,14 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         if (!R.Key)
         {
             FClawSlot Old;
-            if (Parts.RemoveAndCopyValue(R.Id,Old))
+            if (Parts.RemoveAndCopyValue(R.Id,Old) && !Park(R.Id,Old))
             {
                 Stash(Old);
-                Shave(Old);
-                if (Old.Model) Old.Model->DestroyComponent();
+                Raze(Old);
             }
             continue;
         }
+        if (!Parked.IsEmpty() && !Parts.Contains(R.Id)) Unpark(R.Id);
         FClawSlot& Slot=Parts.FindOrAdd(R.Id);
         if (!Slot.Model) Slot.Model=MakeMesh();
         const bool bSwap=Slot.Key!=R.Key;
@@ -2251,6 +2335,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         }
         Steer(R.Id,Slot,Pose(R.M));
     }
+    TrimParked();
     if (!bLow) PoseFaces(*Frame);
     GroomCats(Pos,Vertical,bLow ? 0. : Grade==TEXT("medium") ? .4 : Grade==TEXT("high") ? .7 : 1.,bShallow);
     if (!bLow) StainCoats(*Frame);
