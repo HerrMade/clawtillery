@@ -11,7 +11,9 @@
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**[Windows-Version v0.1.0-20261229-213814](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-213814)** · Die portable Vorabversion für Windows enthält 17 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts. Die Änderungen an Kamera, Fell und Küchenfenster stehen im [Changelog](CHANGELOG.md).
+**[Windows-Version v0.1.0-20261230-003451](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-003451)** · Die portable Vorabversion für Windows enthält 17 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+
+Mit **O** öffnest du die Einstellungen für Maus, Ton und Kamera. Die Mausempfindlichkeit reicht jetzt bis **6,00**. Mit **X** stellst du den Standardwert **1,00** wieder her. Mehr zu den Kamerafahrten, Teamfarben und Grafikänderungen findest du im [Changelog](CHANGELOG.md).
 
 ### Vier neue Karten
 

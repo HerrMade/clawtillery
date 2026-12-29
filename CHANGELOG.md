@@ -4,6 +4,17 @@ Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neu
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
+## 30. Dezember 2026
+
+### [v0.1.0-20261230-003451](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-003451) · Direktere Maussteuerung, ruhigere Kamera und neues Licht
+
+- **Maus und Kamera.** Mit **O** kannst du die Empfindlichkeit von **0,20 bis 6,00** einstellen. **X** setzt sie auf 1,00 zurück. Beim Umsehen folgt die Kamera der Maus direkt. Schwenks per Taste bleiben sanft. ([#125](https://github.com/demarc7/clawtillery/pull/125), [#128](https://github.com/demarc7/clawtillery/pull/128))
+- **Zugwechsel und Treffer.** Beim Flug zur nächsten Katze weicht die Kamera Hindernissen früher aus. Bei Minznebel und Riesenpfote sucht sie einen Blickwinkel, der die getroffenen Katzen neben Säulen und Vorsprüngen besser zeigt. Nach einem Nahbereichstreffer startet die Rückfahrt zum Schützen beim zuletzt sichtbaren Bild. Direkt vor einer Mauer steigt die Kamera dabei schrittweise an. ([#137](https://github.com/demarc7/clawtillery/pull/137), [#126](https://github.com/demarc7/clawtillery/pull/126), [#136](https://github.com/demarc7/clawtillery/pull/136))
+- **Teams.** Namen in Teamfarbe, Zeichen neben dem Namen und Halstücher kennzeichnen die Teams. Dunkle Namen werden für bessere Lesbarkeit aufgehellt. Die leuchtenden Umrisse und Bodenkreise entfallen. Auf der Übersichtskarte markiert ein Ring die aktive Katze. ([#127](https://github.com/demarc7/clawtillery/pull/127))
+- **Bildaufbau.** Die Engine bekommt Kamerasprünge gemeldet, damit sie verdeckte Figuren nach einem Schnitt neu prüft. Sie berechnet weniger Bilder im Voraus. Gras und kleine Objekte behalten ihre Zuordnung, und kurz ausgeblendete Modelle können wiederverwendet werden. Ändert sich ein Modell genau beim Ausblenden, verwirft das Spiel die alte Form. ([#129](https://github.com/demarc7/clawtillery/pull/129), [#131](https://github.com/demarc7/clawtillery/pull/131), [#132](https://github.com/demarc7/clawtillery/pull/132), [#133](https://github.com/demarc7/clawtillery/pull/133))
+- **Licht, Gras und Wasser.** Auf Ultra erhalten Schatten mehr Farbe und Grashalme Licht von beiden Seiten. Der Rasen ist dichter. Der Hafen hat petrolfarbenes, der Gartenteich grünliches Wasser. Die detailliertere Beleuchtung kann auf Ultra mehr GPU-Leistung kosten. ([#134](https://github.com/demarc7/clawtillery/pull/134), [#135](https://github.com/demarc7/clawtillery/pull/135))
+- **Tests.** Der Paketcheck prüft nun alle Änderungslisten des Spielkerns. Die Tests für den Mausregler decken alle 59 Positionen ab. ([#130](https://github.com/demarc7/clawtillery/pull/130), [#125](https://github.com/demarc7/clawtillery/pull/125))
+
 ## 29. Dezember 2026
 
 ### [v0.1.0-20261229-213814](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-213814) · Vier neue Karten, ruhigere Geschosskamera und feinere Felldetails
