@@ -50,7 +50,7 @@ namespace ClawShore
         float Lawn,Scrub,Rubble,Ledge,Dust,Chalk=1.f;
         // Mussel banks on steep faces at the waterline.
         float Crust=1.f;
-        // Paint with more red per green than this is planks. Nothing grows or gathers there.
+        // Paint with more red per green than this is planks or gift wrap. Nothing grows or gathers there.
         float Plank=1.e6f;
     };
 
@@ -65,7 +65,7 @@ namespace ClawShore
             {TEXT("backyard"),{FLinearColor(.74f,.62f,.45f),FLinearColor(.6f,.48f,.36f),FLinearColor(.66f,.6f,.52f)},
                 FLinearColor(.84f,.78f,.62f),FLinearColor(.38f,.64f,.22f),FLinearColor(.72f,.87f,.34f),FLinearColor(.78f,.74f,.4f),1.f,.08f,.22f,.6f,.4f},
             {TEXT("winter"),{FLinearColor(.6f,.67f,.77f),FLinearColor(.7f,.76f,.85f),FLinearColor(.5f,.56f,.67f)},
-                FLinearColor(.95f,.97f,1.f),FLinearColor(.56f,.64f,.6f),FLinearColor(.9f,.95f,1.f),FLinearColor(.74f,.68f,.54f),.5f,.12f,.7f,.85f,.88f},
+                FLinearColor(.95f,.97f,1.f),FLinearColor(.56f,.64f,.6f),FLinearColor(.9f,.95f,1.f),FLinearColor(.74f,.68f,.54f),.5f,.12f,.7f,.85f,.88f,1.f,1.f,1.15f},
             // Coral sand with sea grass, thinner than a lawn so that cats and crates stay readable.
             {TEXT("aquarium"),{FLinearColor(.88f,.64f,.54f),FLinearColor(.74f,.5f,.5f),FLinearColor(.9f,.76f,.6f)},
                 FLinearColor(.97f,.89f,.76f),FLinearColor(.2f,.54f,.46f),FLinearColor(.6f,.85f,.58f),FLinearColor(.8f,.58f,.5f),.42f,.07f,.42f,.6f,.4f,.45f,.7f},
@@ -461,41 +461,56 @@ namespace ClawShore
         return Style.Ledge*Steep*Shelf*(1.f-.9f*Verdure(Cut.Dye))*FMath::Max(0.f,Bulk);
     }
 
-    static void Shelve(FSheet& Sheet,const FCorner& From,const FCorner& To,int32 Level,const FStyle& Style,const FVector& Face)
+    // Ledges are part of the bank: rounded, thinning out at both ends, and drawn with the ground's own material.
+    static void Shelve(FSheet& Rock,const FCorner& From,const FCorner& To,int32 Level,const FStyle& Style,const FVector& Face)
     {
-        const int32 Pieces=FMath::Clamp(FMath::CeilToInt32(FVector::Dist(From.Spot,To.Spot)/15.0),1,8);
+        constexpr int32 MaxPieces=10;
+        const int32 Pieces=FMath::Clamp(FMath::CeilToInt32(FVector::Dist(From.Spot,To.Spot)/9.0),1,MaxPieces);
         const FLinearColor Vein=Style.Strata[((Level%3)+3)%3];
-        FVector Old[4];
-        double Before=0.0;
+        FCorner Cuts[MaxPieces+1];
+        double Depths[MaxPieces+1];
         for (int32 K=0;K<=Pieces;++K)
         {
-            const FCorner Cut=Between(From,To,static_cast<double>(K)/Pieces);
-            const double Depth=Reach(Cut,Level,Style);
+            Cuts[K]=Between(From,To,static_cast<double>(K)/Pieces);
+            Depths[K]=Cuts[K].Dye.R>Style.Plank*Cuts[K].Dye.G ? 0.0 : FMath::Max(0.0,Reach(Cuts[K],Level,Style)-1.1);
+        }
+        int32 Old[4]={};
+        for (int32 K=0;K<=Pieces;++K)
+        {
+            const FCorner& Cut=Cuts[K];
+            const double Depth=Depths[K];
+            // A piece is drawn when either end stands out. Rings that no piece uses are left out.
+            const bool bShow=K>0 && FMath::Max(Depths[K-1],Depth)>0.0;
+            if (!bShow && (K==Pieces || FMath::Max(Depth,Depths[K+1])<=0.0)) continue;
             const FVector Out=FVector(Cut.Normal.X,Cut.Normal.Y,0.0).GetSafeNormal(UE_SMALL_NUMBER,Face);
             const FVector Climb=(FVector::UpVector-Cut.Normal*Cut.Normal.Z).GetSafeNormal();
             const FVector Base=Cut.Spot-Cut.Normal*.9;
-            const FVector Now[4]=
+            const FVector Spots[4]=
             {
-                Base+Climb*(1.2+.75*Depth)-Cut.Normal,
-                Base+Climb*(.4+.35*Depth)+Out*(.7*Depth),
-                Base-Climb*(.4+.2*Depth)+Out*Depth,
-                Base-Climb*(1.2+.8*Depth)-Cut.Normal
+                Base+Climb*(1.2+.9*Depth)-Cut.Normal,
+                Base+Climb*(.4+.4*Depth)+Out*(.7*Depth),
+                Base-Climb*(.4+.25*Depth)+Out*Depth,
+                Base-Climb*(1.2+.9*Depth)-Cut.Normal
             };
-            if (K>0 && FMath::Max(Depth,Before)>1.1)
+            const FVector Facing[4]={Cut.Normal+Climb*.4,Climb+Out*.6,Out-Climb*.15,Out*.4-Climb};
+            const uint32 Chunk=Lot(FMath::FloorToInt32(Cut.Spot.X/19.0),FMath::FloorToInt32(Cut.Spot.Y/19.0),static_cast<uint32>(Level));
+            const float Lift=.94f+.12f*Unit(Chunk,4);
+            const FLinearColor Front=Blend(Cut.Dye,Vein,.3f*Style.Chalk)*Lift;
+            const FLinearColor Shades[4]={Cut.Dye,Blend(Front,Style.Crest*Lift,.6f*Style.Dust*Style.Chalk),Front,Front*.66f};
+            int32 Now[4];
+            for (int32 V=0;V<4;++V)
             {
-                const uint32 Chunk=Lot(FMath::FloorToInt32(Cut.Spot.X/19.0),FMath::FloorToInt32(Cut.Spot.Y/19.0),static_cast<uint32>(Level));
-                const float Lift=FMath::Clamp(Luma(Cut.Dye)*2.f,.8f,1.f)*(.9f+.2f*Unit(Chunk,4));
-                const FLinearColor Front=Blend(Cut.Dye,Vein,.62f*Style.Chalk)*Lift;
-                const FLinearColor Shades[3]={Blend(Front,Style.Crest*Lift,Style.Dust*Style.Chalk),Front,Front*.68f};
-                const FVector Facing[3]={Climb+Out,Out,Out-Climb};
+                const FLinearColor Dye=Rock.bSoak ? Soak(Shades[V],Rock.Weed,Damp(Spots[V],Rock.Tide)) : Shades[V];
+                Now[V]=Rock.Point(Spots[V],Facing[V].GetSafeNormal(UE_SMALL_NUMBER,Face),Dye);
+            }
+            if (bShow)
                 for (int32 V=0;V<3;++V)
                 {
-                    const FVector Quad[4]={Old[V],Old[V+1],Now[V+1],Now[V]};
-                    Sheet.Facet(Quad,4,Facing[V],Shades[V]);
+                    const FVector Side=Facing[V]+Facing[V+1];
+                    Rock.Tri(Old[V],Old[V+1],Now[V+1],Side);
+                    Rock.Tri(Old[V],Now[V+1],Now[V],Side);
                 }
-            }
             for (int32 V=0;V<4;++V) Old[V]=Now[V];
-            Before=Depth;
         }
     }
 
@@ -523,19 +538,20 @@ namespace ClawShore
         }
     }
 
-    static void Grow(const FProcMeshSection& Section,const FTransform& Place,const FStyle& Style,double Tide,int32 Limit,const TSet<uint32>* Known,TSet<uint32>& Roots,FSheet& Sheet)
+    static void Grow(const FProcMeshSection& Section,const FTransform& Place,const FStyle& Style,double Tide,int32 Limit,const TSet<uint32>* Known,TSet<uint32>& Roots,FSheet& Sheet,FSheet& Rock)
     {
-        Sheet.Tide=Tide;
-        Sheet.Weed=Style.Leaf*.4f;
+        Sheet.Tide=Rock.Tide=Tide;
+        Sheet.Weed=Rock.Weed=Style.Leaf*.4f;
+        const auto Full=[&] { return Sheet.Tris()+(&Rock==&Sheet ? 0 : Rock.Tris())>=Limit; };
         const auto Admit=[&](uint32 Dice,const FVector& Spot)
         {
             const uint32 Mark=Dice^Lot(FMath::RoundToInt32(Spot.Z*.5),FMath::RoundToInt32((Spot.X+Spot.Y)*.5),77u);
-            if (Sheet.Tris()>=Limit || (Known && !Known->Contains(Mark))) return false;
+            if (Full() || (Known && !Known->Contains(Mark))) return false;
             Roots.Add(Mark);
             return true;
         };
         const TArray<uint32>& Order=Section.ProcIndexBuffer;
-        for (int32 K=0;K+2<Order.Num() && Sheet.Tris()<Limit;K+=3)
+        for (int32 K=0;K+2<Order.Num() && !Full();K+=3)
         {
             FCorner Corner[3];
             for (int32 V=0;V<3;++V)
@@ -581,7 +597,7 @@ namespace ClawShore
                             Cut[Found++]=Between(From,To,(Height-From.Layer)/(To.Layer-From.Layer));
                     }
                     if (Found==2 && FMath::Max(Cut[0].Spot.Z,Cut[1].Spot.Z)>Tide-4.0)
-                        Shelve(Sheet,Cut[0],Cut[1],Level,Style,Face);
+                        Shelve(Rock,Cut[0],Cut[1],Level,Style,Face);
                 }
             }
 
@@ -639,7 +655,7 @@ namespace ClawShore
                     const FCorner Here=At(B,D);
                     const float Bank=FMath::SmoothStep(-.02f,.34f,Drift(Here.Spot,.012,14.9));
                     const float Odds=.55f*Style.Chalk*Style.Ledge*Bank*(1.f-.9f*Verdure(Here.Dye));
-                    if (Here.Spot.Z<Tide+2.0 || Unit(Dice,3)>=Odds || !Admit(Dice,Here.Spot)) return;
+                    if (Here.Spot.Z<Tide+2.0 || Here.Dye.R>Style.Plank*Here.Dye.G || Unit(Dice,3)>=Odds || !Admit(Dice,Here.Spot)) return;
                     const double Size=Unit(Dice,4);
                     const double Wide=3.5+6.0*Size*Size;
                     Boulder(Sheet,Here,(Face+FVector(0.0,0.0,.55)).GetSafeNormal(),Dice,Wide,2.0+.25*Wide,1.f,Style,Style.Chalk);
@@ -715,7 +731,7 @@ bool FClawTideBandTest::RunTest(const FString& Parameters)
         ClawShore::FSheet Result;
         TSet<uint32> Roots;
         Result.bSoak=bSoak;
-        ClawShore::Grow(Shore,FTransform::Identity,*Style,0.0,ClawShore::TileLimit,nullptr,Roots,Result);
+        ClawShore::Grow(Shore,FTransform::Identity,*Style,0.0,ClawShore::TileLimit,nullptr,Roots,Result,Result);
         return Result;
     };
     const ClawShore::FSheet Plain=Raise(false);
@@ -821,8 +837,8 @@ void AClawStage::TendTurf(bool bWanted,const TSet<uint32>& Fresh)
         It.RemoveCurrent();
     }
     const double Deadline=FPlatformTime::Seconds()+.003;
-    ClawShore::FSheet Sheet;
-    Sheet.bSoak=bBand;
+    ClawShore::FSheet Sheet,Rock;
+    Sheet.bSoak=Rock.bSoak=bBand;
     for (const auto& Pair:Parts)
     {
         const FClawSlot& Tile=Pair.Value;
@@ -852,16 +868,17 @@ void AClawStage::TendTurf(bool bWanted,const TSet<uint32>& Fresh)
 
         Turf->Faces-=Patch.Faces;
         Sheet.Reset();
+        Rock.Reset();
         TSet<uint32> Roots;
         const int32 Limit=FMath::Min(ClawShore::TileLimit,ClawShore::SiteLimit-Turf->Faces);
         if (Section)
-            ClawShore::Grow(*Section,Place,*Style,Turf->Tide,Limit,bSame ? &Patch.Roots : nullptr,Roots,Sheet);
+            ClawShore::Grow(*Section,Place,*Style,Turf->Tide,Limit,bSame ? &Patch.Roots : nullptr,Roots,Sheet,Rock);
         Patch.Roots=MoveTemp(Roots);
         Patch.Key=Tile.Key;
         Patch.Place=Place;
         Patch.Print=Print;
         Patch.Tide=Turf->Tide;
-        Patch.Faces=Sheet.Tris();
+        Patch.Faces=Sheet.Tris()+Rock.Tris();
         Patch.bStale=false;
         Turf->Faces+=Patch.Faces;
         if (Patch.Faces==0)
@@ -878,6 +895,8 @@ void AClawStage::TendTurf(bool bWanted,const TSet<uint32>& Fresh)
             Patch.Mesh->SetMaterial(0,TurfPaint.Get());
         }
         Patch.Mesh->CreateMeshSection(0,Sheet.P,Sheet.I,Sheet.N,Sheet.Flat,Sheet.Rise,Sheet.Spare,Sheet.Spare,Sheet.C,Sheet.T,false);
+        Patch.Mesh->CreateMeshSection(1,Rock.P,Rock.I,Rock.N,Rock.Flat,Rock.Rise,Rock.Spare,Rock.Spare,Rock.C,Rock.T,false);
+        Patch.Mesh->SetMaterial(1,Tile.Model->GetMaterial(0));
         Patch.Mesh->SetVisibility(true);
     }
 }
