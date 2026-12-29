@@ -46,5 +46,9 @@
   {
     "find": "    }else d.impact={p:xyz(f,f.type==='bigPaw'?54:16)",
     "replace": "    }else if(f.type==='tsunami'){\n      // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.\n      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);\n      const x=f.x+f.dx*way, z=f.z+f.dz*way;\n      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};\n    }else d.impact={p:xyz(f,f.type==='bigPaw'?54:16)"
+  },
+  {
+    "find": "          view.illuminate(V.add(dst,[0,10,0]),112*pulse,[.35,.61,1.23]);\n          draw('aura',dst,16+7*pulse,[0,0,0],cold,.71*out,1.21);\n          for(let i=0;i<(low?4:9);i++){\n",
+    "replace": "          view.illuminate(V.add(dst,[0,10,0]),112*pulse,[.35,.61,1.23]);\n          // Unreal has no soft glow for this ball. Any denser and it hides the cat that was hit.\n          draw('aura',dst,16+7*pulse,[0,0,0],cold,.2*out,1.21);\n          for(let i=0;i<(low?4:9);i++){\n"
   }
 ]

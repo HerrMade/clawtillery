@@ -946,7 +946,8 @@
             prev=p;
           }
           view.illuminate(V.add(dst,[0,10,0]),112*pulse,[.35,.61,1.23]);
-          draw('aura',dst,16+7*pulse,[0,0,0],cold,.71*out,1.21);
+          // Unreal has no soft glow for this ball. Any denser and it hides the cat that was hit.
+          draw('aura',dst,16+7*pulse,[0,0,0],cold,.2*out,1.21);
           for(let i=0;i<(low?4:9);i++){
             const u=(age*3.2+i*.39)%1,theta=i*2.4;
             const ray=[cos(theta)*32,(i%3+1)*8,sin(theta)*32];
