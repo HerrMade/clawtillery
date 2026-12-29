@@ -32,7 +32,7 @@ namespace ClawProfileUtil
     constexpr int32 LookCount=static_cast<int32>(UE_ARRAY_COUNT(LookTable));
     static_assert(LookCount==9,"FClawProfile::FCat::Look must match LookTable");
     constexpr int32 TeamNameMax=20, CatNameMax=16;
-    constexpr double SlowestMouse=.2, FastestMouse=3.;
+    constexpr double SlowestMouse=.2, FastestMouse=6.;
     static const TCHAR* const UnsafeEdit=TEXT("l\u00E4sst sich nicht sicher \u00E4ndern");
 
     // Sound and camera, all optional in the file.
@@ -337,7 +337,7 @@ namespace ClawProfileUtil
     static FString Tidy(FClawProfile& Draft)
     {
         if (!(Draft.Sensitivity>=SlowestMouse && Draft.Sensitivity<=FastestMouse))
-            return TEXT("Die Mausempfindlichkeit muss zwischen 0,2 und 3 liegen.");
+            return TEXT("Die Mausempfindlichkeit muss zwischen 0,2 und 6 liegen.");
         Draft.VoiceBank=UClawLines::KnownBank(Draft.VoiceBank);
         if (Draft.VoiceBank.IsEmpty()) return TEXT("Diese Stimmenauswahl gibt es nicht.");
         if (Draft.Graphics<0 || Draft.Graphics>=FClawProfile::GraphicsCount) return TEXT("Diese Grafikstufe gibt es nicht.");
@@ -1048,14 +1048,14 @@ bool FClawProfile::SelfTest(FString& Problem)
 
     // The in-game slider edits the live profile in place. Save, reopen and restore just that
     // field in the temporary fixture. Other match, team and unrecognised values stay byte exact.
-    for (int32 N=2;N<=30;++N)
+    for (int32 N=2;N<=60;++N)
     {
         Editor.Sensitivity=MouseNotch(N);
         Expect(Editor.SaveTeamEdits(Editor,Reason) && Reason.IsEmpty(),TEXT("Maustempo im Match speichern"));
     }
     FClawProfile MouseCheck;
     MouseCheck.LoadFromFolder(Folder,false,false);
-    Expect(MouseCheck.Sensitivity==3. && MouseCheck.Match==Editor.Match
+    Expect(MouseCheck.Sensitivity==6. && MouseCheck.Match==Editor.Match
         && SameTeams(MouseCheck,Editor),TEXT("Maustempo nach Neustart"));
     Editor.Sensitivity=1.25;
     Expect(Editor.SaveTeamEdits(Editor,Reason) && ReadBytes(Own)==Before,TEXT("Nur Maustempo geaendert"));
@@ -1099,7 +1099,7 @@ bool FClawProfile::SelfTest(FString& Problem)
     Bad[1].Teams[3].Cats[0].Name=FString::ChrN(CatNameMax+1,TEXT('x'));
     Bad[2].Teams[1].Cats[2].Look[7]=4;
     Bad[3].VoiceBank=TEXT("unbekannt");
-    Bad[4].Sensitivity=3.01;
+    Bad[4].Sensitivity=6.01;
     for (const FClawProfile& Wrong:Bad)
     {
         const TArray<uint8> Kept=ReadBytes(Own);

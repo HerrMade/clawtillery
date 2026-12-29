@@ -513,14 +513,14 @@ test('online room: filtered commands, ordered batches and resend after a drop',L
  const say=(inputs,mouseSensitivity)=>guest.control({round:1,team:1,catId:1,inputs,width:1280,height:720,mouseSensitivity});
  const drained=[];
  say([{...down('E'),weapon:'yarnRocket',target:[0,0,0]},{weapon:'yarnRocket'},{pause:true}],7);
- say([{dx:3,dy:4},down('Q')],1.7);
+ say([{dx:3,dy:4},down('Q')],6);
  await seen(t,'guest commands',()=>{
   drained.push(...host.controls());
   return drained.some(c=>c.inputs.some(i=>String(i.key).toLowerCase()==='q'));
  });
  assert.ok(drained.every(c=>c.seat===1));
  assert.equal(drained.find(c=>c.inputs.some(m=>m.key==='E')).mouseSensitivity,undefined);
- assert.equal(drained.find(c=>c.inputs.some(m=>m.dx===3)).mouseSensitivity,1.7);
+ assert.equal(drained.find(c=>c.inputs.some(m=>m.dx===3)).mouseSensitivity,6);
  const inputs=drained.flatMap(c=>c.inputs);
  assert.ok(inputs.some(i=>i.dx===3&&i.dy===4),'mouse movement lost');
  for(const key of inputs.flatMap(i=>Object.keys(i)))

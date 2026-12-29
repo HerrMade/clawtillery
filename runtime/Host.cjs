@@ -306,7 +306,7 @@ class Host {
         }
         config.teams=[{cats,looks}];
       }
-      if(Number.isFinite(speed)&&speed>=.2&&speed<=3)config.sensitivity=speed;
+      if(Number.isFinite(speed)&&speed>=.2&&speed<=6)config.sensitivity=speed;
     }
     const names=index<0?null:['Verandapfoten',RIVALS[Math.floor(index/8)]];
     const seed=config.seed??Math.floor(Math.random()*2**31);
@@ -858,7 +858,7 @@ class Host {
     if(request.init)this.init(request.init,request.quality);
     const {match:m,scene}=this;
     const speed=request.mouseSensitivity;
-    if(!played&&!this.remote&&Number.isFinite(speed)&&speed>=.2&&speed<=3)m.sensitivity=speed;
+    if(!played&&!this.remote&&Number.isFinite(speed)&&speed>=.2&&speed<=6)m.sensitivity=speed;
     scene.resize(request.width,request.height);
     const manual=this.hotseat&&!played&&!this.remote&&!m.record;
     const asking=manual&&this.passTo!==null;

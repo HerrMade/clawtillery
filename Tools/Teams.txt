@@ -65,7 +65,7 @@ FELDER
 version         immer 1
 campaign        Automatisch gespeicherter Fortschritt der 32 Missionen
 graphics        auto, fluid oder ultra. Änderung nach Neustart wirksam.
-sensitivity     Mausempfindlichkeit für alle, 0.2 bis 3 (mit Punkt, nicht Komma)
+sensitivity     Mausempfindlichkeit für alle, 0.2 bis 6 (mit Punkt, nicht Komma)
                 Unter Team anpassen heißt die Zeile Maustempo
 speechVolume, effectsVolume, musicVolume, ambienceVolume
                 Lautstärke je Kanal von 0 bis 100

@@ -478,14 +478,14 @@ namespace
             if (!bPassed && Problem.IsEmpty()) Problem=FString::Printf(TEXT("Mausempfindlichkeit: %s"),Step);
         };
         double Up=1.,Down=1.;
-        for (int32 I=0;I<20;++I) Up=NextMouseSpeed(Up,1);
+        for (int32 I=0;I<50;++I) Up=NextMouseSpeed(Up,1);
         for (int32 I=0;I<8;++I) Down=NextMouseSpeed(Down,-1);
-        Expect(Up==3. && Down==.2,TEXT("20 Stufen bis 3, 8 Stufen bis 0,2"));
-        Expect(NextMouseSpeed(Up,1)==3. && NextMouseSpeed(Down,-1)==.2,TEXT("an den Grenzen bleibt der Wert stehen"));
+        Expect(Up==6. && Down==.2,TEXT("50 Stufen bis 6, 8 Stufen bis 0,2"));
+        Expect(NextMouseSpeed(Up,1)==6. && NextMouseSpeed(Down,-1)==.2,TEXT("an den Grenzen bleibt der Wert stehen"));
         Expect(NextMouseSpeed(1.25,-1)==1.2 && NextMouseSpeed(1.25,1)==1.3 && NextMouseSpeed(1.3,1)==1.4,TEXT("krumme Werte aus der Datei rasten ein"));
         // The profile compares exactly, so a place on the track and a step have to give the same number.
         bool bSame=true;
-        for (int32 Tenth=2;Tenth<=30;++Tenth) bSame=bSame && NextMouseSpeed(Tenth/10.,0)==FClawProfile::MouseNotch(Tenth);
+        for (int32 Tenth=2;Tenth<=60;++Tenth) bSame=bSame && NextMouseSpeed(Tenth/10.,0)==FClawProfile::MouseNotch(Tenth);
         Expect(bSame,TEXT("Leiste und Stufen treffen dieselben Werte"));
         return Problem.IsEmpty();
     }
@@ -1932,7 +1932,7 @@ void AClawController::CloseMouse()
 
 void AClawController::SetMouse(double Value)
 {
-    const double Next=FMath::Clamp(Value,.2,3.);
+    const double Next=FMath::Clamp(Value,.2,6.);
     if (Next==Profile.Sensitivity) return;
     Profile.Sensitivity=Next;
 	SaveComfortSoon();

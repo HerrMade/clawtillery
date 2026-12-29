@@ -213,7 +213,7 @@ function order(raw, seat) {
   const {round, team, catId, width, height} = raw ?? {};
   return count(round) && team === seat && count(catId) && within(width, 1, 16384) && within(height, 1, 16384)
     ? {round, team, catId, width, height,
-      ...(Number.isFinite(raw.mouseSensitivity) && raw.mouseSensitivity >= .2 && raw.mouseSensitivity <= 3
+      ...(Number.isFinite(raw.mouseSensitivity) && raw.mouseSensitivity >= .2 && raw.mouseSensitivity <= 6
           ? {mouseSensitivity: raw.mouseSensitivity} : {})} : null;
 }
 
