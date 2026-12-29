@@ -6,6 +6,15 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 29. Dezember 2026
 
+### [v0.1.0-20261229-185907](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-185907) · Flüssigere Bewegungen, neue Böden und Wetterspuren
+
+- Bei der Landung, beim Wurf und beim Waffenwechsel schwingen Pfoten, Beine und Schwanz in die nächste Haltung. Die Katze folgt dem Fadenkreuz beim Zielen weiterhin direkt.
+- Streift eine Rakete eine Wand oder ein Dach, hält die Kamera möglichst Abstand und sucht bei verdeckter Sicht einen freien Blickwinkel.
+- Gartenerde, Schiffsplanken und die Steinplatten der Abtei haben eigene Oberflächen. Auf den Planken wächst kein Gras mehr. Im Winterdorf ersetzt feiner Pulverschnee das sich wiederholende Ringmuster.
+- Regen hinterlässt nasse Böden und Pfützen, Schnee bleibt auch außerhalb des Winterdorfs liegen. Auf High und Ultra werden Katzen im Freien nass. Nach Explosionen bleibt kurz Ruß im Fell.
+- Beim Austausch zerstörter Geländestücke verwendet das Spiel eine andere Einstellung für Raytracing. Sie soll einem seltenen Absturz vorbeugen.
+- **Bekanntes Problem** Auf einem Testrechner mit RTX 4090 trat bei 4K Ultra im Garten ein GPU-Fehler auf. Die Ursache ist offen. `Clawtillery-Low.cmd` startet das Spiel im 1080p-Fenster.
+
 ### [v0.1.0-20261229-122128](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-122128) · Ruhigere Kamerafahrten und saubere Kraterränder
 
 - Die Kamera kann an Flaschen, Fässern und Pflanzen vorbeischwenken, ohne dass sie sofort wieder ins Bild blitzen. Bei einem Kameraschnitt und auf der Übersichtskarte endet die kurze Ausblendung.
