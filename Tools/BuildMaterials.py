@@ -983,6 +983,10 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 pool = sat(add(add(mul(broad, number(2.6)), mul(mix, number(1.6))), add(number(-1.85), mul(height, number(-.3)))))
                 pool = mul(mul(pool, sat(mul(add(up, number(-.95)), number(30)))), mul(rain, add(number(1), mul(leaf, number(-.45)))))
                 wet = binary('Max', wet, binary('Max', sheet, pool, -1000), -950)
+                # Falling snow settles on whatever faces the sky: closed on level ground, patchy on slopes, none at the waterline.
+                drift = add(add(mul(up, number(3.2)), mul(broad, number(1.1))), add(mul(mix, number(.7)), mul(height, number(-.35))))
+                drift = sat(mul(add(drift, number(-2.5)), number(1.8)))
+                drift = mul(mul(param('Snow', 0), drift), invert(wet))
                 strand = link(add(run, number(-.6)), node('Abs', -1400))
                 strand = mul(sat(add(number(1), mul(strand, number(-22)))), mul(mul(sand, wild), sat(add(gritty, number(-.2)))))
                 coarse = param('Rough', 1)
@@ -1007,7 +1011,12 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 damp = blend(vec(.7, .7, .7), blend(vec(.54, .48, .42), vec(.46, .53, .42), cliff), wild)
                 base = mul(base, blend(vec(1, 1, 1), damp, sat(mul(wet, coarse))), -1250)
                 base = mul(base, blend(vec(1, 1, 1), vec(.62, .60, .60), binary('Max', sheet, pool, -1000)), -1245)
-                base = limit(mul(base, add(number(1), mul(strand, number(.32))), -1240), 0.0, .94)
+                base = mul(base, add(number(1), mul(strand, number(.32))), -1240)
+                snow = node('VectorParameter', -2600, parameter_name='SnowHue', default_value=u.LinearColor(.78, .90, 1.06, 1))
+                snow = mul(snow, add(number(.92), mul(gritty, number(.08))))
+                base = limit(blend(base, snow, drift), 0.0, .94)
+                # Blue that paint cannot give back under a low sun comes as a faint light, like the sky inside real snow.
+                chill = mul(mul(limit(add(snow, number(-.94)), 0.0, 2.0), number(.22)), drift)
 
                 # Snow glints reuse the grit sample, so mipmaps fade them out before they can shimmer.
                 glint = mul(mul(sat(mul(add(gritty, number(-1.25)), number(5))), top), param('Glint', 0))
@@ -1015,7 +1024,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 polish = blend(blend(pick(ahead, 'b'), pick(aside, 'b'), turn), pick(under, 'b'), top)
                 worn = blend(worn, polish, mul(hard, number(.75)))
                 worn = blend(worn, number(.3), sat(add(mul(glint, number(.6)), mul(wet, number(.65)))))
-                worn = blend(worn, number(.06), pool)
+                worn = blend(blend(worn, number(.06), pool), number(.74), drift)
                 shine = add(mul(sat(mul(height, number(.9))), param('Gloss', .3)), mul(glint, number(.2)))
                 output(param('Metal', 0), 'METALLIC')
                 output(sat(add(mul(height, number(.55)), number(.5))), 'AMBIENT_OCCLUSION')
@@ -1023,7 +1032,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 slope = add(mul(tilt(under), mul(param('Relief', .7), hard)),
                             mul(bumps(fine, .002, grit, grey(calm)), mul(loose, number(.22))))
                 dunes = mul(node('Constant2Vector', -2600, r=.85, g=.52), mul(mul(lean, ripple), number(.16)))
-                level = binary('AppendVector', mul(limit(add(slope, dunes), -1.3, 1.3), invert(mul(pool, number(.94)))), number(0), -700)
+                level = binary('AppendVector', mul(limit(add(slope, dunes), -1.3, 1.3), mul(invert(mul(pool, number(.94))), invert(mul(drift, number(.6))))), number(0), -700)
                 carve = mul(mul(param('Relief', .7), hard), add(number(.9), mul(rock, number(-.4))))
                 lanes = limit(mul(tilt(ahead), carve), -1.1, 1.1)
                 files = limit(mul(tilt(aside), carve), -1.1, 1.1)
@@ -1421,7 +1430,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
             output(shine if textured else blend(number(.38), number(.6), sleek) if matt else number(.2 if ground else .38), 'SPECULAR')
             if not solid:
                 output(param('Opacity', 1), 'OPACITY_MASK')
-            output(light, 'EMISSIVE_COLOR')
+            output(add(light, chill) if textured else light, 'EMISSIVE_COLOR')
     lib.layout_material_expressions(material)
     lib.recompile_material(material)
     if not assets.save_loaded_asset(material, only_if_is_dirty=False):

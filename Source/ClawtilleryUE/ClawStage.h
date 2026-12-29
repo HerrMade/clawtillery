@@ -135,8 +135,9 @@ struct FClawSlot
     float Glow = -1;
     // Waterline last written to Paint. Only terrain uses it.
     float Tide = -1.e30f;
-    // Rain last written to Paint, 0 to 1. Only terrain uses it.
+    // Rain and snow last written to Paint, 0 to 1. Only terrain uses them.
     float Rain = 0.f;
+    float Snow = 0.f;
     bool bCoat = false;
     // Last expression written to Paint: region, four lip and four brow values.
     float Face[9] = {};

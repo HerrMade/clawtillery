@@ -583,18 +583,25 @@ void AClawStage::ForgetCoast()
     CoastStep=INDEX_NONE;
 }
 
-// Tells the terrain how hard it rains. M_Ground darkens and lets puddles stand on level spots.
+// Tells the terrain how hard it rains or snows. M_Ground darkens and lets puddles stand on level
+// spots, or turns white where the snow can lie.
 void AClawStage::WetGround(const FJsonObject& Frame)
 {
     double Rain=0.0;
     Frame.TryGetNumberField(TEXT("rain"),Rain);
     const float Wet=FMath::IsFinite(Rain) ? static_cast<float>(FMath::Clamp(Rain,0.0,1.0)) : 0.f;
+    // The colour of the snow, only present while it falls.
+    const TArray<TSharedPtr<FJsonValue>>* Hue=nullptr;
+    const float White=Frame.TryGetArrayField(TEXT("snow"),Hue) && Hue->Num()==3 ? 1.f : 0.f;
     for (auto& Pair:Parts)
     {
         FClawSlot& Tile=Pair.Value;
-        if (!(Tile.Flags&4) || !Tile.Paint || Tile.Rain==Wet || Tile.Look!=Ground.Get()) continue;
+        if (!(Tile.Flags&4) || !Tile.Paint || (Tile.Rain==Wet && Tile.Snow==White) || Tile.Look!=Ground.Get()) continue;
         Tile.Rain=Wet;
+        Tile.Snow=White;
         Tile.Paint->SetScalarParameterValue(TEXT("Rain"),Wet);
+        Tile.Paint->SetScalarParameterValue(TEXT("Snow"),White);
+        if (White>0.f) Tile.Paint->SetVectorParameterValue(TEXT("SnowHue"),FLinearColor((*Hue)[0]->AsNumber(),(*Hue)[1]->AsNumber(),(*Hue)[2]->AsNumber()));
     }
 }
 
@@ -2055,7 +2062,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             Slot.Tint=FLinearColor::Transparent;
             Slot.Glow=-1.f;
             Slot.Tide=-1.e30f;
-            Slot.Rain=0.f;
+            Slot.Rain=Slot.Snow=0.f;
             // A fresh instance starts at the neutral zero defaults of M_Coat.
             for (float& Value:Slot.Face) Value=0.f;
             Slot.bCoat=false;

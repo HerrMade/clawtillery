@@ -1026,6 +1026,10 @@ const SLIDER=.1;
 const TORCH={rings:6,spokes:8,reach:26,step:3,spots:8,spread:[6,16],most:3,rest:{low:1,high:1.7},hush:.42};
 // Events that put other pieces into the mesh of core/signatures.js.
 const CONFETTI=new Set(['fire','shot','boom','crateBreak','rope','teleport','build']);
+// Snow under a warm sun would look like sand, so its paint takes back most of that tint. Moonlight needs none.
+function snowHue([r,g,b]) {
+ return r>b?[(g/r)**.8,1,(g/Math.max(b,.1))**.8].map(x=>.9*x):[.78,.9,1.06];
+}
 class Scene {
   // Nine contact samples follow broken terrain. Cache only on the rendering side.
   groundOf(c) {
@@ -1527,7 +1531,8 @@ class Scene {
    // strength and clock. Unreal draws the drops itself, see Weather in ClawPyro.cpp. A roof over the
    // lens and the overview take the strength to zero.
    // Rain wets the ground for the whole match, also while the lens is under a roof and shows no drops.
-   const drench=env.climate?.[2]>0?{rain:1}:{};
+   // Snowfall settles on every map but the winter one, which is painted as snow already.
+   const fall=env.climate?.[2]||0,drench=fall>0?{rain:1}:fall<0&&v.state.level.id!=='winter'?{snow:snowHue(env.sunColor)}:{};
    const sky=env.climate?.[2]&&env.precipitation>.01?{weather:[...env.climate.slice(0,3),...env.wind,env.precipitation,v.clock]}:{};
    return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...drench,...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
      ...(faces.length?{faces:Buffer.concat(faces).toString('base64')}:{}),
