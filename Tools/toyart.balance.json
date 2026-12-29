@@ -50,5 +50,9 @@
   {
     "find": "          view.illuminate(V.add(dst,[0,10,0]),112*pulse,[.35,.61,1.23]);\n          draw('aura',dst,16+7*pulse,[0,0,0],cold,.71*out,1.21);\n          for(let i=0;i<(low?4:9);i++){\n",
     "replace": "          view.illuminate(V.add(dst,[0,10,0]),112*pulse,[.35,.61,1.23]);\n          // Unreal has no soft glow for this ball. Any denser and it hides the cat that was hit.\n          draw('aura',dst,16+7*pulse,[0,0,0],cold,.2*out,1.21);\n          for(let i=0;i<(low?4:9);i++){\n"
+  },
+  {
+    "find": "      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};\n    }else d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12};\n  }\n",
+    "replace": "      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};\n    }else{\n      // The lens looks at a point above the ground. The cats that are hit have to be in sight as well.\n      const sees=[{p:xyz(f,6),r:0}];\n      for(const k of state.cats)if(k.alive && V.len(V.sub(xyz(k),xyz(f)))<45)sees.push({p:xyz(k,5),r:9});\n      d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};\n    }\n  }\n"
   }
 ]

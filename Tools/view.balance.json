@@ -275,5 +275,21 @@
   {
     "find": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L);\n    view.harborMotion=[];\n",
     "replace": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L,state.cfg?.sky);\n    view.harborMotion=[];\n"
+  },
+  {
+    "find": "    // also clears the scenery in between. Below a roof followEye has to find a way.\n    restEye(at,eye) {\n      const {state}=this.view, ray=V.sub(eye,at);\n      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray), low=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));\n      const climb=(turn,limit)=>{\n",
+    "replace": "    // also clears the scenery in between. Below a roof followEye has to find a way.\n    // sees: more points the lens should have in sight, the ground and the cats below a marker that hangs\n    // above them. A pillar can leave the marker free and hide the cat all the same. r is the half width that\n    // has to be free to both sides. Without a place that shows them all, a free view of the marker has to do.\n    restEye(at,eye,sees=[]) {\n      const {state}=this.view, ray=V.sub(eye,at);\n      const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray), low=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));\n      let wanted=sees;\n      const shows=(lens,{p,r})=>{\n        const way=Math.atan2(p[2]-lens[2],p[0]-lens[0]), side=aim(way+PI/2);\n        return (r?[0,r,-r]:[0]).every(d=>this.openRay(lens,along(p,side,d),5));\n      };\n      const climb=(turn,limit)=>{\n"
+  },
+  {
+    "find": "          if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;\n          if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return {p,a,clear:true};\n          if(!first){first={p,a};limit=min(limit,a+.6);}\n",
+    "replace": "          if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;\n          if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20) &&\n            wanted.every(q=>shows(p,q)))return {p,a,clear:true};\n          if(!first){first={p,a};limit=min(limit,a+.6);}\n"
+  },
+  {
+    "find": "      });\n      const last=this.restTurn, kept=last && V.len(V.sub(last.at,at))<24 ? climb(last.turn,.95) : null;\n      if(kept?.clear && free(kept.p))return kept.p;\n      this.restTurn=null;\n      const ahead=climb(0,1.45);\n      if(ahead?.clear && ahead.a<.95)return ahead.p;\n      for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {\n        const side=climb(turn,.95);\n        if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn};return side.p;}\n      }\n      return ahead?.p||this.followEye(at,eye);\n    }\n",
+    "replace": "      });\n      const last=this.restTurn, near=last && V.len(V.sub(last.at,at))<24;\n      if(near && last.blind)wanted=[];\n      for(;;wanted=[]) {\n        const kept=near ? climb(last.turn,.95) : null;\n        if(kept?.clear && free(kept.p))return kept.p;\n        this.restTurn=null;\n        const blind=wanted.length<sees.length, ahead=climb(0,1.45);\n        if(ahead?.clear && ahead.a<.95) {\n          if(blind)this.restTurn={at:at.slice(),turn:0,blind};\n          return ahead.p;\n        }\n        for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {\n          const side=climb(turn,.95);\n          if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn,blind};return side.p;}\n        }\n        if(!wanted.length || ahead?.clear)return ahead?.p||this.followEye(at,eye);\n      }\n    }\n"
+  },
+  {
+    "find": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n        }\n",
+    "replace": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye,shot.sees);\n        }\n"
   }
 ]

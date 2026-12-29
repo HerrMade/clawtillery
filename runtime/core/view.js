@@ -1564,15 +1564,24 @@
     // The view of a shot at rest or of its blast. The boom cannot recover past a
     // spot too narrow for the lens. Rise until it fits, a little further if that
     // also clears the scenery in between. Below a roof followEye has to find a way.
-    restEye(at,eye) {
+    // sees: more points the lens should have in sight, the ground and the cats below a marker that hangs
+    // above them. A pillar can leave the marker free and hide the cat all the same. r is the half width that
+    // has to be free to both sides. Without a place that shows them all, a free view of the marker has to do.
+    restEye(at,eye,sees=[]) {
       const {state}=this.view, ray=V.sub(eye,at);
       const yaw=Math.atan2(ray[2],ray[0]), length=V.len(ray), low=Math.atan2(ray[1],Math.hypot(ray[0],ray[2]));
+      let wanted=sees;
+      const shows=(lens,{p,r})=>{
+        const way=Math.atan2(p[2]-lens[2],p[0]-lens[0]), side=aim(way+PI/2);
+        return (r?[0,r,-r]:[0]).every(d=>this.openRay(lens,along(p,side,d),5));
+      };
       const climb=(turn,limit)=>{
         let first=null;
         for(let a=low;a<limit;a+=.07) {
           const dir=aim(yaw+turn,a), p=along(at,dir,length);
           if(state.terrain.rayCast(at,dir,length) || [12,18,26,36,50,70].some(d=>d<length && state.terrain.sphereHit(...along(at,dir,d),3)))continue;
-          if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20))return {p,a,clear:true};
+          if(!CT.Levels.sceneryBlocks?.(state,at,dir,length+20) && !CT.aimSurface(state).sphereHit(...p,20) &&
+            wanted.every(q=>shows(p,q)))return {p,a,clear:true};
           if(!first){first={p,a};limit=min(limit,a+.6);}
         }
         return first;
@@ -1585,16 +1594,23 @@
         const to=V.sub(xyz(c,4),at), way=V.sub(p,at), t=clamp(V.dot(to,way)/length/length,0,1);
         return t*length>8 && V.len(V.sub(to,V.scale(way,t)))<15;
       });
-      const last=this.restTurn, kept=last && V.len(V.sub(last.at,at))<24 ? climb(last.turn,.95) : null;
-      if(kept?.clear && free(kept.p))return kept.p;
-      this.restTurn=null;
-      const ahead=climb(0,1.45);
-      if(ahead?.clear && ahead.a<.95)return ahead.p;
-      for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {
-        const side=climb(turn,.95);
-        if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn};return side.p;}
+      const last=this.restTurn, near=last && V.len(V.sub(last.at,at))<24;
+      if(near && last.blind)wanted=[];
+      for(;;wanted=[]) {
+        const kept=near ? climb(last.turn,.95) : null;
+        if(kept?.clear && free(kept.p))return kept.p;
+        this.restTurn=null;
+        const blind=wanted.length<sees.length, ahead=climb(0,1.45);
+        if(ahead?.clear && ahead.a<.95) {
+          if(blind)this.restTurn={at:at.slice(),turn:0,blind};
+          return ahead.p;
+        }
+        for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {
+          const side=climb(turn,.95);
+          if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn,blind};return side.p;}
+        }
+        if(!wanted.length || ahead?.clear)return ahead?.p||this.followEye(at,eye);
       }
-      return ahead?.p||this.followEye(at,eye);
     }
     // A swing carries the cat behind posts and ledges faster than the lens can follow. Look a moment
     // ahead and move to a free place early. It stays on the same side of the cat, so the keys keep
@@ -2235,7 +2251,7 @@
           }
           eye=along(target,aim(shot.yaw,shot.elevation??.43),reach);
           // On a slope the bank next to the blast would push the lens into the smoke.
-          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);
+          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye,shot.sees);
         }
       } else if(ui.aimMode && active?.alive && active.state!=='jet') {
         // Put the eye on the simulation's firing axis. Interpolating the
