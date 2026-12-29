@@ -794,6 +794,19 @@
     head.add(mouth,whiskers,halo,tear);
     // Stagger the tips around the spine so the hackles read from above too.
     body.add(hidden(part('furPuff',[0,0,0],b=>{
+      // Beside single hairs those few large tips look like cardboard. Ultra gets slim tufts over the same area.
+      if(ultra) {
+        for(let i=0;i<21;i++) for(let j=-10;j<=10;j++) {
+          const mix=Math.sin(i*12.99+j*78.23)*43758.55, stray=mix-Math.floor(mix);
+          const x=-8.4+i*.62+.4*stray, a=.14*j+.07*(i%2)+.06*stray, r=7.4*Math.sqrt(1-(x/11.3)**2);
+          const point=(dx,da,len)=>[x+dx,len*cos(a+da),len*sin(a+da)];
+          const tip=point(-2-1.2*stray,.12*(stray-.5),r+.9+1.7*stray);
+          const l=point(-.2,-.04,r-.6),m=point(.3,0,r-.35),q=point(-.2,.04,r-.6);
+          const tone=c(striped && i%7<2 ? dark : base);
+          b.tri(l,tip,m,tone); b.tri(m,tip,q,tone); b.tri(l,q,tip,tone);
+        }
+        return;
+      }
       for(let i=0;i<6;i++) for(let j=-2;j<=2;j++) {
         const x=-8+i*2.38,a=.69*j+.09*(i%2),r=7.4*Math.sqrt(1-(x/11.3)**2);
         const point=(dx,da,len)=>[x+dx,len*cos(a+da),len*sin(a+da)];
