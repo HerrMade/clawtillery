@@ -754,6 +754,101 @@ const pieces={
     turned(hat,[0,0,0],[[29,0],[41,.6],[42.5,2.2],[41,3.8],[29,4.6],[27.4,10],[26,24],[27,38],[26,42.5],[23,44],[0,44.5]],felt,{seg:32,kind:KINDS.cloth});
     turned(hat,[0,0,0],[[28.4,5],[29,7],[28.4,14],[27.4,15.5]],scarf,{seg:32,kind:KINDS.cloth});
     b.merge(hat,{pos:[x,y+166,z-1],rot:[-.05,0,-.13]});
+  },
+  // Wall of glazed tiles, front at z. Every tile has its own tone and sits a hair out of line.
+  tiles(b,[x,y,z],cols,rows,size,colour,band) {
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++) {
+      const own=dice(i,j,x),c=j===band?blend(colour,[.10,.30,.36],.62):lit(colour,.93+.12*own),tilt=.012;
+      b.box(size-5,size-5,9,Object.assign(c,{kind:'gloss'}),{pos:[x+(i-cols/2+.5)*size,y+(j+.5)*size,z-4],rot:[tilt*(dice(j,i)-.5),tilt*(dice(i,j,7)-.5),0]});
+    }
+  },
+  // Soap dispenser, 690 high: round shoulders, threaded collar, pump with a bent spout to the side of s and a label with a paw.
+  dispenser(b,[x,y,z],colour,light,s) {
+    const cap=hex('f3ead6'),R=144;
+    turned(b,[x,y,z],[[0,0],[128,0],[139,4],[R,14],[R,392],[142,408],[135,428],[122,448],[104,470],[86,494],[72,518],[65,540],[63,560]],colour,{seg:48,kind:KINDS.gloss,paint:(c,a,v)=>v>.55?blend(c,light,smooth(.55,.95,v)):c});
+    turned(b,[x,y,z],[[70,548],[73,552],[73,596],[69,603],[24,605],[22,609],[22,652],[0,652]],cap,{seg:44,kind:KINDS.gloss,flute:(a,v)=>v>.1&&v<.45?1+.018*sin(a*44):1});
+    pillow(b,[x-s*4,y+664,z],[104,32,70],14,cap,{kind:'gloss'});
+    limb(b,[[x-s*30,y+666,z],[x-s*86,y+668,z],[x-s*120,y+663,z],[x-s*132,y+644,z]],[13,11,9.5,8],cap,{seg:14,end:false,kind:KINDS.gloss});
+    // The label follows the round body.
+    const on=(X,Y,out)=>{const a=X/R;return [x+(R+out)*sin(a),y+Y,z+(R+out)*cos(a)];};
+    const patch=(X,Y,w,h,c,out,n=2,seg=36)=>skin(b,seg,5,(u,v)=>{
+      const a=u*TAU,C=cos(a),D=sin(a),r=(abs(C)**n+abs(D)**n)**(-1/n)*v;
+      return {p:on(X+w*r*C,Y+h*r*D,out),c};
+    },{kind:KINDS.gloss,round:true,away:q=>[q[0]-x,0,q[2]-z]});
+    patch(0,262,106,112,lit(colour,.62),1,5);patch(0,262,100,106,hex('fbf3df'),2,5);patch(0,262,94,100,lit(light,1.02),2.8,5);patch(0,262,91,97,hex('fbf3df'),3.6,5);
+    patch(0,246,33,27,colour,4.6);for(const [X,Y,w] of [[-40,280,12],[-15,300,13.5],[15,300,13.5],[40,280,12]])patch(X,Y,w,w*1.3,colour,4.6,2,20);
+    for(const [Y,w] of [[196,52],[182,34]])patch(0,Y,w,3.4,lit(colour,.8),4.6,4,16);
+    // What is left inside shows as a darker line on the shoulder.
+    turned(b,[x,y,z],[[R+.4,398],[R+1.8,401],[R+.4,404]],lit(light,1.1),{seg:48,kind:KINDS.gloss});
+  },
+  // Folded towel: three layers of terry cloth with a woven border at both ends.
+  towel(b,[x,y,z],[w,h,d],colour) {
+    const n=3,H=h/n;
+    for(let k=0;k<n;k++) {
+      const Y=y-h/2+(k+.5)*H,own=dice(x,y,k),X=x+7*(own-.5),Z=z+9*(dice(y,k,x)-.5),long=2*(H+d);
+      skin(b,28,40,(u,v)=>{
+        const a=u*TAU,q=2*v-1,C=cos(a),D=sin(a),e=sqrt(max(0,1-(max(0,abs(q)-.94)/.06)**2)),puff=1+.05*noise(q*5,a*2,k+x)+.03*noise(q*13,a*3,k);
+        const r=(abs(C)**4+abs(D)**4)**-.25,edge=abs(q)>.66&&abs(q)<.71||abs(q)>.75&&abs(q)<.86;
+        return {p:[X+q*w/2,Y+H*.52*r*D*puff*(edge?.96:1)*(.42+.58*e),Z+d/2*r*C*(edge?.985:1)*(.94+.06*e)],c:edge?hex('f8f2dc'):lit(colour,.94+.12*own+.05*D),m:[v*w,u*long]};
+      },{kind:KINDS.cloth,round:true,away:(q,u,v)=>[0,sin(u*TAU)*d/H,cos(u*TAU)]});
+    }
+  },
+  // Water from a shower head: many thin threads that break into drops on the way down.
+  shower(b,[x,y,z],h,r) {
+    const water=hex('a3d6e6');
+    for(let k=0;k<34;k++) {
+      const a=k*2.39996,q=r*sqrt((k+.5)/34),X=x+q*cos(a),Z=z+q*sin(a),far=.22+.48*dice(k,3),wide=1.5+.9*dice(k,5),out=1+.18*dice(k,9);
+      const at=t=>[x+(X-x)*(1+(out-1)*t)+1.6*sin(t*19+k),y-h*t*t*.35-h*t*.65,z+(Z-z)*(1+(out-1)*t)+1.6*cos(t*17+k)];
+      limb(b,Array.from({length:13},(_,i)=>at(far*i/12)),Array.from({length:13},(_,i)=>wide*(1-.45*i/12)*(1+.22*sin(i*2.2+k))),water,{seg:6,kind:KINDS.gloss});
+      for(let j=0;j<8;j++) {
+        const t=far+(1-far)*(j+.6)/8.2,p=at(t),s=wide*(1.35-.09*j);
+        skin(b,8,6,(u,v)=>{const A=u*TAU,Q=(v-.5)*PI;return {p:[p[0]+s*cos(Q)*cos(A),p[1]+s*3.2*sin(Q),p[2]+s*cos(Q)*sin(A)],c:water};},{kind:KINDS.gloss,round:true,away:o=>sub(o,p)});
+      }
+    }
+  },
+  // A slot of a bookcase, w wide, with two or three books. Front of the spines at z.
+  tomes(b,[x,y,z],w,h,d,colour) {
+    const own=dice(x,y,z),n=own<.55?2:3,parts=Array.from({length:n},(_,k)=>.75+.5*dice(x,k,y)),sum=parts.reduce((a,c)=>a+c),trim=hex('e0b04a'),page=hex('eadcb8');
+    let X=x-w/2;
+    parts.forEach((part,k)=>{
+      const W=part/sum*w,H=h*(.84+.16*dice(k,x,y)),c=lit(blend(colour,[.24,.17,.15],.12+.30*dice(k,y,x)),.86+.25*dice(y,k,x)),mid=X+W/2,style=dice(x+k,y),D=d*(.86+.12*dice(k,x));X+=W;
+      b.box(W-3.4,H-4,D-6,page,{pos:[mid,y+H/2,z-D/2-3]});
+      for(const s of [-1,1])b.box(1.6,H,D,Object.assign([...c],{kind:'cloth'}),{pos:[mid+s*(W/2-1.3),y+H/2,z-D/2]});
+      const back=(lo,hi,out,tint,kind=KINDS.cloth)=>skin(b,8,1,(u,v)=>{
+        const a=(u-.5)*PI;return {p:[mid+(W/2-.6+out)*sin(a),y+lo+(hi-lo)*v,z-1+(4.5+out)*cos(a)],c:tint,m:[u*W*1.3,lo+(hi-lo)*v]};
+      },{kind,away:(q,u)=>[sin((u-.5)*PI),0,cos((u-.5)*PI)+.01]});
+      back(0,H,0,c);
+      for(const t of style<.4?[.09,.14,.86,.91]:style<.7?[.12,.32,.68,.88]:[.18,.82])back(H*t-1.1,H*t+1.1,.7,trim,KINDS.steel);
+      if(style>.25)back(H*.52,H*.72,.5,style>.6?hex('f0e4c4'):lit(c,.5),KINDS.gloss);
+    });
+  },
+  // Television of the fifties: round cabinet, bulging screen with a view under water, two knobs and a loudspeaker.
+  television(b,[x,y,z],[w,h,d]) {
+    const shell=hex('2a2f42'),brass=hex('d9a441'),bone=hex('f2e6c6'),X=x-60,Y=y,W=640,H=360,front=z+d/2;
+    pillow(b,[x,y,z],[w,h,d],46,shell,{kind:'gloss',seg:48,ring:24});
+    const ring=(rx,ry,n,a)=>{const C=cos(a),D=sin(a),r=(abs(C)**n+abs(D)**n)**(-1/n);return [rx*r*C,ry*r*D];};
+    // Frame around the screen.
+    skin(b,144,8,(u,v)=>{const a=u*TAU,q=v*PI,[p,o]=ring(W/2+6+13*cos(q),H/2+6+13*cos(q),5,a);return {p:[X+p,Y+o,front+1+14*sin(q)],c:bone};},{kind:KINDS.gloss,round:true,away:()=>[0,0,1]});
+    // Sea with light from above, sand and weed on the bent glass of a tube.
+    skin(b,120,64,(u,v)=>{
+      const a=u*TAU,[p,o]=ring(W/2*v,H/2*v,5,a),s=p/(W/2),t=o/(H/2),deep=smooth(-1,1,t);
+      let c=blend([.05,.20,.30],[.30,.68,.76],deep);
+      c=lit(c,1+.30*smooth(.35,1,noise(s*3.2+t*.9,1.5,3))*smooth(-.4,1,t));
+      const sand=-.70+.09*sin(s*4+1)+.03*noise(s*9,2,5);
+      if(t<sand)c=lit([.72,.62,.42],.75+.25*noise(s*22,t*22,4)+.2*(t+1));
+      for(let k=0;k<7;k++){const g=-.92+.30*k+.10*dice(k,1),top=sand+.35+.60*dice(k,2);if(t>=sand-.03&&t<top&&abs(s-g-.045*sin(t*9+k))<.030*(1-(t-sand)/(top-sand))+.006)c=lit([.10,.36,.26],.8+.4*dice(k,3));}
+      return {p:[X+p,Y+o,front+15-9*(s*s+t*t)/2],c:lit(c,1-.38*max(abs(s),abs(t))**5)};
+    },{kind:KINDS.gloss,round:true,away:()=>[0,0,1]});
+    // Knobs, scale and loudspeaker.
+    const K=x+w/2-73;
+    for(const [q,turn] of [[-76,.5],[81,-.7]]) {
+      const knob=new MeshBuilder();
+      turned(knob,[0,0,0],[[50,0],[50,5],[44,8],[41,9],[40,26],[36,31],[0,33]],bone,{seg:48,kind:KINDS.gloss,flute:(a,v)=>v>.55&&v<.8?1+.03*cos(a*24):1});
+      pillow(knob,[0,33,-18],[7,5,30],2,brass,{kind:'steel',seg:12,ring:6});
+      b.merge(knob,{pos:[K,y+q,front-3],rot:[PI/2,0,turn]});
+      for(let k=0;k<9;k++){const a=-.35+k*(PI+.7)/8;b.box(3,k%4?7:12,2,bone,{pos:[K+59*cos(a),y+q+59*sin(a),front+.5],rot:[0,0,a-PI/2]});}
+    }
+    for(let k=0;k<7;k++)pillow(b,[K,y-162-9*k,front+1],[96-abs(k-3)*7,4.6,8],2,brass,{kind:'steel',seg:12,ring:6});
   }
 };
 return pieces;
