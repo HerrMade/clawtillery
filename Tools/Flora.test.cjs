@@ -5,6 +5,7 @@ const {test}=require('node:test');
 const root=path.join(__dirname,'..');
 const {createView}=require('../runtime/Visuals.cjs');
 const {flora,model,names}=require('../runtime/Flora.cjs');
+const {trinket,trinkets}=require('../runtime/Trinkets.cjs');
 const {V3,MeshBuilder}=CT3D;
 const match=(level,seed=476)=>new CT.Sim({level,seed,teams:[{name:'a',color:[1,0,0],cats:['x','y']},{name:'b',color:[0,0,1],cats:['x','y']}]});
 const extent=(v,a)=>{
@@ -82,6 +83,43 @@ test('Ultra swaps the models without moving anything / '+level,()=>{
   assert.deepEqual(swapped.props.map(({x,y,z,rotY,size})=>[x,y,z,rotY,size]),plain.props.map(({x,y,z,rotY,size})=>[x,y,z,rotY,size]));
 });
 
+// [level, things that lie on its board]
+const LOOSE={kitchen:['crumbs','fork','macaron','sprinkles','biscuit'],rooftops:['shingles','aerial','vent'],harbor:['starfish','hawser','shell']};
+test('Small things have sound faces and the size of the light shapes',()=>{
+  assert.deepEqual(Object.values(LOOSE).flat().sort(),[...trinkets].sort());
+  for(const [level,things] of Object.entries(LOOSE)) {
+    const light=createView(match(level),'high'),shapes=new Map(light.props.map(p=>[p.node.name,p.node.mesh]));
+    ['sprinkles','biscuit'].forEach((name,i)=>shapes.set(name,Art.groundDetail('kitchen',i).mesh));
+    for(const name of things) {
+      const v=trinket(name).data,old=shapes.get(name).data,at=(i,k)=>[...v.slice(i+k,i+k+3)];
+      assert.ok(v.length/27<=1300,name+' '+v.length/27);
+      for(let i=0;i<v.length;i+=27) {
+        const [a,b,c]=[0,9,18].map(k=>at(i,k)),n=[3,12,21].map(k=>at(i,k)),face=V3.cross(V3.sub(b,a),V3.sub(c,a));
+        assert.ok([...v.slice(i,i+27)].every(Number.isFinite),name);
+        for(const q of n)assert.ok(Math.abs(V3.len(q)-1)<.01,name+' has a normal of length '+V3.len(q));
+        assert.ok(V3.dot(face,n[0].map((x,k)=>x+n[1][k]+n[2][k]))>-.6*V3.len(face)-1e-6,name+' shows a face inside out');
+      }
+      // A starfish and a scallop lie down now, so only their reach counts.
+      const reach=w=>Math.max(...[0,1,2].map(a=>{const [low,high]=extent(w,a);return high-low;}));
+      assert.ok(reach(v)<=1.35*reach(old)&&reach(v)>=.7*reach(old),name+' '+reach(v)+' instead of '+reach(old));
+      assert.ok(extent(v,1)[0]<=.5,name+' floats');
+    }
+  }
+});
+
+for(const [level,things] of Object.entries(LOOSE))
+test('Ultra swaps the small things without moving them / '+level,()=>{
+  const high=createView(match(level),'high'),ultra=createView(match(level),'ultra'),own=new Set(things.map(trinket));
+  const place=view=>view.props.map(({node,x,y,z,rotY})=>[node.name,x,y,z,rotY,...node.scale,...node.rot]);
+  assert.deepEqual(place(ultra),place(high));
+  const used=new Set([...scattered(ultra),...ultra.props.map(p=>p.node)].map(p=>p.mesh));
+  for(const name of things) {
+    assert.ok(used.has(trinket(name)),name+' is missing');
+    assert.ok(ultra.meshes.has(trinket(name)),name+' would never be released');
+  }
+  assert.ok(![...scattered(high),...high.props.map(p=>p.node)].some(p=>own.has(p.mesh)));
+});
+
 test('Lower grades keep the light shapes',()=>{
   const own=new Set(names.map(flora.mesh));
   createView(match('pirates'),'ultra');
@@ -94,12 +132,12 @@ test('Lower grades keep the light shapes',()=>{
 
 test('The core carries every patch and the package both files',()=>{
   const read=file=>fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
-  for(const name of ['dioramas','scenery','worldlife']) {
+  for(const name of ['dioramas','scenery','worldlife','art']) {
     const patch=JSON.parse(read('Tools/'+name+'.balance.json')).filter(p=>p.replace.includes('CT.flora'));
     assert.ok(patch.length>0,name);
     for(const {replace} of patch)assert.equal(read('runtime/core/'+name+'.js').split(replace).length,2,name+': '+replace.slice(0,60));
   }
   assert.match(read('Tools/Sync-Core.cjs'),/'game\/dioramas','game\/worldlife'\]/);
   const list=read('Tools/Package-Windows.ps1');
-  for(const file of ['Flora.cjs','Flora.json'])assert.ok(list.includes("'"+file+"'"),file+' is missing from the package');
+  for(const file of ['Flora.cjs','Flora.json','Trinkets.cjs'])assert.ok(list.includes("'"+file+"'"),file+' is missing from the package');
 });

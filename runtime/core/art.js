@@ -2336,6 +2336,7 @@
           const a=x+j*135,y=L+range(284,427),u=a+j*74;
           // Skip after the draw above, so boats and islands keep their RNG stream.
           if(place==='tavern')continue;
+          if(CT.flora){CT.flora.palm(b,[a,L+52,z],y+70-L-52,i*2.1+j);continue;}
           tube(b,[[a,L+52,z],[a+j*49,y-143,z],[u,y,z]],[32,19,12],'985048',7);
           for(let k=0;k<8;k++){
             const angle=k*PI/4+j, r=k%2?175:138;

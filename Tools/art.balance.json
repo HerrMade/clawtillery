@@ -76,5 +76,7 @@
   {"find": "cyl(b,[tower,level+589,-521],87,11,63,'c84543',14);",
    "replace": "cyl(b,[tower,level+589,-521],87,11,63,'gloss:c84543',14);"},
   {"find": "tube(ring,[p(j),p(j+1)],11,j%6<3?cream:berry,7);",
-   "replace": "tube(ring,[p(j),p(j+1)],11,'gloss:'+(j%6<3?cream:berry),7);"}
+   "replace": "tube(ring,[p(j),p(j+1)],11,'gloss:'+(j%6<3?cream:berry),7);"},
+  {"find": "          if(place==='tavern')continue;\n          tube(b,[[a,L+52,z]",
+   "replace": "          if(place==='tavern')continue;\n          if(CT.flora){CT.flora.palm(b,[a,L+52,z],y+70-L-52,i*2.1+j);continue;}\n          tube(b,[[a,L+52,z]"}
 ]

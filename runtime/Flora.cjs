@@ -4,6 +4,7 @@
 // models replace meshes and never draw from a random stream, so a match looks and plays the
 // same for everyone.
 const DATA=require('./Flora.json');
+const {trinket,trinkets}=require('./Trinkets.cjs');
 const POINT=12,memo=new Map(),meshes=new Map();
 // Decodes one model on first use: positions, normals and colours per point, and the triangles.
 function model(name) {
@@ -56,18 +57,19 @@ const flora={
   }
 };
 const PROPS={grass:'grass',daisy:'daisy',toadstool:'toadstool'};
-// Exchanges the scattered plants and stones of a finished view.
+// Exchanges the scattered plants, stones and small things of a finished view.
 function dress(view) {
   const theme=view.state.level.theme,swap=new Map();
   const details={backyard:[,'daisylet','poppy'],harbor:['pebbles']}[theme]||[];
   details.forEach((name,variant)=>swap.set(Art.groundDetail(theme,variant).mesh,flora.mesh(name)));
+  if(theme==='kitchen')['sprinkles','biscuit'].forEach((name,variant)=>swap.set(Art.groundDetail(theme,variant).mesh,trinket(name)));
   for(const cell of view.cells.values())for(const p of cell) {
     const fresh=swap.get(p.mesh);
     if(fresh){p.mesh=fresh;view.meshes.add(fresh);}
   }
   for(const {node} of view.props) {
-    const name=PROPS[node.name];
-    if(name){node.mesh=flora.mesh(name);view.meshes.add(node.mesh);}
+    const fresh=PROPS[node.name]?flora.mesh(PROPS[node.name]):trinkets.includes(node.name)?trinket(node.name):null;
+    if(fresh){node.mesh=fresh;view.meshes.add(fresh);}
   }
 }
 module.exports={flora,dress,model,names:Object.keys(DATA)};
