@@ -106,7 +106,7 @@ namespace
             TEXT("r.TemporalAA.Upsampling"),TEXT("r.RayTracing"),TEXT("r.RayTracing.Geometry.ProceduralMeshes"),
             TEXT("r.Lumen.HardwareRayTracing"),TEXT("r.Lumen.DiffuseIndirect.Allow"),TEXT("r.Lumen.Reflections.Allow"),
             TEXT("r.ReflectionMethod"),TEXT("r.DynamicGlobalIlluminationMethod"),TEXT("r.MotionBlurQuality"),
-            TEXT("r.Skinning.Buffers.AsyncUpdate"),TEXT("t.MaxFPS")};
+            TEXT("r.Skinning.Buffers.AsyncUpdate"),TEXT("r.GTSyncType"),TEXT("t.MaxFPS")};
         for (const TCHAR* Key : Keys)
         {
             const IConsoleVariable* Var=IConsoleManager::Get().FindConsoleVariable(Key);
