@@ -660,8 +660,9 @@ const pieces={
   // Lit cottage window in front of a wall at z: a warm room behind four panes, curtains, a candle and snow on the sill.
   casement(b,[x,y,z],w,h,{cat=false}={}) {
     const W=w/2,H=h/2,oak=Object.assign(hex('8a5637'),{kind:'board'}),flame=[-W*.42,-H*.46],glow=hex('ffe9a6'),dusk=hex('c9702f'),deep=hex('6d3520');
-    // The room is brightest around the candle.
-    skin(b,26,26,(u,v)=>{
+    // The room is brightest around the candle. A small attic window needs fewer steps.
+    const n=w<90?9:26;
+    skin(b,n,n,(u,v)=>{
       const X=(u-.5)*w,Y=(v-.5)*h,d=hypot(X-flame[0],(Y-flame[1])*.85)/w,far=smooth(.05,.95,d);
       return {p:[x+X,y+Y,z+4],c:lit(blend(blend(glow,dusk,smooth(0,.75,far)),deep,smooth(.6,1.15,far)),1+.05*noise(X*.05,Y*.05,4))};
     },{kind:KINDS.gloss,away:()=>[0,0,1]});
@@ -676,7 +677,7 @@ const pieces={
       limb(b,[[X+20,Y+8,z+10],[X+31,Y+5,z+11],[X+33,Y-8,z+13],[X+30,Y-20,z+14]],[4.2,4,3.6,3],fur,{seg:8});
     }
     // Curtains, gathered to the sides.
-    for(const s of [-1,1])skin(b,18,14,(u,v)=>{
+    for(const s of [-1,1])skin(b,n<18?9:18,n<18?7:14,(u,v)=>{
       const tie=.47-.34*smooth(.02,.52,v)+.07*smooth(.60,1,v),X=s*(W-3-(W*2*tie-6)*u);
       return {p:[x+X,y+H-3-(h-8)*v,z+10+3.2*sin(u*17+v*1.5)*(.5+.5*v)],c:lit(hex('b8414e'),(.80+.24*sin(u*17+v*1.5))*(1-.12*v)),m:[u*W*.9,v*h]};
     },{kind:KINDS.cloth,away:()=>[0,0,1]});
