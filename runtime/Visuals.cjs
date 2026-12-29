@@ -122,7 +122,7 @@ function markHazards(view,scene) {
 // stayed hidden for her whole flight, although the lens follows her. near keeps the way to her closed, or
 // everything between two ends of the map would vanish for a moment. width is the free lane, short its end.
 const FLIGHT={near:260,width:6,short:10,step:6};
-function clearFlight(view,{props,decals}) {
+function clearFlight(view,{props,decals},hide=n=>{n.visible=false;}) {
   const {state,director,camera:{pos}}=view;
   if(view.overview||director.mode!=='knockback')return;
   const cat=state.cats.find(c=>c.id===director.knocked&&c.alive);
@@ -137,13 +137,27 @@ function clearFlight(view,{props,decals}) {
       if(CT.Levels.contact(state,...pos.map((v,i)=>v+way[i]*d/far),FLIGHT.width,null,index))return true;
     return false;
   };
-  props.forEach((n,i)=>{const node=n.children[0];if(node.visible&&hides(level.props[i],i))node.visible=false;});
+  props.forEach((n,i)=>{const node=n.children[0];if(node.visible&&hides(level.props[i],i))hide(node);});
   for(const n of decals) {
     const {cover,branches}=n.userData;
     if(n.visible&&(branches||(cover?[cover]:[])).some(p=>{
       const i=level.fixtures?.indexOf(p)??-1;
       return i>=0&&hides(p,level.props.length+i);
-    }))n.visible=false;
+    }))hide(n);
+  }
+}
+// A thrown cat is past a bottle within a few pictures, and the bottle blinked. What made way for her comes back
+// after it has been out of the way for this many seconds, also when the lens has left her by then. A lens that
+// jumps, or the map, shows another place where nothing has to be missing.
+const AWAY={hold:.6,cut:90};
+function keepAway(view,scene) {
+  const {clock,camera:{pos}}=view,away=scene.away||=new Map(),last=scene.lens||pos;
+  scene.lens=[...pos];
+  if(view.overview||Math.hypot(...pos.map((v,i)=>v-last[i]))>AWAY.cut)away.clear();
+  clearFlight(view,scene,n=>{n.visible=false;away.set(n,clock);});
+  for(const [n,since] of away) {
+    if(clock-since<AWAY.hold)n.visible=false;
+    else away.delete(n);
   }
 }
 class NativeView extends CT.View {
@@ -163,7 +177,7 @@ class NativeView extends CT.View {
   }
   update(...args) {
     super.update(...args);
-    if(this[STAGE])clearFlight(this,this[STAGE]);
+    if(this[STAGE])keepAway(this,this[STAGE]);
     // A prop that broke or lost its ground cannot go off any more. Opacity is not inherited.
     for(const {root,body,band,clear} of this[STAGE]?.hazards||[]) {
       band.visible=root.userData.fall==null;
@@ -185,4 +199,4 @@ function createView(sim,quality='ultra') {
   v.ready=true;
   return v;
 }
-module.exports={createView,clearFlight};
+module.exports={createView,clearFlight,keepAway};
