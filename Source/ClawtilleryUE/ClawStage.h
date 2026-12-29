@@ -135,6 +135,8 @@ struct FClawSlot
     float Glow = -1;
     // Waterline last written to Paint. Only terrain uses it.
     float Tide = -1.e30f;
+    // Rain last written to Paint, 0 to 1. Only terrain uses it.
+    float Rain = 0.f;
     bool bCoat = false;
     // Last expression written to Paint: region, four lip and four brow values.
     float Face[9] = {};
@@ -315,6 +317,7 @@ private:
     TSharedPtr<FClawSurvey> CoastSurvey;
     void TraceCoast(const TArray<UProceduralMeshComponent*>& Tiles, double SeaLevel);
     void TendSea(const FVector& KeyAxis, const FLinearColor& Beam);
+    void WetGround(const FJsonObject& Frame);
     void ForgetCoast();
     UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
     UPROPERTY() TObjectPtr<UMaterialInterface> Surface;

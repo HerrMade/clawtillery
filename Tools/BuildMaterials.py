@@ -977,6 +977,12 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 rise = mul(rise, blend(number(1), number(.55), wild))
                 run = sat(add(mul(rise, number(.5)), add(number(1), mul(mul(sway, number(.06)), wild))))
                 wet = sat(binary('Subtract', mul(run, number(2)), add(number(.65), mul(height, number(.35))), -1000))
+                # Rain wets everything that faces the sky. Water stands where level ground lies in a hollow of the noise.
+                rain = param('Rain', 0)
+                sheet = mul(rain, mul(sat(add(mul(up, number(2.4)), number(-.7))), add(number(.7), mul(broad, number(.3)))))
+                pool = sat(add(add(mul(broad, number(2.6)), mul(mix, number(1.6))), add(number(-1.85), mul(height, number(-.3)))))
+                pool = mul(mul(pool, sat(mul(add(up, number(-.95)), number(30)))), mul(rain, add(number(1), mul(leaf, number(-.45)))))
+                wet = binary('Max', wet, binary('Max', sheet, pool, -1000), -950)
                 strand = link(add(run, number(-.6)), node('Abs', -1400))
                 strand = mul(sat(add(number(1), mul(strand, number(-22)))), mul(mul(sand, wild), sat(add(gritty, number(-.2)))))
                 coarse = param('Rough', 1)
@@ -1000,6 +1006,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 # Rough, porous ground darkens more when wet than glazed tiles or metal.
                 damp = blend(vec(.7, .7, .7), blend(vec(.54, .48, .42), vec(.46, .53, .42), cliff), wild)
                 base = mul(base, blend(vec(1, 1, 1), damp, sat(mul(wet, coarse))), -1250)
+                base = mul(base, blend(vec(1, 1, 1), vec(.62, .60, .60), binary('Max', sheet, pool, -1000)), -1245)
                 base = limit(mul(base, add(number(1), mul(strand, number(.32))), -1240), 0.0, .94)
 
                 # Snow glints reuse the grit sample, so mipmaps fade them out before they can shimmer.
@@ -1008,6 +1015,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 polish = blend(blend(pick(ahead, 'b'), pick(aside, 'b'), turn), pick(under, 'b'), top)
                 worn = blend(worn, polish, mul(hard, number(.75)))
                 worn = blend(worn, number(.3), sat(add(mul(glint, number(.6)), mul(wet, number(.65)))))
+                worn = blend(worn, number(.06), pool)
                 shine = add(mul(sat(mul(height, number(.9))), param('Gloss', .3)), mul(glint, number(.2)))
                 output(param('Metal', 0), 'METALLIC')
                 output(sat(add(mul(height, number(.55)), number(.5))), 'AMBIENT_OCCLUSION')
@@ -1015,7 +1023,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 slope = add(mul(tilt(under), mul(param('Relief', .7), hard)),
                             mul(bumps(fine, .002, grit, grey(calm)), mul(loose, number(.22))))
                 dunes = mul(node('Constant2Vector', -2600, r=.85, g=.52), mul(mul(lean, ripple), number(.16)))
-                level = binary('AppendVector', limit(add(slope, dunes), -1.3, 1.3), number(0), -700)
+                level = binary('AppendVector', mul(limit(add(slope, dunes), -1.3, 1.3), invert(mul(pool, number(.94)))), number(0), -700)
                 carve = mul(mul(param('Relief', .7), hard), add(number(.9), mul(rock, number(-.4))))
                 lanes = limit(mul(tilt(ahead), carve), -1.1, 1.1)
                 files = limit(mul(tilt(aside), carve), -1.1, 1.1)

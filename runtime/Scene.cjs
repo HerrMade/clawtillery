@@ -1526,8 +1526,10 @@ class Scene {
    // Rain and snow of core/atmosphere.js: drift by the wind (x, z), kind (1 rain, -1 snow), wind (x, z),
    // strength and clock. Unreal draws the drops itself, see Weather in ClawPyro.cpp. A roof over the
    // lens and the overview take the strength to zero.
+   // Rain wets the ground for the whole match, also while the lens is under a roof and shows no drops.
+   const drench=env.climate?.[2]>0?{rain:1}:{};
    const sky=env.climate?.[2]&&env.precipitation>.01?{weather:[...env.climate.slice(0,3),...env.wind,env.precipitation,v.clock]}:{};
-   return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
+   return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...drench,...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
      ...(faces.length?{faces:Buffer.concat(faces).toString('base64')}:{}),
      ...(tiles.length?{tiles}:{}),...(reusable.length?{reusable}:{}),assets,inline,instances:out.subarray(0,offset).toString('base64'),particles:Buffer.from(fx.buffer).toString('base64'),
      ...this.combustion(events,steps/60,ui,lit,swift)};
