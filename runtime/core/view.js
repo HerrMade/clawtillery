@@ -2552,11 +2552,11 @@
         }
       }
       const previousEye=cam.pos;
-      // The flight to a cat, as at the start of a match, comes from far away and ends beside her.
+      // The flight to a cat, as at the start of a match or to the next one, ends beside her.
       const away=V.len(V.sub(this.eye,eye));
-      this.arriving=mode==='follow' && (away>300 || (this.arriving && away>4));
+      this.arriving=mode==='follow' && (away>300 || ((this.arriving || this.lastSubject!==rig) && away>4));
       // A hill may pass in between on the way. Clipping there would drop the lens into her fur.
-      const flying=close && this.arriving && away>60 && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&
+      const flying=close && this.arriving && (away>60 || V.len(V.sub(this.eye,pivot))>160) && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&
         shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);
       cam.pos=flying || (highShot && shaken[1]>level.height+5) ? shaken : this.safe(shaken,anchor,turn.waterLevel);
       // The lens still lags a little behind its free place. The post may already be in between.
@@ -2748,7 +2748,18 @@
           }
           return null;
         };
-        const kept=max(0,(this.hillLift||0)-dt*600),high=over([shaken[0],shaken[1]+kept,shaken[2]]);
+        let kept=max(0,(this.hillLift||0)-dt*600);
+        // Climb before the hill begins, or its steep side would lift the lens on to the top in one picture. Not
+        // where it is shorter to pass below, as under a floating flower bed. The lens would be stuck on top.
+        const below=(p,most)=>{for(let down=6;down<=most;down+=6)if(open([p[0],p[1]-down,p[2]]))return true;return false;};
+        if(travel && this.arriving) {
+          const way=V.sub(eye,shaken),far=V.len(way),dir=V.norm(way);
+          for(let ahead=12;ahead<min(far,150);ahead+=12) {
+            const p=along(shaken,dir,ahead),top=!open(p) && over(p);
+            if(top && !below(p,top[1]-p[1]))kept=max(kept,top[1]-p[1]-.8*ahead);
+          }
+        }
+        const high=over([shaken[0],shaken[1]+kept,shaken[2]]);
         this.hillLift=0;
         // A blast has to stay in sight all the way.
         if(high && ((travel && mode!=='impact') || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {
@@ -2759,10 +2770,23 @@
         const step=V.sub(cam.pos,previousEye),limit=led+dt*(travel ? 900 : 2700);
         if(this.mode===mode && V.len(step)>limit) {
           const p=along(previousEye,V.norm(step),limit);
-          const q=travel ? over(p) : open(p) && p;
+          const q=travel || (this.arriving && !open(p)) ? over(p) : open(p) && p;
           if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;
+      // The hill may still be there when the lens has almost arrived. Pass it quickly rather than in one leap.
+      if(close && this.arriving && this.mode===mode && dt>0) {
+        const step=V.sub(cam.pos,previousEye),limit=led+dt*1500;
+        if(V.len(step)>limit) {
+          const p=along(previousEye,V.norm(step),limit);
+          // Over the top where the straight way leads through the hill itself, unless that gets it no nearer.
+          for(let up=0;up<=60;up+=3)if(p[1]+up>turn.waterLevel+6 && !view.state.terrain.sphereHit(p[0],p[1]+up,p[2],5)) {
+            const q=[p[0],p[1]+up,p[2]];
+            if(V.len(V.sub(cam.pos,q))<V.len(step))cam.pos=q;
+            break;
+          }
+        }
+      }
       // Shortly before the lens gets to a blast, clipping may still drop it into the crater, and it creeps out
       // of there again. If the place it is heading for shows the blast, go there right away.
       if(mode==='impact' && this.mode===mode && V.len(V.sub(cam.pos,previousEye))>led+60) {

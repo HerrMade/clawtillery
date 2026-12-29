@@ -172,6 +172,7 @@ if (!$CheckOnly) {
         'Blitz86','Buddel85','Knall84','Kneipe83','Wand87','Kanten88'
         'CampaignCheckNight','Mausblick94','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen','Krater88','Fell92','Straeuben95'
+        'NextCatFlight'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-concurrency=3') + $ExtraTests)
 }
