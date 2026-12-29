@@ -14,7 +14,7 @@ const NONE=[[0,0],[0,0],[0,0]];
 // away(p,u,v) points to the outside. The material shows both sides, so cloth and leaves need no second layer.
 function skin(b,nu,nv,at,{kind=0,away,round=false}={}) {
   const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>at(i/nu,j/nv)));
-  const get=(i,j)=>grid[round?(i+nu)%nu:clamp(i,0,nu)][clamp(j,0,nv)].p;
+  const get=(i,j)=>grid[round?(i+nu)%nu:i<0?0:i>nu?nu:i][j<0?0:j>nv?nv:j].p;
   const normal=grid.map((row,i)=>row.map((q,j)=>{
     let n=V3.cross(sub(get(i+1,j),get(i-1,j)),sub(get(i,j+1),get(i,j-1)));
     // At a tip the ring shrinks to a point. Its neighbours know the direction.
@@ -25,21 +25,13 @@ function skin(b,nu,nv,at,{kind=0,away,round=false}={}) {
     n=V3.len(n)<1e-9?[0,1,0]:unit(n);
     return away&&V3.dot(n,away(q.p,i/nu,j/nv))<0?scale(n,-1):n;
   }));
-  const side=(...at)=>{
-    const q=at.map(([i,j])=>grid[i][j]),n=at.map(([i,j])=>normal[i][j]);
-    if(V3.len(V3.cross(sub(q[1].p,q[0].p),sub(q[2].p,q[0].p)))<1e-7)return;
-    facet(b,q.map(v=>v.p),n,q.map(v=>v.c),kind,q.map(v=>v.m||[0,0]));
+  for(const row of grid)for(const q of row){q.c=q.c.map(v=>min(v,1));q.m||=NONE[0];}
+  const side=(A,B,C,k,l,m)=>{
+    if(V3.len(V3.cross(sub(B.p,A.p),sub(C.p,A.p)))>=1e-7)clad(b,[A.p,B.p,C.p],[k,l,m],null,kind,[A.m,B.m,C.m],[A.c,B.c,C.c]);
   };
-  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){side([i,j],[i+1,j],[i+1,j+1]);side([i,j],[i+1,j+1],[i,j+1]);}
-}
-// One triangle with a colour per corner.
-function facet(b,p,n,c,kind,m) {
-  const from=b.v.length;
-  clad(b,p,n,[0,0,0],kind,m);
-  const v=b.v;
-  for(let i=from;i<v.length;i+=9) {
-    const k=p.findIndex((q,k)=>q[0]===v[i]&&q[1]===v[i+1]&&q[2]===v[i+2]);
-    for(let a=0;a<3;a++)v[i+6+a]+=min(c[k][a],1);
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++) {
+    const A=grid[i][j],B=grid[i+1][j],C=grid[i+1][j+1],D=grid[i][j+1],k=normal[i][j],l=normal[i+1][j],m=normal[i+1][j+1],n=normal[i][j+1];
+    side(A,B,C,k,l,m);side(A,C,D,k,m,n);
   }
 }
 const tone=(c,x,y=0,z=0,much=.1)=>lit(c,1+much*(2*dice(x,y,z)-1));
