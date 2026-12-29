@@ -2735,9 +2735,12 @@
         // What is still in the way there, like a hill the lens passes through, may only draw it aside step
         // by step. Once the place is reached, seeing it comes first.
         const step=V.sub(cam.pos,previousEye),limit=led+dt*(travel ? 900 : 2700);
-        if(this.mode===mode && V.len(step)>limit) {
+        if((this.mode===mode || (mode==='follow' && this.returnAt===t)) && V.len(step)>limit) {
           const p=along(previousEye,V.norm(step),limit);
-          const q=travel || (this.arriving && !open(p)) ? over(p) : open(p) && p;
+          let q=travel || (this.arriving && !open(p)) ? over(p) : open(p) && p;
+          // On the way back to the shooter a wall can stand right in front of the lens. Go straight up first.
+          const lift=[previousEye[0],previousEye[1]+limit,previousEye[2]];
+          if(q && mode==='follow' && turn.phase!=='start' && q[1]>lift[1] && open(lift))q=lift;
           if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;

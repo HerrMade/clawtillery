@@ -1,10 +1,29 @@
 'use strict';
 // The way to the next cat: the lens passes hills and houses without leaping from one picture to the next.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),test=require('node:test'),assert=require('node:assert/strict');
+// Bots plan by the clock. With this one the match is always the same.
+let clock=0;performance.now=()=>clock+=.002;
 const {Host}=require('../runtime/Host.cjs');
 const gap=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+// Has to come first, a match played before it in this process would change the bots.
+test('rises in front of a wall on the way back to the shooter',t=>{
+ clock=0;
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'Next-')),h=new Host(dir);
+ t.after(()=>{h.scene.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
+ h.init({voice:'off',level:'bath',seed:61000,scheme:'quick',players:4,catsPerTeam:4,bots:4},'low');
+ const {director}=h.scene.view,climbs=[];
+ let last=null,seen=0;
+ for(let i=0;i<680;i++) {
+   const now=h.frame({width:1280,height:720,steps:1,inputs:[]}).camera.pos.slice();
+   if(last&&director.mode==='follow'&&h.match.sim.turn.phase==='aim'){seen++;climbs.push(now[1]-last[1]);}
+   last=now;
+ }
+ assert.ok(seen>30);
+ assert.ok(Math.max(...climbs)<45,`rose ${Math.max(...climbs).toFixed(0)} in one picture`);
+});
 for(const [level,seed] of [['hirnsdorf',41001],['market',41002],['abbey',42005],['winter',41000],['backyard',44000]])
 test(`no leaps on the way to the next cat: ${level}`,t=>{
+ clock=0;
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'Next-')),h=new Host(dir);
  t.after(()=>{h.scene.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
  const f=(steps=1)=>h.frame({width:1280,height:720,steps,inputs:[]}).camera.pos.slice();
