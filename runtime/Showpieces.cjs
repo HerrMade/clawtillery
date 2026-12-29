@@ -981,28 +981,39 @@ const pieces={
     turned(b,[x,y,z],[[74,30],[81,28],[84,30],[84,34],[80,36],[77,38],[70,45],[57,56],[43,66],[30,74],[19,80],[16,84],[16,92],[12,95],[5,97],[0,98]],copper,{seg:56,kind:KINDS.steel,
       paint:(c,a,v)=>v<.35||v>.75?brass:c,flute:(a,v)=>v>.38&&v<.70?1+.010*cos(a*28):1});
   },
-  // Morning outside the kitchen window: haze over the hills, a church tower and orchards.
-  outlook(b,[x,y,z],w,h) {
-    const sun=[.24,.18];
+  // Outside the kitchen window: haze over the hills, a church tower and orchards. Morning, unless a mission
+  // plays at sunset or at night.
+  outlook(b,[x,y,z],w,h,hour) {
+    const night=hour==='night',late=hour==='sunset',sun=night?[-.30,.52]:late?[.24,-.02]:[.24,.18];
+    // Horizon, middle and top of the sky, shade and light of the clouds, glow and disc, and the light on the land.
+    const [low,mid,high,under,over,halo,disc,land]=night?[[.34,.27,.47],[.15,.15,.36],[.05,.06,.20],[.12,.11,.26],[.30,.28,.47],[.55,.56,.78],[.97,.95,.84],[.26,.30,.52]]
+      :late?[[1,.60,.30],[.93,.50,.45],[.42,.34,.58],[.60,.34,.42],[1,.70,.48],[1,.78,.42],[1,.90,.62],[.86,.62,.56]]
+      :[[1,.86,.62],[.62,.82,.90],[.30,.60,.84],[.86,.80,.80],[1,.98,.93],[1,.95,.76],[1,.98,.88],null];
+    const shade=c=>land?c.map((v,i)=>v*land[i]):c,warm=night?[.30,.32,.52]:late?[1,.56,.30]:[1,.86,.58];
     skin(b,88,66,(u,v)=>{
       const s=u*2-1,q=v*2-1,X=s*w/2,Y=q*h/2,d=hypot(s-sun[0],(q-sun[1])*h/w);
-      let c=blend(blend([1,.86,.62],[.62,.82,.90],smooth(-.25,.45,q)),[.30,.60,.84],smooth(.35,1.05,q));
+      let c=blend(blend(low,mid,smooth(-.25,.45,q)),high,smooth(.35,1.05,q));
       const puff=noise(s*2.6+7,q*5.2,4)+.35*noise(s*7,q*13,6)-.17,thick=smooth(.47,.68,puff)*smooth(-.05,.25,q);
-      c=blend(c,blend([.86,.80,.80],[1,.98,.93],smooth(.45,.85,puff+.25*q)),.88*thick);
-      c=blend(c,[1,.95,.76],.75*smooth(.60,.0,d)**2);if(d<.085)c=blend(c,[1,.98,.88],smooth(.085,.07,d));
+      c=blend(c,blend(under,over,smooth(.45,.85,puff+.25*q)),.88*thick);
+      c=blend(c,halo,.75*smooth(night?.36:.60,.0,d)**2);if(d<.085)c=blend(c,disc,smooth(.085,.07,d));
       for(const [lift,swing,tint,n] of [[-.16,.12,[.58,.70,.74],1],[-.32,.10,[.47,.63,.55],2],[-.50,.09,[.38,.56,.36],3],[-.72,.08,[.27,.45,.25],4]]) {
         const top=lift+swing*sin(s*(1.9+n*.8)+n*2.4)+.035*noise(s*(5+3*n),n,3);
         // Rows of trees on the ridge of the two hills in front.
         const trees=n>2?.055*abs(sin(s*(26-3*n)+n))**.6*smooth(.42,.6,noise(s*3,n,9)):0;
-        if(q<top+trees){const near=1-.045*n+.075*n*noise(s*(9+5*n),q*(14+7*n),n),field=n>1&&q<top-.03?.05*sin(s*22+q*70*n):0;c=lit(q>top?lit(tint,.72):blend(tint,[1,.86,.58],.28*smooth(.6,0,abs(s-sun[0]))),near+field);}
+        if(q<top+trees){const near=1-.045*n+.075*n*noise(s*(9+5*n),q*(14+7*n),n),field=n>1&&q<top-.03?.05*sin(s*22+q*70*n):0;c=lit(q>top?lit(shade(tint),.72):blend(shade(tint),warm,.28*smooth(.6,0,abs(s-sun[0]))),near+field);}
       }
       return {p:[x+X,y+Y,z],c};
     },{kind:KINDS.gloss,away:()=>[0,0,1]});
     // Village with a church in the valley.
-    const wall=hex('efdcb8'),roof=hex('a8503a'),X=x-w*.17,Y=y-h*.225;
-    b.box(20,64,4,wall,{pos:[X,Y+32,z+3]});b.tri([X-13,Y+63,z+6],[X+13,Y+63,z+6],[X,Y+118,z+6],hex('5b6f73'));b.box(44,30,4,wall,{pos:[X+30,Y+15,z+3]});
-    b.quad([X+6,Y+29,z+6],[X+56,Y+29,z+6],[X+48,Y+48,z+6],[X+10,Y+48,z+6],roof);b.box(5,9,1,hex('54433c'),{pos:[X,Y+50,z+6]});
-    for(let k=0;k<6;k++){const A=X-128+k*24+(k>3?106:0),B=Y-6-7*dice(k,4),W=15+5*dice(k,6);b.box(W*1.5,15,4,wall,{pos:[A,B+8,z+3]});b.tri([A-W,B+15,z+6],[A+W,B+15,z+6],[A,B+28,z+6],lit(roof,.85+.3*dice(k,2)));}
+    const wall=shade(hex('efdcb8')),roof=shade(hex('a8503a')),lamp=hex('ffd27a'),X=x-w*.17,Y=y-h*.225;
+    b.box(20,64,4,wall,{pos:[X,Y+32,z+3]});b.tri([X-13,Y+63,z+6],[X+13,Y+63,z+6],[X,Y+118,z+6],shade(hex('5b6f73')));b.box(44,30,4,wall,{pos:[X+30,Y+15,z+3]});
+    b.quad([X+6,Y+29,z+6],[X+56,Y+29,z+6],[X+48,Y+48,z+6],[X+10,Y+48,z+6],roof);b.box(5,9,1,night?lamp:hex('54433c'),{pos:[X,Y+50,z+6]});
+    if(night) {
+      // Stars, and lamps in the houses.
+      for(let k=0;k<46;k++){const S=.95*(2*dice(k,1,8)-1),Q=.10+.86*dice(k,2,8),r=1.6+2.2*dice(k,3,8)**2;if(hypot(S-sun[0],(Q-sun[1])*h/w)>.12)b.quad([x+S*w/2-r,y+Q*h/2,z+2],[x+S*w/2,y+Q*h/2-r,z+2],[x+S*w/2+r,y+Q*h/2,z+2],[x+S*w/2,y+Q*h/2+r,z+2],lit([1,.97,.88],.62+.38*dice(k,4,8)));}
+      for(const s of [-1,1])b.box(6,8,1,lamp,{pos:[X+30+s*9,Y+16,z+6]});
+    }
+    for(let k=0;k<6;k++){const A=X-128+k*24+(k>3?106:0),B=Y-6-7*dice(k,4),W=15+5*dice(k,6);b.box(W*1.5,15,4,wall,{pos:[A,B+8,z+3]});b.tri([A-W,B+15,z+6],[A+W,B+15,z+6],[A,B+28,z+6],lit(roof,.85+.3*dice(k,2)));if(night&&k!==2)b.box(5,6,1,lamp,{pos:[A,B+8,z+6]});}
   },
   // Low sun: bright in the middle, redder towards the rim and the horizon, with thin bands of cloud.
   sun(b,[x,y,z],r) {
