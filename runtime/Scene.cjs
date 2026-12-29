@@ -545,6 +545,8 @@ class Stage {
      this.from=near&&dot3(look,last.look)>-.3?
        {...last,age:0,mix:1,span:this.calm?.44:close?NEAR.span:kind==='aim'?.24:last.kind==='hold'?.36:.3}:null;
    }
+   // The core has just set off from the last picture. Nothing is left to blend.
+   if(director.handed){this.from=null;director.handed=false;}
    let shown=goal;
    if(this.from) {
      const f=this.from;
@@ -1352,6 +1354,8 @@ class Scene {
    stage.calm=ui.calmCamera;
    stage.spectating=ui.myTurn===false&&!ui.calmCamera&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
+   // The way back to the shooter starts at the lens on screen, see the director.
+   v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
    // view and back, a resting picture keeps the one it has, and only a cut takes the new one at once.
    if(!stage.hold) {

@@ -2437,6 +2437,16 @@
         if(mode==='follow' && (this.mode==='target' || this.mode==='aim' || ((ui.myTurn || this.calm) && ['chase','impact','knockback','free'].includes(this.mode)))) { this.eye=eye.slice(); this.focus=target.slice(); }
         if(mode==='follow' && !ui.myTurn && !this.calm && ['impact','chase','knockback'].includes(this.mode)) {
           this.returnAt=t;
+          // After a close hit the picture may still rest on the shooter while this lens waits at the blast. Start
+          // from what is on screen, or the view would cut to the blast and fly all the way back.
+          const shown=this.drawn;
+          if(shown && V.len(V.sub(shown.pos,cam.pos))>1) {
+            const look=V.sub(shown.target,shown.pos),sight=V.norm(look),ahead=V.dot(V.sub(pivot,shown.pos),sight);
+            cam.pos=shown.pos.slice();
+            this.focus=along(cam.pos,sight,ahead>20 ? ahead : V.len(look));
+            this.eyeWas=cam.pos.slice();
+            this.handed=true;
+          }
           this.eye=cam.pos.slice();
           this.arc=min(180,.18*V.len(V.sub(this.eye,eye)));
         }
