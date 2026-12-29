@@ -106,12 +106,11 @@
     const mesh=new Mesh(), node=new Node('weapon signatures',mesh);
     node.visible=node.castShadow=false;node.emissive=.29;
     v.meshes.add(mesh);v.root.add(node);
-    // Blast smoke, hot cores and sparks share this mesh and buffer (High and
-    // Ultra only: Low keeps exactly its previous triangles).
-    const blank=()=>({age:9,delay:0,life:0,kind:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:1,seed:0});
+    // Blast smoke, hot cores and sparks stay out: ClawPyro.cpp draws them itself, and Unreal
+    // shades these icosahedra like solid boulders in front of the cat that was hit.
     const st={node,pool:Array.from({length:maxParts},()=>({life:0})),next:0,stamp:0,low,
       buf:new Float32Array((low?1450:4250)*27), used:0, trails:new Map(),
-      puffs:low?null:Array.from({length:18},blank), sparks:low?null:Array.from({length:26},blank),
+      puffs:null, sparks:null,
       pNext:0, kNext:0, ico:new Float32Array(12*6)};
     views.set(v,st);return st;
   }
