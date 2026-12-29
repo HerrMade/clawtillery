@@ -23,9 +23,16 @@ function survey(terrain) {
       sides.set(a+'|'+b,(sides.get(a+'|'+b)||0)+1);
     }
   }
-  let open=0;
-  for(const [side,n] of sides){const [a,b]=side.split('|');if((sides.get(b+'|'+a)||0)!==n)open++;}
-  return {faces,bad,open};
+  let open=0,interior=0;
+  for(const [side,n] of sides){
+    const [a,b]=side.split('|');
+    if((sides.get(b+'|'+a)||0)===n)continue;
+    open++;
+    // Terrain.generate leaves the underside open at j=0. Only the bottom
+    // cell row can legitimately have unmatched edges on the actual maps.
+    if(+a.split(',')[1]>terrain.C||+b.split(',')[1]>terrain.C)interior++;
+  }
+  return {faces,bad,open,interior};
 }
 function generate({width,height,depth,field}) {
   const terrain=new CT.Terrain(width,height,depth);
@@ -44,11 +51,15 @@ for(const wall of [9,10,11])test(`a bowl with a wall of ${wall} units has a clea
   assert.equal(bad,0,`${bad} of ${faces} faces are folded`);
 });
 
-for(const [id,seed,most] of [['kitchen',86,30],['lounge',83,10],['orbit',83,5]])
-  test(`${id}: thin walls without dents`,()=>{
-    const {bad,faces}=survey(generate(CT.Levels.make(id,seed)));
-    assert.ok(bad<=most,`${bad} of ${faces} faces are folded`);
-  });
+for(const [id,seed,most,rim] of [
+  ['kitchen',86,16,5978],['lounge',83,2,1214],['orbit',83,0,0],
+  ['aquarium',86,231,1392],['harbor',86,540,802]
+])test(`${id}: no new folds or gaps in thin walls`,()=>{
+  const {bad,faces,open,interior}=survey(generate(CT.Levels.make(id,seed)));
+  assert.equal(interior,0,'no open seams above the bottom row');
+  assert.equal(open,rim,'unchanged boundary along the underside');
+  assert.ok(bad<=most,`${bad} of ${faces} faces are folded`);
+});
 
 test('an edited chunk equals one that is built from scratch',()=>{
   const level=CT.Levels.make('kitchen',86),terrain=generate(level),mesher=new CT.TerrainMesher(terrain,plain);
