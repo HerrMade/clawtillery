@@ -6,6 +6,14 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 29. Dezember 2026
 
+### [v0.1.0-20261229-213814](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-213814) · Vier neue Karten, ruhigere Geschosskamera und feinere Felldetails
+
+- Im freien Spiel und in der Online-Lobby gibt es jetzt **17 Karten**. Neu sind **Hirnsdorf** mit Schweinestall, Heuböden und Traktor, **Graz** mit Uhrturm und Murinsel, **Schloss** mit Zugbrücken und Wehrgängen sowie **Weed Shop** mit Pflanztischen und Neonregalen. Alle vier haben eigene Bodenmuster, Menübilder und vereinfachte Kulissen für Low.
+- Bleibt ein Geschoss in einer Ecke oder unter einem Vorsprung liegen, hält die Kamera die freie Sichtposition. Das reduziert das Hin und Her bis zur Explosion. [#121](https://github.com/demarc7/clawtillery/pull/121)
+- Auf Ultra sträubt sich das Rückenfell erschrockener oder getroffener Katzen in feinen Büscheln. Low behält die einfachere Darstellung. [#122](https://github.com/demarc7/clawtillery/pull/122)
+- In den Küchenmissionen passt der Blick aus dem Fenster zur Tageszeit. In „Abgelaufen“ leuchten nachts die Fenster im Dorf, in „In der Speis“ geht die Sonne unter. [#123](https://github.com/demarc7/clawtillery/pull/123)
+- Nach einem Kameraschnitt sollen zuvor verdeckte Katzen sofort sichtbar sein. Dafür ist die zeitversetzte Verdeckungsabfrage der Engine ausgeschaltet. Je nach Szene kann das etwas mehr Grafikleistung kosten. [#124](https://github.com/demarc7/clawtillery/pull/124)
+
 ### [v0.1.0-20261229-185907](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-185907) · Flüssigere Bewegungen, neue Böden und Wetterspuren
 
 - Bei der Landung, beim Wurf und beim Waffenwechsel schwingen Pfoten, Beine und Schwanz in die nächste Haltung. Die Katze folgt dem Fadenkreuz beim Zielen weiterhin direkt.

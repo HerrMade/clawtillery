@@ -11,11 +11,19 @@
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**Stand vom 29. Dezember 2026** · Der [Windows-Download v0.1.0-20261229-185907](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-185907) enthält 13 Karten, die neuen Bodenmaterialien, Wetterspuren und überarbeitete Bewegungen. Die portable Ausgabe verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**[Windows-Version v0.1.0-20261229-213814](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-213814)** · Die portable Vorabversion für Windows enthält 17 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts. Die Änderungen an Kamera, Fell und Küchenfenster stehen im [Changelog](CHANGELOG.md).
 
-### Vier neue Karten im Quellstand
+### Vier neue Karten
 
-Die vier zusätzlichen Karten sind im oben verlinkten Windows-Paket noch nicht enthalten. In einem Build mit 17 Karten öffnest du mit **F2** die Einrichtung und blätterst mit den Pfeilen auf der Kartenvorschau. Für eine Online-Partie brauchen alle dieselbe Spielversion.
+Öffne mit **F2** die Einrichtung und blättere mit den Pfeilen auf der Kartenvorschau. Für eine Online-Partie brauchen alle dieselbe Spielversion.
+
+| Hirnsdorf | Graz |
+| --- | --- |
+| [![Schweinehof mit Stall und Traktor](Docs/Karten/hirnsdorf.png)](Docs/Karten/hirnsdorf.png) | [![Murinsel und Grazer Uhrturm](Docs/Karten/graz.png)](Docs/Karten/graz.png) |
+| **Schloss** | **Weed Shop** |
+| [![Burghof und Wehrgänge](Docs/Karten/schloss.png)](Docs/Karten/schloss.png) | [![Pflanztische und Neonregale](Docs/Karten/weedshop.png)](Docs/Karten/weedshop.png) |
+
+Die Aufnahmen stammen aus dem Windows-Spiel auf Ultra. Ein Klick öffnet das jeweilige Bild.
 
 | Karte | Was dich erwartet | Startparameter |
 | --- | --- | --- |
