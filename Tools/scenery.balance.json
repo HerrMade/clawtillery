@@ -231,5 +231,13 @@
   {"find": "      cone(sat,[0,-66,0],43,43,122,cream,9);\n      cone(sat,[0,58,0],44,57,38,brass,9);\n      cone(sat,[0,99,0],18,94,42,ice,16);\n      cone(sat,[0,142,0],83,88,4,ink,16);\n      line(sat,[[0,136,0],[0,194,0]],6,gold);\n      for(const s of signs){",
    "replace": "      if(CT.craft)CT.craft.satellite(sat,rgb('d9a441'),rgb('223a7c'),rgb('d5dce2'),rgb(ink));\n      else{\n        cone(sat,[0,-66,0],43,43,122,cream,9);\n        cone(sat,[0,58,0],44,57,38,brass,9);\n        cone(sat,[0,99,0],18,94,42,ice,16);\n        cone(sat,[0,142,0],83,88,4,ink,16);\n        line(sat,[[0,136,0],[0,194,0]],6,gold);\n      }\n      for(const s of signs)if(!CT.craft){"},
   {"find": "        b.sphere(1,rgb(k%2?'7e7096':'826582'),{pos:[831*cos(a)",
-   "replace": "        if(CT.craft)CT.craft.rock(b,[831*cos(a),233+176*sin(a),-928+k*18],[r,r*.73,r*.8],rgb(k%2?'7e7096':'826582'),{rough:.6});\n        else b.sphere(1,rgb(k%2?'7e7096':'826582'),{pos:[831*cos(a)"}
+   "replace": "        if(CT.craft)CT.craft.rock(b,[831*cos(a),233+176*sin(a),-928+k*18],[r,r*.73,r*.8],rgb(k%2?'7e7096':'826582'),{rough:.6});\n        else b.sphere(1,rgb(k%2?'7e7096':'826582'),{pos:[831*cos(a)"},
+  {"find": "          box(b,[800+s*205,254,-49],179,179,26,'ffe275');\n          box(b,[800+s*205,254,-31],195,17,17,oak);",
+   "replace": "          if(CT.craft){CT.craft.casement(b,[800+s*205,254,-60],166,166,{cat:s>0});continue;}\n          box(b,[800+s*205,254,-49],179,179,26,'ffe275');\n          box(b,[800+s*205,254,-31],195,17,17,oak);"},
+  {"find": "        box(b,[800,181,-45],136,254,26,'1d6568');\n",
+   "replace": "        box(b,[800,181,-45],136,254,26,'1d6568');\n        if(CT.craft)CT.craft.door(b,[800,181,-32],136,254,rgb('1d6568'));\n"},
+  {"find": "      const X=s*385,Z=i%2?-82:-158;\n",
+   "replace": "      const X=s*385,Z=i%2?-82:-158;\n      if(CT.craft){CT.craft.snowman(b,[X,H,Z],[rgb('eef6ff'),rgb(berry),rgb('274b52')]);continue;}\n"},
+  {"find": "    band(b,[0,223,-27],41,12,pine,face,20);\n    for(let k=0;k<12;k++)ball(b,[41*cos",
+   "replace": "    if(CT.craft)CT.craft.wreath(b,[0,223,-22],41,rgb(berry),rgb(gold));\n    else band(b,[0,223,-27],41,12,pine,face,20);\n    if(!CT.craft)for(let k=0;k<12;k++)ball(b,[41*cos"}
 ]

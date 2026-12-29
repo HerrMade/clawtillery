@@ -343,6 +343,10 @@ function stage(build) {
   try { return build(); }
   finally { Object.assign(MeshBuilder.prototype,plain);open=false; }
 }
+// Lit panes and lamps are glass. Without a material they would get the rain streaks of a wall, which look like timber.
+function glaze(v) {
+  for(let i=6;i<v.length;i+=9)if(v[i]<2)v[i]=min(v[i],1)+2*KINDS.gloss;
+}
 // Every backdrop comes from a theme or from addUltraSet.
 function install() {
   const themeOf=CT.stageTheme,ultra=CT.addUltraSet;
@@ -350,6 +354,10 @@ function install() {
     const theme=themeOf(level)||Art.themes[level.theme];
     return {...theme,buildBackdrop:(...a)=>stage(()=>theme.buildBackdrop(...a))};
   };
-  CT.addUltraSet=view=>stage(()=>ultra(view));
+  CT.addUltraSet=view=>{
+    const out=stage(()=>ultra(view));
+    for(const {side} of view.ultraSet?.sides||[])for(const n of side.children)if(n.name==='lamplight')glaze(n.mesh.data);
+    return out;
+  };
 }
 module.exports={land,stage,install,craft,plain,KINDS,SPAN,STEP};
