@@ -10,7 +10,11 @@ const {Match} = require('../runtime/Match.cjs');
 const {Bout, fixture} = require('./League.cjs');
 const {CT} = globalThis;
 
-const SPEC = fixture(18, 42180), TICKS = Number(process.env.BOT_BUDGET_TICKS) || 840;
+// Replays must use the 13-map rotation from the original capture. The live
+// League still uses the entire current catalogue, including new maps.
+const CAPTURE = ['backyard','kitchen','rooftops','harbor','lounge','market','bath',
+  'aquarium','winter','orbit','pirates','tavern','abbey'];
+const SPEC = fixture(18, 42180, CAPTURE), TICKS = Number(process.env.BOT_BUDGET_TICKS) || 840;
 const SLOW = [808, 822, 6430]; // ticks of this match that took more than 16 ms again and again
 const LEAGUE_SLICES = 16;      // the clock of the League grants .25 ms per slice, whatever the slice costs
 const BUDGET_MS = 4, RATE = 200_000; // budget of core/ai.js, and samples per millisecond of the work clock below
