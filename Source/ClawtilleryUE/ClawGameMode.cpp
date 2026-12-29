@@ -1080,6 +1080,9 @@ void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Ch
     }
     const double ShowStart=bReviewStats?FPlatformTime::Seconds():0.;
     const bool bShown=Stage->Show(Frame, Cache, W>0&&H>0?float(W)/H:16.f/9.f);
+    // The engine answers what is covered one picture late. Told of the cut, it leaves the old answers aside
+    // and draws the first picture in full. Otherwise a cat that was behind a wall before is missing in it.
+    if (Stage->HasLeapt() && PlayerCameraManager) PlayerCameraManager->SetGameCameraCutThisFrame();
     if (bReviewStats)
     {
         ProbeRow.Show+=ProbeMsSince(ShowStart);

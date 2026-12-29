@@ -1795,10 +1795,10 @@ void AClawStage::PlanGlide(const FJsonObject& Frame,const FJsonObject& Cam,const
     Pace.Extend();
     // Limits per tick. Anything faster is a cut, a snap to a close view or a teleport.
     const double Ticks=FMath::Clamp(Pace.Span/FClawPace::Tick,1.,3.);
-    const double Stride=FMath::Clamp(.35*FMath::Min(Reach,Pace.Reach),30.,160.);
+    bLeap=Pace.IsLeap(EyeNow,Eye,Reach);
     const bool bCut=Pace.bCut || Parts.IsEmpty() || Pace.Span<=0. || Mode!=Pace.Mode
         || !FMath::IsNearlyEqual(Aspect,Pace.Aspect,.001f)
-        || FVector::Dist(Eye,EyeNow)>Stride*Ticks
+        || bLeap
         || LookNow.AngularDistance(Look)>FMath::DegreesToRadians(15.)*Ticks
         || FMath::Abs(Lens-LensNow)>8.f*static_cast<float>(Ticks);
     if (bCut) Pace.Span=0.;
@@ -2545,6 +2545,13 @@ bool FClawPaceTest::RunTest(const FString&)
         TestTrue(FString::Printf(TEXT("%.0f fps: at most about one tick behind"),Rate),Behind<=1.05*FClawPace::Tick);
         TestTrue(FString::Printf(TEXT("%.0f fps: no extrapolation"),Rate),Ahead<=1.e-9);
     }
+    FClawPace Ride;
+    Ride.Reach=400.;
+    Ride.Due=1;
+    Ride.Extend();
+    TestFalse(TEXT("A quick ride is no cut"),Ride.IsLeap(FVector::ZeroVector,FVector(120.,0.,0.),400.));
+    TestTrue(TEXT("The other side of the island is a cut"),Ride.IsLeap(FVector::ZeroVector,FVector(900.,0.,0.),400.));
+    TestTrue(TEXT("Close to the cat a short way is a cut"),Ride.IsLeap(FVector::ZeroVector,FVector(120.,0.,0.),60.));
     FClawPace Late;
     Late.Due=8;
     Late.Extend();

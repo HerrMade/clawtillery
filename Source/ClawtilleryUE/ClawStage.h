@@ -157,6 +157,12 @@ struct FClawPace
     bool bCut = true;
 
     double Rest() const { return FMath::Max(0., Span - Done); }
+    // Whether the lens went further than any ride takes it in this time. Distance is the way to what it looks at.
+    bool IsLeap(const FVector& From, const FVector& To, double Distance) const
+    {
+        const double Stride = FMath::Clamp(.35 * FMath::Min(Distance, Reach), 30., 160.);
+        return FVector::Dist(From, To) > Stride * FMath::Clamp(Span / Tick, 1., 3.);
+    }
     double Share() const { return Span > Done ? Done / Span : 1.; }
     void Extend()
     {
@@ -229,6 +235,8 @@ public:
     void Expect(int32 Steps);
     // Moves camera and parts towards the newest scene. Call once per rendered frame, after Show.
     void Glide(float DeltaSeconds);
+    // The last scene moved the lens somewhere else instead of taking it along.
+    bool HasLeapt() const { return bLeap; }
     // Jumps to the newest scene at once, for exact captures.
     void Settle();
     // The next scene is shown as a hard cut.
@@ -323,6 +331,7 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sparks;
     TMap<uint32, FClawSlot> Parts;
     FClawPace Pace;
+    bool bLeap = false;
     // Ids of the parts that are under way. Resting parts and terrain are never touched.
     TArray<uint32> Movers;
     void PlanGlide(const FJsonObject& Frame, const FJsonObject& Cam, const FVector& Eye, const FQuat& Look, float Lens, double Reach, float Aspect);
