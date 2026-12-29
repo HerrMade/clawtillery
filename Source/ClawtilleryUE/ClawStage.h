@@ -163,6 +163,9 @@ struct FClawPace
         const double Stride = FMath::Clamp(.35 * FMath::Min(Distance, Reach), 30., 160.);
         return FVector::Dist(From, To) > Stride * FMath::Clamp(Span / Tick, 1., 3.);
     }
+    // Way of the lens per tick in the last scene. A flight that merely goes on is no new cut, however fast it is.
+    FVector Ride = FVector::ZeroVector;
+    bool GoesOn(const FVector& Way) const { return FVector::Dist(Way, Ride) <= .5 * Way.Size(); }
     double Share() const { return Span > Done ? Done / Span : 1.; }
     void Extend()
     {

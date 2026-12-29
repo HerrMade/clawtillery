@@ -1875,10 +1875,14 @@ void AClawStage::PlanGlide(const FJsonObject& Frame,const FJsonObject& Cam,const
     Pace.Extend();
     // Limits per tick. Anything faster is a cut, a snap to a close view or a teleport.
     const double Ticks=FMath::Clamp(Pace.Span/FClawPace::Tick,1.,3.);
-    bLeap=Pace.IsLeap(EyeNow,Eye,Reach);
+    const bool bFast=Pace.IsLeap(EyeNow,Eye,Reach);
+    // The engine drops its history on every cut it is told of. Only the first picture of a fast flight may count.
+    const FVector Way=(Eye-EyeNow)/Ticks;
+    bLeap=bFast && !Pace.GoesOn(Way);
+    Pace.Ride=Way;
     const bool bCut=Pace.bCut || Parts.IsEmpty() || Pace.Span<=0. || Mode!=Pace.Mode
         || !FMath::IsNearlyEqual(Aspect,Pace.Aspect,.001f)
-        || bLeap
+        || bFast
         || LookNow.AngularDistance(Look)>FMath::DegreesToRadians(15.)*Ticks
         || FMath::Abs(Lens-LensNow)>8.f*static_cast<float>(Ticks);
     if (bCut) Pace.Span=0.;
@@ -2660,6 +2664,11 @@ bool FClawPaceTest::RunTest(const FString&)
     TestFalse(TEXT("A quick ride is no cut"),Ride.IsLeap(FVector::ZeroVector,FVector(120.,0.,0.),400.));
     TestTrue(TEXT("The other side of the island is a cut"),Ride.IsLeap(FVector::ZeroVector,FVector(900.,0.,0.),400.));
     TestTrue(TEXT("Close to the cat a short way is a cut"),Ride.IsLeap(FVector::ZeroVector,FVector(120.,0.,0.),60.));
+    TestFalse(TEXT("A flight from a standstill is a cut"),Ride.GoesOn(FVector(272.,0.,0.)));
+    Ride.Ride=FVector(272.,0.,0.);
+    TestTrue(TEXT("The rest of the flight goes on"),Ride.GoesOn(FVector(239.,12.,0.)));
+    TestFalse(TEXT("A second cut in another direction still counts"),Ride.GoesOn(FVector(0.,300.,0.)));
+    TestFalse(TEXT("A far longer way still counts"),Ride.GoesOn(FVector(900.,0.,0.)));
     FClawPace Late;
     Late.Due=8;
     Late.Extend();
