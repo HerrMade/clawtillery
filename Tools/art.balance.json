@@ -80,5 +80,11 @@
   {"find": "          if(place==='tavern')continue;\n          tube(b,[[a,L+52,z]",
    "replace": "          if(place==='tavern')continue;\n          if(CT.flora){CT.flora.palm(b,[a,L+52,z],y+70-L-52,i*2.1+j);continue;}\n          tube(b,[[a,L+52,z]"},
   {"find": "      if(!windowSide)return;\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n",
-   "replace": "      if(!windowSide)return;\n      // The random numbers stay in step.\n      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806);return;}\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n"}
+   "replace": "      if(!windowSide)return;\n      // The random numbers stay in step.\n      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806);return;}\n      box(b,[mid,752,-1088],1070,806,34,'59baf2');\n"},
+  {"find": "      if(side)return;\n      disc(b,moon,142,142,'fffad4',48);\n",
+   "replace": "      // On Ultra one modelled moon hangs over the town.\n      if(side||CT.craft)return;\n      disc(b,moon,142,142,'fffad4',48);\n"},
+  {"find": "    if(!side)layer('moon haze',b=>{\n",
+   "replace": "    if(!side&&!CT.craft)layer('moon haze',b=>{\n"},
+  {"find": "      disc(b,[mid+335,595,-2310],208,208,'ffdc7f',52);\n",
+   "replace": "      if(CT.craft){\n        // Far out at sea, so the water covers its lower edge. The random numbers stay in step.\n        for(let j=0;j<14;j++)range(0,1);\n        return CT.craft.sun(b,[mid+(place==='tavern'?4500:1450),690,-15000],1050);\n      }\n      disc(b,[mid+335,595,-2310],208,208,'ffdc7f',52);\n"}
 ]

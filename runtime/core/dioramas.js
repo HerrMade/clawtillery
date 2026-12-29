@@ -1647,7 +1647,7 @@ function dressDistrict(id,u){
       // Two facets and a snow cap, like a painted theatre flat.
       const x=j*610+150*(vary(j,2)-.5),w=470+150*vary(j,5),H=900+330*vary(j,side+1),z=-1430-(j%2)*(j%2)*90;
       const A=[x,H,z],L=[x-w,-30,z],R=[x+w*.85,-30,z],F=[x+w*.12,-30,z+w*.35];
-      if(CT.craft)CT.craft.peak(u.b,[x,-30,z],[w,H+30,w*.42],rgb('7f959d'),{snow:rgb('eaf1f2'),share:.58});
+      if(CT.craft)CT.craft.peak(u.b,[x,-30,z-240],[w*1.75,H*.80+30,w*.95],rgb('7f959d'),{snow:rgb('eaf1f2'),share:.62,sharp:.92});
       else{m.tri(L,F,A,'8ea6a8');m.tri(F,R,A,'6d8894');}
       const cut=(q,t)=>q.map((v,i)=>A[i]+(v-A[i])*t+(i===2?7:0)),T=[A[0],A[1]+3,A[2]+7];
       if(!CT.craft){m.tri(cut(L,.29),cut(F,.4),T,'e4ebe4');m.tri(cut(F,.4),cut(R,.24),T,'bccdd2');}

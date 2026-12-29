@@ -993,6 +993,16 @@ const pieces={
     b.box(20,64,4,wall,{pos:[X,Y+32,z+3]});b.tri([X-13,Y+63,z+6],[X+13,Y+63,z+6],[X,Y+118,z+6],hex('5b6f73'));b.box(44,30,4,wall,{pos:[X+30,Y+15,z+3]});
     b.quad([X+6,Y+29,z+6],[X+56,Y+29,z+6],[X+48,Y+48,z+6],[X+10,Y+48,z+6],roof);b.box(5,9,1,hex('54433c'),{pos:[X,Y+50,z+6]});
     for(let k=0;k<6;k++){const A=X-128+k*24+(k>3?106:0),B=Y-6-7*dice(k,4),W=15+5*dice(k,6);b.box(W*1.5,15,4,wall,{pos:[A,B+8,z+3]});b.tri([A-W,B+15,z+6],[A+W,B+15,z+6],[A,B+28,z+6],lit(roof,.85+.3*dice(k,2)));}
+  },
+  // Low sun: bright in the middle, redder towards the rim and the horizon, with thin bands of cloud.
+  sun(b,[x,y,z],r) {
+    skin(b,72,26,(u,v)=>{
+      const a=u*TAU,e=v**.8,s=e*cos(a),q=e*sin(a),low=smooth(.45,-1,q);
+      let c=blend(blend([1,.90,.48],[1,.62,.14],smooth(.25,1,e)),[1,.34,.08],.75*low);
+      const band=smooth(.60,.74,noise(s*1.5+4,q*8,6)+.25*noise(s*5,q*17,2)-.10)*smooth(.35,-.25,q);
+      c=blend(c,[.93,.55,.42],.55*band);
+      return {p:[x+r*s,y+r*q,z],c};
+    },{round:true,away:()=>[0,0,1]});
   }
 };
 return pieces;

@@ -116,7 +116,9 @@ test('Hills, trees and mountains stay inside the shape they replace',()=>{
 });
 
 for(const level of maps)test('The backdrop is sound and keeps its outline / '+level,t=>{
-  const view=createView(match(level),'ultra'),old=untouched(level),now=backdrop(view),then=backdrop(old);
+  const view=createView(match(level),'ultra'),old=untouched(level),now=backdrop(view);
+  // Ultra shows the modelled moon only, without the painted one and its haze.
+  const then=backdrop(old).filter(n=>n.name!=='moon haze');
   assert.deepEqual(now.map(n=>n.name),then.map(n=>n.name));
   let clad=0,sum=0;
   now.forEach((n,i)=>{
@@ -133,6 +135,8 @@ for(const level of maps)test('The backdrop is sound and keeps its outline / '+le
     // Nothing may grow towards the board. +Z of every side points into play.
     const [,front]=extent(v,2),[,limit]=extent(then[i].mesh.data,2);
     assert.ok(front<=limit+6||front+n.pos[2]<-300,`${n.name} comes ${(front-limit).toFixed(1)} closer`);
+    // The sun stands far out at sea. Seen from the board it is no higher than before.
+    if(n.name==='last light')return assert.ok(extent(v,1)[1]<2000&&extent(v,2)[1]<-10000);
     const [,top]=extent(v,1),[,high]=extent(then[i].mesh.data,1);
     assert.ok(top<=high+110,`${n.name} rises ${(top-high).toFixed(1)} higher`);
   });
@@ -242,6 +246,7 @@ test('Signs, sweets, ships, machines and reef are sound and keep their size',()=
     pendant:[b=>land.pendant(b,at,at[1]+460),2600,[-90,90,-11,461,-90,90]],
     outlook:[b=>land.outlook(b,at,1070,806),12000,[-536,536,-404,404,-1,7]],
     'large fish':[b=>land.fish(b,at,67,pale),2200,[-125,75,-60,62,-42,42]],
+    sun:[b=>land.sun(b,at,196),4000,[-197,197,-197,197,-1,1]],
     planet:[b=>land.planet(b,at,400,[red,pale,dark],{craters:20}),6000,[-410,410,-410,410,-410,410]],
     airship:[b=>land.airship(b,red,pale,dark,gold),16000],
     satellite:[b=>land.satellite(b,gold,dark,pale,dark),9000],
