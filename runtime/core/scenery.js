@@ -169,6 +169,7 @@
           box(b,[1178,h,z+274],12,60,8,gold,[0,0,h*.04]);
         }
         for(const s of [-1,1]){
+          if(CT.craft){CT.craft.lamp(b,[800+s*906,671,z+135],170,101,178,44);continue;}
           cone(b,[800+s*906,180,z+135],21,19,495,'steel:'+ink);
           cone(b,[800+s*906,671,z+135],170,101,178,'cloth:ffd17e',12);
         }
@@ -199,6 +200,7 @@
             const Y=172+row*150,X=x+k*59,group=Math.floor((k+3)/3),kind=(side+row+group+2*i+6)%3;
             const hue=['953442','18616e','76423e','225450','573858','bd6c32'][(row+i*3+side+6+group)%6];
             const H=55+(group*41+row*7+side*13+3*k+33)%58;
+            if(CT.craft){CT.craft.goods(b,[X,Y,z+126],kind,H*1.12,rgb(hue),group+row+i+7);continue;}
             if(kind===1){
               cone(b,[X,Y,z+129],23,23,H,'gloss:'+hue,8);
               cone(b,[X,Y+H,z+129],24,24,7,'steel:af8049',8);
@@ -218,9 +220,12 @@
       for(let i=-8;i<=8&&!CT.craft;i++) box(b,[800+i*158,590,z+24],8,1100,7,'aee0d8');
       for(let i=0;i<6&&!CT.craft;i++) box(b,[800,218+i*158,z+28],2630,8,7,'aee0d8');
       if(side%2){
-        band(b,[800,535,z+61],341,33,cream,[PI/2,0,0],32);
-        ball(b,[800,535,z+62],[343,343,37],'gloss:4999c9',28,16);
-        for(let i=0;i<3;i++) box(b,[650+i*69,624,z+109],30,223+80*i,7,ice,[0,0,-.55]);
+        if(CT.craft)CT.craft.porthole(b,[800,535,z+61],341);
+        else{
+          band(b,[800,535,z+61],341,33,cream,[PI/2,0,0],32);
+          ball(b,[800,535,z+62],[343,343,37],'gloss:4999c9',28,16);
+        }
+        for(let i=0;i<3&&!CT.craft;i++) box(b,[650+i*69,624,z+109],30,223+80*i,7,ice,[0,0,-.55]);
         box(b,[800,178,z+128],1187,37,181,cream);
       } else {
         for(const s of [-1,1]){
