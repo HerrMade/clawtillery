@@ -47,3 +47,31 @@ test('steady digging still shows',t=>{
   }
   assert.ok(most<8,`${most} pictures without news`);
 });
+
+// Carving again before the first publication must not change the remaining
+// chunks in that publication. Compare the intermediate mesh, not just the end.
+test('two overlapping cuts never publish a mixture of terrain versions',t=>{
+  const {terrain,mesher}=board(t);
+  const reference=new CT.TerrainMesher(terrain,plain);
+  const finish=m=>{let n=0;while(m.update(eye,1e9)<1)assert.ok(++n<20);};
+  const equalChunks=()=>{
+    for(const id of terrain.allChunks()){
+      const data=m=>m.nodes.get(id)?.mesh.data||new Float32Array();
+      assert.ok(alike([[id,data(mesher)]],[[id,data(reference)]]),'mixed chunk '+id);
+    }
+  };
+  finish(reference);
+  terrain.carve(600,125,600,60);
+  finish(reference);
+  assert.ok(mesher.update(eye,1)<1);
+  terrain.carve(643,125,600,65);
+  let frames=0;
+  while(mesher.wave.size){
+    const progress=mesher.update(eye,1);
+    assert.ok(++frames<60);
+    assert.ok(progress<1,'a second edit is still pending');
+  }
+  equalChunks();
+  finish(reference);finish(mesher);
+  equalChunks();
+});

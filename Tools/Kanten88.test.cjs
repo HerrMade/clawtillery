@@ -74,3 +74,19 @@ for(const id of ['winter','abbey','tavern'])test(`${id}: the same surface withou
   assert.ok(faces(cut)<faces(plain)*1.25,`${faces(cut)} faces, ${faces(plain)} before`);
   for(const d of cut)for(const v of d)if(!Number.isFinite(v))assert.fail('broken vertex');
 });
+
+test('a dense three-material cut cannot truncate the end of a chunk',()=>{
+  const terrain=new CT.Terrain(144,144,144);
+  terrain.generate((x,y,z)=>((x/8+y/8+z/8)%2?1:-1)*10);
+  const mesher=new CT.TerrainMesher(terrain,{
+    crisp:{palette,at:(x,y,z)=>Math.floor((x+y+z)/8)%3},
+    terrainColor:(x,y,z,depth,v,wall,t)=>palette[t].slice()
+  });
+  const expectedMax=terrain.K**3*3*54*6;
+  const first=mesher.buildChunk(0);
+  mesher.output=new Float32Array(expectedMax);
+  const reference=mesher.buildChunk(0);
+  assert.ok(reference.length>expectedMax/6,'fixture must exceed unsplit capacity');
+  assert.equal(first.length,reference.length);
+  assert.ok(first.every((v,i)=>Number.isFinite(v)&&v===reference[i]));
+});

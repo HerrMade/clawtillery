@@ -86,6 +86,10 @@
         originals.set(terrain, original = terrain.d.slice());
       this.original = original;
       this.previousCarton = new Map(terrain.carton);
+      // Reuse the mesher's density history for a stable, read-only view of the current
+      // batch. Normals and AO must sample the same cut as the vertex positions.
+      this.surface = Object.assign(Object.create(Object.getPrototypeOf(terrain)),terrain,
+        {d:this.previous,carton:this.previousCarton});
       this.words = new Uint32Array(terrain.d.buffer,terrain.d.byteOffset,terrain.d.length>>>2);
       this.oldWords = new Uint32Array(this.previous.buffer,0,this.words.length);
       this.version = terrain.version;
@@ -134,7 +138,7 @@
       if(t.carton.size || this.previousCarton.size){
         for(const [q,b] of t.carton)if(this.previousCarton.get(q)!==b)check(q,true);
         for(const q of this.previousCarton.keys())if(!t.carton.has(q))check(q,true);
-        this.previousCarton=new Map(t.carton);
+        this.surface.carton=this.previousCarton=new Map(t.carton);
       }
       for(const [column,top] of changed)
         for(let b=0;b<=Math.min(cy-1,top);b++) this.pending.add(column+b*cx);
@@ -142,7 +146,7 @@
 
     update(eye, budget = 6) {
       const end = performance.now() + budget;
-      this.invalidate();
+      if (!this.wave.size) this.invalidate();
       if (!this.pending.size) return 1;
       const t = this.terrain, size=t.K*t.C;
       if (!this.wave.size) this.wave = new Set(this.pending);
@@ -157,7 +161,8 @@
         this.wave.delete(id);
         if (performance.now() >= end) break;
       }
-      const left = this.pending.size, progress = left ? Math.min(.999,this.built.size / this.total) : 1;
+      const left = this.pending.size;
+      const progress = left || t.version!==this.version ? Math.min(.999,this.built.size / this.total) : 1;
       // A crater spans several chunks and may take more than one budget. New chunks beside old ones leave
       // sharp holes between them, so all appear at once. What is dug meanwhile waits for the next round, so
       // steady digging still shows. Only the first build of a map appears piece by piece.
@@ -220,7 +225,7 @@
     }
 
     top(i,k) {
-      const {d,nx,ny,ISO}=this.terrain, index=k*nx+i;
+      const {d,nx,ny,ISO}=this.surface, index=k*nx+i;
       let j=this.tops[index];
       if(j>=0)return j;
       j=ny-1;
@@ -232,7 +237,7 @@
     // Highest crossing in the interpolated vertical column, including roofs
     // above caves. Start just inside a cliff to avoid losing its top edge.
     depth(x,y,z) {
-      const {d,nx,ny,C,ISO} = this.terrain;
+      const {d,nx,ny,C,ISO} = this.surface;
       x/=C; z/=C;
       const i=Math.floor(x), k=Math.floor(z), u=x-i, v=z-k, stride=nx*ny;
       const start=Math.min(ny-1,1+Math.max(this.top(i,k),this.top(i+1,k),this.top(i,k+1),this.top(i+1,k+1)));
@@ -338,6 +343,19 @@
       return fork ? this.forked[fork*12+edgeOf[a*8+b]] : p;
     }
 
+    // Whether triangle p,q,r clearly points against the surface normal at one of its corners.
+    // Slivers without a visible area have no direction worth comparing.
+    folded(p,q,r) {
+      const m=this.points, x=m[p], y=m[p+1], z=m[p+2];
+      const ax=m[q]-x, ay=m[q+1]-y, az=m[q+2]-z, bx=m[r]-x, by=m[r+1]-y, bz=m[r+2]-z;
+      const gx=ay*bz-az*by, gy=az*bx-ax*bz, gz=ax*by-ay*bx;
+      const worst=Math.min(gx*m[p+3]+gy*m[p+4]+gz*m[p+5],
+        gx*m[q+3]+gy*m[q+4]+gz*m[q+5], gx*m[r+3]+gy*m[r+4]+gz*m[r+5]);
+      if(worst>=0) return false;
+      const size=gx*gx+gy*gy+gz*gz;
+      return size>1 && worst*worst>.04*size;
+    }
+
     vertex(p,i,j,k) {
       const s=this.samples, ISO=this.terrain.ISO;
       let mask=0;
@@ -355,7 +373,7 @@
 
     // One vertex at the mean crossing of a sheet, or of the whole cell for only=-1.
     place(p,i,j,k,only) {
-      const s=this.samples, t=this.terrain, C=t.C;
+      const s=this.samples, t=this.surface, C=t.C;
       let x=0,y=0,z=0,n=0;
       for (let e=0; e<edges.length; e+=2) {
         if(only>=0 && sheet[e/2]!==only) continue;
@@ -369,7 +387,18 @@
       }
       this.cuts[p/9]=this.cutAmount(i,j,k,x/n,y/n,z/n);
       x=(i+x/n)*C; y=(j+y/n)*C; z=(k+z/n)*C;
-      const [u,v,w]=t.normal(x,y,z);
+      // A central difference can reach through a thin wall and sample the opposite
+      // surface. Compare it to the gradient of this cell's trilinear density field.
+      // Keep smooth normals unless they disagree by more than 45 degrees.
+      let [u,v,w]=t.normal(x,y,z);
+      const X=x/C-i,Y=y/C-j,Z=z/C-k;
+      const gx=((s[0]-s[1])*(1-Y)+(s[2]-s[3])*Y)*(1-Z)+((s[4]-s[5])*(1-Y)+(s[6]-s[7])*Y)*Z;
+      const gy=((s[0]-s[2])*(1-X)+(s[1]-s[3])*X)*(1-Z)+((s[4]-s[6])*(1-X)+(s[5]-s[7])*X)*Z;
+      const gz=((s[0]-s[4])*(1-X)+(s[1]-s[5])*X)*(1-Y)+((s[2]-s[6])*(1-X)+(s[3]-s[7])*X)*Y;
+      const mag=Math.sqrt(gx*gx+gy*gy+gz*gz);
+      if(mag>1e-6 && gx*u+gy*v+gz*w<Math.SQRT1_2*mag) {
+        u=gx/mag; v=gy/mag; w=gz/mag;
+      }
       const depth=this.depth(x-u*2,y,z-w*2);
       const tone=this.tones?this.theme.crisp.at(x,y,z):undefined;
       if(this.tones)this.tones[p/9]=tone;
@@ -387,7 +416,7 @@
     }
 
     buildChunk(id) {
-      const t=this.terrain, {d,nx,ny,ISO}=t, layer=nx*ny;
+      const t=this.surface, {d,nx,ny,ISO}=t, layer=nx*ny;
       const {i0,j0,k0,i1,j1,k1}=t.chunkBounds(id);
       // ISO is bit 7. Check four samples at a time, including the apron.
       // A uniformly solid volume is just as cheap to discard as empty air.
@@ -398,11 +427,12 @@
         const row=(k*ny+j)*nx, end=row+i1;
         let q=row+x0;
         for(;q<=end && (q&3);q++) if((d[q]&128)!==bit){mixed=true;break scan;}
-        for(;q+3<=end;q+=4) if((this.words[q>>>2]&0x80808080)!==mask){mixed=true;break scan;}
+        for(;q+3<=end;q+=4) if((this.oldWords[q>>>2]&0x80808080)!==mask){mixed=true;break scan;}
         for(;q<=end;q++) if((d[q]&128)!==bit){mixed=true;break scan;}
       }
       if(!mixed)return this.empty;
-      const s=this.samples, m=this.points, out=this.output, off=this.offset;
+      const s=this.samples, m=this.points, off=this.offset;
+      let out=this.output;
       let cursor=0;
       this.forkCount=this.extras=0;
       // Paper takes the material of the solid endpoint for both triangles of
@@ -441,14 +471,25 @@
             if ((s[1<<axis]>=ISO)===solid || (!i && axis!==0) || (!j && axis!==1) || (!k && axis!==2)) continue;
             const u=(axis+(solid?1:2))%3, v=(axis+(solid?2:1))%3, a=off[u], b=off[v], U=1<<u, V=1<<v, W=1<<axis;
             const p0=this.at(p,0,W), pa=this.at(p-a,U,U|W), pb=this.at(p-b,V,V|W), pc=this.at(p-a-b,U|V,7);
+            // The common buffer fits two triangles per quad. A three-way
+            // material split may emit six per triangle on a dense edited tile.
+            if(tones && cursor+12*27>out.length) {
+              const larger=new Float32Array(out.length*2);
+              larger.set(out);
+              out=this.output=larger;
+            }
+            // The face runs p0,pa,pc,pb and is cut from p0 to pc. If that folds a triangle and the other
+            // diagonal folds none, start one corner later. The outline, and so every seam, stays the same.
+            const turn=(this.folded(p0,pa,pc) || this.folded(p0,pc,pb)) && !this.folded(pa,pc,pb) && !this.folded(pa,pb,p0);
+            const c0=turn?pa:p0, c1=turn?pc:pa, c2=turn?pb:pc, c3=turn?p0:pb;
             const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;
             if(tones!==null && !box && (tones[pa/9]!==tones[p0/9] || tones[pb/9]!==tones[p0/9] || tones[pc/9]!==tones[p0/9])) {
-              this.split(p0,pa,pc,emit); this.split(p0,pc,pb,emit);
+              this.split(c0,c1,c2,emit); this.split(c0,c2,c3,emit);
               continue;
             }
             const tag=box?0:this.cutTag(p0,pa,pb,pc);
-            put(p0,box,tag); put(pa,box,tag); put(pc,box,tag);
-            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);
+            put(c0,box,tag); put(c1,box,tag); put(c2,box,tag);
+            put(c0,box,tag); put(c2,box,tag); put(c3,box,tag);
           }
         }
       }

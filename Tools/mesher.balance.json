@@ -86,5 +86,65 @@
   {
     "find": "            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);\n            if(painted)this.restore(p0,pa,pb,pc);\n          }\n",
     "replace": "            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);\n          }\n"
+  },
+  {
+    "find": "this.previousCarton = new Map(terrain.carton);",
+    "replace": "this.previousCarton = new Map(terrain.carton);\n      // Reuse the mesher's density history for a stable, read-only view of the current\n      // batch. Normals and AO must sample the same cut as the vertex positions.\n      this.surface = Object.assign(Object.create(Object.getPrototypeOf(terrain)),terrain,\n        {d:this.previous,carton:this.previousCarton});"
+  },
+  {
+    "find": "this.previousCarton=new Map(t.carton);",
+    "replace": "this.surface.carton=this.previousCarton=new Map(t.carton);"
+  },
+  {
+    "find": "      this.invalidate();",
+    "replace": "      if (!this.wave.size) this.invalidate();"
+  },
+  {
+    "find": "const left = this.pending.size, progress = left ? Math.min(.999,this.built.size / this.total) : 1;",
+    "replace": "const left = this.pending.size;\n      const progress = left || t.version!==this.version ? Math.min(.999,this.built.size / this.total) : 1;"
+  },
+  {
+    "find": "const {d,nx,ny,ISO}=this.terrain, index",
+    "replace": "const {d,nx,ny,ISO}=this.surface, index"
+  },
+  {
+    "find": "const {d,nx,ny,C,ISO} = this.terrain;",
+    "replace": "const {d,nx,ny,C,ISO} = this.surface;"
+  },
+  {
+    "find": "const s=this.samples, t=this.terrain, C=t.C;",
+    "replace": "const s=this.samples, t=this.surface, C=t.C;"
+  },
+  {
+    "find": "const t=this.terrain, {d,nx,ny,ISO}=t, layer=nx*ny;",
+    "replace": "const t=this.surface, {d,nx,ny,ISO}=t, layer=nx*ny;"
+  },
+  {
+    "find": "this.words[q>>>2]",
+    "replace": "this.oldWords[q>>>2]"
+  },
+  {
+    "find": "const s=this.samples, m=this.points, out=this.output, off=this.offset;",
+    "replace": "const s=this.samples, m=this.points, off=this.offset;\n      let out=this.output;"
+  },
+  {
+    "find": "            const box=t.carton.size?",
+    "replace": "            // The common buffer fits two triangles per quad. A three-way\n            // material split may emit six per triangle on a dense edited tile.\n            if(tones && cursor+12*27>out.length) {\n              const larger=new Float32Array(out.length*2);\n              larger.set(out);\n              out=this.output=larger;\n            }\n            const box=t.carton.size?"
+  },
+  {
+    "find": "    vertex(p,i,j,k) {",
+    "replace": "    // Whether triangle p,q,r clearly points against the surface normal at one of its corners.\n    // Slivers without a visible area have no direction worth comparing.\n    folded(p,q,r) {\n      const m=this.points, x=m[p], y=m[p+1], z=m[p+2];\n      const ax=m[q]-x, ay=m[q+1]-y, az=m[q+2]-z, bx=m[r]-x, by=m[r+1]-y, bz=m[r+2]-z;\n      const gx=ay*bz-az*by, gy=az*bx-ax*bz, gz=ax*by-ay*bx;\n      const worst=Math.min(gx*m[p+3]+gy*m[p+4]+gz*m[p+5],\n        gx*m[q+3]+gy*m[q+4]+gz*m[q+5], gx*m[r+3]+gy*m[r+4]+gz*m[r+5]);\n      if(worst>=0) return false;\n      const size=gx*gx+gy*gy+gz*gz;\n      return size>1 && worst*worst>.04*size;\n    }\n\n    vertex(p,i,j,k) {"
+  },
+  {
+    "find": "            const box=t.carton.size?",
+    "replace": "            // The face runs p0,pa,pc,pb and is cut from p0 to pc. If that folds a triangle and the other\n            // diagonal folds none, start one corner later. The outline, and so every seam, stays the same.\n            const turn=(this.folded(p0,pa,pc) || this.folded(p0,pc,pb)) && !this.folded(pa,pc,pb) && !this.folded(pa,pb,p0);\n            const c0=turn?pa:p0, c1=turn?pc:pa, c2=turn?pb:pc, c3=turn?p0:pb;\n            const box=t.carton.size?"
+  },
+  {
+    "find": "              this.split(p0,pa,pc,emit); this.split(p0,pc,pb,emit);\n              continue;\n            }\n            const tag=box?0:this.cutTag(p0,pa,pb,pc);\n            put(p0,box,tag); put(pa,box,tag); put(pc,box,tag);\n            put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);\n",
+    "replace": "              this.split(c0,c1,c2,emit); this.split(c0,c2,c3,emit);\n              continue;\n            }\n            const tag=box?0:this.cutTag(p0,pa,pb,pc);\n            put(c0,box,tag); put(c1,box,tag); put(c2,box,tag);\n            put(c0,box,tag); put(c2,box,tag); put(c3,box,tag);\n"
+  },
+  {
+    "find": "      const [u,v,w]=t.normal(x,y,z);",
+    "replace": "      // A central difference can reach through a thin wall and sample the opposite\n      // surface. Compare it to the gradient of this cell's trilinear density field.\n      // Keep smooth normals unless they disagree by more than 45 degrees.\n      let [u,v,w]=t.normal(x,y,z);\n      const X=x/C-i,Y=y/C-j,Z=z/C-k;\n      const gx=((s[0]-s[1])*(1-Y)+(s[2]-s[3])*Y)*(1-Z)+((s[4]-s[5])*(1-Y)+(s[6]-s[7])*Y)*Z;\n      const gy=((s[0]-s[2])*(1-X)+(s[1]-s[3])*X)*(1-Z)+((s[4]-s[6])*(1-X)+(s[5]-s[7])*X)*Z;\n      const gz=((s[0]-s[4])*(1-X)+(s[1]-s[5])*X)*(1-Y)+((s[2]-s[6])*(1-X)+(s[3]-s[7])*X)*Y;\n      const mag=Math.sqrt(gx*gx+gy*gy+gz*gz);\n      if(mag>1e-6 && gx*u+gy*v+gz*w<Math.SQRT1_2*mag) {\n        u=gx/mag; v=gy/mag; w=gz/mag;\n      }"
   }
 ]

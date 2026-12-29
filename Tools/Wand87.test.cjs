@@ -52,8 +52,8 @@ for(const wall of [9,10,11])test(`a bowl with a wall of ${wall} units has a clea
 });
 
 for(const [id,seed,most,rim] of [
-  ['kitchen',86,16,5978],['lounge',83,2,1214],['orbit',83,0,0],
-  ['aquarium',86,231,1392],['harbor',86,540,802]
+  ['kitchen',86,0,5978],['lounge',83,0,1214],['orbit',83,0,0],
+  ['aquarium',86,21,1392],['harbor',86,1,802]
 ])test(`${id}: no new folds or gaps in thin walls`,()=>{
   const {bad,faces,open,interior}=survey(generate(CT.Levels.make(id,seed)));
   assert.equal(interior,0,'no open seams above the bottom row');
