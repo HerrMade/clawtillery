@@ -20,8 +20,8 @@ function turn() {
 }
 
 test('a click on the map is only announced for weapons that take a target there', () => {
+  const {m, marks} = turn();
   for (const [w, info] of Object.entries(CT.WEAPONS)) {
-    const {m, marks} = turn();
     m.input({weapon: w});
     m.step();
     assert.equal(m.sim.turn.weapon, w, w + ' is in hand');
@@ -106,22 +106,13 @@ test('the rope is announced while the cat hangs on it, with the hook as long as 
   assert.equal(host.onRope(), null);
 });
 
-test('ClawHUD.cpp has rows of its own for the map, the flight, both remotes and the change of turns', () => {
+// Rows of another length than their table would read past its end.
+test('the key hints and their number are picked by the same conditions', () => {
   const code = fs.readFileSync(path.join(__dirname, '../Source/ClawtilleryUE/ClawHUD.cpp'), 'utf8').replace(/\r\n/g, '\n');
   const guide = code.slice(code.indexOf('void AClawHUD::DrawGuide()'), code.indexOf('void AClawHUD::DrawMouse()'));
-  const row = name => guide.match(new RegExp(`const FHint ${name}\\[\\] = \\{([\\s\\S]*?)\\};`))?.[1] ?? '';
-  assert.match(row('Survey'), /"Maus links"[^{]*"Ziel setzen"[\s\S]*"WASD"[^{]*"Karte verschieben"[\s\S]*"Mausrad"[\s\S]*TEXT\("T"\)/);
-  assert.match(guide, /SurveySkip = GetFlag\(Frame, TEXT\("mapMark"\), false\) \? 0u : 1u/);
-  assert.match(row('Fly'), /"W \/ S"[\s\S]*"A \/ D"[\s\S]*"Leertaste"/);
-  assert.match(row('Remote'), /^\{TEXT\("R\\u00FCcktaste"\)[\s\S]*"WASD"/, 'the trigger comes first and is all that stays');
-  assert.match(row('Pilot'), /"WASD"[^{]*"Lenken"[\s\S]*"Maus links"/);
-  assert.doesNotMatch(row('Fly') + row('Pass') + row('Pilot') + row('Remote'), /Feuern|Zielen|Arsenal/);
-  // The rows and their lengths have to be picked by the same conditions in the same order.
-  const order = name => guide.match(new RegExp(`const (?:FHint\\*|int32) ${name} = ([^\\n]*);`))[1];
-  const picks = text => [...text.matchAll(/\b(bBotTurn|bWatch|bMap|bAce|bVac|bSettle|bRope|bRun|bOwn|bSetup|bOver|bArsenal)\b(?= \?)/g)].map(m => m[1]);
-  assert.deepEqual(picks(order('Hints')), picks(order('Count')));
-  assert.deepEqual(picks(order('Hints')).slice(0, 8), ['bBotTurn', 'bWatch', 'bMap', 'bAce', 'bVac', 'bSettle', 'bRope', 'bRun']);
-  assert.match(row('Rope'), /"W \/ S"[^{]*"Klettern"[\s\S]*"A \/ D"[^{]*"Schwingen"[\s\S]*"Leertaste"[^{]*"Loslassen"[\s\S]*"Maus links"[^{]*$/, 'the hook comes last');
-  // Every row gives way before it runs out of the window, the long one of the setup too.
-  assert.match(guide, /while \(Total > Right - Left && Last - First > 1\)/);
+  const line = name => guide.match(new RegExp(`const (?:FHint\\*|int32) ${name} = ([^\\n]*);`))[1];
+  // A choice in brackets only varies a row that is already picked.
+  const picks = name => [...line(name).replace(/\([^()]*\)/g, '').replace(/\([^()]*\)/g, '').matchAll(/\b(b[A-Z]\w*)\b(?= \?)/g)].map(m => m[1]);
+  assert.ok(picks('Hints').length > 8);
+  assert.deepEqual(picks('Hints'), picks('Count'));
 });

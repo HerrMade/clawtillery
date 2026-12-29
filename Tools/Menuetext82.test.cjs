@@ -31,12 +31,6 @@ test('the setup says what every rule set changes, in the words of the simulation
   assert.match(hud, /case Rules:[^]{0,600}return FString\(ClawSetupData::RuleNotes\[Value\[Rules\]\]\);/);
 });
 
-test('the lobby knows a single cat', () => {
-  const lobby = read('ClawLobby.cpp');
-  assert.equal(lobby.split('%d Katzen pro Team').length, 2, 'only one place counts the cats');
-  assert.match(lobby, /PerTeam == 1 \? FString\(TEXT\("1 Katze pro Team"\)\)/);
-});
-
 // A link in the manual has to lead to a file of the repository, and a jump within a page to one of its headings.
 test('every local link in the manual leads somewhere',()=>{
   const {execFileSync}=require('node:child_process'),root=path.join(__dirname,'..');

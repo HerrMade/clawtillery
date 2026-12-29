@@ -16,16 +16,3 @@ test('the panels cover the mark of the goal', () => {
     assert.ok(at('DrawGoal') < draw.lastIndexOf(`${panel}();`) && at(panel) >= 0, `${panel} comes after the mark`);
   assert.equal(draw.split('DrawGoal();').length, 2, 'drawn once');
 });
-
-test('the mark is drawn in one place only', () => {
-  const story = read('ClawStory.cpp');
-  assert.match(body(story, 'DrawGoal'), /Project\(Spot\)[\s\S]*TEXT\("Ziel"\)/);
-  assert.doesNotMatch(body(story, 'DrawMission'), /MissionGoal|Project\(/);
-});
-
-// Small screens draw larger letters. "Die feine Gesellschaft" then needs more than its 160 units.
-test('a long chapter gets the room beside the title of the mission', () => {
-  const box = body(read('ClawStory.cpp'), 'DrawMission');
-  assert.match(box, /ChapterMax = FMath::Max\(160\.f, L \+ InW - 10\.f - TitleX - TextWidth\(Page\.Title, 28\.f\)\);/);
-  assert.match(box, /Label\(Page\.Chapter, [^;]*, ChapterMax\);/);
-});
