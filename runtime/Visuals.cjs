@@ -187,6 +187,16 @@ class NativeView extends CT.View {
     for(const {body,part,clear} of this[PARTS]||[])part.alpha=body.alpha/clear;
   }
 }
+// The two landing stages of the pirate island are planks. Pebbles and litter end up there, plants do not grow.
+function sweep(view) {
+  const {id,material}=view.state.level;
+  if(id!=='pirates')return;
+  for(const [key,cell] of view.cells) {
+    const kept=cell.filter(p=>!(p.grass||p.diorama)||material(p.x,p.y-2,p.z)<2);
+    if(kept.length)view.cells.set(key,kept);
+    else view.cells.delete(key);
+  }
+}
 function createView(sim,quality='ultra') {
   const renderer={project:CT3D.Renderer.prototype.project,canvas:{clientWidth:1920,clientHeight:1080,width:1920,height:1080},cinematic:quality==='ultra',
     gl:{createTexture:()=>({}),bindTexture:skip,texParameteri:skip,texStorage2D:skip,texSubImage2D:skip,deleteTexture:skip,pixelStorei:skip},
@@ -195,6 +205,7 @@ function createView(sim,quality='ultra') {
   CT.flora=quality==='ultra'?flora:null;
   CT.craft=quality==='ultra'?facades.land:null;
   const v=new NativeView(renderer,sim,{quality});
+  sweep(v);
   if(v.ultra)dress(v);
   v.mesher.update(v.camera.pos,Infinity);
   v.ready=true;
