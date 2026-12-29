@@ -517,6 +517,10 @@ namespace ClawFx
 
     static int32 FindPlace(const FString& Name)
     {
+        if (Name==TEXT("hirnsdorf")) return FindPlace(TEXT("backyard"));
+        if (Name==TEXT("graz")) return FindPlace(TEXT("rooftops"));
+        if (Name==TEXT("schloss")) return FindPlace(TEXT("abbey"));
+        if (Name==TEXT("weedshop")) return FindPlace(TEXT("market"));
         for (int32 Id=1;Id<int32(UE_ARRAY_COUNT(Places));++Id)
         {
             if (Name.Equals(Places[Id].Name,ESearchCase::CaseSensitive)) return Id;

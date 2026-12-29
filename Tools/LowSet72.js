@@ -537,6 +537,88 @@
     }
   };
 
+  // Four light-weight silhouettes for each new venue. They replace the
+  // stock panorama, so also supply a continuous ground line at the water.
+  for(const id of ['hirnsdorf','graz','schloss','weedshop'])sets[id]=({m,g,h,i})=>{
+    const floor=h+33;
+    const rect=(f,x,y,z,w,H,c)=>quad(f,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+H,z],[x-w/2,y+H,z],c);
+    m.box(0,h-51,-412,2050,166,638,id==='hirnsdorf'?'887047':id==='weedshop'?night:slate);
+    if(id==='hirnsdorf'){
+      for(const s of [-1,1]){
+        m.ball(521*s,h-40,-633,652,322,290,'638349',8,4);
+        const X=s*530;
+        m.pot(X,floor,-310,74,74,312,slate,8);
+        m.pot(X,floor+312,-310,80,9,83,verdigris,8);
+        for(let j=0;j<3;j++)m.box(X,floor+58+j*83,-237,87,7,9,night);
+      }
+      m.box(0,floor+110,-336,514,220,217,brick);
+      m.tri([-257,floor+220,-227],[257,floor+220,-227],[0,floor+356,-227],bone);
+      rect(m,0,floor,-224,165,161,walnut);
+      for(const s of [-1,1]){
+        m.box(s*128,floor+291,-335,324,20,269,night,[0,0,-s*.49]);
+        rect(g,s*170,floor+94,-222,54,67,glim);
+        m.box(0,floor+78,-213,178,9,8,bone,[0,0,s*.76]);
+        const X=s*342;
+        m.ball(X,floor+47,-149,68,42,39,'fcaa8f',7,4);
+        m.ball(X-39,floor+57,-122,37,35,28,'ed947c',7,4);
+        disc(m,X-39,floor+48,-92,16,'b6615b',8);
+        for(const t of [-1,1])disc(m,X-39+13*t,floor+62,-92,4,night,5);
+      }
+      for(const a of [23,45])m.box(0,floor+a,-66,1640,7,9,walnut);
+      for(let j=-5;j<=5;j++)m.box(j*160,floor+31,-66,11,69,11,trim);
+    }else if(id==='graz'){
+      for(let j=-5;j<=5;j++){
+        const X=173*j,Y=floor+181+49*cos(i+j);
+        m.box(X,(Y+floor)*.5,-418,171,Y-floor,169,j%2?'d19660':bone);
+        m.pot(X,Y,-418,133,18,77,brick,4,[0,PI/4,0]);
+        for(let k=0;k<2;k++)for(const a of [-1,0,1])rect(g,X+44*a,Y-49-63*k,-330,23,36,glim);
+      }
+      if(i===0){
+        m.ball(0,floor,-247,367,168,139,'687145',10,4);
+        m.box(0,floor+283,-283,214,318,172,bone);
+        m.box(0,floor+441,-283,266,52,194,walnut);
+        m.pot(0,floor+465,-283,207,21,141,brick,4,[0,PI/4,0]);
+        disc(m,0,floor+295,-190,82,night,24);
+        for(let k=0;k<12;k++)disc(g,67*sin(k*PI/6),floor+295+67*cos(k*PI/6),-189,5,glim,5);
+        for(const a of [-1,1])m.box(a*22,floor+309,-187,55,7,5,brass,[0,0,a*.6]);
+      }else if(i===1){
+        m.ball(0,floor+90,-234,343,148,128,'31758e',10,5);
+        for(let j=-2;j<=2;j++)m.pot(j*90,floor+173,-234,38,21,114,verdigris,7,[0,0,.24]);
+      }else{
+        m.box(0,floor+49,-201,360,87,82,verdigris);
+        for(let j=-4;j<=4;j++)rect(g,j*37,floor+44,-158,31,34,glim);
+      }
+    }else if(id==='schloss'){
+      m.box(0,floor+69,-359,2018,154,192,slate);
+      for(let j=-12;j<=12;j++)m.box(j*78,floor+152,-334,41,38,138,slate);
+      for(const s of [-1,1]){
+        const X=s*482,Y=floor+339+44*s;
+        m.pot(X,floor,-327,98,84,Y-floor,'aa8874',9);
+        m.pot(X,Y,-327,108,0,204,night,9);
+        rect(m,X+44,Y+191,-327,91,36,brick);
+        rect(g,X,Y-76,-231,24,49,glim);
+      }
+      m.box(0,floor+129,-303,314,271,173,bone);
+      m.pot(0,floor+262,-303,239,9,112,night,4,[0,PI/4,0]);
+      if(i%2)disc(g,0,floor+173,-208,74,'fca59d',16);
+      else{disc(m,0,floor+98,-207,79,night,16);rect(m,0,floor,-207,158,99,night);}
+    }else{
+      m.box(0,floor+217,-392,1976,451,51,night);
+      for(const y of [81,211,344]){
+        m.box(0,floor+y,-294,1927,17,134,walnut);
+        rect(g,0,floor+y,-222,1927,5,i%2?'ed7993':'60e89d');
+        for(const s of [-1,1])for(let j=0;j<5;j++){
+          const X=s*(304+j*146);
+          rect(m,X,floor+y+8,-276,61,43,brick);
+          for(let k=-2;k<=2;k++)m.tri([X-17,floor+y+51,-277],[X+17,floor+y+51,-277],
+            [X+29*k,floor+y+118-11*Math.abs(k),-277],'61b158');
+        }
+      }
+      disc(m,0,floor+227,-163,162,'213233',24);
+      for(let k=-3;k<=3;k++)g.tri([-17,floor+169,-157],[17,floor+169,-157],[45*k,floor+339-35*Math.abs(k),-157],'72fdce');
+    }
+  };
+
   CT.addLowSet=function(view){
     if(view.ultra||view.lowSet)return;
     const L=view.state.level,id=L.id||view.state.cfg?.level||L.theme;

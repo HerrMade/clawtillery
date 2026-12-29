@@ -55,6 +55,7 @@
     aquarium:[780,3100],winter:[900,3500],orbit:[1200,5900],pirates:[1080,3900]
   };
   const sunAngles={abbey:[.413,.432,-.91],tavern:[.29,.49,-.93],pirates:[-.42,.78,.46]};
+  for(const [id,d] of Object.entries(CT.region)){palettes[id]=d.colors;depths[id]=d.haze;sunAngles[id]=d.sun;}
   // Hand out copies. The rgb() cache and the base themes are shared.
   function lightEnv(original,shade,id){
     const [skyTop,skyBottom,fogColor,,sunColor,ambientTop,ambientBottom]=shade.map(c=>c.slice());
@@ -81,7 +82,7 @@
     const env=lightEnv(original,palette.slice(6),level.id);
     // Crisp maps report the palette index of each vertex, so the mesher can
     // paint a face that spans several materials in just one of them.
-    const crisp=level.id==='abbey'||level.id==='winter'||level.id==='tavern'?{palette,at:level.material}:null;
+    const crisp=Object.hasOwn(CT.region,level.id)||level.id==='abbey'||level.id==='winter'||level.id==='tavern'?{palette,at:level.material}:null;
     const terrainColor=(x,y,z,depth,ny,isWall,tone=level.material(x,y,z))=>{
       const c=palette[tone];
       const stripe=level.id==='pirates'&&tone===3?Math.floor(x/25):Math.floor(y/21);
@@ -391,6 +392,7 @@
   }
   function backdrop(rng,L){
     const id=L.id, root=new Node('panorama');
+    if(Object.hasOwn(CT.region,id))return root;
     if(id==='pirates'||id==='tavern') root.add(Art.themes.harbor.buildBackdrop(rng,L));
     for(let i=0;i<4;i++){
       const side=new Node('horizon'), b=new Builder();
@@ -680,7 +682,7 @@
   }
   function propModel(p,index,id,studio=false){
     const b=new Builder(), alt=index%2===0, hue=alt?berry:aqua;
-    switch(p.kind){
+    if(!CT.regionProp?.(id,p.kind,b,studio,alt))switch(p.kind){
       case 'stein':{
         // The trailer's coopered mug, in local prop units. Two enamel
         // badges so the paw can be seen from either end of the bar.

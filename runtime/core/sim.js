@@ -986,7 +986,7 @@
       const spawnHeight = CAT_R + 4;
       // On the abbey the buttresses and broken piers are vantage points
       // to climb. Start on open ground with room to leave the parapet.
-      const levelStart=L.id==='abbey'&&!cfg.layout;
+      const levelStart=(L.id==='abbey'||Object.hasOwn(CT.region,L.id))&&!cfg.layout;
       const pts = T.surfacePoints(24).filter((p) => p.ny > 0.8 &&
         (!levelStart || (p.y>148 && p.y<235 && p.ny>.94 &&
           [[33,0],[-33,0],[0,33],[0,-33]].every(([dx,dz])=>

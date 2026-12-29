@@ -69,6 +69,12 @@ namespace ClawShore
             // Coral sand with sea grass, thinner than a lawn so that cats and crates stay readable.
             {TEXT("aquarium"),{FLinearColor(.88f,.64f,.54f),FLinearColor(.74f,.5f,.5f),FLinearColor(.9f,.76f,.6f)},
                 FLinearColor(.97f,.89f,.76f),FLinearColor(.2f,.54f,.46f),FLinearColor(.6f,.85f,.58f),FLinearColor(.8f,.58f,.5f),.42f,.07f,.42f,.6f,.4f,.45f,.7f},
+            {TEXT("hirnsdorf"),{FLinearColor(.63f,.43f,.28f),FLinearColor(.46f,.28f,.21f),FLinearColor(.76f,.51f,.31f)},
+                FLinearColor(.9f,.69f,.4f),FLinearColor(.43f,.57f,.17f),FLinearColor(.82f,.78f,.25f),FLinearColor(.89f,.62f,.28f),.63f,.12f,.24f,.34f,.39f},
+            {TEXT("graz"),{FLinearColor(.68f,.48f,.35f),FLinearColor(.65f,.34f,.22f),FLinearColor(.54f,.56f,.5f)},
+                FLinearColor(.82f,.77f,.64f),FLinearColor(.26f,.47f,.28f),FLinearColor(.51f,.71f,.38f),FLinearColor(.83f,.68f,.51f),.27f,.04f,.055f,0.f,.41f,.44f},
+            {TEXT("schloss"),{FLinearColor(.6f,.54f,.52f),FLinearColor(.5f,.45f,.41f),FLinearColor(.74f,.64f,.51f)},
+                FLinearColor(.84f,.79f,.69f),FLinearColor(.36f,.5f,.26f),FLinearColor(.64f,.72f,.38f),FLinearColor(.7f,.64f,.42f),.5f,.08f,.115f,0.f,.3f,.6f},
             // Masonry: no rock ledges, only weeds and a few chips in worn corners.
             {TEXT("abbey"),{FLinearColor(.72f,.66f,.57f),FLinearColor(.6f,.55f,.49f),FLinearColor(.66f,.58f,.48f)},
                 FLinearColor(.84f,.79f,.69f),FLinearColor(.36f,.5f,.26f),FLinearColor(.64f,.72f,.38f),FLinearColor(.7f,.64f,.42f),.4f,.06f,.12f,0.f,.4f,.5f},

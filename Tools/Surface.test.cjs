@@ -11,7 +11,7 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // Kind, radius and height as used on the maps.
 const KINDS = [['barrel', 25, 48], ['vase', 24, 82], ['shelf', 39, 104], ['glass', 37, 108], ['stein', 35, 82],
   ['duck', 37, 62]];
-const MAPS = ['lounge', 'market', 'bath', 'aquarium', 'winter', 'orbit', 'pirates', 'tavern', 'abbey'];
+const MAPS = ['lounge', 'market', 'bath', 'aquarium', 'winter', 'orbit', 'pirates', 'tavern', 'abbey', 'hirnsdorf', 'graz', 'schloss', 'weedshop'];
 const REST = {vx: 0, vy: 0, vz: 0, pitch: 0, hp: 100, alive: true, state: 'idle', grounded: true, moved: false,
   wedged: false, wedgeT: 0, digT: 0, ice: 0, dizzy: 0, zoom: false, box: false, charm: false, diving: false,
   rope: null, ropeHooks: 0};

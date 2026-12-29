@@ -76,9 +76,10 @@ async function launch(table,extra={}) {
 }
 // Each invocation starts a separate room. Default is the standard evening from the review.
 const scheme=process.argv.includes('--quick')?'quick':process.argv.includes('--crates')?'cratechaos':'standard';
-const itinerary=process.argv.includes('--all')?['tavern','market','rooftops','harbor','pirates','bath','lounge','winter','backyard','kitchen','aquarium','abbey','orbit']:['tavern','market','rooftops'];
+const itinerary=process.argv.includes('--region')?['hirnsdorf','graz','schloss','weedshop']:
+  process.argv.includes('--all')?['tavern','market','rooftops','harbor','pirates','bath','lounge','winter','backyard','kitchen','aquarium','abbey','orbit','hirnsdorf','graz','schloss','weedshop']:['tavern','market','rooftops'];
 async function gather(t,relay){
-  const opts={players:4,catsPerTeam:4,voice:'defamily',level:'tavern',scheme,tideRule:scheme==='quick'?'points':'draw',tavernBill:scheme==='quick'};
+  const opts={players:4,catsPerTeam:4,voice:'defamily',level:itinerary[0],scheme,tideRule:scheme==='quick'?'points':'draw',tavernBill:scheme==='quick'};
   const host=new Peer(t,{role:'host',keep:true},'Hafenpfoten',opts),table=[host];
   await until(table,'open lobby',()=>host.net.code,{steps:0,rest:5});
   const code=host.net.code;
@@ -101,7 +102,7 @@ if(!process.argv.includes('--gaps'))test('4x4 lobby: full matches, one invitatio
   const {table,sync,host,code}=await gather(t);
   let first;
   for(const [round,map] of itinerary.entries()){
-    await launch(table,{netLevel:map});await sync();
+    await launch(table,round?{netLevel:map}:{});await sync();
     const owner=host.online.bridge.match.sim.turn.team;
     if(round===0)first=owner;
     assert.equal(owner,(first+round)%4,'first team after rematch');

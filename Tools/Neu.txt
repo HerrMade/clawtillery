@@ -1,5 +1,13 @@
 Clawtillery für Windows · Hinweise zu dieser Testfassung
 
+Vier neue Karten
+
+Drücke F2 und blättere mit den Pfeilen auf der Kartenvorschau.
+In Hirnsdorf geht es zwischen Schweinestall und Heuböden zur Sache.
+In Graz kämpfen die Teams über der Mur und auf der Murinsel.
+Im Schloss führen vier Rampen vom Innenhof auf die Wehrgänge.
+Im Weed Shop liegen zwischen den hohen Pflanztischen tiefe Laufwege.
+
 Spiel aktualisieren
 
 Im Spiel F2 und dann U drücken oder rechts neben „Team anpassen“ auf

@@ -461,6 +461,8 @@ function furnish(view,{props,decals,rafts}) {
   const {id,props:list}=view.state.level,parts=[];
   props.forEach((root,i)=>{
     const {kind}=list[i],name=thing(kind,id);
+    // Keep the hay bales and planters built by CT.regionProp at every quality.
+    if((id==='hirnsdorf'&&kind==='food')||(id==='weedshop'&&kind==='vase'))return;
     if(!name)return;
     const [[,mesh],...extras]=model(name,i%2===1),body=root.children[0];
     body.mesh=mesh;view.meshes.add(mesh);

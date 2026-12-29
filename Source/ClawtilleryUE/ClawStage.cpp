@@ -292,6 +292,10 @@ namespace ClawScene
     static const FVenuePaint& PaintFor(const FString& Name)
     {
         static constexpr FVenuePaint Table[]={
+            {TEXT("hirnsdorf"),1.85f,1000.f,.063f,.72f,.91f},
+            {TEXT("graz"),1.31f,980.f,.069f,.75f,.89f},
+            {TEXT("schloss"),1.59f,870.f,.074f,.84f,.93f},
+            {TEXT("weedshop"),2.05f,990.f,.042f,.59f,1.f},
             {TEXT("tavern"), 1.65f,3120.f,.057f,.58f,1.f},
             {TEXT("winter"), 1.38f, 770.f,.102f,.45f,.97f},
             {TEXT("market"), 1.72f,1210.f,.064f,.61f,.9f},
@@ -318,6 +322,10 @@ namespace ClawScene
     {
         using FHue=FLinearColor;
         static const FMedium Table[]={
+            {TEXT("hirnsdorf"),FHue(.08f,.041f,.018f),FHue(.251f,.165f,.083f),FHue(.89f,.72f,.45f),29.f,.27f,.08f,.2f,.04f,.31f},
+            {TEXT("graz"),FHue(.014f,.056f,.062f),FHue(.127f,.26f,.238f),FHue(.82f,.86f,.76f),32.f,.08f,.72f,.1f,.12f,.86f},
+            {TEXT("schloss"),FHue(.034f,.041f,.075f),FHue(.14f,.159f,.22f),FHue(.7f,.76f,.86f),38.f,.13f,.61f,.03f,.12f,.59f},
+            {TEXT("weedshop"),FHue(.014f,.072f,.056f),FHue(.078f,.25f,.186f),FHue(.71f,.89f,.73f),22.f,.22f,.24f,.27f,.35f,.2f},
             {TEXT("tavern"),  FHue(.062f,.029f,.013f),FHue(.205f,.1f,.038f),  FHue(.8f,.69f,.5f),  36.f,.16f,0.f,.7f,.1f,.55f},     // dark beer
             {TEXT("winter"),  FHue(.052f,.056f,.066f),FHue(.205f,.222f,.245f),FHue(.82f,.86f,.88f),30.f,.34f,.05f,.45f,.12f,.25f},  // slush
             {TEXT("market"),  FHue(.046f,.05f,.017f), FHue(.17f,.172f,.066f), FHue(.74f,.75f,.58f),28.f,.14f,.25f,.25f,.16f,.2f},   // pickle brine
@@ -897,6 +905,30 @@ void AClawStage::LightDistrict(bool bLow)
             Pair(457,-420,253,334.f,0x53cafa,2.4f);
             Pair(420,420,286,287.f,0xffa05d,2.35f);
         }
+        else if (Venue==TEXT("hirnsdorf"))
+        {
+            Pair(434,24,332,305.f,0xffac55,2.4f);
+            Pair(419,426,278,290.f,0xffdb9c,1.9f);
+            Pair(155,-418,211,243.f,0xffb560,1.7f);
+        }
+        else if (Venue==TEXT("graz"))
+        {
+            Pair(231,434,287,319.f,0xffb562,3.8f);
+            Pair(322,-442,272,363.f,0xff9949,3.1f);
+            Pair(37,131,199,237.f,0x52e7ef,2.9f);
+        }
+        else if (Venue==TEXT("schloss"))
+        {
+            Pair(474,461,315,309.f,0xff802f,5.3f);
+            Pair(466,-455,319,308.f,0xffbc41,4.6f);
+            Pair(158,135,255,318.f,0x9971ff,3.95f);
+        }
+        else if (Venue==TEXT("weedshop"))
+        {
+            Pair(368,246,308,373.f,0x36ffb1,6.1f);
+            Pair(390,-231,319,384.f,0xff2688,6.7f);
+            Pair(84,304,352,315.f,0x6daaff,3.8f);
+        }
         else if (Venue==TEXT("market"))
         {
             Pair(306,157,301,399.f,0x25d7ff,4.35f);
@@ -1001,6 +1033,10 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     struct FSkin { const TCHAR* Site; const TCHAR* Image; float Width, Relief, Contrast, Rough, Grit, Gloss, Metal, Glint; };
     static const FSkin Skins[]=
     {
+        {TEXT("hirnsdorf"),TEXT("Grain"),77.f,1.f,.8f,.94f,.34f,.25f,0.f,0.f},
+        {TEXT("graz"),TEXT("Slate"),118.f,1.08f,.85f,.75f,.15f,.52f,0.f,0.f},
+        {TEXT("schloss"),TEXT("Stone"),147.f,1.24f,.81f,.82f,.19f,.32f,0.f,0.f},
+        {TEXT("weedshop"),TEXT("Enamel"),96.f,.62f,.72f,.55f,.08f,.63f,.18f,0.f},
         {TEXT("backyard"),TEXT("Lawn"),80.f,.9f,.66f,1.04f,.3f,.2f,0.f,0.f},
         {TEXT("kitchen"),TEXT("Enamel"),128.f,.5f,.7f,.54f,.06f,.5f,0.f,0.f},
         {TEXT("bath"),TEXT("Enamel"),104.f,.5f,.7f,.48f,.04f,.5f,0.f,0.f},
@@ -1031,6 +1067,10 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds; };
     static const FUnder Unders[]=
     {
+        {TEXT("hirnsdorf"),TEXT("Timber"),139.f,0.f,.25f},
+        {TEXT("graz"),TEXT("Stone"),167.f,1.f,0.f},
+        {TEXT("schloss"),TEXT("Slate"),214.f,1.f,0.f},
+        {TEXT("weedshop"),TEXT("Timber"),121.f,0.f,0.f},
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
@@ -1527,6 +1567,10 @@ namespace ClawSky
         static const FMood Moods[]=
         {
             {TEXT("tavern"),TEXT("Sunset"),FLinearColor(1.05f,.97f,.97f),1.1f,1.5f},
+            {TEXT("hirnsdorf"),TEXT("Day"),FLinearColor(1.09f,1.03f,.96f),1.2f,1.22f},
+            {TEXT("graz"),TEXT("Sunset"),FLinearColor(1.05f,1.f,1.07f),1.04f,1.4f},
+            {TEXT("schloss"),TEXT("Sunset"),FLinearColor(.94f,.89f,1.16f),1.02f,1.28f},
+            {TEXT("weedshop"),TEXT("Night"),FLinearColor(.92f,.86f,1.24f),1.05f,1.65f},
             {TEXT("abbey"),TEXT("Sunset"),FLinearColor(.96f,.94f,1.1f),1.05f,1.3f},
             {TEXT("pirates"),TEXT("Sunset"),FLinearColor(1.06f,1.f,.9f),1.15f,1.3f},
             {TEXT("lounge"),TEXT("Sunset"),FLinearColor(1.04f,.98f,.94f),1.05f,1.1f},
@@ -1572,6 +1616,10 @@ namespace ClawSky
         using FHue=FLinearColor;
         static const FRig Rigs[]=
         {
+            {TEXT("hirnsdorf"),FHue(1.f,.94f,.82f),FHue(.81f,.93f,1.f),FHue(1.f,.84f,.47f),FHue(1.f,.74f,.43f),FHue(.99f,1.f,.97f),.88f,1.06f},
+            {TEXT("graz"),FHue(1.f,.89f,.78f),FHue(.69f,.83f,1.f),FHue(.41f,.84f,1.f),FHue(1.f,.68f,.41f),FHue(.95f,1.f,1.1f),.93f,1.17f},
+            {TEXT("schloss"),FHue(1.f,.86f,.75f),FHue(.78f,.77f,1.f),FHue(.82f,.72f,1.f),FHue(.93f,.7f,.65f),FHue(.94f,.93f,1.11f),.94f,1.13f},
+            {TEXT("weedshop"),FHue(.88f,.72f,1.f),FHue(.54f,.85f,.92f),FHue(.5f,1.f,.73f),FHue(.96f,.49f,.84f),FHue(.83f,.95f,1.12f),.97f,1.29f},
             {TEXT("tavern"),FHue(1.f,.92f,.82f),FHue(.74f,.84f,1.f),FHue(.5f,.72f,1.f),FHue(1.f,.66f,.4f),FHue(.92f,.98f,1.1f),.88f,1.f},
             {TEXT("abbey"),FHue(1.f,.91f,.84f),FHue(.78f,.8f,1.f),FHue(.64f,.66f,1.f),FHue(.86f,.72f,.62f),FHue(.94f,.95f,1.1f),.86f,1.1f},
             {TEXT("pirates"),FHue(1.f,.94f,.82f),FHue(.7f,.88f,1.f),FHue(.42f,.82f,1.f),FHue(1.f,.76f,.46f),FHue(.9f,1.f,1.1f),.86f,1.f},
@@ -2628,7 +2676,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClawMediumTest,"Clawtillery.Stage.RisingMedia"
 bool FClawMediumTest::RunTest(const FString&)
 {
     for (const TCHAR* Site:{TEXT("tavern"),TEXT("winter"),TEXT("market"),TEXT("lounge"),TEXT("kitchen"),TEXT("bath"),TEXT("backyard"),
-        TEXT("pirates"),TEXT("harbor"),TEXT("aquarium"),TEXT("orbit"),TEXT("abbey"),TEXT("rooftops")})
+        TEXT("pirates"),TEXT("harbor"),TEXT("aquarium"),TEXT("orbit"),TEXT("abbey"),TEXT("rooftops"),
+        TEXT("hirnsdorf"),TEXT("graz"),TEXT("schloss"),TEXT("weedshop")})
     {
         const ClawScene::FMedium& Liquid=ClawScene::MediumFor(Site);
         const FLinearColor& Hue=Liquid.Shoal;

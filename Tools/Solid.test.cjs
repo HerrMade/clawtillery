@@ -7,6 +7,10 @@ const {CT} = globalThis;
 const DT = 1 / 60;
 const MAPS = [['harbor', 476], ['abbey', 476], ['kitchen', 7]];
 const COVER = [
+  {level: 'hirnsdorf', seed: 476, props: 14, fixtures: {}},
+  {level: 'graz', seed: 476, props: 14, fixtures: {}},
+  {level: 'schloss', seed: 476, props: 12, fixtures: {}},
+  {level: 'weedshop', seed: 476, props: 18, fixtures: {}},
   {level: 'tavern', seed: 476, props: 2, fixtures: {}},
   {level: 'lounge', seed: 476, props: 6, fixtures: {}},
   {level: 'market', seed: 476, props: 16, fixtures: {register: 6}},

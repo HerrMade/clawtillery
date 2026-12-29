@@ -314,6 +314,8 @@ Bei eingeschalteten Sprüchen folgt die Mimik der sprechenden Katze dem Ton.
 Optionale Startparameter
 -ClawMap=pirates -ClawBots=3 -ClawSkill=2
 -ClawMap=abbey -ClawScheme=mayhem -ClawSeed=476
+-ClawMap=hirnsdorf -ClawBots=3
+Weitere Karten für -ClawMap sind graz, schloss und weedshop.
 -ClawLow -noraytracing -ResX=1920 -ResY=1080 -windowed
 -ClawUltra
 -ClawVoice=at
@@ -321,7 +323,9 @@ Optionale Startparameter
 -ClawNoMusic
 
 Musik mit M
-Das Menü hat ein eigenes Thema, dazu kommt je ein Thema für die 13 Schauplätze.
+Für das Menü gibt es ein eigenes Thema. Die 17 Karten nutzen 13 Musikstücke.
+Hirnsdorf teilt sich das Stück mit dem Hinterhof, Graz mit den Dächern,
+Schloss mit der Katzendrale und Weed Shop mit dem Markt.
 Das Menüthema läuft in der Match-Einrichtung, in der Missionsauswahl, unter
 Team anpassen und in der Online-Lobby. Beim Wechsel blenden die Stücke
 ineinander über. Spricht eine Katze oder ist das Match pausiert, wird die Musik

@@ -407,7 +407,11 @@ namespace ClawSetupData
 		{TEXT("orbit"), TEXT("Au\u00DFenposten im All")},
 		{TEXT("pirates"), TEXT("Pfotenbucht")},
 		{TEXT("tavern"), TEXT("Hafenkneipe")},
-		{TEXT("abbey"), TEXT("Katzendrale")}
+		{TEXT("abbey"), TEXT("Katzendrale")},
+		{TEXT("hirnsdorf"), TEXT("Hirnsdorf")},
+		{TEXT("graz"), TEXT("Graz")},
+		{TEXT("schloss"), TEXT("Schloss")},
+		{TEXT("weedshop"), TEXT("Weed Shop")}
 	};
 	static const FChoice RuleTable[] = {
 		{TEXT("standard"), TEXT("Standard")},
@@ -432,7 +436,11 @@ namespace ClawSetupData
 		TEXT("Samtpfoten auf Au\u00DFeneinsatz, fern der Erde."),
 		TEXT("Die Bucht der Piratenkatzen kennt keine Gnade."),
 		TEXT("Zwischen Flaschen und F\u00E4ssern geht noch eine Runde."),
-		TEXT("Ehrw\u00FCrdige Hallen, unheilige Krallen.")
+		TEXT("Ehrw\u00FCrdige Hallen, unheilige Krallen."),
+		TEXT("Schweinestall und Heuboden. Die Futtergasse geht zuerst baden."),
+		TEXT("Vom Schlossberg auf die Murinsel oder hoch zu den roten D\u00E4chern."),
+		TEXT("Spreng die Zugbr\u00FCcken und halte den inneren Burghof."),
+		TEXT("Von der Pflanzbank zur Kasse. Achtung, die T\u00F6pfe explodieren!")
 	};
 	static_assert(UE_ARRAY_COUNT(MapNotes) == UE_ARRAY_COUNT(MapTable), "Every map needs one note");
 	// The same words as SCHEMES in sim.js, except for the crates: a number chosen here overrides that rule set.

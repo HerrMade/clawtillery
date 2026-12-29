@@ -11,7 +11,18 @@
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**Entwicklungsstand vom 27. Dezember 2026** · Die portable Win64-Ausgabe läuft als Shipping-Build mit Unreal Engine 5.7.4. Die Regressionstests für Match und Kampagne sind mit allen 32 Missionen bestanden. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**Stand vom 29. Dezember 2026** · Der [Windows-Download v0.1.0-20261229-185907](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261229-185907) enthält 13 Karten, die neuen Bodenmaterialien, Wetterspuren und überarbeitete Bewegungen. Die portable Ausgabe verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+
+### Vier neue Karten im Quellstand
+
+Die vier zusätzlichen Karten sind im oben verlinkten Windows-Paket noch nicht enthalten. In einem Build mit 17 Karten öffnest du mit **F2** die Einrichtung und blätterst mit den Pfeilen auf der Kartenvorschau. Für eine Online-Partie brauchen alle dieselbe Spielversion.
+
+| Karte | Was dich erwartet | Startparameter |
+| --- | --- | --- |
+| Hirnsdorf | Schweinestall, Heuwagen und Traktor. Die Heuböden bieten Deckung über der Futtergasse. | `-ClawMap=hirnsdorf` |
+| Graz | Unter dem Uhrturm verbinden zwei Brücken und die tiefer liegende Murinsel die Ufer. | `-ClawMap=graz` |
+| Schloss | Vom Mosaikhof führen vier Rampen zu den Wehrgängen über dem Wasser. | `-ClawMap=schloss` |
+| Weed Shop | Zwischen den Pflanztischen bleibt ein tiefer Durchgang unter den beleuchteten Regalen. | `-ClawMap=weedshop` |
 
 ## Eine neue Version bekommen
 
@@ -88,7 +99,7 @@ Das Originalspiel bleibt separat. Der für die Unreal-Version benötigte Spielco
 
 1. Über den [Epic Games Launcher](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine) Unreal Engine 5.7 oder neuer für Windows installieren. Der aktuelle Stand ist mit 5.7.4 gebaut. Das Skript verwendet die neueste gefundene Version. Für einen abweichenden Installationsort kann der Pfad mit `-EngineRoot` angegeben werden.
 2. Die [Microsoft-C++-Buildwerkzeuge für UE](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine) mit MSVC 14.44 für x64, dem Windows SDK 10.0.26100.0 und dem .NET Framework SDK 4.8 installieren.
-3. Nach dem Klonen im Projektordner einmal `.\Tools\Get-Node.ps1` in PowerShell ausführen. Das Skript bezieht die vorgesehene Node-Laufzeit mit Lizenz und prüft Prüfsumme und Herausgeber. Danach `Build-Windows.cmd` ausführen. Für einen reinen Systemcheck in PowerShell `.\Tools\Package-Windows.ps1 -CheckOnly` verwenden. Der Build führt zuerst die Tests aus, erstellt das Editor-Modul, erzeugt Texturen und Materialien in `Content/Claw` und baut die Shipping-Ausgabe. Die Materialien werden bei jedem Build erneuert. Die Texturen werden aus den PNG-Dateien in `Tools/Surfaces` importiert, wenn sie fehlen oder sich eine Quelldatei geändert hat. Mit `-ImportSurfaces` lässt sich der Import erzwingen.
+3. Nach dem Klonen im Projektordner einmal `.\Tools\Get-Node.ps1` in PowerShell ausführen. Das Skript bezieht die vorgesehene Node-Laufzeit mit Lizenz und prüft Prüfsumme und Herausgeber. Danach `Build-Windows.cmd` ausführen. Für einen reinen Systemcheck in PowerShell `.\Tools\Package-Windows.ps1 -CheckOnly` verwenden. Der Build führt zuerst die Tests aus, erstellt das Editor-Modul, erzeugt Texturen und Materialien in `Content/Claw` und baut die Shipping-Ausgabe. Der Import prüft die Eingaben in `Tools/Surfaces` und erzeugt bei Bedarf die zugehörigen Texturen und Materialien. Mit `-ImportSurfaces` lässt sich der Import erzwingen.
 4. Zum Bearbeiten das Projekt nach der Materialerzeugung mit dem Editor öffnen. Für die Spieler ist nur das entpackte Ergebnis unter `Dist/<Zeitstempel>/Clawtillery-Win64.zip` vorgesehen. Die ZIP-Datei wird erst geschrieben, wenn die gepackte EXE zwei Startprüfungen besteht. Die erste verlangt 16 Katzen, zwei Sekunden Simulation und ein sichtbares 3D-Bild. Die zweite startet mit der mitgelieferten Profilvorlage. Danach den Spielordner auf einem zweiten Windows-Rechner ohne Entwicklerwerkzeuge prüfen.
 
 Beispiel für einen eigenen Engine-Pfad
@@ -102,9 +113,9 @@ Beispiel für einen eigenen Engine-Pfad
 - Zwei bis vier lokale Teams mit je einer bis vier Katzen. Voreingestellt sind vier Teams zu vier Katzen. Die KI kann einzelne oder alle Teams übernehmen. Karte, Regelwerk und Teamgröße lassen sich mit F2 wählen. Befehlszeilenparameter stehen in [Spielen.txt](Tools/Spielen.txt).
 - Online spielen zwei bis vier Menschen mit je einem Team. Bots sind dabei ausgeschaltet.
 - Die Kampagne unter F3 enthält alle 32 Missionen. Das Spiel speichert die zuletzt gewählte Mission, den Einstieg zum Weiterspielen und die gewonnenen Missionen im Abschnitt `campaign` von `Clawtillery.json`. Mit **P** setzt du nach einem Neustart die Kampagne fort. Nach einem Sieg führt **F5** zur nächsten Mission. Für den Umzug auf einen anderen Rechner nimm die Profildatei mit. Zwischensequenzen fehlen noch.
-- Die Kernmodule verwenden dieselben Quellen wie die Webversion. Der Abgleich prüft unveränderte Dateien sowie die hinterlegten Anpassungen für Spielregeln, KI, Darstellung, Porträts und Einschläge. Enthalten sind 50 Arsenalplätze einschließlich Auslassen, 13 Karten und 32 Missionen.
+- Der Quellstand umfasst 50 Arsenalplätze einschließlich Auslassen, 17 Karten und 32 Missionen. Die Kernmodule stammen aus der Webversion. [Sync-Core.cjs](Tools/Sync-Core.cjs) ergänzt die Unreal-Anpassungen, darunter die [vier neuen Spielfelder](Tools/Region.js), [Kulissen](Tools/RegionArt.js) und [vereinfachten Low-Modelle](Tools/LowSet72.js).
 - Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
-- Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Drei Texturen mit 2048 Pixeln ergänzen die sechs Materialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
+- Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Für die Oberflächen gibt es 52 PNG-Quellbilder, darunter 17 kartenspezifische Bodenmuster und eigene Reliefbilder für die Grundmaterialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
 - Die Originalregeln laufen mit 60 festen Schritten pro Spielsekunde im mitgelieferten signierten Node-Prozess für Windows x64. Er kommuniziert über zwei lokale Pipes. Der Editor hostet keine Webseite. Die Spielversion braucht keinen Browser. Lokale Partien kommen ohne offene Ports aus. Beim Hosten einer Online-Partie leitet Tailscale Funnel den öffentlichen Port 8443 per WSS an das lokale Spiel weiter. Der Unterordner `runtime` muss neben dem Ordner `Binaries` im Projekt bleiben. Die Node-Lizenz befindet sich in `runtime/node/LICENSE`. Die Online-Verbindung nutzt die Bibliothek `ws` unter MIT-Lizenz.
 - F1 öffnet die Auswahl für 36 Sprachpakete, 24 feste Sprechrollen, Mischung und Kneipenmodus. Musik und Effekte sind separat steuerbar. Die Kürzel stehen in Tools/Teams.txt.
 - Die Originalshader, aufwendige Gesichtsverformungen und die Lippensynchronisation sind noch nicht vollständig in Unreal übertragen. Ein vollständiger Eingabe- und Mehrspielertest steht noch aus.
@@ -121,13 +132,13 @@ Die drei Starts verwenden dasselbe Profil. Für Messungen auf dem Zielgerät gib
 
 Bei mehreren Spielinstanzen am selben PC begrenzt das Spiel zusätzliche Fenster im Hintergrund auf höchstens 60 FPS. Das erste Spiel und das aktive Fenster behalten ihre Bildrate. Mit `-ClawUncapped` lässt sich diese Begrenzung für das jeweilige Fenster ausschalten.
 
-Die drei PNG-Quelltexturen entstanden auf einer RTX 5090. Automatisierte LAN-Partien in 4K liefen auf einer RTX 4090, einer RTX 5090 und einer RX 6800. Auf der RTX 4090 lief die letzte Messreihe mit einer lokalen Ansicht und einem Limit von 36 FPS. Eine RX 6600 XT wurde noch nicht vermessen. Die automatisierten Partien ersetzen weder eine vollständige Prüfung der Bedienung noch einen Internet-Spieltest mit menschlichen Spielern.
+Frühere automatisierte LAN-Partien in 4K liefen auf einer RTX 4090, einer RTX 5090 und einer RX 6800. Für die vier neuen Karten liegen lokale Unreal-Bildprüfungen auf der RTX 4090 vor. Eine RX 6600 XT wurde noch nicht vermessen. Die automatisierten Partien ersetzen weder eine vollständige Prüfung der Bedienung noch einen Internet-Spieltest mit menschlichen Spielern.
 
 ## Prüfungen
 
 Zum Umfang der Testfassung siehe [Neu.txt](Tools/Neu.txt). Die [Prüfliste zur Veröffentlichung](Tools/Freigabe77.md) dokumentiert Inhalte und offene Nachweise. Für eine schnelle Rückmeldung im entpackten Spiel erzeugt `Fehlerbericht.cmd` ein lokales Textformular. Es wird nichts hochgeladen.
 
-Die optionale Revancheprüfung läuft mit `.\runtime\node\node.exe Tools\Serie77.cjs` auf Loopback mit Standardregeln. Für unabhängige Räume stehen `--quick` und `--crates` zur Verfügung. `--all` nimmt alle 13 Karten in die Serie auf. Mit `--gaps` simuliert sie stattdessen einen Ausfall eines Gasts für 10, 40 und 55 Sekunden. Die Messung `Tools\Test-Grafik.ps1` unterstützt `-MitTon` und `-DreiExplosionen`. Bildzeiten ab Eingabefreigabe separat von den ersten Ladebildern auswerten.
+Die optionale Revancheprüfung läuft mit `.\runtime\node\node.exe Tools\Serie77.cjs` auf Loopback mit Standardregeln. Für unabhängige Räume stehen `--quick` und `--crates` zur Verfügung. `--all` nimmt alle 17 Karten in die Serie auf. `--region` spielt Hirnsdorf, Graz, Schloss und Weed Shop nacheinander im selben Raum. Mit `--gaps` simuliert sie stattdessen einen Ausfall eines Gasts für 10, 40 und 55 Sekunden. Die Messung `Tools\Test-Grafik.ps1` unterstützt `-MitTon` und `-DreiExplosionen`. Bildzeiten ab Eingabefreigabe separat von den ersten Ladebildern auswerten.
 
 `.\Tools\Package-Windows.ps1 -TestsOnly` führt in PowerShell die Tests für Match, Szenenübertragung, Stimmen und Kampagne aus. Unreal ist dafür nicht nötig. Der Kampagnentest umfasst alle 32 Missionen. Der Test der Schussfolge startet die echte Windows-Laufzeit mit umgeleiteter Standardein- und -ausgabe. Der Kartentest kontrolliert die Kamerawerte, Geometrie und Positionsdaten mit einer virtuellen Fenstergröße von 3840 × 2160. Hierbei entstehen keine gerenderten Bilder.
 

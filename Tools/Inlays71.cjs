@@ -8,7 +8,7 @@
 // large area uses the saturated red, blue, green or yellow of the four teams.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const N=2048, {sin,cos,abs,min,max,sqrt,PI,floor,round,atan2,pow}=Math;
-const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey"];
+const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop"];
 const clamp=x=>min(1,max(0,x)),mix=(x,y,k)=>x+(y-x)*k;
 const sq=x=>x*x,dist=(x,y)=>sqrt(x*x+y*y),tri=(x,d)=>abs(x-d*floor(x/d+.5));
 const curve=t=>t*t*(3-2*t);
@@ -232,6 +232,85 @@ function draw(name){
      flags(x,y,86,86,0,.26,.10);
      luma(1-.12*clamp(1.5-min(tri(x,43),tri(y,43))));
    }
+ },
+ hirnsdorf(x,y,u,v){
+   // Cart ruts down the feed lane, scattered straw, rows of hooves in the mud.
+   const p=abs(u),q=abs(v);
+   if(p<154){
+     const track=p-52+sin(v*.017)*5;
+     coat(loam,.3*fill(abs(track)-13,8));
+     groove(abs(track)-10,1.3,.2);
+     if(abs(track)<10)groove(tri(v+(track<0?-1:1)*track*.69,17),1,.21);
+     if(p<33) {
+       const dx=abs(u-9*sin(floor((v+18)/36)*2.1)),dy=tri(v,36);
+       coat(umber,.58*fill(dist(abs(dx-4),dy*.57)-3));
+     }
+   }else if(p>272&&p<580&&q<338){
+     planks(y,x,28,133); luma(1+.075*sin(y*.08));
+   }else {
+     const f=noise(x*.018,y*.018);
+     dye(.83+.29*f,.9+.16*f,.79+.13*f);
+   }
+   const i=floor(x/22),j=floor(y/22),a=hash(i,j)*PI;
+   const X=x-22*i-11,Y=y-22*j-11;
+   if(hash(j+3,i)>.64&&p>123)ink(rice,.53*fill(slab(X*cos(a)+Y*sin(a),Y*cos(a)-X*sin(a),7,.76,.5)));
+ },
+ graz(x,y,u,v){
+   // Curved Mur-quay cobbles with pale stone kerbs and riveted bridge decking.
+   const p=abs(u),q=abs(v);
+   if(p<266&&q>370){
+     planks(y,x,17,88); line(abs(q-436)-39,1.6,hemp,.79);
+     if(abs(q-436)>28)ink(umber,.82*fill(dist(tri(x,18),abs(q-436)-33)-1.9));
+   }else if(p<141&&q<221){
+     const d=dist((u+9)*1.7,v);
+     groove(tri(d,23),1.25,.25);
+     line(d-171,2.4,rice,.57);
+   }else if(p>325&&q>288){
+     const j=floor(y/14);
+     groove(tri(x+8*(j%2),16),.69,.13);
+     groove(tri(y+2.7*cos((x+8*(j%2))*PI/8),14),1.1,.29);
+   }else{
+     flags(x,y+5*sin(x*.034),34,24,17,.19,.16);
+     if(q<602)line(p-324,1.5,enamel,.57);
+   }
+ },
+ schloss(x,y,u,v){
+   const d=dist(u,v),p=max(abs(u),abs(v)),q=min(abs(u),abs(v));
+   flags(x,y,58,43,29,.19,.15);
+   // Mosaic compass on the raised centre and a woven runner at each stair.
+   if(d<155){
+     const angle=atan2(v,u),edge=74+25*cos(8*angle);
+     coat(damson,.62*fill(d-edge));
+     line(d-edge,2.8,brass,.94);
+     line(d-116,2,brass,.7);
+     if(d<edge&&d>21)line(d*sin(4*angle),1.6,rice,.53);
+     if(d<19)ink(brass,.85);
+   }else if(q<39&&p>229&&p<519){
+     coat(damson,.86*fill(q-33));weave(x,y,.043);
+     line(q-29,1.3,brass,.71);stitch(q-23,p,hemp,.74);
+   }else {
+     groove(dist(abs(u)-474,abs(v)-474)-111,1.7,.3);
+   }
+ },
+ weedshop(x,y,u,v){
+   const p=abs(u),q=abs(v),edge=slab(p-359,q-223,110,128,26);
+   if(q>406||p>482){
+     flags(x,y,82,82,0,.24,.055);
+     const d=slab(u,v,547,514,59);
+     line(d,2.3,[.27,.91,.70],.88,.55);
+     line(d-9,1.3,[.89,.34,.64],.78,.44);
+   }else if(edge<0){
+     // Plant bench louvers and copper piping.
+     groove(tri(x,19),1,.18);
+     line(edge+10,1.8,brass,.84);
+     if(p<399)groove(tri(y+x*.31,29),1.7,.16);
+   }else if(p<155&&q>78){
+     planks(x,y,39,113);
+     const d=slab(p,q-258,96,63,12);
+     coat([.043,.18,.16],.88*fill(d));
+     line(d+6,1.4,[.38,.93,.72],.8,.26);
+     if(d<-7)weave(x,y,.055);
+   }else groove(tri(y,23),1,.14);
  },
  abbey(x,y,u,v){
    const p=abs(u)-472,q=abs(v)-472,d=dist(u,v),cross=min(abs(u),abs(v)),span=max(abs(u),abs(v));

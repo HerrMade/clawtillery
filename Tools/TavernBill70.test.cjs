@@ -445,7 +445,11 @@ test('chosen kits, missions, other modes and other maps never get the extra paw'
   check('mission in the pub', {mission: 0}, [0, 0]);
   check('another mode in the pub', {mode: 'crown'}, [0, 0]);
   const maps = CT.Levels.list.map(l => l.id).filter(id => id !== 'tavern');
-  assert.equal(maps.length, 12);
+  assert.deepEqual(new Set(maps), new Set([
+    'backyard','kitchen','rooftops','harbor','lounge','market','bath','aquarium','winter','orbit','pirates','abbey',
+    'hirnsdorf','graz','schloss','weedshop'
+  ]));
+  assert.equal(maps.length, new Set(maps).size);
   for (const level of maps) check(level, {level}, [0, 0]);
 
   require('../runtime/core/campaign.js');

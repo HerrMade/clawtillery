@@ -37,6 +37,10 @@ namespace ClawHinterland
     {
         static const FSite Sites[]=
         {
+            {TEXT("hirnsdorf"),5,179,-1.0,.07,.45,.04,.84,.75,false,false,FLinearColor(.52f,.37f,.19f),FLinearColor(.19f,.32f,.08f),FLinearColor(.41f,.48f,.12f),FLinearColor(.7f,.58f,.26f)},
+            {TEXT("graz"),6,181,1.0,.41,.27,.12,.87,.41,false,true,FLinearColor(.46f,.28f,.21f),FLinearColor(.1f,.23f,.16f),FLinearColor(.45f,.34f,.24f),FLinearColor(.64f,.48f,.37f)},
+            {TEXT("schloss"),4,193,-1.0,.57,.21,.33,.79,.43,true,true,FLinearColor(.44f,.39f,.39f),FLinearColor(.12f,.2f,.15f),FLinearColor(.31f,.29f,.22f),FLinearColor(.51f,.46f,.42f)},
+            {TEXT("weedshop"),6,197,1.0,.18,.46,.03,.69,.27,false,true,FLinearColor(.22f,.17f,.26f),FLinearColor(.06f,.19f,.15f),FLinearColor(.2f,.29f,.18f),FLinearColor(.36f,.28f,.29f)},
             {TEXT("pirates"),0,11,1.0,.35,.34,0.0,.72,.7,false,true,FLinearColor(.34f,.25f,.18f),FLinearColor(.09f,.2f,.06f),FLinearColor(.28f,.3f,.12f),FLinearColor(.62f,.5f,.32f)},
             {TEXT("harbor"),1,23,1.0,.4,.2,.25,.8,.5,false,false,FLinearColor(.36f,.33f,.3f),FLinearColor(.13f,.24f,.07f),FLinearColor(.3f,.32f,.16f),FLinearColor(.6f,.54f,.42f)},
             {TEXT("tavern"),2,37,1.0,.45,.4,.35,.75,.65,true,true,FLinearColor(.33f,.22f,.17f),FLinearColor(.16f,.17f,.06f),FLinearColor(.36f,.25f,.13f),FLinearColor(.5f,.38f,.26f)},
