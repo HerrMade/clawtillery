@@ -1985,19 +1985,20 @@
         const a=W/2+[376,0,-254,82][side], patio=new Builder();
         cyl(patio,[a,36,-249],10,10,349,cream);
         cyl(patio,[a,62,-245],24,17,113,'b9663c');
-        for(let j=0;j<14;j++) {
+        if(CT.craft)CT.craft.parasol(patio,[a,466,-315],196,78,0,[c([berry,teal,teal,'8864d8'][side]),c('ffe1a0')]);
+        else for(let j=0;j<14;j++) {
           const pt=(t,r,y)=>[a+cos(t*TAU/14)*r,y,-315+sin(t*TAU/14)*r*.69];
           const shade=c(j%2?[berry,teal,teal,'8864d8'][side]:'ffe1a0');
           patio.tri([a,466,-315],pt(j,203,384),pt(j+1,203,384),shade);
           patio.tri(pt(j,203,384),pt(j+.5,202,352),pt(j+1,203,384),shade);
         }
         tube(patio,[[a,350,-249],[a,465,-315]],9,cream);
-        cyl(patio,[a,172,-247],128,128,19,'fdad59',14);
+        cyl(patio,[a,172,-247],128,128,19,'board:fdad59',14);
         for(const s of [-1,1]) {
           const k=a+175*s;
           for(const t of [-1,1]) box(patio,[k+t*28,85,-214],12,78,14,cream,t*.12);
-          box(patio,[k,130,-214],93,19,80,'59d7cb');
-          box(patio,[k+42*s,193,-213],17,145,78,'59d7cb',-.18*s);
+          box(patio,[k,130,-214],93,19,80,'board:59d7cb');
+          box(patio,[k+42*s,193,-213],17,145,78,'board:59d7cb',-.18*s);
         }
         b.merge(patio,{pos:[0,L,-215]});
       }
@@ -2008,7 +2009,7 @@
         for(let j=0;j<=12;j++) {
           const u=j/12, y=575-116*4*u*(1-u);
           path.push([x+(u-.5)*576,y,-533]);
-          if(j<12) poly(b,[x+(u-.5)*576,y-2,-531],[[-18,0],[18,0],[0,-51]],3,[berry,gold,'57cbdf',cream][j%4],(u-.5)*1.3);
+          if(j<12) poly(b,[x+(u-.5)*576,y-2,-531],[[-18,0],[18,0],[0,-51]],3,'cloth:'+[berry,gold,'57cbdf',cream][j%4],(u-.5)*1.3);
         }
         tube(b,path,3,navy);
         cyl(b,[x-288,6,-533],8,6,574,cream,6);
@@ -2034,7 +2035,8 @@
           box(b,[mid,752+i*394,-990],1104,39,89,cream);
         }
         box(b,[mid,339,-931],1200,48,211,'fffcdf');
-        for(let j=-5;j<=5;j++) {
+        if(CT.craft)CT.craft.awning(b,[mid,1178,-944],1111,36,30,122,[c('d9604c'),c(cream)],11);
+        else for(let j=-5;j<=5;j++) {
           const col=j%2?'fd7761':cream;
           box(b,[mid+j*101,1116,-929],101,119,51,col);
           oval(b,[mid+j*101,1067,-929],[50.6,58,27],col,10,4);
@@ -2045,7 +2047,7 @@
         box(b,[x,831,-983],362,603,256,'267f81');
         box(b,[x,831,-847],326,565,32,'66c6ac');
         box(b,[x,831,-824],268,487,15,'47ac9b');
-        cyl(b,[x+(i%2?-1:1)*101,628,-798],16,16,129,gold);
+        cyl(b,[x+(i%2?-1:1)*101,628,-798],16,16,129,'steel:'+gold);
         box(b,[x,1147,-984],365,45,300,cream);
       });
       across(114,1040,(x,i)=>{
@@ -2073,15 +2075,17 @@
         for(let j=u+91;j<v;j+=184) {
           const a=mid+s*j;
           box(b,[a,132,-347],173,154,26,j%3?'e26a4c':'f38950');
-          box(b,[a,170,-326],76,14,24,cream);
+          box(b,[a,170,-326],76,14,24,'steel:'+cream);
         }
       }
       if(side===1) {
         const x=mid;
-        box(b,[x,541,-730],555,1069,662,'ae384c');
+        if(CT.craft)CT.craft.pillow(b,[x,541,-730],[555,1069,662],46,c('8f2f40'),{seg:32,ring:18});
+        else box(b,[x,541,-730],555,1069,662,'ae384c');
         for(const [y,h] of [[370,634],[887,367]]) {
-          box(b,[x,y,-401],546,h,90,'fa665c');
-          box(b,[x+185,y+20,-328],34,174,55,cream);
+          if(CT.craft)CT.craft.pillow(b,[x,y,-401],[546,h,90],34,c('cf4a45'),{seg:32,ring:18});
+          else box(b,[x,y,-401],546,h,90,'fa665c');
+          box(b,[x+185,y+20,-328],34,174,55,'steel:'+cream);
         }
         for(let i=0;i<5;i++) {
           const y=347+i*139,a=range(-.28,.28),dx=range(-173,45);
@@ -2090,30 +2094,30 @@
         }
       }
       if(side===3) {
-        box(b,[mid,182,-736],554,370,767,navy);
-        box(b,[mid,186,-343],486,193,35,steel);
-        box(b,[mid,181,-317],444,149,25,ink);
+        box(b,[mid,182,-736],554,370,767,'gloss:'+navy);
+        box(b,[mid,186,-343],486,193,35,'steel:'+steel);
+        box(b,[mid,181,-317],444,149,25,'gloss:'+ink);
         for(let j=-2;j<=2;j++) {
-          oval(b,[mid+j*100,319,-327],[29,29,21],cream);
+          oval(b,[mid+j*100,319,-327],[29,29,21],'gloss:'+cream);
           box(b,[mid+j*100,330,-304],8,18,6,berry,j*.51);
         }
-        box(b,[mid,243,-285],479,23,37,cream);
-        box(b,[mid,376,-736],555,23,768,steel);
+        box(b,[mid,243,-285],479,23,37,'steel:'+cream);
+        box(b,[mid,376,-736],555,23,768,'steel:'+steel);
         for(const s of [-1,1])for(const z of [-566,-874]) {
           cyl(b,[mid+s*132,386,z],104,104,13,ink,12);
           hoop(b,[mid+s*132,401,z],77,8,berry);
         }
-        box(b,[mid,646,-817],642,69,498,'266572');
-        box(b,[mid,868,-958],264,411,273,steel);
+        box(b,[mid,646,-817],642,69,498,'gloss:266572');
+        box(b,[mid,868,-958],264,411,273,'steel:'+steel);
       }
     });
     layer('pendant lights',b=>{
       for(const s of [-1,1]) {
         const x=mid+s*(mid+74);
         cyl(b,[x,884,-474],8,8,tall-884,ink,7);
-        cyl(b,[x,831,-474],38,33,81,gold);
-        cyl(b,[x,758,-474],135,52,119,side%2?teal:berry,14);
-        hoop(b,[x,759,-474],134,8,cream);
+        cyl(b,[x,831,-474],38,33,81,'steel:'+gold);
+        cyl(b,[x,758,-474],135,52,119,'gloss:'+(side%2?teal:berry),14);
+        hoop(b,[x,759,-474],134,8,'gloss:'+cream);
         oval(b,[x,746,-474],[64,53,64],'fff0ad',10,5);
       }
     },.23);
@@ -2121,21 +2125,21 @@
       const utensils=new Builder();
       function setting(b,x) {
         const a=x+93;
-        b.lathe([[12,171],[91,171],[147,213],[193,295],[190,306],[165,297],[50,201]],c('239da3'),{pos:[a,0,-353],seg:16});
-        hoop(b,[a,299,-353],185,11,cream,[0,0,0],16);
+        b.lathe([[12,171],[91,171],[147,213],[193,295],[190,306],[165,297],[50,201]],c('gloss:239da3'),{pos:[a,0,-353],seg:16});
+        hoop(b,[a,299,-353],185,11,'gloss:'+cream,[0,0,0],16);
         for(let j=0;j<9;j++) {
           const t=j*2.4, r=j<6?112:57, p=[a+cos(t)*r,j<6?308:392,-354+sin(t)*r*.85];
-          oval(b,p,[61,61,57],[berry,gold,'94cb3a'][j%3],10,6);
+          oval(b,p,[61,61,57],'gloss:'+[berry,gold,'94cb3a'][j%3],10,6);
           cyl(b,[p[0],p[1]+52,p[2]],6,4,36,ink,6,.22);
           oval(b,[p[0]+19,p[1]+76,p[2]],[26,9,12],'4b934b');
         }
         const u=x+491;
-        cyl(b,[u,168,-390],85,106,237,'ea6954',14);
-        hoop(b,[u,404,-390],105,10,cream);
+        cyl(b,[u,168,-390],85,106,237,'gloss:ea6954',14);
+        hoop(b,[u,404,-390],105,10,'gloss:'+cream);
         for(let j=-1;j<=1;j++) {
           const p=[u+j*127,693+j*57,-390];
           tube(b,[[u+j*27,320,-390],p],14,'b97842',8);
-          if(j) oval(b,p,[58,99,21],j>0?'efb355':steel,10,6);
+          if(j) oval(b,p,[58,99,21],j>0?'efb355':'steel:'+steel,10,6);
           else {
             box(b,p,95,170,23,navy);
             for(let k=-1;k<=1;k++) box(b,[u+k*24,713,-377],11,104,6,steel);
@@ -2143,8 +2147,8 @@
         }
         for(let j=0;j<2;j++) {
           const h=213-j*59, v=x-315+j*151;
-          cyl(b,[v,169,-339],69,69,h,j?'d48447':'f0af58',12);
-          cyl(b,[v,164+h,-339],75,75,31,j?teal:berry,12);
+          cyl(b,[v,169,-339],69,69,h,j?'gloss:d48447':'gloss:f0af58',12);
+          cyl(b,[v,164+h,-339],75,75,31,'steel:'+(j?teal:berry),12);
           box(b,[v,168+h*.54,-271],90,74,7,cream);
           fishBadge(b,[v,168+h*.54,-265],j?teal:berry,12);
         }
@@ -2152,17 +2156,20 @@
       if(side===2){
         // A striped cocoa mug and a stack of chocolate chip biscuits.
         const x=mid-271,z=-663;
-        cyl(b,[x,257,z],138,163,269,teal,20);
-        for(let i=0;i<3;i++)cyl(b,[x,295+i*79,z],143+i*7.5,145+i*7.5,21,cream,20);
-        hoop(b,[x,525,z],158,12,cream,[0,0,0],20);
-        cyl(b,[x,524,z],148,148,5,'733d36',20);
-        hoop(b,[x-152,404,z],85,23,teal,[PI/2,0,0]);
+        cyl(b,[x,257,z],138,163,269,'gloss:'+teal,20);
+        for(let i=0;i<3;i++)cyl(b,[x,295+i*79,z],143+i*7.5,145+i*7.5,21,'gloss:'+cream,20);
+        hoop(b,[x,525,z],158,12,'gloss:'+cream,[0,0,0],20);
+        cyl(b,[x,524,z],148,148,5,'gloss:733d36',20);
+        hoop(b,[x-152,404,z],85,23,'gloss:'+teal,[PI/2,0,0]);
         for(let i=0;i<4;i++)cyl(b,[x+70*cos(i*2),524,z+70*sin(i*2)],29,29,25,cream,8);
         const u=mid+219;
-        cyl(b,[u,257,z],168,232,41,cream,18);hoop(b,[u,299,z],211,10,berry,[0,0,0],20);
+        cyl(b,[u,257,z],168,232,41,'gloss:'+cream,18);hoop(b,[u,299,z],211,10,'gloss:'+berry,[0,0,0],20);
         for(let j=0;j<4;j++) {
           const a=u+range(-35,35),y=296+39*j;
-          cyl(b,[a,y,z],132,127,39,j%2?'c97937':'ed9b47',14);
+          // Baked rounds with a cracked top instead of plain discs.
+          if(CT.craft)CT.craft.turned(b,[a,y,z],[[112,0],[127,5],[134,16],[131,28],[116,37],[70,41],[0,42]],c(j%2?'b87a45':'d29a5c'),{seg:40,kind:4,
+            flute:t=>1+.018*sin(5*t+j)+.012*sin(11*t+2*j),paint:(q,t,v)=>q.map(k=>k*(v<.3?.72:.92+.12*sin(7*t+9*v+j)))});
+          else cyl(b,[a,y,z],132,127,39,j%2?'c97937':'ed9b47',14);
           for(let i=0;i<11;i++) {
             const r=i<8?106:57,t=i*2.39;
             oval(b,[a+r*cos(t),y+38,z+r*sin(t)],[16,12,17],'643342',6,3,true);
@@ -2234,7 +2241,7 @@
           if(side===2&&i===0) {
             // Neon fishmonger sign and its roof supports.
             for(const s of [-1,1])box(b,[x+s*111,h+117,z-73],13,228,15,steel);
-            box(b,[x,h+211,z-54],375,195,36,'222247');
+            box(b,[x,h+211,z-54],375,195,36,'metal:222247');
             for(const s of [-1,1]) {
               box(lights,[x,h+211+s*90,z-31],369,7,6,rose);
               box(lights,[x+s*181,h+211,z-31],7,181,6,rose);
@@ -2250,7 +2257,7 @@
           for(const s of [-1,1]) cyl(b,[cx+s*19,h+111,z-49],14,17,45,'af6364',8);
           if(i%2) {
             const a=x-67;
-            cyl(b,[a,h,z-45],4,3,200,steel,6);
+            cyl(b,[a,h,z-45],4,3,200,'steel:'+steel,6);
             for(let j=0;j<4;j++) box(b,[a,h+189-j*24,z-45],126-j*17,5,6,steel,.14);
           } else {
             const a=x-63;
@@ -2264,16 +2271,16 @@
     }
     if(!side)layer('suspension bridge',b=>{
       const z=-1190,span=1100;
-      box(b,[mid,264,z],3300,55,181,'783b67');
+      box(b,[mid,264,z],3300,55,181,'metal:783b67');
       for(const end of [-1,1])box(b,[mid+end*1623,130,z],102,330,197,'76405f');
       for(const s of [-1,1]){
         const x=mid+s*span/2;
         for(const t of [-1,1]){
-          box(b,[x,369,z+t*75],81,834,61,'b34c69');
-          box(b,[x,784,z+t*75],103,26,82,'ff916c');
+          box(b,[x,369,z+t*75],81,834,61,'metal:b34c69');
+          box(b,[x,784,z+t*75],103,26,82,'metal:ff916c');
           oval(lights,[x,812,z+t*75],[14,20,14],berry);
         }
-        for(const y of [81,481,672])box(b,[x,y,z],76,55,206,'96446d');
+        for(const y of [81,481,672])box(b,[x,y,z],76,55,206,'metal:96446d');
       }
       for(const t of [-1,1])for(let i=-1;i<=1;i++) {
         const path=[];
@@ -2351,6 +2358,11 @@
     layer('sailboats',b=>{
       across(739,638,(x,i)=>{
         const boat=new Builder(), z=range(-1175,-738), h=range(248,455), a=0;
+        if(CT.craft){
+          CT.craft.sloop(boat,level,h,c(i%2?'2c4368':'a8434a'),c(i%2?'d98a5c':'d9e0dc'),c(berry));
+          b.merge(boat,{pos:[x+range(-92,92),0,z],rot:[0,range(-.63,.63),0]});
+          return;
+        }
         poly(boat,[a,level,0],[[-206,72],[194,72],[148,-6],[-130,-6]],114,i%2?navy:'ad444c');
         box(boat,[a-5,level+65,0],392,15,122,cream);
         box(boat,[a,level+99,0],133,51,94,'eda552');
@@ -2368,10 +2380,10 @@
       for(let j=0;j<5;j++) cyl(b,[tower,level+48+88*j,-521],103-10*j,93-10*j,88,'plaster:'+(j%2?'da4943':cream),14);
       cyl(b,[tower,level+487,-521],83,83,21,navy,14);
       for(const s of [-1,1]) {
-        box(b,[tower+46*s,level+548,-521],9,93,13,navy);
-        box(b,[tower,level+548,-521+46*s],9,93,13,navy);
+        box(b,[tower+46*s,level+548,-521],9,93,13,'steel:'+navy);
+        box(b,[tower,level+548,-521+46*s],9,93,13,'steel:'+navy);
       }
-      cyl(b,[tower,level+589,-521],87,11,63,'c84543',14);
+      cyl(b,[tower,level+589,-521],87,11,63,'gloss:c84543',14);
       cyl(b,[tower,level+648,-521],7,6,44,navy,8);
       for(let i=0;i<3;i++) box(b,[tower,level+109+i*159,-418-i*19],23,49,12,navy);
     });
@@ -2392,7 +2404,7 @@
           const ring=new Builder();
           for(let j=0;j<24;j++){
             const p=t=>[39*cos(t*PI/12),39*sin(t*PI/12),0];
-            tube(ring,[p(j),p(j+1)],11,j%6<3?cream:berry,7);
+            tube(ring,[p(j),p(j+1)],11,'gloss:'+(j%6<3?cream:berry),7);
           }
           wharf.merge(ring,{pos:[x,level+46,-195]});
         }

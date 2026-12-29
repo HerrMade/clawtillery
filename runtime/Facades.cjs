@@ -5,8 +5,8 @@
 // grade. Nothing here touches the ground, the cats or anything that can be hit.
 const {MeshBuilder,V3,M4}=CT3D;
 const {sin,cos,abs,min,max,floor,round,hypot,PI}=Math,TAU=2*PI;
-// The same order as the wall pictures in Tools/BuildMaterials.py. Glass has no picture.
-const KINDS={brick:1,roof:2,board:3,plaster:4,block:5,leaf:6,glass:7};
+// The same order as the wall pictures in Tools/BuildMaterials.py. Glass, gloss (lacquer, icing) and bare steel have no picture.
+const KINDS={brick:1,roof:2,board:3,plaster:4,block:5,leaf:6,cloth:7,metal:8,rock:9,glass:10,gloss:11,steel:12};
 // A wall picture spans 128 units and holds ten boards. ClawStage.cpp splits the packed colours again.
 const SPAN=128,BOARD=SPAN/10,STEP=4;
 const clamp=(x,a,b)=>min(b,max(a,x));
@@ -28,16 +28,31 @@ const place=o=>{
   return {turn,at:v=>{const q=turn(v);return [q[0]+p[0],q[1]+p[1],q[2]+p[2]];},seed:dice(p[0],p[1],p[2])};
 };
 const plain={};
-for(const name of ['tri','box','cylinder','sphere','torus','tube','extrude'])plain[name]=MeshBuilder.prototype[name];
+for(const name of ['tri','box','cylinder','sphere','torus','tube','extrude','lathe'])plain[name]=MeshBuilder.prototype[name];
 
 // Triangle with a given place on the wall for every corner. Turned over if it faces away from n.
-function clad(b,points,normals,colour,kind,marks) {
-  const s0=start(...marks.map(m=>m[0])),t0=start(...marks.map(m=>m[1]));
-  const face=V3.cross(V3.sub(points[1],points[0]),V3.sub(points[2],points[0]));
-  const order=V3.dot(face,V3.add(normals[0],V3.add(normals[1],normals[2])))<0?[0,2,1]:[0,1,2];
-  for(const i of order)b.vert(points[i],normals[i],kind?pack(colour,kind,marks[i][0]-s0,marks[i][1]-t0):colour);
+// colours gives every corner its own colour. A stage has some hundred thousand of these, so nothing is allocated here.
+function clad(b,[A,B,C],[k,l,m],colour,kind,marks,colours) {
+  const ax=B[0]-A[0],ay=B[1]-A[1],az=B[2]-A[2],bx=C[0]-A[0],by=C[1]-A[1],bz=C[2]-A[2];
+  const away=(ay*bz-az*by)*(k[0]+(l[0]+m[0]))+(az*bx-ax*bz)*(k[1]+(l[1]+m[1]))+(ax*by-ay*bx)*(k[2]+(l[2]+m[2]))<0;
+  const [P,Q,R]=marks,s0=kind?floor(min(P[0],Q[0],R[0])/SPAN)*SPAN:0,t0=kind?floor(min(P[1],Q[1],R[1])/SPAN)*SPAN:0;
+  corner(b.v,A,k,colours?colours[0]:colour,kind,P,s0,t0);
+  if(away)corner(b.v,C,m,colours?colours[2]:colour,kind,R,s0,t0);
+  corner(b.v,B,l,colours?colours[1]:colour,kind,Q,s0,t0);
+  if(!away)corner(b.v,C,m,colours?colours[2]:colour,kind,R,s0,t0);
+}
+function corner(v,p,n,c,kind,mark,s0,t0) {
+  if(kind)v.push(p[0],p[1],p[2],n[0],n[1],n[2],min(c[0],1)+2*kind,min(c[1],1)+2*round((mark[0]-s0)*STEP),min(c[2],1)+2*round((mark[1]-t0)*STEP));
+  else v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);
 }
 const none=[[0,0],[0,0],[0,0]];
+// Round shapes have no place on a wall picture. Kinds without a picture only need their number.
+function coated(b,col,draw) {
+  const from=b.v.length,kind=KINDS[col.kind]||0;
+  draw();
+  if(kind>=KINDS.glass)for(let i=from+6;i<b.v.length;i+=9)if(b.v[i]<2)b.v[i]=min(b.v[i],1)+2*kind;
+  return b;
+}
 // Boards run along the longer side of a surface. Anything narrow is cut from a single board.
 function grain(width,seed) {
   const board=floor(seed*10),shift=seed*977%SPAN;
@@ -122,17 +137,20 @@ const craft={
   },
   sphere(r,col,o) {
     const s=o?.scale,reach=r*(Array.isArray(s)?max(...s):s||1),fine=reach>150?[30,18]:reach>40?[20,12]:reach>14?[14,9]:reach>4?[9,6]:[0,0];
-    return plain.sphere.call(this,r,col,{...o,seg:max(o?.seg||14,fine[0]),ring:max(o?.ring||10,fine[1])});
+    return coated(this,col,()=>plain.sphere.call(this,r,col,{...o,seg:max(o?.seg||14,fine[0]),ring:max(o?.ring||10,fine[1])}));
   },
   torus(R,r,col,o) {
-    return plain.torus.call(this,R,r,col,{...o,seg:max(o?.seg||18,R>=60?40:R>=25?24:0),ring:max(o?.ring||8,r>=8?10:0)});
+    return coated(this,col,()=>plain.torus.call(this,R,r,col,{...o,seg:max(o?.seg||18,R>=60?40:R>=25?24:0),ring:max(o?.ring||8,r>=8?10:0)}));
   },
   tube(path,radius,col,o) {
-    return plain.tube.call(this,path,radius,col,{...o,seg:max(o?.seg||8,max(...[radius].flat())>=8?12:0)});
+    return coated(this,col,()=>plain.tube.call(this,path,radius,col,{...o,seg:max(o?.seg||8,max(...[radius].flat())>=8?12:0)}));
+  },
+  lathe(profile,col,o) {
+    return coated(this,col,()=>plain.lathe.call(this,profile,col,{...o,seg:max(o?.seg||16,32)}));
   },
   extrude(poly,depth,col,o) {
     const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),wide=max(...xs)-min(...xs),tall=max(...ys)-min(...ys);
-    if(o?.scale||col.kind||max(wide,tall)<14||!woody(col))return plain.extrude.call(this,poly,depth,col,o);
+    if(o?.scale||col.kind||max(wide,tall)<14||!woody(col))return coated(this,col,()=>plain.extrude.call(this,poly,depth,col,o));
     // One board per picket or plank, sawn to the outline.
     const from=this.v.length,upright=tall>=wide,lay=grain(upright?wide:tall,place(o).seed);
     const p=o?.pos||[0,0,0],R=M4.rot3(o?.rot||[0,0,0]),mid=[(max(...xs)+min(...xs))/2,(max(...ys)+min(...ys))/2];
@@ -313,6 +331,8 @@ const land={
     },64,24);
   }
 };
+
+Object.assign(land,require('./Showpieces.cjs')({KINDS,clad,dice,noise,cloud,ridge,smooth,blend,lit,clamp}));
 
 let open=false;
 // Runs one part of the core with the calls above. Other builders of the core never see them.

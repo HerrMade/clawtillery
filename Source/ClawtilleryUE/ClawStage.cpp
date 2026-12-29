@@ -1400,7 +1400,7 @@ namespace ClawSky
             {TEXT("backyard"),TEXT("Day"),FLinearColor(1.03f,1.01f,.95f),.95f,.35f},
             {TEXT("kitchen"),TEXT("Day"),FLinearColor(1.05f,1.f,.93f),.9f,.3f},
             {TEXT("bath"),TEXT("Day"),FLinearColor(1.02f,.97f,1.05f),.92f,.3f},
-            {TEXT("aquarium"),TEXT("Day"),FLinearColor(.9f,1.04f,1.06f),.9f,.35f},
+            {TEXT("aquarium"),TEXT("Lagoon"),FLinearColor(1.f,1.f,1.f),.9f,.35f},
             {TEXT("rooftops"),TEXT("Night"),FLinearColor(1.11f,.86f,1.02f),1.68f,1.9f},
             {TEXT("market"),TEXT("Night"),FLinearColor(1.1f,.95f,1.08f),2.f,2.2f},
             {TEXT("winter"),TEXT("Night"),FLinearColor(.92f,1.04f,1.08f),2.2f,2.2f},
@@ -1412,8 +1412,20 @@ namespace ClawSky
             {TEXT("sunset"),TEXT("Sunset"),FLinearColor(1.04f,.97f,.97f),1.1f,1.3f},
             {TEXT("night"),TEXT("Night"),FLinearColor(1.05f,.92f,1.05f),1.8f,2.f},
         };
+        // The reef lies under water at every hour, so its missions only change the light.
+        static const FMood Depths[]=
+        {
+            {TEXT("day"),TEXT("Lagoon"),FLinearColor(1.f,1.f,1.f),.92f,.35f},
+            {TEXT("sunset"),TEXT("Lagoon"),FLinearColor(1.16f,.9f,.84f),.74f,.5f},
+            {TEXT("night"),TEXT("Lagoon"),FLinearColor(.62f,.8f,1.2f),.42f,.5f},
+        };
         const FMood* Own=&Moods[0];
         for (const FMood& Mood:Moods) if (Level.Contains(Mood.Site)) {Own=&Mood;break;}
+        if (FCString::Strcmp(Own->Image,TEXT("Lagoon"))==0)
+        {
+            for (const FMood& Mood:Depths) if (Hour==Mood.Site) return Mood;
+            return *Own;
+        }
         for (const FMood& Mood:Hours) if (Hour==Mood.Site && FCString::Strcmp(Mood.Image,Own->Image)!=0) return Mood;
         return *Own;
     }
@@ -1453,7 +1465,10 @@ namespace ClawSky
         static const FPlate Sunset{FLinearColor(1.f,1.f,1.f),1.f,1.f,1.f,1.7,0.0};
         static const FPlate Day{FLinearColor(1.f,1.f,1.f),.88f,.6f,1.14f,1.7,0.0};
         static const FPlate Night{FLinearColor(1.2f,.64f,1.12f),.4f,.6f,4.2f,2.2,135.0};
+        // Tools/RenderLagoon.py paints with the same bend.
+        static const FPlate Lagoon{FLinearColor(1.f,1.f,1.f),.95f,.7f,1.1f,1.7,0.0};
         if (FCString::Strcmp(Mood.Image,TEXT("Night"))==0) return Night;
+        if (FCString::Strcmp(Mood.Image,TEXT("Lagoon"))==0) return Lagoon;
         return FCString::Strcmp(Mood.Image,TEXT("Day"))==0 ? Day : Sunset;
     }
 }
