@@ -322,6 +322,18 @@ private:
     void DressMap(UMaterialInstanceDynamic* Paint) const;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sparks;
     TMap<uint32, FClawSlot> Parts;
+    // Parts that left the picture, complete with fur and paint, oldest first in ParkedIds. The lens
+    // hides whole cats and groups of props and shows them again moments later. Building a hundred components
+    // in one frame is a visible hitch, moving them back is not.
+    TMap<uint32, FClawSlot> Parked;
+    TArray<uint32> ParkedIds;
+    int64 ParkedVerts = 0;
+    bool Park(uint32 Id, FClawSlot& Slot);
+    bool Unpark(uint32 Id);
+    void Evict(uint32 Id);
+    void TrimParked();
+    static int64 VertsOf(const FClawSlot& Slot);
+    void Raze(FClawSlot& Slot);
     FClawPace Pace;
     // Ids of the parts that are under way. Resting parts and terrain are never touched.
     TArray<uint32> Movers;
