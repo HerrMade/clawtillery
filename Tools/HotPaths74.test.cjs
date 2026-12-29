@@ -110,6 +110,23 @@ function watch(scene) {
      if(['shard','flash'].includes(a.kind))parts.set(a.n,a);
    }
    now.records=plain.filter(({n})=>!legacy.has(n)&&n.mesh?.count&&!(n.alpha<.06)).map(d=>plainRecord(scene,d,veils,rest[0],parts.get(d.n)));
+    // The full scene packet also holds the heavy Ultra sets behind the lens.
+    // Reconstruct them from the hierarchy, independently of Scene.resident and
+    // of the encoded flags. A resident may not leak into the visible picture.
+    if(scene.quality==='ultra'){
+      function behind(node,hidden){
+        if(!node)return;
+        hidden=hidden||!node.visible;
+        if(hidden && node.mesh?.data?.byteLength>=1048576 && node.alpha>=.06 &&
+           /^(distant set|local express|painted miniatures)$/.test(node.name)){
+          const ref=plainRecord(scene,{n:node,m:node.worldMatrix()},veils,rest[0]);
+          ref.flags|=1<<17;
+          now.records.push(ref);
+        }
+        for(const child of node.children)behind(child,hidden);
+      }
+      for(const root of v.roots)behind(root,false);
+    }
     return veils;
   };
   return now;
