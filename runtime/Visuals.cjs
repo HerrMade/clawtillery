@@ -146,14 +146,15 @@ function clearFlight(view,{props,decals},hide=n=>{n.visible=false;}) {
     }))hide(n);
   }
 }
-// A thrown cat is past a bottle within a few pictures, and the bottle blinked. What made way for her comes back
-// after it has been out of the way for this many seconds, also when the lens has left her by then. A lens that
-// jumps, or the map, shows another place where nothing has to be missing.
+// A cat is past a bottle within a few pictures, walking or thrown, and the bottle blinked. What made way for her,
+// here or in the core, comes back after it has been out of the way for this many seconds, also when the lens has
+// left her by then. A lens that jumps, or the map, shows another place where nothing has to be missing.
 const AWAY={hold:.6,cut:90};
 function keepAway(view,scene) {
   const {clock,camera:{pos}}=view,away=scene.away||=new Map(),last=scene.lens||pos;
   scene.lens=[...pos];
   if(view.overview||Math.hypot(...pos.map((v,i)=>v-last[i]))>AWAY.cut)away.clear();
+  for(const n of [...scene.props.map(p=>p.children[0]),...scene.decals])if(!n.visible)away.set(n,clock);
   clearFlight(view,scene,n=>{n.visible=false;away.set(n,clock);});
   for(const [n,since] of away) {
     if(clock-since<AWAY.hold)n.visible=false;

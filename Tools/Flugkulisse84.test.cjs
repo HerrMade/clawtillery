@@ -57,11 +57,11 @@ test('Scenery that made way does not blink',()=>{
   const i=props.findIndex(p=>sim.terrain.solid(p.x,p.y-4,p.z)),p=props[i],node=scene.props[i].children[0];
   const y=p.y+Math.min(p.h*.5,30),lens=[p.x-p.r-60,y,p.z];
   // Only the part of the update that clears the way, from a lens that stands still.
-  const show=(dt,hidden,{mode='knockback',pos=lens,overview=false}={})=>{
+  const show=(dt,hidden,{mode='knockback',pos=lens,overview=false,core=true}={})=>{
     view.clock+=dt;view.overview=overview;view.camera.pos=[...pos];
     Object.assign(cat,{x:p.x+p.r+40,y:y-4,z:p.z+(hidden?0:120),alive:true});
     Object.assign(view.director,{mode,knocked:cat.id});
-    node.visible=true;keepAway(view,scene);
+    node.visible=core;keepAway(view,scene);
     return node.visible;
   };
   assert.equal(show(0,false),true);
@@ -71,6 +71,11 @@ test('Scenery that made way does not blink',()=>{
   assert.equal(show(1,false),true,'comes back');
   assert.equal(show(1/60,true),false);
   assert.equal(show(1/60,false,{overview:true}),true,'the map shows everything');
+  // The core clears the way to the cat whose turn it is. That must not blink either.
+  assert.equal(show(1,false,{mode:'follow'}),true);
+  assert.equal(show(1/60,false,{mode:'follow',core:false}),false);
+  assert.equal(show(.3,false,{mode:'follow'}),false,'the way is free for a moment');
+  assert.equal(show(.4,false,{mode:'follow'}),true);
   assert.equal(show(1/60,true),false);
   assert.equal(show(1/60,false,{pos:[lens[0]-200,...lens.slice(1)]}),true,'a cut shows another place');
 });
