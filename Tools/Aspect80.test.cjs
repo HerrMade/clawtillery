@@ -28,3 +28,9 @@ test('the picture keeps the field of view of the simulation in every window',()=
 test('the camera does not letterbox the picture',()=>{
   assert.match(stage,/bConstrainAspectRatio=false/);
 });
+
+test('a cat is in the first picture after a cut',()=>{
+  // Queries of the picture before would still hide what the old view had covered.
+  const system=engine.split(/^(?=\[)/m).find(s=>s.startsWith('[SystemSettings]'))||'';
+  assert.deepEqual([...system.matchAll(/^r\.AllowOcclusionQueries=(.*)$/gm)].map(m=>m[1].trim()),['0']);
+});
