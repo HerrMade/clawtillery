@@ -1382,6 +1382,49 @@ void AClawStage::PoseFaces(const FJsonObject& Frame)
     }
 }
 
+// Soot after a blast and water after a bath, see "worn" in Scene.cjs. The list names every stained part, so a part
+// that is missing from it is clean again.
+void AClawStage::StainCoats(const FJsonObject& Frame)
+{
+    struct FStain { uint32 Id; float Wear; };
+    static_assert(sizeof(FStain)==8,"Stain protocol mismatch");
+    FString Data;
+    TArray<uint8> Bytes;
+    TMap<uint32,float> Stains;
+    if (Frame.TryGetStringField(TEXT("worn"),Data) && FBase64::Decode(Data,Bytes) && Bytes.Num()%sizeof(FStain)==0)
+        for (int32 K=0;K<Bytes.Num();K+=sizeof(FStain))
+        {
+            FStain Stain;
+            FMemory::Memcpy(&Stain,Bytes.GetData()+K,sizeof(Stain));
+            // Fixed steps skip invisible changes.
+            if (FMath::IsFinite(Stain.Wear)) Stains.Add(Stain.Id,FMath::RoundToFloat(64.f*FMath::Clamp(Stain.Wear,-1.f,1.f))/64.f);
+        }
+    const auto Write=[](UMaterialInstanceDynamic& Paint,float Wear)
+    {
+        Paint.SetScalarParameterValue(TEXT("Soot"),FMath::Max(0.f,Wear));
+        Paint.SetScalarParameterValue(TEXT("Soak"),FMath::Max(0.f,-Wear));
+    };
+    for (auto& Pair:Parts)
+    {
+        FClawSlot& Slot=Pair.Value;
+        if (!Slot.Paint || !(Slot.Flags&16u) || Slot.Look!=Fur.Get()) continue;
+        const float Wear=Stains.FindRef(Pair.Key);
+        const bool bNew=Slot.Wear!=Wear;
+        if (bNew) Write(*Slot.Paint,Wear);
+        Slot.Wear=Wear;
+        if (!Slot.Fuzz) continue;
+        // Clean fibres share one material. The first stain gives them their own.
+        auto* Hair=Cast<UMaterialInstanceDynamic>(Slot.Fuzz->GetMaterial(0));
+        if (!Hair && Wear!=0.f && Strand)
+        {
+            Hair=UMaterialInstanceDynamic::Create(Strand,Slot.Fuzz);
+            Slot.Fuzz->SetMaterial(0,Hair);
+            Write(*Hair,Wear);
+        }
+        else if (Hair && bNew) Write(*Hair,Wear);
+    }
+}
+
 bool AClawStage::DrawSparks(const FString& Data)
 {
     if (Data.IsEmpty()){Sparks->SetVisibility(false);return true;}
@@ -2069,6 +2112,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             Slot.Tide=-1.e30f;
             // A fresh instance starts at the neutral zero defaults of M_Coat.
             for (float& Value:Slot.Face) Value=0.f;
+            Slot.Wear=0.f;
             Slot.bCoat=false;
             if (R.Flags&1)
             {
@@ -2144,6 +2188,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
     }
     if (!bLow) PoseFaces(*Frame);
     GroomCats(Pos,Vertical,bLow ? 0. : Grade==TEXT("medium") ? .4 : Grade==TEXT("high") ? .7 : 1.,bShallow);
+    if (!bLow) StainCoats(*Frame);
     // Low portraits have no depth of field, so ask for the focus itself.
     MarkCrews(*Frame,Pos,Vertical,Focus>0.);
     PinBill(*Frame);
