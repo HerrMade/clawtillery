@@ -31,11 +31,19 @@ const plain={};
 for(const name of ['tri','box','cylinder','sphere','torus','tube','extrude','lathe'])plain[name]=MeshBuilder.prototype[name];
 
 // Triangle with a given place on the wall for every corner. Turned over if it faces away from n.
-function clad(b,points,normals,colour,kind,marks) {
-  const s0=start(...marks.map(m=>m[0])),t0=start(...marks.map(m=>m[1]));
-  const face=V3.cross(V3.sub(points[1],points[0]),V3.sub(points[2],points[0]));
-  const order=V3.dot(face,V3.add(normals[0],V3.add(normals[1],normals[2])))<0?[0,2,1]:[0,1,2];
-  for(const i of order)b.vert(points[i],normals[i],kind?pack(colour,kind,marks[i][0]-s0,marks[i][1]-t0):colour);
+// colours gives every corner its own colour. A stage has some hundred thousand of these, so nothing is allocated here.
+function clad(b,[A,B,C],[k,l,m],colour,kind,marks,colours) {
+  const ax=B[0]-A[0],ay=B[1]-A[1],az=B[2]-A[2],bx=C[0]-A[0],by=C[1]-A[1],bz=C[2]-A[2];
+  const away=(ay*bz-az*by)*(k[0]+(l[0]+m[0]))+(az*bx-ax*bz)*(k[1]+(l[1]+m[1]))+(ax*by-ay*bx)*(k[2]+(l[2]+m[2]))<0;
+  const [P,Q,R]=marks,s0=kind?floor(min(P[0],Q[0],R[0])/SPAN)*SPAN:0,t0=kind?floor(min(P[1],Q[1],R[1])/SPAN)*SPAN:0;
+  corner(b.v,A,k,colours?colours[0]:colour,kind,P,s0,t0);
+  if(away)corner(b.v,C,m,colours?colours[2]:colour,kind,R,s0,t0);
+  corner(b.v,B,l,colours?colours[1]:colour,kind,Q,s0,t0);
+  if(!away)corner(b.v,C,m,colours?colours[2]:colour,kind,R,s0,t0);
+}
+function corner(v,p,n,c,kind,mark,s0,t0) {
+  if(kind)v.push(p[0],p[1],p[2],n[0],n[1],n[2],min(c[0],1)+2*kind,min(c[1],1)+2*round((mark[0]-s0)*STEP),min(c[2],1)+2*round((mark[1]-t0)*STEP));
+  else v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);
 }
 const none=[[0,0],[0,0],[0,0]];
 // Round shapes have no place on a wall picture. Kinds without a picture only need their number.
