@@ -223,7 +223,7 @@
   {"find": "plaque(banner,0,0,0,363,174,19,ink);\n      plaque(banner,0,0,14,338,150,12,'f1cc59');",
    "replace": "plaque(banner,0,0,0,363,174,19,'metal:'+ink);\n      plaque(banner,0,0,14,338,150,12,'gloss:f1cc59');"},
   {"find": "        plaque(b,X,y,-251,336,81,143,c);\n",
-   "replace": "        if(CT.craft)CT.craft.pillow(b,[X,y,-251],[336,81,143],30,rgb(c),{seg:24,ring:12});\n        else plaque(b,X,y,-251,336,81,143,c);\n"},
+   "replace": "        if(CT.craft){CT.craft.towel(b,[X,y,-251],[336,81,143],rgb(c));continue;}\n        plaque(b,X,y,-251,336,81,143,c);\n"},
   {"find": "        ball(shoal,[x,y,0],[69,56,66],['f96b9f','b487f6','fb8761'][k],12,7);\n        for(let j=-2;j<=2;j++){",
    "replace": "        if(CT.craft)CT.craft.jelly(shoal,[x,y,0],60,rgb(['c8578a','7f63c9','d0704f'][k]),rgb(['ffd9e6','e2d4ff','ffe0c4'][k]),k+i);\n        else ball(shoal,[x,y,0],[69,56,66],['f96b9f','b487f6','fb8761'][k],12,7);\n        for(let j=-2;j<=2&&!CT.craft;j++){"},
   {"find": "        const X=k*221,Y=H+51;\n        cone(b,[X,H-16,-237],80,70,95,'7966a9',8);\n",
@@ -239,5 +239,17 @@
   {"find": "      const X=s*385,Z=i%2?-82:-158;\n",
    "replace": "      const X=s*385,Z=i%2?-82:-158;\n      if(CT.craft){CT.craft.snowman(b,[X,H,Z],[rgb('eef6ff'),rgb(berry),rgb('274b52')]);continue;}\n"},
   {"find": "    band(b,[0,223,-27],41,12,pine,face,20);\n    for(let k=0;k<12;k++)ball(b,[41*cos",
-   "replace": "    if(CT.craft)CT.craft.wreath(b,[0,223,-22],41,rgb(berry),rgb(gold));\n    else band(b,[0,223,-27],41,12,pine,face,20);\n    if(!CT.craft)for(let k=0;k<12;k++)ball(b,[41*cos"}
+   "replace": "    if(CT.craft)CT.craft.wreath(b,[0,223,-22],41,rgb(berry),rgb(gold));\n    else band(b,[0,223,-27],41,12,pine,face,20);\n    if(!CT.craft)for(let k=0;k<12;k++)ball(b,[41*cos"},
+  {"find": "    box(b,[800,520,z],2640,1310,40,wall);\n",
+   "replace": "    box(b,[800,520,z],2640,1310,40,CT.craft&&id==='bath'?'cfe0da':wall);\n"},
+  {"find": "        box(b,[800,622,z+150],900,508,166,'gloss:'+ink);\n        box(b,[740,621,z+239],690,408,23,'gloss:ffe6ab');\n        box(b,[740,621,z+255],655,374,19,'gloss:386684');\n        for(const h of [546,703]){",
+   "replace": "        if(CT.craft)CT.craft.television(b,[800,622,z+150],[900,508,190]);\n        else{\n          box(b,[800,622,z+150],900,508,166,'gloss:'+ink);\n          box(b,[740,621,z+239],690,408,23,'gloss:ffe6ab');\n          box(b,[740,621,z+255],655,374,19,'gloss:386684');\n        }\n        for(const h of CT.craft?[]:[546,703]){"},
+  {"find": "              box(b,[x+k*59,176+row*193+h/2,z+118],52,h,81,[aqua,'306687',berry,cream,gold][Math.floor(rng()*5)]);\n              box(b,",
+   "replace": "              const hue=[aqua,'306687',berry,cream,gold][Math.floor(rng()*5)];\n              if(CT.craft){CT.craft.tomes(b,[x+k*59,177+row*193,z+160],57,h,81,rgb(hue));continue;}\n              box(b,[x+k*59,176+row*193+h/2,z+118],52,h,81,hue);\n              box(b,"},
+  {"find": "      for(let i=-8;i<=8;i++) box(b,[800+i*158,590,z+24],8,1100,7,'aee0d8');\n      for(let i=0;i<6;i++) box(b,[800,218+i*158,z+28],2630,8,7,'aee0d8');\n",
+   "replace": "      if(CT.craft)CT.craft.tiles(b,[800,139,z+28],33,13,79,rgb('74bccb'),9);\n      for(let i=-8;i<=8&&!CT.craft;i++) box(b,[800+i*158,590,z+24],8,1100,7,'aee0d8');\n      for(let i=0;i<6&&!CT.craft;i++) box(b,[800,218+i*158,z+28],2630,8,7,'aee0d8');\n"},
+  {"find": "          const x=800+s*611;\n          cone(b,[x,35,z+166]",
+   "replace": "          const x=800+s*611;\n          if(CT.craft){CT.craft.dispenser(b,[x,35,z+166],rgb(s>0?'e8627f':'1b9f9a'),rgb(s>0?'ffc4d6':'8fdcdc'),s);continue;}\n          cone(b,[x,35,z+166]"},
+  {"find": "        for(let i=-1;i<=1;i++) cone(b,[800+21*i,45,z+480]",
+   "replace": "        if(CT.craft)CT.craft.shower(b,[800,676,z+480],630,66);\n        else for(let i=-1;i<=1;i++) cone(b,[800+21*i,45,z+480]"}
 ]
