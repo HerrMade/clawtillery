@@ -1295,6 +1295,13 @@ namespace ClawParking
     static const FVector Lot(0.,0.,-400000.);
     constexpr int32 Room=640;
     constexpr int64 Verts=900000;
+
+    static bool CanKeep(uint32 Flags, uint32 Key, const TSet<uint32>& Changed)
+    {
+        // A part removed on the very frame its mesh changed is not in the parked list yet.
+        // Never put this stale copy back on the shelf or show it when the part reappears.
+        return (Flags & (5u | ClawScene::HiddenSetBit)) == 0 && !Changed.Contains(Key);
+    }
 }
 
 int64 AClawStage::VertsOf(const FClawSlot& Slot)
@@ -1314,7 +1321,7 @@ void AClawStage::Raze(FClawSlot& Slot)
 // nor does the cat with the bill, whose slip belongs to a part in the picture.
 bool AClawStage::Park(uint32 Id,FClawSlot& Slot)
 {
-    if (!Slot.Model || (Slot.Flags&(5u|ClawScene::HiddenSetBit))!=0) return false;
+    if (!Slot.Model) return false;
     if (BillSlip && BillSlip->GetAttachParent()==Slot.Model) return false;
     Evict(Id);
     Slot.bGlide=Slot.bPlaced=false;
@@ -2212,7 +2219,8 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         if (!R.Key)
         {
             FClawSlot Old;
-            if (Parts.RemoveAndCopyValue(R.Id,Old) && !Park(R.Id,Old))
+            if (Parts.RemoveAndCopyValue(R.Id,Old)
+                && (!ClawParking::CanKeep(Old.Flags,Old.Key,Changed) || !Park(R.Id,Old)))
             {
                 Stash(Old);
                 Raze(Old);
@@ -2360,7 +2368,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
 }
 
 // "Die Zeche": a paper receipt on the back of the cat that owes the bill. Ordinary depth tested
-// geometry on the torso, like the team badges in ClawGroom.cpp: no light, no shadow, nothing
+// geometry on the torso: no light, no shadow, nothing
 // through terrain. Tools/TavernRead70.test.cjs holds the real coats and jackets against the seat.
 namespace ClawTab
 {
@@ -2586,6 +2594,21 @@ bool FClawBillTest::RunTest(const FString&)
     FSlip Other;
     Other.Write(11,0.);
     TestTrue(TEXT("Another amount prints other figures"),Other.P.Num()<Slip.P.Num());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClawParkingTest,"Clawtillery.Stage.Parking",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FClawParkingTest::RunTest(const FString&)
+{
+    TSet<uint32> Changed;
+    Changed.Add(77u);
+    TestTrue(TEXT("A stable part can return"),ClawParking::CanKeep(8u,78u,Changed));
+    TestFalse(TEXT("Removed and rebuilt in the same frame"),ClawParking::CanKeep(8u,77u,Changed));
+    TestFalse(TEXT("Water is not parked"),ClawParking::CanKeep(1u,78u,Changed));
+    TestFalse(TEXT("Terrain is not parked"),ClawParking::CanKeep(4u,78u,Changed));
+    TestFalse(TEXT("Resident set stays separate"),ClawParking::CanKeep(ClawScene::HiddenSetBit,78u,Changed));
     return true;
 }
 
