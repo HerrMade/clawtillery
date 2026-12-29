@@ -247,6 +247,8 @@ test('Signs, sweets, ships, machines and reef are sound and keep their size',()=
     outlook:[b=>land.outlook(b,at,1070,806),12000,[-536,536,-404,404,-1,7]],
     'large fish':[b=>land.fish(b,at,67,pale),2200,[-125,75,-60,62,-42,42]],
     sun:[b=>land.sun(b,at,196),4000,[-197,197,-197,197,-1,1]],
+    skull:[b=>land.skull(b,at,70),12000,[-76,76,-100,72,-48,56]],
+    vane:[b=>{const part=new MeshBuilder();land.vane(part,0,pale,red,red,true);b.merge(part,{pos:at});},5000,[-12,54,-4,228,-7,18]],
     planet:[b=>land.planet(b,at,400,[red,pale,dark],{craters:20}),6000,[-410,410,-410,410,-410,410]],
     airship:[b=>land.airship(b,red,pale,dark,gold),16000],
     satellite:[b=>land.satellite(b,gold,dark,pale,dark),9000],

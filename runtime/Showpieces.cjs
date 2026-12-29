@@ -639,7 +639,16 @@ const pieces={
       const a=u*TAU,q=(v-.5)*PI,n=[cos(q)*cos(a),sin(q),cos(q)*sin(a)];
       const f=(s,k)=>.5*(cloud(n[0]*s+7,n[1]*s-n[2]*s*.7,seed+k)+cloud(n[2]*s-5,n[1]*s+n[0]*s*.6,seed+k+9));
       let h=0,c;
-      if(bands){const t=n[1]*bands+1.3*f(1.6,1);c=blend(colours[0],colours[1],.5+.5*sin(t*PI));c=blend(c,colours[2],smooth(.35,.9,sin(t*PI*2.7+2)));c=lit(c,1+.35*f(5,3));}
+      if(bands) {
+        // Gas giant: bands of cloud, drawn out along the equator, with curls at their edges and one great storm.
+        const spot=hypot((((a-1.15+3*PI)%TAU)-PI)*cos(q)/.34,(q+.36)/.17),turn=smooth(1.5,.2,spot);
+        const flow=(s,k)=>f(s,k)*.6+.5*(cloud(cos(a)*s*1.4+3,n[1]*s*7,seed+k+21)+cloud(sin(a)*s*1.4-9,n[1]*s*7,seed+k+30));
+        const t=n[1]*bands*(1-.12*n[1]*n[1])+.42*flow(1.7,1)+.16*flow(4.5,2)+turn*.8*(1-spot);
+        c=blend(colours[0],colours[1],smooth(-.55,.55,sin(t*PI)));
+        c=blend(c,colours[2],.85*smooth(.30,.85,sin(t*PI*1.9+2)+.35*flow(3,5)));
+        c=lit(c,(1+.26*flow(5,3))*(1-.22*n[1]**4));
+        c=blend(c,blend([.80,.40,.26],[.96,.80,.62],.5+.5*sin(spot*9+a*3)),.8*smooth(1.05,.75,spot));
+      }
       else {const t=f(1.5,1);c=blend(colours[0],colours[1],smooth(-.10,.16,t));c=blend(c,colours[2],smooth(.10,.34,f(3.2,4)));c=lit(c,1+.45*f(7,6));}
       for(const [p,w] of pits) {
         const d=hypot(n[0]-p[0],n[1]-p[1],n[2]-p[2])/w;
@@ -1003,6 +1012,50 @@ const pieces={
       c=blend(c,[.93,.55,.42],.55*band);
       return {p:[x+r*s,y+r*q,z],c};
     },{round:true,away:()=>[0,0,1]});
+  },
+  // Skull over a gate. r is half its width.
+  skull(b,[x,y,z],r) {
+    const bone=hex('e6d8b8'),dark=hex('2a2027');
+    // Hollows: [x, y, width, height, depth] on the front.
+    const holes=[[-.37,-.10,.25,.24,.34],[.37,-.10,.25,.24,.34],[0,-.46,.10,.15,.22],[-.80,-.10,.16,.34,.16],[.80,-.10,.16,.34,.16]];
+    skin(b,72,48,(u,v)=>{
+      const a=u*TAU,q=(v-.5)*PI,X=cos(q)*cos(a),Y=sin(q),Z=cos(q)*sin(a);
+      // Narrower towards the jaw, with a brow and cheekbones.
+      const jaw=smooth(-.15,-.9,Y),w=1-.30*jaw,brow=.07*Math.exp(-(((Y-.16)/.10)**2))*smooth(.1,.6,Z),cheek=.10*Math.exp(-(((Y+.36)/.12)**2)-(((abs(X)-.52)/.2)**2));
+      let h=1+brow+cheek,c=lit(bone,.96+.10*cloud(X*3,Y*3+Z,5)-.10*jaw);
+      if(Z>0)for(const [p,o,s,k,deep] of holes) {
+        const d=hypot((X-p)/s,(Y-o)/k),pit=smooth(1.08,.70,d);
+        h-=deep*pit;c=blend(c,deep>.2?dark:lit(bone,.70),pit*(deep>.2?1:.6));
+      }
+      // Cracks from the crown.
+      const crack=smooth(.020,.004,abs(X-.22-.10*sin(Y*11)-.05*sin(Y*23)))*smooth(.30,.45,Y)*(Z>0?1:0);c=blend(c,lit(bone,.42),crack);
+      return {p:[x+r*X*w*h,y+r*.90*Y*(1+.10*(Y>0?1:0)),z+r*.62*Z*h],c};
+    },{round:true,away:(p,u,v)=>[cos(u*TAU)*cos((v-.5)*PI),sin((v-.5)*PI),sin(u*TAU)*cos((v-.5)*PI)]});
+    // Two rows of worn teeth and the jaw below.
+    for(let k=0;k<8;k++)for(const s of [0,1]) {
+      const q=(k-3.5)/3.5,w=r*(k===0||k===7?.105:.125),long=r*(.20+.05*dice(k,s,3)),X=x+q*r*.44,Z=z+r*(.52-.20*q*q);
+      if(s&&k===5)continue;
+      pillow(b,[X,y-r*.86-(s?r*.235:0),Z],[w,long,r*.13],r*.035,lit(hex('ecdcae'),.84+.22*dice(k,s)),{kind:'gloss',seg:12,ring:8});
+    }
+    limb(b,Array.from({length:15},(_,k)=>{const q=-1+k/7;return [x+q*r*.56,y-r*(1.27-.70*abs(q)**3.2),z+r*(.40-.34*q*q)];}),Array.from({length:15},(_,k)=>r*(.12-.03*abs(-1+k/7))),lit(bone,.93),{seg:12});
+  },
+  // One windmill vane in the direction a: stock, hemlaths, bars and sailcloth that bellies between them.
+  vane(b,a,cloth,wood,patch,reefed) {
+    const at=(r,o,d)=>[sin(a)*r+cos(a)*o,cos(a)*r-sin(a)*o,d],rot=[0,0,-a],from=62,to=218,top=reefed?160:to;
+    const lath=(r0,o0,r1,o1,d,w)=>limb(b,[at(r0,o0,d),at((r0+r1)/2,(o0+o1)/2,d),at(r1,o1,d)],w,wood,{seg:7,kind:KINDS.board});
+    b.box(12,226,11,Object.assign([...wood],{kind:'board'}),{pos:at(112,0,0),rot});
+    lath(from,48,to+4,48,2,2.6);lath(from,25,to+4,25,1,2);
+    for(let k=0;k<8;k++)lath(from+2+k*22,-9,from+2+k*22,51,-1,2);
+    const n=reefed?36:52;
+    skin(b,18,n,(u,v)=>{
+      const o=5+42*u,r=from+(top-from)*v,pocket=abs(sin((r-from-2)/22*PI)),slack=reefed&&v>.93;
+      let c=lit(cloth,.93+.10*noise(o*.12,r*.05,5)-.10*(1-pocket)**3);
+      if(patch&&abs(r-159)<13&&abs(o-28)<13)c=lit(patch,.95+.08*(floor(r/4)+floor(o/4))%2);
+      return {p:at(r,o,6+7*sin(u*PI)*(.35+.65*pocket)+(slack?3*sin(u*21):0)),c,m:[o*3,r*3]};
+    },{kind:KINDS.cloth,away:()=>[0,0,1]});
+    // Lacing along the stock. A reefed sail is rolled up at its upper edge.
+    for(let k=0;k<9;k++){const r=from+6+k*(top-from-12)/8;limb(b,[at(r,6,9),at(r+3,0,8),at(r+6,-6,4)],1.1,hex('d9c49a'),{seg:5});}
+    if(reefed)limb(b,Array.from({length:9},(_,k)=>at(top+3+1.5*sin(k*1.9),4+k*5.5,8)),Array.from({length:9},(_,k)=>6+1.6*sin(k*2.3)),lit(cloth,.96),{seg:10,kind:KINDS.cloth});
   }
 };
 return pieces;
