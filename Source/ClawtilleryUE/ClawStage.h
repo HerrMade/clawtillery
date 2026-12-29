@@ -138,6 +138,8 @@ struct FClawSlot
     bool bCoat = false;
     // Last expression written to Paint: region, four lip and four brow values.
     float Face[9] = {};
+    // Soot (above zero) or water (below) last written to the coat and its fibres.
+    float Wear = 0.f;
     // Fibres grown on Model by ClawGroom.cpp. Tier 0 is bare, 1 distant, 2 follow, 3 portrait.
     UProceduralMeshComponent* Fuzz = nullptr;
     uint32 FuzzKey = 0;
@@ -392,6 +394,7 @@ private:
     FLinearColor Mist = FLinearColor(-1.f,-1.f,-1.f,-1.f);
     bool LoadGeometry(UProceduralMeshComponent* Model, const FString& Path, const FString& Encoded, bool bTerrain, bool bTissue = false);
     void PoseFaces(const FJsonObject& Frame);
+    void StainCoats(const FJsonObject& Frame);
     bool DrawSparks(const FString& Data);
     void Dress(UMaterialInstanceDynamic* Paint) const;
     FString Venue;

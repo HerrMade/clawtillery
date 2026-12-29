@@ -1191,21 +1191,33 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                     pile = add(mul(add(mul(strand, number(.14)), silk), close), mul(tuft, number(.105)))
                     pile = mul(pile, mul(coat, param('Nap', 0)))
                     base = mul(base, add(number(1), pile), -1500)
+                    # Soot dulls the whole coat and lies thick in ragged patches. Water darkens it lock by lock and
+                    # makes it shine. groom() repeats this at the same places for the fibres.
+                    soak, soot = param('Soak', 0), param('Soot', 0)
+                    grime = link(mul(local, vec(15, 15, 21), -2000), node(
+                        'Noise', -1900, scale=1.0, levels=4, turbulence=False, output_min=0.0, output_max=1.0))
+                    ash = add(number(.34), mul(sat(add(mul(add(grime, number(-.3)), number(1.9)), mul(pile, number(.9)))), number(.46)))
+                    ash = mul(ash, mul(soot, coat))
+                    damp = mul(soak, sat(add(number(.4), mul(pile, number(.65)))))
+                    stain = mul(link(mul(ash, number(.93)), node('OneMinus', -1150)), link(damp, node('OneMinus', -1150)))
                 sky = add(mul(up, number(.5)), number(.5))
                 luma = binary('DotProduct', base, vec(.3, .59, .11), -1400)
                 dark = mul(coat, link(link(mul(luma, number(4)), node('Saturate', -1300)), node('OneMinus', -1150)))
                 soft = link(link(mul(luma, number(1.4)), node('Saturate', -1300)), node('OneMinus', -1150))
                 shade = add(mul(base, add(number(1), dark)), mul(dark, vec(.02, .018, .022)))
+                if fur:
+                    shade = mul(shade, stain)
                 fill = mul(mul(shade, soft), add(number(.16), mul(sky, number(.29))))
                 halo = node('Fresnel', -1700, exponent=2.9, base_reflect_fraction=0.0)
                 rim = mul(mul(halo, blend(vec(.085, .11, .15), vec(.3, .25, .185), sky)),
                           add(number(.35), mul(soft, number(.65))))
                 if fur:
-                    rim = mul(rim, number(.42))  # Fibres draw the outline. A strong rim looks like plastic.
+                    rim = mul(rim, mul(number(.42), stain))  # Fibres draw the outline. A strong rim looks like plastic.
                 light = add(add(light, mul(edge, vec(.05, .053, .058))), mul(coat, add(fill, rim)))
                 rough = blend(number(.5), number(.82), coat)
                 if fur:
                     rough = add(rough, mul(pile, number(-.5)))
+                    rough = add(blend(rough, number(.3), mul(soak, number(.8))), mul(ash, number(.12)))
 
                     def flex():
                         # Regions 5 (head), 6 (mouth) and 7 (open mouth) of flex() in runtime/core/gl.js.
@@ -1517,15 +1529,28 @@ def groom(name, eye=False):
     else:
         # Same tone curve as M_Coat, so fibres and skin blend at every exposure.
         along = pick(node('TextureCoordinate'), 'r')
+        # Soot and water like in M_Coat, at the same places of the body.
+        soak, soot = [node('ScalarParameter', parameter_name=k, default_value=0.0) for k in ('Soak', 'Soot')]
+        place = node('TransformPosition', node('WorldPosition'),
+                     transform_source_type=u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
+                     transform_type=u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+        local = mul(place, 1 / 200)
+        grime = node('Noise', mul(local, (15, 15, 21)), scale=1.0, levels=4, turbulence=False,
+                     output_min=0.0, output_max=1.0)
+        lock = node('Noise', mul(local, (110, 110, 50)), scale=1.0, levels=1, turbulence=False,
+                    output_min=-1.0, output_max=1.0)
+        ash = mul(add(mul(sat(add(mul(add(grime, -.3), 1.9), mul(lock, .15))), .46), .34), soot)
+        damp = mul(soak, add(mul(lock, .14), .4))
+        stain = mul(flip(mul(ash, .93)), flip(damp))
         face = node('Normalize', node('VertexNormalWS'))
         sky = add(mul(pick(face, 'b'), .5), .5)
         luma = node('DotProduct', base, (.3, .59, .11))
         dark = flip(sat(mul(luma, 4)))
         soft = flip(sat(mul(luma, 1.4)))
-        shade = add(mul(base, add(dark, 1)), mul(dark, (.02, .018, .022)))
+        shade = mul(add(mul(base, add(dark, 1)), mul(dark, (.02, .018, .022))), stain)
         fill = mul(mul(shade, soft), add(mul(sky, .29), .16))
         halo = node('Fresnel', exponent=2.9, base_reflect_fraction=0.0)
-        rim = mul(mul(halo, mix((.085, .11, .15), (.3, .25, .185), sky)), mul(add(mul(soft, .65), .35), .42))
+        rim = mul(mul(halo, mix((.085, .11, .15), (.3, .25, .185), sky)), mul(add(mul(soft, .65), .35), mul(stain, .42)))
         # Anisotropic sheen, strongest where a fibre lies across the line of sight.
         lie = node('DotProduct', node('Normalize', node('VertexTangentWS')), node('CameraVectorWS'))
         band = flip(mul(lie, lie))
@@ -1533,8 +1558,8 @@ def groom(name, eye=False):
         band = mul(band, band)
         sheen = mul(mul(band, mul(along, sky)), add(mul(shade, .22), (.012, .012, .014)))
         output(shade, 'BASE_COLOR')
-        output(add(add(fill, rim), sheen), 'EMISSIVE_COLOR')
-        output(mix(.78, .5, along), 'ROUGHNESS')
+        output(add(add(fill, rim), mul(sheen, mul(add(mul(soak, 3.2), 1), flip(mul(ash, .8))))), 'EMISSIVE_COLOR')
+        output(mix(mix(.78, .5, along), .27, mul(soak, .8)), 'ROUGHNESS')
         output(node('Constant', r=.3), 'SPECULAR')
         # Cancel the back face flip. Both sides of a ribbon are lit like the skin below.
         output(mul(face, node('TwoSidedSign')), 'NORMAL')

@@ -43,6 +43,16 @@ function coatFlags(n,fluffy) {
    name.startsWith('ear')?2:name.startsWith('leg')?3:4;
  return 16|(region<<5);
 }
+// Rain slowly soaks every cat in the open, up to a damp coat. The core lets it dry again and washes the soot out.
+const DAMP=.6,SOAKING=.2; // most wetness from rain, gain per second
+function rainOn(view,dt) {
+ if(!(view.env.climate?.[2]>0)||!dt)return;
+ const {terrain}=view.state;
+ for(const rig of view.cats.values()) {
+  if(rig.wet>=DAMP||terrain.rayCast(rig.p,[0,1,0],240))continue;
+  rig.wet=Math.min(DAMP,rig.wet+SOAKING*Math.min(dt,.1));
+ }
+}
 // Hats and glasses can share the facewear node, so the hat id picks the finish:
 // 2 is the crown, 1 and 3 to 5 are the fabric beret, beanie, top hat and pirate hat.
 // Any other id returns 0 and leaves the choice to the finish of the node.
@@ -1379,7 +1389,7 @@ class Scene {
        if(parent)nodes.push({n,m:n.worldMatrix(),hiddenSet:true});
      }
    }
-   const deep=/^(high|ultra)$/.test(this.quality),faces=[];
+   const deep=/^(high|ultra)$/.test(this.quality),faces=[],worn=[];
    let budget=INLINE.total,fresh=this.last.size?INLINE.fresh:0,entry=this.last.size?ENTRY.total:0,reveal=this.last.size?ENTRY.reveal:0;
    const inline={},next=new Map(),assets=[],reusable=[],tiles=[],overflow=[],out=Buffer.allocUnsafe((nodes.length+this.last.size)*RECORD);
    const spare=this.spare??=[];
@@ -1398,6 +1408,7 @@ class Scene {
      else if(i.kind==='fire'||i.kind==='dust')legacy.add(i.n);
    }
    const hushed=this.hushed(events,steps/60);
+   if(deep)rainOn(v,steps/60);
    for(const {n,m,cat,coat,hiddenSet} of nodes) {
      if(legacy.has(n)||Scene.mockFlame(n)||hushed&&n.name==='weapon signatures') continue;
      if(!n.mesh?.count || n.alpha<.06) continue;
@@ -1494,6 +1505,13 @@ class Scene {
        [...mood.lips,...mood.brows].forEach((x,i)=>face.writeFloatLE(Number.isFinite(x)?x:0,8+4*i));
        faces.push(face);
      }
+     // Soot above zero, water below, as the core left it on the coat. Clean parts are not listed.
+     const wear=deep&&cat&&(coat&16)&&n.userData.wear;
+     if(wear) {
+       const stain=Buffer.allocUnsafe(8);
+       stain.writeUInt32LE(id);stain.writeFloatLE(Math.max(-1,Math.min(1,wear)),4);
+       worn.push(stain);
+     }
    }
    let spill=Math.min(INLINE.spill,entry);
    for(const geo of overflow) {
@@ -1529,6 +1547,7 @@ class Scene {
    const sky=env.climate?.[2]&&env.precipitation>.01?{weather:[...env.climate.slice(0,3),...env.wind,env.precipitation,v.clock]}:{};
    return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
      ...(faces.length?{faces:Buffer.concat(faces).toString('base64')}:{}),
+     ...(worn.length?{worn:Buffer.concat(worn).toString('base64')}:{}),
      ...(tiles.length?{tiles}:{}),...(reusable.length?{reusable}:{}),assets,inline,instances:out.subarray(0,offset).toString('base64'),particles:Buffer.from(fx.buffer).toString('base64'),
      ...this.combustion(events,steps/60,ui,lit,swift)};
  }
