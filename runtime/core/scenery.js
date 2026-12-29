@@ -448,6 +448,9 @@
           fir(b,x,10,-420-rng()*230,398+rng()*362,true);
         }
         box(b,[800,258,-268],702,451,415,'board:904454');
+        // The boards go on up to the ridge. Without them the mountains show through under the roof.
+        b.tri([449,477,-60],[1151,477,-60],[800,626,-60],rgb('board:904454'));
+        if(CT.craft)CT.craft.casement(b,[800,532,-60],62,48);
         for(const s of [-1,1]){
           box(b,[800+s*201,548,-268],440,65,521,'d4efff',[0,0,-s*.44]);
           if(CT.craft){CT.craft.casement(b,[800+s*205,254,-60],166,166,{cat:s>0});continue;}
