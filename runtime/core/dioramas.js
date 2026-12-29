@@ -1930,11 +1930,13 @@ function dressDistrict(id,u){
       for(let k=0;k<5;k++)m.pot(x,125+137*k,-328,20,20,27,'steel:'+gold,12);
       m.rim(x,340,-284,44,7,'gloss:b5574a',face);
       m.box(x,340,-301,12,84,9,copper);m.box(x,340,-301,84,12,9,copper);
-      windowAt(x-s*224,554,-432,303,399,'6bc9d9','295168');
-      for(let k=-1;k<=1;k++)m.box(x-s*224+k*81,554,-414,11,410,19,'e7c48e');
+      if(CT.craft)CT.craft.frosted(u.b,[x-s*224,554,-432],303,399);
+      else windowAt(x-s*224,554,-432,303,399,'6bc9d9','295168');
+      for(let k=-1;k<=1&&!CT.craft;k++)m.box(x-s*224+k*81,554,-414,11,410,19,'e7c48e');
       m.box(x-s*174,318,-235,224,13,16,'steel:'+gold);
       for(let j=0;j<2;j++){
         const w=x-s*(124+j*92),Y=201+32*j;
+        if(CT.craft){CT.craft.hanging(u.b,[w,325,-235],82,325-Y,rgb(j?'4f6f98':'c9785c'));continue;}
         for(let i=0;i<6;i++)m.box(w-35+i*14,Y+(318-Y)/2,-226+4*sin(i*1.5),16,318-Y,11,j?'cloth:5f789c':'cloth:cf8f76');
         m.box(w,Y+14,-214,85,11,5,milk);
       }
@@ -2051,12 +2053,15 @@ function dressDistrict(id,u){
     // Art-deco brass shades with stepped diffusers and individual cord lengths.
     for(let j=-1;j<=1;j++){
       const x=j*468+51*(side%2),y=619+88*cos(j*3.1+side*.65),z=-185;
-      m.pot(x,y+47,z,4,4,1034-y,night,7);
-      m.pot(x,y+45,z,56,13,47,'steel:'+copper,16);
-      m.pot(x,y+28,z,84,58,18,'steel:'+gold,16);
-      g.pot(x,y,z,78,79,31,bone,16);
-      m.pot(x,y-9,z,88,87,12,dusk,16);
-      g.ball(x,y-11,z,54,22,54,saffron,12,6);
+      if(CT.craft)CT.craft.pendant(u.b,[x,y,z],1081);
+      else{
+        m.pot(x,y+47,z,4,4,1034-y,night,7);
+        m.pot(x,y+45,z,56,13,47,'steel:'+copper,16);
+        m.pot(x,y+28,z,84,58,18,'steel:'+gold,16);
+      }
+      g.pot(x,y,z,78,79,31,bone,CT.craft?48:16);
+      if(!CT.craft)m.pot(x,y-9,z,88,87,12,dusk,16);
+      g.ball(x,y-11,z,54,22,54,saffron,CT.craft?32:12,CT.craft?16:6);
     }
     for(const s of [-1,1]){
       const x=s*937,z=-349;

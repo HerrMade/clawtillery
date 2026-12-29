@@ -2023,6 +2023,8 @@
     layer('breakfast light',b=>{
       box(b,[mid,tall/2,-1140],W+2316,tall,42,'f5ba78');
       if(!windowSide)return;
+      // The random numbers stay in step.
+      if(CT.craft){for(let j=0;j<7;j++)range(98,239);CT.craft.outlook(b,[mid,752,-1066],1070,806);return;}
       box(b,[mid,752,-1088],1070,806,34,'59baf2');
       disc(b,[mid+260,876,-1055],115,115,'fff3ae',28);
       for(let j=-3;j<=3;j++) oval(b,[mid+j*142,457,-1049],[169,range(98,239),35],'7fc687',9,4,true);

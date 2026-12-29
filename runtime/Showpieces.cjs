@@ -7,6 +7,7 @@ const {sin,cos,abs,min,max,floor,sqrt,hypot,PI}=Math,TAU=2*PI;
 module.exports=({KINDS,clad,dice,noise,cloud,ridge,smooth,blend,lit,clamp})=>{
 const hex=text=>text.match(/../g).map(v=>parseInt(v,16)/255);
 const add=V3.add,sub=V3.sub,scale=V3.scale,unit=V3.norm;
+const mix=(a,b,t)=>a+(b-a)*t;
 const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const NONE=[[0,0],[0,0],[0,0]];
 
@@ -574,11 +575,23 @@ const pieces={
       const a=u*TAU,t=v,r=sin(PI*min(1,t*.94+.03))**.75*(1-.45*t*t),X=1.05-2.25*t;
       return {p:[x+L*X,y+L*(.56*r*sin(a)+.03*cos(t*3)),z+L*.38*r*cos(a)],c:lit(blend(colour,belly,smooth(.1,-.8,sin(a))),.92+.12*sin(t*36)*(t>.25&&t<.85)*sin(a*6))};
     },{kind:KINDS.gloss,round:true,away:(p,u,v)=>[(.4-v)*1.5,sin(u*TAU),cos(u*TAU)]});
-    const fin=(points,bow)=>skin(b,5,3,(u,v)=>{
-      const p=mixed(mixed(points[0],points[1],u),mixed(points[3],points[2],u),v);
-      return {p:[x+L*p[0],y+L*p[1]*(1+(bow||0)*sin(PI*u)*v),z+L*(p[2]||0)+L*.03*sin(u*16)*v],c:lit(colour,1.08-.34*v*(u*5%2<1?1:.4))};
+    // Large fish get more rays and a soft edge.
+    const big=size>66,rays=big?4:5,nu=big?12:5,nv=3;
+    const fin=(points,bow=0)=>skin(b,nu,nv,(u,v)=>{
+      const p=mixed(mixed(points[0],points[1],u),mixed(points[3],points[2],u),v),ray=.5+.5*cos(u*rays*TAU);
+      const edge=big?1-.10*(1-ray)*v**3:1,far=mixed(points[0],points[1],u);
+      return {p:[x+L*(far[0]+(p[0]-far[0])*edge),y+L*(far[1]+(p[1]*(1+bow*sin(PI*u)*v)-far[1])*edge),z+L*(p[2]||0)+L*.03*sin(u*16)*v],
+        c:big?lit(blend(colour,belly,.55*v*v),(1.04-.16*v)*(.86+.18*ray)):lit(colour,1.08-.34*v*(u*5%2<1?1:.4))};
     },{away:()=>[0,0,1]});
-    fin([[-1.05,.10,0],[-1.05,-.10,0],[-1.78,-.62,0],[-1.78,.62,0]]);
+    if(big) {
+      // The tail is forked, its edge runs in a curve.
+      skin(b,20,4,(u,v)=>{
+        const s=2*u-1,ray=.5+.5*cos(u*5*TAU),out=(.44+.34*abs(s)**1.5-.05*(1-ray)*v)*v;
+        return {p:[x+L*(-1.03-out),y+L*s*(.12+.62*v**1.1),z+L*.05*sin(u*13)*v],c:lit(blend(colour,belly,.6*v*v),(1.02-.12*v)*(.84+.20*ray))};
+      },{away:()=>[0,0,1]});
+      // Gill cover.
+      for(const s of [-1,1])limb(b,Array.from({length:6},(_,k)=>{const q=-1+k/2.5;return [x+L*(.36-.13*(1-q*q)),y+L*(.03+.32*q),z+s*L*(.385*sqrt(max(0,1-(q*.72)**2)))];}),L*.012,lit(colour,.62),{seg:4});
+    } else fin([[-1.05,.10,0],[-1.05,-.10,0],[-1.78,-.62,0],[-1.78,.62,0]]);
     fin([[.35,.46,0],[-.70,.30,0],[-.88,.62,0],[-.05,.88,0]],.12);
     fin([[.05,-.46,0],[-.55,-.32,0],[-.78,-.72,0],[-.30,-.80,0]]);
     for(const s of [-1,1]) {
@@ -849,6 +862,137 @@ const pieces={
       for(let k=0;k<9;k++){const a=-.35+k*(PI+.7)/8;b.box(3,k%4?7:12,2,bone,{pos:[K+59*cos(a),y+q+59*sin(a),front+.5],rot:[0,0,a-PI/2]});}
     }
     for(let k=0;k<7;k++)pillow(b,[K,y-162-9*k,front+1],[96-abs(k-3)*7,4.6,8],2,brass,{kind:'steel',seg:12,ring:6});
+  },
+  // Pleated lamp shade with a lit inside on a slim brass stand. y is the lower edge, foot the floor.
+  lamp(b,[x,y,z],r,top,h,foot) {
+    const cloth=hex('e9bf72'),glow=hex('fff0bd'),brass=hex('b98a3c');
+    turned(b,[x,y,z],[[r,0],[r*.985,h*.1],[mix(r,top,.5)*.985,h*.5],[mix(r,top,.9),h*.9],[top,h]],cloth,{seg:192,kind:KINDS.cloth,
+      flute:a=>1+.014*sin(a*48),paint:(c,a,v)=>lit(blend(c,glow,.75*smooth(1,.1,abs(v-.42)*1.7)),.90+.14*sin(a*48))});
+    turned(b,[x,y,z],[[r*.97,2],[top*.97,h-2]],glow,{seg:40,kind:KINDS.gloss,flute:()=>.985});
+    for(const [Y,R] of [[0,r],[h,top]])turned(b,[x,y+Y,z],[[R*.98,-4],[R*1.012,-3.5],[R*1.018,3.5],[R*.98,4]],hex('8a4b34'),{seg:64,kind:KINDS.cloth});
+    turned(b,[x,y+h*.35,z],[[0,-26],[15,-20],[21,-6],[19,8],[10,22],[9,32],[0,33]],hex('fffbe6'),{seg:20,kind:KINDS.gloss});
+    turned(b,[x,foot,z],[[0,0],[74,0],[77,5],[73,11],[38,17],[19,28],[12,44],[10,60],[17,68],[17,74],[8.5,84],[7.5,(y-foot)*.6],[14,(y-foot)*.6+5],[14,(y-foot)*.6+15],[7.5,(y-foot)*.6+22],[6.5,y-foot+h*.35]],brass,{seg:28,kind:KINDS.steel});
+    // Pull cord with a bead.
+    limb(b,[[x+30,y+20,z+20],[x+31,y-44,z+20]],1.6,brass,{seg:5,kind:KINDS.steel});
+    turned(b,[x+31,y-58,z+20],[[0,0],[5,4],[6,9],[3,15],[0,16]],hex('8a4b34'),{seg:12,kind:KINDS.gloss});
+  },
+  // Round window with a riveted frame, crossbars and a look at sky, clouds and hills.
+  porthole(b,[x,y,z],R) {
+    const enamel=hex('efe6cf'),brass=hex('c0954a');
+    skin(b,72,40,(u,v)=>{
+      const a=u*TAU,X=R*v*cos(a),Y=R*v*sin(a),s=X/R,q=Y/R;
+      let c=blend([.80,.90,.90],[.28,.58,.76],smooth(-.55,.95,q));
+      const puff=smooth(.50,.72,noise(s*2.1+3,q*4.4,2)+.30*noise(s*6,q*9,5)-.12)*smooth(-.5,-.1,q)*smooth(1,.55,q);
+      c=blend(c,blend([.80,.85,.90],[1,.98,.93],smooth(.2,.8,noise(s*2.1+3,q*4.4+.5,2))),.85*puff);
+      for(const [lift,swing,tint,n] of [[-.40,.13,[.50,.68,.70],1],[-.56,.10,[.36,.57,.50],2],[-.72,.08,[.27,.47,.33],3]]) {
+        const top=lift+swing*sin(s*(2.2+n)+n*2.1)+.05*noise(s*5,n,3);
+        if(q<top)c=lit(tint,.86+.28*noise(s*(8+4*n),q*(12+5*n),n));
+      }
+      return {p:[x+X,y+Y,z+3],c};
+    },{kind:KINDS.gloss,round:true,away:()=>[0,0,1]});
+    const ring=(r,w,d,c,kind)=>skin(b,96,10,(u,v)=>{const a=u*TAU,q=v*PI,e=r+w*cos(q);return {p:[x+e*cos(a),y+e*sin(a),z+d*sin(q)],c,m:[u*TAU*r,v*w*3]};},{kind,round:true,away:p=>[p[0]-x-r*(p[0]-x)/hypot(p[0]-x,p[1]-y),p[1]-y-r*(p[1]-y)/hypot(p[0]-x,p[1]-y),p[2]-z+.01]});
+    ring(R+8,37,46,enamel,KINDS.gloss);ring(R-28,9,40,brass,KINDS.steel);
+    for(let k=0;k<16;k++){const a=(k+.5)*TAU/16;skin(b,12,5,(u,v)=>{const q=u*TAU,w=v*PI/2;return {p:[x+(R+8)*cos(a)+9*cos(w)*cos(q),y+(R+8)*sin(a)+9*cos(w)*sin(q),z+43+8*sin(w)],c:brass};},{kind:KINDS.steel,round:true,away:()=>[0,0,1]});}
+    pillow(b,[x,y,z+18],[15,2*R-50,20],5,enamel,{kind:'gloss'});pillow(b,[x,y,z+18],[2*R-50,15,20],5,enamel,{kind:'gloss'});
+  },
+  // Bathroom window: grooved glass in a white frame, the upper wing tilted, a sill with a small bottle.
+  frosted(b,[x,y,z],w,h) {
+    const white=hex('ece4d0'),W=w/2,H=h/2,low=y-H+h*.62;
+    const glass=(x0,y0,ww,hh,lean)=>skin(b,40,14,(u,v)=>{
+      const X=(u-.5)*ww,Y=v*hh,t=(y0+Y-y+H)/h,g=noise((x0+X)*.012,(y0+Y)*.016,3),leaf=smooth(.52,.70,noise((x0+X)*.02,(y0+Y)*.018,8))*smooth(.75,.15,t);
+      return {p:[x0+X,y0+Y,z+4+lean*Y+1.1*cos(u*40*PI)],c:lit(blend(blend([.62,.80,.80],[.86,.95,.95],smooth(0,1,t+.3*(g-.5))),[.42,.63,.50],.6*leaf),.95+.05*cos(u*40*PI))};
+    },{kind:KINDS.gloss,away:()=>[0,0,1]});
+    glass(x,y-H,w,low-y+H,0);glass(x,low,w,y+H-low,.16);
+    const bar=(X,Y,ww,hh,d=0)=>pillow(b,[X,Y,z+10+d],[ww,hh,20],3,white,{kind:'gloss',seg:12,ring:8});
+    for(const s of [-1,1])bar(x+s*(W+6),y,22,h+34);
+    bar(x,y-H-5,w+34,22);bar(x,y+H+5,w+34,22);bar(x,low,w+6,17);bar(x,(y-H+low)/2,13,low-y+H);
+    // The tilted wing with its own frame.
+    const wing=(y+H-low)*.16;
+    bar(x,y+H-13,w-8,14,wing);for(const s of [-1,1])limb(b,[[x+s*(W-12),low+8,z+12],[x+s*(W-12),y+H-10,z+10+wing]],8,white,{seg:8,kind:KINDS.gloss});
+    pillow(b,[x,y-H-23,z+26],[w+64,14,56],4,white,{kind:'gloss'});
+    turned(b,[x-W*.55,y-H-16,z+30],[[0,0],[17,0],[19,4],[19,38],[15,47],[7,53],[7,64],[9,65],[9,73],[0,74]],hex('3f7f8a'),{seg:22,kind:KINDS.gloss});
+    turned(b,[x-W*.24,y-H-16,z+30],[[0,0],[23,0],[25,4],[25,20],[23,24],[0,26]],hex('c9713f'),{seg:24,kind:KINDS.gloss});
+  },
+  // Towel over a rail at height top, both ends hanging down in soft folds.
+  hanging(b,[x,top,z],w,drop,colour) {
+    const back=drop*.55,round=16;
+    skin(b,30,40,(u,v)=>{
+      const run=v*(drop+back+round*2),X=(u-.5)*w;
+      let y,Z;
+      if(run<back){y=top-back+run;Z=-9;}else if(run<back+round*2){const a=PI*(run-back)/(round*2);y=top+9*sin(a);Z=-9*cos(a);}else{y=top-(run-back-round*2);Z=9;}
+      const hang=smooth(0,.7,(top-y)/drop),fold=(4.6*sin(u*15+x)+2.4*sin(u*29+x*.3))*hang,end=run-back-round*2;
+      const stripe=end>drop*.70&&end<drop*.75||end>drop*.79&&end<drop*.88;
+      return {p:[x+X*(1-.05*hang),y+(end>drop-2?1.4*sin(u*60):0),z+Z+(Z>0?fold:-fold)],c:lit(stripe?hex('f3ead2'):colour,.92+.10*sin(u*15+x)*hang),m:[u*w,run]};
+    },{kind:KINDS.cloth,away:p=>[0,.2,p[2]-z]});
+  },
+  // Goods on a shop shelf, standing at y with the front at z+27. kind 0 packet, 1 tin, 2 jar.
+  goods(b,[x,y,z],kind,h,colour,own) {
+    const cream=hex('f0e2c0'),tin=hex('b9bec0'),dark=lit(colour,.55),light=blend(colour,cream,.45);
+    // Label with a fish, a paw or stripes on it, bent around the body when r is given.
+    const label=(w,H,Y,front,r)=>{
+      const on=(X,q,out)=>{if(!r)return [x+X,Y+q,front+out];const a=X/r;return [x+(r+out)*sin(a),Y+q,z+(r+out)*cos(a)];};
+      const field=(x0,y0,ww,hh,c,out,n=r?5:1)=>skin(b,n,1,(u,v)=>({p:on(x0+(u-.5)*ww,y0+(v-.5)*hh,out),c}),{kind:KINDS.gloss,away:q=>r?[q[0]-x,0,q[2]-z]:[0,0,1]});
+      const oval=(x0,y0,rx,ry,c,out)=>skin(b,9,1,(u,v)=>({p:on(x0+rx*v*cos(u*TAU),y0+ry*v*sin(u*TAU),out),c}),{kind:KINDS.gloss,round:true,away:q=>r?[q[0]-x,0,q[2]-z]:[0,0,1]});
+      field(0,0,w,H,cream,.5);field(0,H*.36,w,H*.10,dark,.9);field(0,-H*.38,w,H*.07,dark,.9);
+      const s=min(w*.30,H*.22);
+      if(own%3===0){oval(s*.15,0,s,s*.55,colour,.9);skin(b,1,1,(u,v)=>({p:on(-s*(.7+.55*v),(u-.5)*s*1.1*(.15+v),1),c:colour}),{kind:KINDS.gloss,away:()=>[0,0,1]});oval(s*.62,s*.14,s*.10,s*.10,cream,1.3);}
+      else if(own%3===1){oval(0,-s*.22,s*.52,s*.42,colour,.9);for(const [p,q] of [[-.62,.18],[-.22,.5],[.22,.5],[.62,.18]])oval(p*s,q*s,s*.17,s*.23,colour,.9);}
+      else{oval(0,0,s*.72,s*.72,colour,.9);oval(0,0,s*.46,s*.46,cream,1.2);oval(0,0,s*.24,s*.24,dark,1.5);}
+    };
+    if(kind===1) {
+      // Tin with ribs and folded rims. The label leaves the ribs free.
+      const rows=[[0,0],[22,0],[23.4,1],[23.4,3.4],[22,4.4]];
+      for(let k=0;k<2;k++)rows.push([22,6+4.5*k],[20.9,8.2+4.5*k]);
+      rows.push([22,h*.32],[22,h*.90]);rows.push([23.4,h-3.4],[23.4,h-1],[22.4,h],[21,h],[20.6,h-2.4],[0,h-2.4]);
+      turned(b,[x,y,z],rows,tin,{seg:16,kind:KINDS.steel});
+      turned(b,[x,y,z],[[22.3,h*.30],[22.8,h*.31],[22.8,h*.89],[22.3,h*.90]],colour,{seg:16,kind:KINDS.gloss});
+      label(34,h*.44,y+h*.60,0,23.1);
+    } else if(kind===2) {
+      // Jar with preserves under a checked cloth cap.
+      turned(b,[x,y,z],[[0,0],[21,0],[23.5,2],[24.5,6],[24.5,h*.62],[22.5,h*.74],[18.5,h*.80],[18.5,h*.86]],blend(colour,[.75,.24,.12],.35),{seg:16,kind:KINDS.gloss,paint:(c,a,v)=>v>.70?hex('bcd3cf'):lit(c,.8+.4*dice(floor(a*4),floor(v*9),own))});
+      skin(b,20,5,(u,v)=>{const a=u*TAU,f=v>.65?1+.12*sin(a*5)*(v-.5):1,q=[[0,1.01],[14,1],[19.6,.97],[20,.88],[20.4,.86],[26,.79]][Math.round(v*5)];return {p:[x+q[0]*f*cos(a),y+h*q[1],z+q[0]*f*sin(a)],c:(floor(u*20)+Math.round(v*5))%2?light:cream};},{kind:KINDS.cloth,round:true,away:(q,u,v)=>[cos(u*TAU)*v,1-.6*v,sin(u*TAU)*v]});
+      turned(b,[x,y+h*.86,z],[[20.2,-1.4],[21.4,0],[20.2,1.4]],hex('a8422f'),{seg:12,kind:KINDS.cloth});
+      label(30,h*.34,y+h*.36,0,25.2);
+    } else {
+      // Paper packet: soft edges, folded top with a clip.
+      const H=h*.86;
+      pillow(b,[x,y+H/2,z],[48,H,52],3.4,colour,{kind:'gloss',seg:12,ring:6});
+      skin(b,12,2,(u,v)=>{const a=(u+.5/12)*TAU,C=cos(a),D=sin(a),n=(abs(C)**8+abs(D)**8)**(-1/8);return {p:[x+22.6*C*n*(1-.02*v),y+H-2+(h-H+2)*v,z+24.6*D*n*(1-v)**.8],c:lit(colour,1.08-.12*v)};},{kind:KINDS.gloss,round:true,away:p=>[p[0]-x,.4,p[2]-z]});
+      pillow(b,[x,y+h-2,z],[47,6,7],1.6,light,{kind:'gloss',seg:8,ring:4});
+      pillow(b,[x,y+h-3,z],[13,11,9],1.4,hex('b98a3c'),{kind:'steel',seg:8,ring:4});
+      label(34,H*.62,y+H*.48,z+26.1);
+    }
+  },
+  // Pendant lamp: stepped brass cap, copper bell and a milk glass ring. y is the middle of the glass.
+  pendant(b,[x,y,z],cord) {
+    const brass=hex('c0954a'),copper=hex('9a5638'),dark=hex('2a2a36');
+    limb(b,[[x,y+92,z],[x,(y+cord)/2,z],[x,cord,z]],2.6,dark,{seg:6,end:false});
+    turned(b,[x,y,z],[[56,-9],[86,-10],[89,-8],[89,-3],[86,0],[76,1]],dark,{seg:56,kind:KINDS.gloss});
+    turned(b,[x,y,z],[[74,30],[81,28],[84,30],[84,34],[80,36],[77,38],[70,45],[57,56],[43,66],[30,74],[19,80],[16,84],[16,92],[12,95],[5,97],[0,98]],copper,{seg:56,kind:KINDS.steel,
+      paint:(c,a,v)=>v<.35||v>.75?brass:c,flute:(a,v)=>v>.38&&v<.70?1+.010*cos(a*28):1});
+  },
+  // Morning outside the kitchen window: haze over the hills, a church tower and orchards.
+  outlook(b,[x,y,z],w,h) {
+    const sun=[.24,.18];
+    skin(b,88,66,(u,v)=>{
+      const s=u*2-1,q=v*2-1,X=s*w/2,Y=q*h/2,d=hypot(s-sun[0],(q-sun[1])*h/w);
+      let c=blend(blend([1,.86,.62],[.62,.82,.90],smooth(-.25,.45,q)),[.30,.60,.84],smooth(.35,1.05,q));
+      const puff=noise(s*2.6+7,q*5.2,4)+.35*noise(s*7,q*13,6)-.17,thick=smooth(.47,.68,puff)*smooth(-.05,.25,q);
+      c=blend(c,blend([.86,.80,.80],[1,.98,.93],smooth(.45,.85,puff+.25*q)),.88*thick);
+      c=blend(c,[1,.95,.76],.75*smooth(.60,.0,d)**2);if(d<.085)c=blend(c,[1,.98,.88],smooth(.085,.07,d));
+      for(const [lift,swing,tint,n] of [[-.16,.12,[.58,.70,.74],1],[-.32,.10,[.47,.63,.55],2],[-.50,.09,[.38,.56,.36],3],[-.72,.08,[.27,.45,.25],4]]) {
+        const top=lift+swing*sin(s*(1.9+n*.8)+n*2.4)+.035*noise(s*(5+3*n),n,3);
+        // Rows of trees on the ridge of the two hills in front.
+        const trees=n>2?.055*abs(sin(s*(26-3*n)+n))**.6*smooth(.42,.6,noise(s*3,n,9)):0;
+        if(q<top+trees){const near=1-.045*n+.075*n*noise(s*(9+5*n),q*(14+7*n),n),field=n>1&&q<top-.03?.05*sin(s*22+q*70*n):0;c=lit(q>top?lit(tint,.72):blend(tint,[1,.86,.58],.28*smooth(.6,0,abs(s-sun[0]))),near+field);}
+      }
+      return {p:[x+X,y+Y,z],c};
+    },{kind:KINDS.gloss,away:()=>[0,0,1]});
+    // Village with a church in the valley.
+    const wall=hex('efdcb8'),roof=hex('a8503a'),X=x-w*.17,Y=y-h*.225;
+    b.box(20,64,4,wall,{pos:[X,Y+32,z+3]});b.tri([X-13,Y+63,z+6],[X+13,Y+63,z+6],[X,Y+118,z+6],hex('5b6f73'));b.box(44,30,4,wall,{pos:[X+30,Y+15,z+3]});
+    b.quad([X+6,Y+29,z+6],[X+56,Y+29,z+6],[X+48,Y+48,z+6],[X+10,Y+48,z+6],roof);b.box(5,9,1,hex('54433c'),{pos:[X,Y+50,z+6]});
+    for(let k=0;k<6;k++){const A=X-128+k*24+(k>3?106:0),B=Y-6-7*dice(k,4),W=15+5*dice(k,6);b.box(W*1.5,15,4,wall,{pos:[A,B+8,z+3]});b.tri([A-W,B+15,z+6],[A+W,B+15,z+6],[A,B+28,z+6],lit(roof,.85+.3*dice(k,2)));}
   }
 };
 return pieces;
