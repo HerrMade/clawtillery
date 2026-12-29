@@ -66,14 +66,15 @@
       this.theme = theme;
       const n = terrain.K + 1;
       // One vertex per cell, then the further ones of cells with several sheets (at most four each).
-      this.points = new Float32Array(n ** 3 * 36);
-      this.cuts = new Float32Array(n ** 3 * 4);
+      // The last ones are scratch for the pieces of a face with several materials.
+      this.points = new Float32Array(n ** 3 * 36 + 90);
+      this.cuts = new Float32Array(n ** 3 * 4 + 10);
+      this.scratch = n ** 3 * 36;
       this.forks = new Int32Array(n ** 3);
       this.forked = new Int32Array((n ** 3 + 1) * 12);
       this.extra = n ** 3 * 9;
       // Palette index per vertex, only for themes with crisp materials.
       this.tones = theme?.crisp ? new Uint8Array(n ** 3 * 4) : null;
-      this.saved = this.tones ? new Float32Array(12) : null;
       this.output = new Float32Array(terrain.K ** 3 * 3 * 54);
       this.samples = new Float32Array(8);
       this.offset = [9, 9 * n, 9 * n * n];
@@ -252,29 +253,64 @@
       return most<.004 ? 0 : 4*(1+Math.min(127,Math.round(64*blue/Math.max(.001,warm))));
     }
 
-    // Give a mixed face the material at its centroid. Scaling by the palette
-    // ratio keeps the shade and AO of each corner. The shared vertices are
-    // changed in place, so cutTag sees the new colour; restore() undoes it.
-    paint(p,r,s,q) {
-      const tones=this.tones, tone=tones[p/9], quad=[p,r,s,q];
-      if(tones[r/9]===tone && tones[s/9]===tone && tones[q/9]===tone) return false;
-      const m=this.points, saved=this.saved, crisp=this.theme.crisp, palette=crisp.palette;
-      const to=palette[crisp.at((m[p]+m[r]+m[s]+m[q])/4,
-        (m[p+1]+m[r+1]+m[s+1]+m[q+1])/4,(m[p+2]+m[r+2]+m[s+2]+m[q+2])/4)];
-      for(let n=0;n<4;n++) {
-        const v=quad[n], from=palette[tones[v/9]];
-        for(let c=0;c<3;c++) {
-          saved[n*3+c]=m[v+6+c];
-          if(from!==to)m[v+6+c]*=to[c]/from[c];
-        }
-      }
-      return true;
+    // Both faces of an edge walk it in the same direction and find the same point, so no crack opens between them.
+    turned(p,q) {
+      const m=this.points;
+      return (m[p]-m[q]||m[p+1]-m[q+1]||m[p+2]-m[q+2])>0;
     }
 
-    restore(...quad) {
-      const m=this.points, saved=this.saved;
-      for(let n=0;n<4;n++)
-        for(let c=0;c<3;c++) m[quad[n]+6+c]=saved[n*3+c];
+    // Where the material changes on the way from corner p to corner q, 0..1.
+    border(p,q) {
+      if(this.turned(p,q)) return 1-this.border(q,p);
+      const m=this.points, at=this.theme.crisp.at;
+      const tone=this.tones[p/9];
+      let from=0, to=1;
+      for(let n=0;n<6;n++) {
+        const f=(from+to)/2;
+        if(at(m[p]+(m[q]-m[p])*f,m[p+1]+(m[q+1]-m[p+1])*f,m[p+2]+(m[q+2]-m[p+2])*f)===tone)from=f; else to=f;
+      }
+      return (from+to)/2;
+    }
+
+    // Scratch vertex number n: the point f of the way from p to q, in one material. Scaling by the palette
+    // ratio keeps the shade and AO of each corner.
+    mark(n,p,q,f,tone) {
+      if(this.turned(p,q)) return this.mark(n,q,p,1-f,tone);
+      const m=this.points, {palette}=this.theme.crisp, v=this.scratch+n*9;
+      const to=palette[tone], one=palette[this.tones[p/9]], two=palette[this.tones[q/9]];
+      for(let c=0;c<6;c++) m[v+c]=m[p+c]+(m[q+c]-m[p+c])*f;
+      for(let c=0;c<3;c++) {
+        const a=one===to?m[p+6+c]:m[p+6+c]*to[c]/one[c], b=two===to?m[q+6+c]:m[q+6+c]*to[c]/two[c];
+        m[v+6+c]=a+(b-a)*f;
+      }
+      this.cuts[v/9]=this.cuts[p/9]+(this.cuts[q/9]-this.cuts[p/9])*f;
+      return v;
+    }
+
+    // Cut a triangle along the border of its materials. One material per face left teeth as long as a cell.
+    split(p,q,r,emit) {
+      const {tones}=this, a=tones[p/9], b=tones[q/9], c=tones[r/9];
+      if(a===b && b===c) { emit(p,q,r); return; }
+      if(a===b) { this.split(r,p,q,emit); return; }
+      if(a===c) { this.split(q,r,p,emit); return; }
+      // Corner p stands alone.
+      const f=this.border(p,q), g=this.border(p,r);
+      if(b===c) {
+        emit(p,this.mark(0,p,q,f,a),this.mark(1,p,r,g,a));
+        const u=this.mark(2,p,q,f,b), v=this.mark(3,p,r,g,b);
+        emit(u,q,r); emit(u,r,v);
+        return;
+      }
+      // Three materials meet in the middle of the triangle.
+      const h=this.border(q,r), m=this.points, corner=[p,q,r], way=[f,h,1-g];
+      for(let n=0;n<3;n++) {
+        const o=corner[n], next=corner[(n+1)%3], last=corner[(n+2)%3], tone=tones[o/9];
+        const u=this.mark(0,o,next,way[n],tone), v=this.mark(1,last,o,way[(n+2)%3],tone);
+        const w=this.mark(2,o,next,way[n],tone), x=this.mark(3,next,last,way[(n+1)%3],tone);
+        for(let k=0;k<9;k++) m[w+k]=(m[u+k]+m[v+k]+m[x+k])/3;
+        this.cuts[w/9]=(this.cuts[u/9]+this.cuts[v/9]+this.cuts[x/9])/3;
+        emit(o,u,w); emit(o,w,v);
+      }
     }
 
     // The vertex a face uses in cell p for the lattice edge from corner a to corner b.
@@ -350,8 +386,8 @@
       const s=this.samples, m=this.points, out=this.output, off=this.offset;
       let cursor=0;
       this.forkCount=this.extras=0;
-      // Use the material of the solid endpoint for both triangles of a
-      // surface-net face. No new geometry, z-fighting or extra draw calls.
+      // Paper takes the material of the solid endpoint for both triangles of
+      // a surface-net face. No new geometry, z-fighting or extra draw calls.
       // For paper only, the RGB slots carry (height-64, length, width)
       // in board space. The negative range is reserved by the ground shader.
       const put = (p,b,tag) => {
@@ -366,6 +402,11 @@
         out[cursor++]=u*b.cp+y*b.sp;
         out[cursor++]=z*b.cy-x*b.sy;
       };
+      const emit = (p,q,r) => {
+        const tag=this.cutTag(p,q,r);
+        put(p,null,tag); put(q,null,tag); put(r,null,tag);
+      };
+      const tones=this.tones;
       for (let k=Math.max(0,k0-1); k<k1; ++k) for (let j=Math.max(0,j0-1); j<j1; ++j) {
         const row=(k*ny+j)*nx, base=(k-k0+1)*off[2]+(j-j0+1)*off[1];
         for (let i=Math.max(0,i0-1); i<i1; ++i) {
@@ -382,11 +423,13 @@
             const u=(axis+(solid?1:2))%3, v=(axis+(solid?2:1))%3, a=off[u], b=off[v], U=1<<u, V=1<<v, W=1<<axis;
             const p0=this.at(p,0,W), pa=this.at(p-a,U,U|W), pb=this.at(p-b,V,V|W), pc=this.at(p-a-b,U|V,7);
             const box=t.carton.size?t.carton.get(solid?q:q+(axis===0?1:axis===1?nx:layer)):null;
-            const painted=this.tones!==null && !box && this.paint(p0,pa,pb,pc);
+            if(tones!==null && !box && (tones[pa/9]!==tones[p0/9] || tones[pb/9]!==tones[p0/9] || tones[pc/9]!==tones[p0/9])) {
+              this.split(p0,pa,pc,emit); this.split(p0,pc,pb,emit);
+              continue;
+            }
             const tag=box?0:this.cutTag(p0,pa,pb,pc);
             put(p0,box,tag); put(pa,box,tag); put(pc,box,tag);
             put(p0,box,tag); put(pc,box,tag); put(pb,box,tag);
-            if(painted)this.restore(p0,pa,pb,pc);
           }
         }
       }
