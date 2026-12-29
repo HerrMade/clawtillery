@@ -359,5 +359,13 @@
   {
     "find": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n        }\n",
     "replace": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye,shot.sees);\n        }\n"
+  },
+  {
+    "find": "\n        rate=swoop?7:22;\n      }\n",
+    "replace": "\n        // The flight to the next cat gathers speed first. From a standstill at full pace it was a jolt.\n        rate=swoop ? lerp(1.2,8.5,smooth(0,.3,time(t,this.turnTime))) : 22;\n      }\n"
+  },
+  {
+    "find": "        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n        const u=(t-this.returnAt)/1.02;\n",
+    "replace": "        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02 && !(this.returnAt<this.turnTime)) {\n        const u=(t-this.returnAt)/1.02;\n"
   }
 ]

@@ -2442,7 +2442,8 @@
           }
         }
 
-        rate=swoop?7:22;
+        // The flight to the next cat gathers speed first. From a standstill at full pace it was a jolt.
+        rate=swoop ? lerp(1.2,8.5,smooth(0,.3,time(t,this.turnTime))) : 22;
       }
       // The next turn often begins a few pictures after the last hit. Going back to the shooter for that long
       // is only a flash, so stay with the scene for a moment.
@@ -2482,7 +2483,7 @@
       if(mode!=='follow' || !this.descent || this.descent.rig!==rig || this.descent.u===1)this.descent=null;
       if(mode==='follow' && this.mode==='intro' && !this.calm)
         this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};
-      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {
+      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02 && !(this.returnAt<this.turnTime)) {
         const u=(t-this.returnAt)/1.02;
         rate=lerp(2.1,10,smooth(0,.82,u));
         eye[1]+=this.arc*sin(PI*u)**2;
