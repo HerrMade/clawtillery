@@ -488,7 +488,7 @@
           if(CT.craft){
             // Both sides show the same planet from afar.
             const [p,q,r]=(i?['a8506e','dca58c','6b3450']:['2f6fa8','8fc0d8','e6eef2']).map(rgb),C=CT.craft;
-            C.planet(b,[930,630,-1120],415,[p,q,r],i?{craters:22,seg:96,ring:52}:{bands:5,seg:96,ring:60});
+            C.planet(b,[930,630,-1120],415,[p,q,r],i?{craters:22,seg:96,ring:52}:{bands:5,seg:168,ring:112});
             C.rings(b,[930,630,-1120],506,660,[rgb('e9d8b5'),rgb('9c7a5a')],[.19,0,-.17]);
             C.planet(b,[240,685,-1020],84,[rgb('b9bdd2'),rgb('8f93ab'),rgb('dfe3ee')],{craters:16,seg:40,ring:24});
           }else{

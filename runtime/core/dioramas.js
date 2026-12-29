@@ -285,6 +285,7 @@
         }
         animate(u,'Linen sails',x,y+296,z+165,d=>{
           for(let j=0;j<4;j++){
+            if(CT.craft){CT.craft.vane(d.mesh,j*PI/2,rgb('efe3c6'),rgb('6f4630'),j===1?rgb(rust):null,j===2);continue;}
             const a=j*PI/2, rot=[0,0,-a], plank=(r,b,w,h,c,D)=>
               d.box(sin(a)*r+cos(a)*b,cos(a)*r-sin(a)*b,D,w,h,7,c,rot);
             plank(112,0,12,224,nut,0);
@@ -562,6 +563,7 @@
           else tri([a,338,0],[a,401,0],[a-92,369,0],s===1?accent:honey);
         }
         box(0,190,0,252,95,88,'block:'+(CT.craft?'a87a5e':'9c5248'));
+        if(CT.craft){CT.craft.skull(u.b,m.at(0,222,40),70);break;}
         ball(0,214,44,74,61,24,cream);
         for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);
         for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);

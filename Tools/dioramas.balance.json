@@ -119,5 +119,9 @@
   {"find": "      }else if(id==='aquarium'){\n        for(let k=0;k<13;k++)leaf(",
    "replace": "      }else if(id==='aquarium'){\n        if(CT.craft)for(let j=-1;j<=1;j++)CT.craft.seagrass(u.b,m.at(x+j*46,0,-8*j*j),150+44*cos(j+s+i),[[rgb('1f5b57'),rgb('78b88a')],[rgb('5a3565'),rgb('b48cc4')],[rgb('2f6a3c'),rgb('b3bf62')]],s*3+j+i,26);\n        else for(let k=0;k<13;k++)leaf("},
   {"find": "        const c=id==='bath'?mint:id==='rooftops'?ink:id==='kitchen'?pink:teal;\n",
-   "replace": "        const c=id==='bath'?mint:id==='rooftops'?ink:id==='kitchen'?pink:teal;\n        if(CT.craft){\n          CT.craft.planter(u.b,m.at(x,0,0),rgb(c),[[rgb('1f5a3c'),rgb('6fae62')],[rgb('35652f'),rgb('a9bd55')],[rgb('23574f'),rgb('78b79c')]],s*2+i,id==='lounge'?1.6:1.12);\n          continue;\n        }\n"}
+   "replace": "        const c=id==='bath'?mint:id==='rooftops'?ink:id==='kitchen'?pink:teal;\n        if(CT.craft){\n          CT.craft.planter(u.b,m.at(x,0,0),rgb(c),[[rgb('1f5a3c'),rgb('6fae62')],[rgb('35652f'),rgb('a9bd55')],[rgb('23574f'),rgb('78b79c')]],s*2+i,id==='lounge'?1.6:1.12);\n          continue;\n        }\n"},
+  {"find": "          for(let j=0;j<4;j++){\n            const a=j*PI/2, rot=[0,0,-a], plank=",
+   "replace": "          for(let j=0;j<4;j++){\n            if(CT.craft){CT.craft.vane(d.mesh,j*PI/2,rgb('efe3c6'),rgb('6f4630'),j===1?rgb(rust):null,j===2);continue;}\n            const a=j*PI/2, rot=[0,0,-a], plank="},
+  {"find": "        ball(0,214,44,74,61,24,cream);\n        for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);\n        for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);\n        tri([-12,181,68],[12,181,68],[0,194,68],ink);\n",
+   "replace": "        if(CT.craft){CT.craft.skull(u.b,m.at(0,222,40),70);break;}\n        ball(0,214,44,74,61,24,cream);\n        for(const s of [-1,1])ball(s*27,211,66,15,17,7,ink);\n        for(let k=-1;k<=1;k++)box(k*21,161,53,16,30,16,cream);\n        tri([-12,181,68],[12,181,68],[0,194,68],ink);\n"}
 ]
