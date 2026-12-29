@@ -1051,11 +1051,11 @@ class Scene {
    // Clicks and sight lines start at the drawn lens as well. The eye of the core is inside the head
    // in Q, so a line from there through the crosshair of the shoulder view would point backwards.
    view.screenRay=(x,y)=>screenRay.call({renderer:view.renderer,camera:{pos:this.eye||view.camera.pos}},x,y);
-   // The scenery is not drawn where it stands between the lens and the cat whose turn it is. It hides
+   // The scenery is not drawn where it stands between the lens and the cat it follows. It hides
    // nothing then, so this cat keeps her team mark. For every other cat and eye it is still cover.
    const drawn=cat=>{
-     const {state,stageDetails}=view;
-     if(!stageDetails||cat.id!==state.turn.catId) return view;
+     const {state,stageDetails,director}=view;
+     if(!stageDetails||cat.id!==(director.mode==='knockback'?director.knocked:state.turn.catId)) return view;
      const {props,decals}=stageDetails,{level}=state;
      const gone=[...props.keys()].filter(i=>!props[i].children[0].visible),left=new Set();
      // Fixed scenery hangs on its decal. The flat base of a sponge is none of its solid branches.
