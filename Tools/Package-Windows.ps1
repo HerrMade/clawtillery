@@ -163,12 +163,12 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     $ExtraTests = @(
-        'Region','NameField80','Posen90','Hundlauf82','Leuchtschrift89'
+        'Region','NameField80','Posen90','Hundlauf82','Leuchtschrift89','NextCatFlight'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88','Fenster96','Regen93'
         'CraterFront70','GoalMark','Verwitterung','Flora','Facades','Anfahrt83'
-        'Flug83','Zugwechsel83','Uebergabe83','NextCatFlight','Streifflug91','Eckschuss94','Steilhang83','Rumpf83','Flugkulisse84'
+        'Flug83','Zugwechsel83','Uebergabe83','Streifflug91','Eckschuss94','Steilhang83','Rumpf83','Flugkulisse84'
         'Blitz86','Buddel85','Knall84','Kneipe83','Wand87','Kanten88'
         'CampaignCheckNight','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen','Krater88','Fell92','Straeuben95'
