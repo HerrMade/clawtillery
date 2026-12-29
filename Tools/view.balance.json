@@ -275,5 +275,21 @@
   {
     "find": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L);\n    view.harborMotion=[];\n",
     "replace": "    const {theme,state,root}=view, L=state.level, rng=CT.rng(781);\n    const backdrop=theme.buildBackdrop(rng,L,state.cfg?.sky);\n    view.harborMotion=[];\n"
+  },
+  {
+    "find": "      const previousEye=cam.pos;\n      // The flight to a cat, as at the start of a match, comes from far away and ends beside her.\n      const away=V.len(V.sub(this.eye,eye));\n      this.arriving=mode==='follow' && (away>300 || (this.arriving && away>4));\n      // A hill may pass in between on the way. Clipping there would drop the lens into her fur.\n      const flying=close && this.arriving && away>60 && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&\n        shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);\n",
+    "replace": "      const previousEye=cam.pos;\n      // The flight to a cat, as at the start of a match or to the next one, ends beside her.\n      const away=V.len(V.sub(this.eye,eye));\n      this.arriving=mode==='follow' && (away>300 || ((this.arriving || this.lastSubject!==rig) && away>4));\n      // A hill may pass in between on the way. Clipping there would drop the lens into her fur.\n      const flying=close && this.arriving && (away>60 || V.len(V.sub(this.eye,pivot))>160) && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&\n        shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);\n"
+  },
+  {
+    "find": "        };\n        const kept=max(0,(this.hillLift||0)-dt*600),high=over([shaken[0],shaken[1]+kept,shaken[2]]);\n        this.hillLift=0;\n",
+    "replace": "        };\n        let kept=max(0,(this.hillLift||0)-dt*600);\n        // Climb before the hill begins, or its steep side would lift the lens on to the top in one picture. Not\n        // where it is shorter to pass below, as under a floating flower bed. The lens would be stuck on top.\n        const below=(p,most)=>{for(let down=6;down<=most;down+=6)if(open([p[0],p[1]-down,p[2]]))return true;return false;};\n        if(travel && this.arriving) {\n          const way=V.sub(eye,shaken),far=V.len(way),dir=V.norm(way);\n          for(let ahead=12;ahead<min(far,150);ahead+=12) {\n            const p=along(shaken,dir,ahead),top=!open(p) && over(p);\n            if(top && !below(p,top[1]-p[1]))kept=max(kept,top[1]-p[1]-.8*ahead);\n          }\n        }\n        const high=over([shaken[0],shaken[1]+kept,shaken[2]]);\n        this.hillLift=0;\n"
+  },
+  {
+    "find": "          const p=along(previousEye,V.norm(step),limit);\n          const q=travel ? over(p) : open(p) && p;\n          if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;\n",
+    "replace": "          const p=along(previousEye,V.norm(step),limit);\n          const q=travel || (this.arriving && !open(p)) ? over(p) : open(p) && p;\n          if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;\n"
+  },
+  {
+    "find": "      } else this.hillLift=0;\n      // Shortly before the lens gets to a blast, clipping may still drop it into the crater, and it creeps out\n",
+    "replace": "      } else this.hillLift=0;\n      // The hill may still be there when the lens has almost arrived. Pass it quickly rather than in one leap.\n      if(close && this.arriving && this.mode===mode && dt>0) {\n        const step=V.sub(cam.pos,previousEye),limit=led+dt*1500;\n        if(V.len(step)>limit) {\n          const p=along(previousEye,V.norm(step),limit);\n          // Over the top where the straight way leads through the hill itself, unless that gets it no nearer.\n          for(let up=0;up<=60;up+=3)if(p[1]+up>turn.waterLevel+6 && !view.state.terrain.sphereHit(p[0],p[1]+up,p[2],5)) {\n            const q=[p[0],p[1]+up,p[2]];\n            if(V.len(V.sub(cam.pos,q))<V.len(step))cam.pos=q;\n            break;\n          }\n        }\n      }\n      // Shortly before the lens gets to a blast, clipping may still drop it into the crater, and it creeps out\n"
   }
 ]
