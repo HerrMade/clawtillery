@@ -50,6 +50,8 @@ namespace ClawShore
         float Lawn,Scrub,Rubble,Ledge,Dust,Chalk=1.f;
         // Mussel banks on steep faces at the waterline.
         float Crust=1.f;
+        // Paint with more red per green than this is planks. Nothing grows or gathers there.
+        float Plank=1.e6f;
     };
 
     static const FStyle* FindStyle(const FString& Site)
@@ -59,7 +61,7 @@ namespace ClawShore
             {TEXT("harbor"),{FLinearColor(.92f,.76f,.52f),FLinearColor(.83f,.58f,.34f),FLinearColor(.74f,.48f,.36f)},
                 FLinearColor(.97f,.86f,.64f),FLinearColor(.44f,.62f,.28f),FLinearColor(.8f,.84f,.44f),FLinearColor(.76f,.72f,.4f),.95f,.16f,.8f,1.f,.45f},
             {TEXT("pirate"),{FLinearColor(.88f,.76f,.57f),FLinearColor(.7f,.52f,.38f),FLinearColor(.78f,.65f,.5f)},
-                FLinearColor(.95f,.87f,.7f),FLinearColor(.36f,.6f,.27f),FLinearColor(.7f,.83f,.36f),FLinearColor(.74f,.7f,.38f),.9f,.15f,.9f,1.f,.45f,.4f},
+                FLinearColor(.95f,.87f,.7f),FLinearColor(.36f,.6f,.27f),FLinearColor(.7f,.83f,.36f),FLinearColor(.74f,.7f,.38f),.9f,.15f,.9f,1.f,.45f,.4f,1.f,1.3f},
             {TEXT("backyard"),{FLinearColor(.74f,.62f,.45f),FLinearColor(.6f,.48f,.36f),FLinearColor(.66f,.6f,.52f)},
                 FLinearColor(.84f,.78f,.62f),FLinearColor(.38f,.64f,.22f),FLinearColor(.72f,.87f,.34f),FLinearColor(.78f,.74f,.4f),1.f,.08f,.22f,.6f,.4f},
             {TEXT("winter"),{FLinearColor(.6f,.67f,.77f),FLinearColor(.7f,.76f,.85f),FLinearColor(.5f,.56f,.67f)},
@@ -588,7 +590,7 @@ namespace ClawShore
                 Sow(Corner,0,1,24.0,11u,[&](uint32 Dice,double B,double D)
                 {
                     const FCorner Here=At(B,D);
-                    if (Here.Spot.Z<Tide+15.0) return;
+                    if (Here.Spot.Z<Tide+15.0 || Here.Dye.R>Style.Plank*Here.Dye.G) return;
                     const float Green=Verdure(Here.Dye);
                     const float Swell=FMath::SmoothStep(0.f,.36f,Drift(Here.Spot,.0082,3.7)+.35f*Drift(Here.Spot,.031,8.3));
                     const float Bare=Luma(Here.Dye)>.42f ? Style.Scrub*Swell*Swell : 0.f;
@@ -603,7 +605,8 @@ namespace ClawShore
                     const float Bank=FMath::SmoothStep(.08f,.4f,Drift(Here.Spot,.0105,21.7));
                     const float Soil=(Luma(Here.Dye)>.42f ? 1.f : .25f)*(1.f-.7f*Verdure(Here.Dye));
                     const float Odds=Style.Rubble*Bank*Soil*(.55f+static_cast<float>(1.0-Face.Z));
-                    if (Here.Spot.Z<Tide+6.0 || Unit(Dice,3)>=Odds || !Admit(Dice,Here.Spot)) return;
+                    if (Here.Spot.Z<Tide+6.0 || Here.Dye.R>Style.Plank*Here.Dye.G) return;
+                    if (Unit(Dice,3)>=Odds || !Admit(Dice,Here.Spot)) return;
                     const double Size=Unit(Dice,4);
                     const double Wide=3.2+6.8*Size*Size;
                     Boulder(Sheet,Here,(Face+FVector(0.0,0.0,.6)).GetSafeNormal(),Dice,Wide,1.6+.28*Wide,1.f,Style);
