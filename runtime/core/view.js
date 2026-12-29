@@ -3019,10 +3019,7 @@
       const key=[cx>>6,eye[1]>>6,cz>>6,low,terrain.version,water].join('/');
       if(key!==this.detailKey){
         this.detailKey=key;
-        for(const p of this.nearby){
-          p.mount.visible=false; p.mount=p.node=null;
-        }
-        this.nearby.length=0;
+        const before=this.nearby; this.nearby=[];
         for(let z=(cz-reach)>>7;z<=(cz+reach)>>7;z++)for(let x=(cx-reach)>>7;x<=(cx+reach)>>7;x++){
           const cell=this.cells.get(x+32*z); if(!cell)continue;
           for(const p of cell){
@@ -3034,13 +3031,33 @@
         }
         this.nearby.sort((a,b)=>a.dist-b.dist);
         this.nearby.length=min(this.nearby.length,low?48:this.details.length);
-        this.nearby.forEach((p,i)=>{
-          const mount=p.mount=this.details[i], n=p.node=mount.children[0];
+        // What stays in reach keeps its node. Dealing the nodes out anew by distance gave nearly every one another
+        // mesh whenever the lens moved on, and each of those swaps costs a rebuild in the renderer.
+        const stays=new Set(this.nearby);
+        for(const p of before)if(!stays.has(p)){
+          p.mount.visible=false; p.mount=p.node=null;
+        }
+        const taken=new Set(this.nearby.map(p=>p.mount)), free=new Map();
+        for(const mount of this.details)if(!taken.has(mount)){
+          const {mesh}=mount.children[0];
+          if(!free.has(mesh))free.set(mesh,[]);
+          free.get(mesh).push(mount);
+        }
+        const place=(p,mount)=>{
+          const n=p.node=mount.children[0]; p.mount=mount;
           mount.pos=xyz(p,-.24); mount.rot=p.rot;
           n.mesh=p.mesh; n.tint=p.tint; n.emissive=p.grass?(this.ultra?.083:.21):0;
           n.userData.bounds=[p.x,p.y+4,p.z,14];
           n.rot[0]=0; n.rot[1]=p.yaw; uniform(n,p.size);
-        });
+        };
+        // First the free nodes that already carry the right mesh, then any other.
+        const late=[];
+        for(const p of this.nearby)if(!p.mount){
+          const mount=free.get(p.mesh)?.pop();
+          if(mount)place(p,mount);else late.push(p);
+        }
+        const rest=late.length?[...free.values()].flat():[];
+        for(const p of late)place(p,rest.pop());
       }
       for(const p of this.nearby){
         const n=p.node;
