@@ -905,7 +905,8 @@ function dressDistrict(id,u){
     m.pot(x,Y,z-18,32*s,42*s,62*s,'gloss:9b3f45',12);
     m.pot(x,Y+56*s,z-18,45*s,45*s,8*s,'gloss:'+paper,12);
     m.rim(x+50*s,Y+32*s,z-18,19*s,6*s,'gloss:9b3f45',face);
-    for(const q of [-1,1])light(314*q,h+187,-47,33,saffron);
+    // Two lamps on the front of the house.
+    if(!CT.craft||side%2===0)for(const q of [-1,1])light(314*q,h+187,-47,33,saffron);
   }
   switch(id){
     case 'tavern':stammtisch();break;

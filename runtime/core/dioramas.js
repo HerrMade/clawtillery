@@ -123,7 +123,7 @@
     market:[0,-224,-229,'GREISSLER','NIMM ZWEI','ZAHL DREI','f05c64','4a3835'],
     bath:[1,41,26,'STOEPSEL','HEISSWASSER','NUR KALT','57e3d6','32535b'],
     aquarium:[1,192,270,'UNTER OEL','UNSER FISCH','IN DOSEN','ed7fc1','293c60'],
-    winter:[3,93,64,'EISBEIN','HEIZUNG FREI','HOLZ MITNEHM','ff635b','593a36'],
+    winter:[3,93,110,'EISBEIN','HEIZUNG FREI','HOLZ MITNEHM','ff635b','593a36'],
     orbit:[2,115,164,'KA LUFT','ATMEN FREI','PLUS STEUER','77dfff','323653'],
     pirates:[0,-406,255,'MEUTEREI','KA SCHIFF','KA STEUER','fec764','483632']
   };
@@ -673,7 +673,7 @@
     rooftops:[null,-234,null,195], harbor:[null,-84,null,10],
     lounge:[-181,null,-230,null], market:[null,172,null,169],
     bath:[-102,null,-227,null], aquarium:[null,null,98,null],
-    winter:[-221,null,-122,null], orbit:[null,-84,null,122],
+    winter:[null,-290,null,-290], orbit:[null,-84,null,122],
     pirates:[null,-51,null,-80]
   };
 // Low elevations. Raw source, injected inside the dioramas.js closure, directly
@@ -2163,7 +2163,8 @@ function dressDistrict(id,u){
     m.pot(x,Y,z-18,32*s,42*s,62*s,'gloss:9b3f45',12);
     m.pot(x,Y+56*s,z-18,45*s,45*s,8*s,'gloss:'+paper,12);
     m.rim(x+50*s,Y+32*s,z-18,19*s,6*s,'gloss:9b3f45',face);
-    for(const q of [-1,1])light(314*q,h+187,-47,33,saffron);
+    // Two lamps on the front of the house.
+    if(!CT.craft||side%2===0)for(const q of [-1,1])light(314*q,h+187,-47,33,saffron);
   }
   switch(id){
     case 'tavern':stammtisch();break;
