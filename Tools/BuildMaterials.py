@@ -509,17 +509,17 @@ def sky(name, lite=False):
     u.log('Clawtillery generated ' + key)
 
 
-def generate(name, water=False, spark=False, solid=False, ground=False, fur=False, lite=False, edge=False, matt=False):
+def generate(name, water=False, spark=False, solid=False, ground=False, fur=False, lite=False, matt=False):
     key = folder + '/' + name
     material = assets.load_asset(key) if assets.does_asset_exist(key) else (
         u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew()))
     if not material:
         raise RuntimeError(key)
     lib.delete_all_material_expressions(material)
-    material.set_editor_property('two_sided', not edge)
+    material.set_editor_property('two_sided', True)
     material.set_editor_property('blend_mode', u.BlendMode.BLEND_ALPHA_COMPOSITE if spark else
                                  u.BlendMode.BLEND_OPAQUE if water or solid else u.BlendMode.BLEND_MASKED)
-    material.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT if (spark or edge) else
+    material.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT if spark else
                                  u.MaterialShadingModel.MSM_DEFAULT_LIT)
     material.set_editor_property('dither_opacity_mask', not (water or spark or solid))
     textured = ground and not lite and 'Grain' in skins and 'Grain_Form' in skins
@@ -568,11 +568,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
 
     vc = node('VertexColor', -2600)
     uv = node('TextureCoordinate', -2600)
-    if edge:
-        # Reversed hull faces. Depth still occludes the team edge behind the body or a wall.
-        tint = node('VectorParameter', -2600, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1))
-        output(mul(mul(tint, tint), number(.80)), 'EMISSIVE_COLOR')
-    elif spark:
+    if spark:
         centre = node('Constant2Vector', -2600, r=.5, g=.5)
         offset = binary('Subtract', uv, centre, -2250)
         radius2 = binary('DotProduct', offset, offset, -2000)
@@ -1631,7 +1627,6 @@ else:
     generate('M_Paint')
     generate('M_Solid', solid=True)
     generate('M_Weathered', solid=True, matt=True)
-    generate('M_CrewRim', solid=True, edge=True)
     generate('M_Coat', solid=True, fur=True)
     groom('M_Strand')
     groom('M_Iris', eye=True)

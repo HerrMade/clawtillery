@@ -1,22 +1,19 @@
 'use strict';
-// Team marking, part one of two. The badges and the edge are built in ClawGroom.cpp and have their
-// own native test, Clawtillery.Stage.TeamMarks. This file plays real matches and holds the records
-// that Unreal receives against the limits in that source, then looks at the sight query of the core.
+// How the teams are told apart: by the coloured name above each cat and by its scarf, with no mark on
+// the ground and no outline. This file checks that these names can be read, holds the records that
+// Unreal receives against the limits in ClawGroom.cpp, which pins the receipt on the right back, and
+// looks at the sight query of the core that decides whether a name is shown.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
 const {MARK}=require('../runtime/Acting.cjs');
 const SOURCE=fs.readFileSync(path.join(__dirname,'../Source/ClawtilleryUE/ClawGroom.cpp'),'utf8');
+const HUD=fs.readFileSync(path.join(__dirname,'../Source/ClawtilleryUE/ClawHUD.cpp'),'utf8');
 const LEVELS=['tavern','winter','orbit'],TEAMS=[0,1,2,3];
 function limit(name) {
   const found=SOURCE.match(new RegExp('constexpr double[^;]*\\b'+name+'=([\\d.]+)'));
   assert.ok(found,name+' is missing in ClawGroom.cpp');
   return Number(found[1]);
-}
-function dye(name) {
-  const found=SOURCE.match(new RegExp('\\b'+name+'\\((\\d+),(\\d+),(\\d+)\\)'));
-  assert.ok(found,name+' is missing in ClawGroom.cpp');
-  return found.slice(1).map(Number);
 }
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],minus=(a,b)=>a.map((x,i)=>x-b[i]);
 const bytes=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
@@ -58,7 +55,7 @@ function breedMark(data) {
 }
 
 for(const level of LEVELS)for(const quality of ['low','ultra'])
-test(`16 cats give Unreal all it needs for the team marks / ${level}, ${quality}`,t=>{
+test(`16 cats give Unreal all it needs to tell their parts apart / ${level}, ${quality}`,t=>{
   const {step,first,scene,view}=start(t,level,quality);
   const reach=limit('Reach'),apart=limit('Apart'),gapMost=limit('TorsoGap'),size=['TorsoX','TorsoY','TorsoZ'].map(limit);
   const regions={body:[0,5,6],head:[1,7],earL:[2],earR:[2]};
@@ -69,8 +66,9 @@ test(`16 cats give Unreal all it needs for the team marks / ${level}, ${quality}
     assert.equal(cats.length,16);
     let drawn=0;
     for(const c of cats) {
-      // The edge is switched by this flag, and Unreal only reads real booleans.
+      // The name is switched by this flag, and Unreal only reads real booleans.
       assert.equal(typeof c.covered,'boolean',c.name);
+      assert.equal('ground' in c,false,'nobody draws a mark below the cat any more');
       const {nodes,cat}=view.cats.get(c.id),spot=[c.x,c.y,c.z],hue=bytes(frame.teams[c.team].color).map(x=>x/255);
       if(!record(scene,nodes.body))continue;
       drawn++;
@@ -79,7 +77,7 @@ test(`16 cats give Unreal all it needs for the team marks / ${level}, ${quality}
         const part=record(scene,nodes[name]),label=`${level}, ${c.name}, breed ${c.look.breed}, ${name}`;
         assert.ok(part,label+' is not drawn');
         assert.ok((part.flags&8)&&part.alpha>=.995,label+' is not a solid cat part');
-        // Every marked part must find its own cat, with room to spare.
+        // Every part must find its own cat, with room to spare.
         const own=gap(part,c),rival=Math.min(...cats.filter(o=>o!==c).map(o=>gap(part,o)));
         far=Math.max(far,own);near=Math.min(near,rival-own);
         assert.ok(own<=reach,`${label}: ${own.toFixed(1)} units from its cat, limit ${reach}`);
@@ -101,7 +99,7 @@ test(`16 cats give Unreal all it needs for the team marks / ${level}, ${quality}
         if(!(part.flags&(16|32|64))&&half(n.mesh.data).every((x,k)=>x>=size[k])&&gap(part,c)<=gapMost&&dot(lead,part.ahead)<0)
           torsos.push(n.name);
       });
-      // The cloth on the cat and the marks in Unreal take their colour from two places.
+      // The cloth on the cat and the name above it take their colour from two places.
       assert.deepEqual(tinted,['scarf'],c.name);
       const {tint}=record(scene,nodes.scarf);
       assert.ok(tint.every((x,k)=>Math.abs(x-hue[k])<=1/254),`${c.name}: scarf ${tint}, team ${hue}`);
@@ -115,53 +113,32 @@ test(`16 cats give Unreal all it needs for the team marks / ${level}, ${quality}
   t.diagnostic(`farthest part ${far.toFixed(1)} of ${reach} units, least lead over a rival ${near.toFixed(1)} of ${apart}`);
 });
 
-for(const quality of ['low','ultra'])test('the badges clear every real coat and jacket / '+quality,t=>{
-  const {view,first}=start(t,'tavern',quality),widest=limit('Widest');
-  const list=SOURCE.match(/static const FSeat List\[\]=\{([\s\S]*?)\};/)?.[1]??'';
-  const seats=list.trim().split('\n').map(line=>line.match(/-?(?:\d+\.\d*|\.\d+)/g).map(Number));
-  assert.equal(seats.length,3);
-  let most=0;
-  for(const c of first.cats) {
-    const {body}=view.cats.get(c.id).nodes;
-    assert.ok(body.mesh.count>0,c.name);
-    for(const node of [body,...body.children.filter(n=>n.name==='jacket')])for(const [k,row] of seats.entries()) {
-      assert.equal(row.length,10,'one seat has a normal, a home and four sizes');
-      const long=Math.hypot(...row.slice(0,3)),normal=row.slice(0,3).map(x=>x/long),home=row.slice(3,6),[radius,floor,top]=row.slice(6);
-      let out=0;
-      const {data}=node.mesh;
-      for(let i=0;i<data.length;i+=9) {
-        const p=[2*data[i],2*data[i+2],2*data[i+1]],off=minus(p,home),deep=dot(off,normal);
-        if(dot(off,off)-deep*deep<(widest*radius)**2)out=Math.max(out,dot(p,normal));
-      }
-      // The badge follows a long coat up to its highest seat. It does not measure the jacket.
-      const roof=node===body?top:floor;
-      assert.ok(out<roof,`${c.name}, breed ${c.look.breed}, ${node.name}, seat ${k}: ${out.toFixed(1)} pokes through ${roof}`);
-      most=Math.max(most,out/roof);
-    }
-  }
-  t.diagnostic(`tightest seat uses ${(100*most).toFixed(0)} % of its height`);
-});
-
-test('the four team colours stay apart and stand out from the ink ring',t=>{
+test('the names of the four teams stay apart and can be read on the plate in front of snow',t=>{
   const {first}=start(t,'tavern','low');
   const linear=rgb=>rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
-  const light=rgb=>dot(linear(rgb),[.2126,.7152,.0722]);
-  const contrast=(a,b)=>{const [low,high]=[light(a),light(b)].sort((x,y)=>x-y);return (high+.05)/(low+.05);};
-  const lab=rgb=>{
-    const l=linear(rgb),[x,y,z]=[[.4124,.3576,.1805,.95047],[.2126,.7152,.0722,1],[.0193,.1192,.9505,1.08883]]
+  const light=l=>dot(l,[.2126,.7152,.0722]);
+  const lab=l=>{
+    const [x,y,z]=[[.4124,.3576,.1805,.95047],[.2126,.7152,.0722,1],[.0193,.1192,.9505,1.08883]]
       .map(([r,g,b,white])=>Math.cbrt(dot(l,[r,g,b])/white));
     return [116*y-16,500*(x-y),200*(y-z)];
   };
-  const hues=first.teams.map(team=>bytes(team.color)),ink=dye('Ink'),milk=dye('Milk');
-  assert.ok(contrast(ink,milk)>10,'the two neutral rings must carry the shape alone');
+  assert.match(HUD,/Label\(Cat\.Name, TextX, [^;]*Legible\(Tint, NameLight\)/,'the name is not drawn in the colour of its team');
+  const least=Number(HUD.match(/constexpr float NameLight = ([.\d]+)f/)[1]);
+  const plate=HUD.match(/FLinearColor Ink = Srgb\((\d+), (\d+), (\d+), ([.\d]+)f\)/).slice(1).map(Number);
+  // Legible() of the HUD. The plate is not quite opaque, so white shines through a little.
+  const name=l=>light(l)>=least?l:l.map(x=>x+(1-x)*(least-light(l))/(1-light(l)));
+  const back=light(linear(plate.slice(0,3).map(x=>x*plate[3]+255*(1-plate[3]))));
+  const contrast=l=>(light(l)+.05)/(back+.05),hues=first.teams.map(team=>name(linear(bytes(team.color))));
   for(const [i,hue] of hues.entries()) {
-    assert.ok(contrast(hue,ink)>4.5,`team ${i} has contrast ${contrast(hue,ink).toFixed(1)} on ink`);
+    assert.ok(contrast(hue)>4.5,`team ${i} has contrast ${contrast(hue).toFixed(1)}`);
     for(let k=0;k<i;k++) {
       const apart=Math.hypot(...minus(lab(hue),lab(hues[k])));
       assert.ok(apart>40,`teams ${k} and ${i} are only ${apart.toFixed(0)} apart`);
     }
   }
-  t.diagnostic('contrast on ink: '+hues.map(hue=>contrast(hue,ink).toFixed(1)).join(', '));
+  // Players pick any colour for their own team, even black.
+  for(const pick of [[0,0,0],[0,0,255],[120,0,0]])assert.ok(contrast(name(linear(pick)))>4.5,'dark pick '+pick);
+  t.diagnostic('contrast: '+hues.map(hue=>contrast(hue).toFixed(1)).join(', '));
 });
 
 // Raises a real terrain wall between an eye and a standing cat, one unit at a time, and notes what
@@ -200,7 +177,7 @@ test('a cat that is hidden from head to paw never counts as visible',t=>{
   assert.equal(walls[0].covered,false,'the lowest wall hides nothing');
   const hidden=walls.filter(w=>!w.centre&&w.head===0);
   assert.ok(hidden.length>5,'the wall never hid the whole cat');
-  assert.ok(hidden.every(w=>w.covered),'a hidden cat would show its team edge');
+  assert.ok(hidden.every(w=>w.covered),'a hidden cat would show its name');
   const peeking=walls.filter(w=>!w.centre&&w.head>=.25);
   assert.ok(peeking.length>0,'no wall hides the body centre and leaves a quarter of the head');
   t.diagnostic(`${peeking.length} wall heights (${peeking[0].top} to ${peeking.at(-1).top}) hide the centre only, covered() reports ${peeking.filter(w=>w.covered).length} of them as hidden`);
@@ -211,4 +188,15 @@ test('a cat whose head looks over a wall counts as visible',t=>{
   const peeking=raiseWall(t).filter(w=>!w.centre&&w.crown&&w.head>=.25);
   assert.ok(peeking.length>0);
   assert.deepEqual(peeking.filter(w=>w.covered).map(w=>w.top),[],'wall heights with a visible head that count as hidden');
+});
+
+test('on the map only the cat on turn wears a ring',t=>{
+  const {step,view,host}=start(t,'tavern','low');
+  settle(step);
+  for(let i=0;host.match.sim.turn.phase!=='aim';i++){assert.ok(i<100,'the turn opens');step(4);}
+  step(1,{inputs:[{key:'E',down:true}]});
+  step(2);
+  assert.ok(view.overview,'the map is open');
+  const ringed=[...view.cats].filter(([,rig])=>rig.locator.visible).map(([id])=>id);
+  assert.deepEqual(ringed,[host.match.sim.turn.catId]);
 });

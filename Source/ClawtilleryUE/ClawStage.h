@@ -92,38 +92,6 @@ struct FClawLoadMeter
     }
 };
 
-// One welded corner of the hull behind a team outline, in the space of its part.
-struct FClawHem
-{
-    FVector3f Home = FVector3f::ZeroVector;
-    FVector3f Away = FVector3f::UpVector;
-    // How far the combed coat stands off here, and the farthest this corner moves without a fold.
-    float Fur = 0.f;
-    float Room = 0.f;
-};
-
-// Team mark on the ground below one standing cat, in Unreal units. Ground holds the height below
-// the middle and at eight points around it, see Footing() in ClawGroom.cpp for the wire format.
-struct FClawFoot
-{
-    FVector Spot = FVector::ZeroVector;
-    double Ground[9] = {};
-    double Turn = 0.;
-    double Band = 0.;
-    int32 Id = INDEX_NONE;
-    int32 Team = INDEX_NONE;
-
-    // True while nobody could see the difference, so a resting picture uploads nothing.
-    bool Matches(const FClawFoot& Other) const
-    {
-        if (Id != Other.Id || Team != Other.Team || !Spot.Equals(Other.Spot, .1)
-            || FMath::Abs(FMath::FindDeltaAngleRadians(Turn, Other.Turn)) > .01
-            || FMath::Abs(Band - Other.Band) > .06 * Other.Band) return false;
-        for (int32 K = 0; K < 9; ++K) if (FMath::Abs(Ground[K] - Other.Ground[K]) > .1) return false;
-        return true;
-    }
-};
-
 struct FClawSlot
 {
     UProceduralMeshComponent* Model = nullptr;
@@ -149,21 +117,11 @@ struct FClawSlot
     int32 Tier = 0;
     // Frames for which this coat was hidden or thicker than needed.
     int32 Idle = 0;
-    // Team marking by ClawGroom.cpp. Crew is the id of the cat that owns this part, Duty its role.
+    // Set by FindCrews(). Crew is the id of the cat that owns this part, Duty its role, and bBack
+    // tells that it is a torso which can carry the receipt in this picture.
     int32 Crew = INDEX_NONE;
     uint8 Duty = 0;
-    // Hull behind the outline. A key of zero means outdated. EdgeWide is the width that its vertices
-    // carry, the transform adds the rest, and bEdgeFur tells whether they also clear the fibres.
-    UProceduralMeshComponent* Edge = nullptr;
-    uint32 EdgeKey = 0;
-    float EdgeWide = -1.f;
-    bool bEdgeFur = false;
-    TArray<FClawHem> Hem;
-    FBox HemBox = FBox(ForceInit);
-    // Cloth badges with the team symbol, on torsos only.
-    UProceduralMeshComponent* Patch = nullptr;
-    uint32 PatchKey = 0;
-    int32 PatchTeam = INDEX_NONE;
+    bool bBack = false;
     bool bIntact = false;
     bool bTissue = false;
     // Presentation glide: pose on screen when the last scene arrived, and its authoritative end pose.
@@ -334,30 +292,19 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInterface> Weathered;
     UPROPERTY() TObjectPtr<UMaterialInterface> Embers;
     UPROPERTY() TObjectPtr<UMaterialInterface> Fur;
-    UPROPERTY() TObjectPtr<UMaterialInterface> CrewRim;
     UPROPERTY() TObjectPtr<UMaterialInterface> Strand;
     UPROPERTY() TObjectPtr<UMaterialInterface> Iris;
     void GroomCats(const FVector& Eye, double Lens, double Density, bool bPortrait);
     TSharedPtr<FClawComb> Brush;
     static void Shave(FClawSlot& Slot);
-    // Team badges and the coloured edge, on every quality. Uses no light and no depth trick.
-    void MarkCrews(const FJsonObject& Frame, const FVector& Eye, double Lens, bool bPortrait);
-    static void Unmark(FClawSlot& Slot);
-    // One entry per team, plus the neutral cloth that all teams share.
-    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CrewPaint;
-    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CrewEdge;
-    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CrewCloth;
-    TArray<FLinearColor> CrewHue;
-    // Marks on the ground below all standing cats in one mesh: section 0 is ink, 1+K is team K.
-    // Without ground data in the frame there is no mark. An empty list hides the mesh.
-    void TreadCrews(TArray<FClawFoot> Feet);
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> CrewFloor;
-    TArray<FClawFoot> CrewFeet;
+    // Tells the parts of the cats apart for the receipt below.
+    void FindCrews(const FJsonObject& Frame, const FVector& Eye, bool bPortrait);
     // Receipt on the back of the debtor while this camera has a clear line to that cat, on every
     // quality. One bill per match means one mesh. A skin key of zero means outdated.
     void PinBill(const FJsonObject& Frame);
     void DropBill();
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> BillSlip;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BillPaper;
     uint32 BillSkin = 0;
     int32 BillAmount = 0;
     void TendTurf(bool bWanted, const TSet<uint32>& Fresh);

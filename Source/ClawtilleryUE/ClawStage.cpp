@@ -694,7 +694,6 @@ bool AClawStage::Setup()
     OceanLite=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_TideLite.M_TideLite"));
     if (!OceanLite) OceanLite=Ocean;
     Solid=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_Solid.M_Solid"));
-    CrewRim=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_CrewRim.M_CrewRim"));
     Ground=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Claw/M_Ground.M_Ground"));
     if (!Solid) Solid=Surface;
     if (!Ground) Ground=Solid;
@@ -756,9 +755,9 @@ void AClawStage::OpenWarmup()
     bWarmLow=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"));
     WarmLooks.Reset();
     // Shots and blasts come first. The first scene draws most of the others itself.
-    UMaterialInterface* const Full[]={Embers.Get(),Fumes.Get(),Surface.Get(),Solid.Get(),Atelier.Get(),Weathered.Get(),CrewRim.Get(),
+    UMaterialInterface* const Full[]={Embers.Get(),Fumes.Get(),Surface.Get(),Solid.Get(),Atelier.Get(),Weathered.Get(),
         Fur.Get(),Strand.Get(),Iris.Get(),Ground.Get(),Ocean.Get()};
-    UMaterialInterface* const Lite[]={Embers.Get(),Surface.Get(),Solid.Get(),CrewRim.Get(),GroundLite.Get(),OceanLite.Get()};
+    UMaterialInterface* const Lite[]={Embers.Get(),Surface.Get(),Solid.Get(),GroundLite.Get(),OceanLite.Get()};
     // Missing assets are null or fall back to a look that is already listed.
     if (bWarmLow) {for (UMaterialInterface* Look:Lite) if (Look) WarmLooks.AddUnique(Look);}
     else for (UMaterialInterface* Look:Full) if (Look) WarmLooks.AddUnique(Look);
@@ -784,8 +783,8 @@ void AClawStage::Tick(float DeltaSeconds)
     if (WarmLooks.IsValidIndex(Pick))
     {
         UMaterialInterface* Look=WarmLooks[Pick].Get();
-        // Same switches as on the real meshes: effects, fibres and team edges neither cast nor reflect.
-        const bool bPart=Look!=Embers.Get() && Look!=Fumes.Get() && Look!=Strand.Get() && Look!=CrewRim.Get();
+        // Same switches as on the real meshes: effects and fibres neither cast nor reflect.
+        const bool bPart=Look!=Embers.Get() && Look!=Fumes.Get() && Look!=Strand.Get();
         const bool bSea=Look==Ocean.Get() || Look==OceanLite.Get();
         UProceduralMeshComponent* Model=MakeMesh();
         Model->SetCastShadow(bPart && !bSea);
@@ -1291,10 +1290,9 @@ bool AClawStage::TerrainFileSelfTest(FString& Problem)
 
 void AClawStage::ResetStage()
 {
-    TreadCrews({});
     ReleaseTerrainFiles();
     DropBill();
-    for (auto& Pair : Parts) { Shave(Pair.Value); Unmark(Pair.Value); if (Pair.Value.Model) Pair.Value.Model->DestroyComponent(); }
+    for (auto& Pair : Parts) { Shave(Pair.Value); if (Pair.Value.Model) Pair.Value.Model->DestroyComponent(); }
     Parts.Empty();
     ClearTurf();
     Shelf.Reset();
@@ -2115,9 +2113,6 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         Frame->GetObjectField(TEXT("inline"))->TryGetStringField(Name,Encoded);
         const bool bReusable=(Encoded.IsEmpty() || Reusable.Contains(Part.Key)) && (Part.Flags&5u)==0;
         Part.bIntact=false;
-        // The team edge and the badges follow the skin, so a new skin makes both outdated.
-        Part.EdgeKey=0;
-        Part.PatchKey=0;
         if (BillSlip && BillSlip->GetAttachParent()==Part.Model) BillSkin=0;
         Part.bTissue=(Part.Flags & TissueBit)!=0;
         const bool bBorrowed=bSwap && bReusable && Borrow(Part);
@@ -2137,7 +2132,6 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
             {
                 Stash(Old);
                 Shave(Old);
-                Unmark(Old);
                 if (Old.Model) Old.Model->DestroyComponent();
             }
             continue;
@@ -2261,7 +2255,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
     GroomCats(Pos,Vertical,bLow ? 0. : Grade==TEXT("medium") ? .4 : Grade==TEXT("high") ? .7 : 1.,bShallow);
     if (!bLow) StainCoats(*Frame);
     // Low portraits have no depth of field, so ask for the focus itself.
-    MarkCrews(*Frame,Pos,Vertical,Focus>0.);
+    FindCrews(*Frame,Pos,Focus>0.);
     PinBill(*Frame);
     if (bMist)
     {
@@ -2396,15 +2390,15 @@ void AClawStage::PinBill(const FJsonObject& Frame)
     const FClawSlot* Wearer=nullptr;
     int32 Debtor=INDEX_NONE,Amount=0;
     bool bSeen=false;
-    if (CrewCloth && Frame.TryGetObjectField(TEXT("bill"),Bill) && Bill && Bill->IsValid()
+    if (Solid && Frame.TryGetObjectField(TEXT("bill"),Bill) && Bill && Bill->IsValid()
         && (*Bill)->TryGetBoolField(TEXT("seen"),bSeen) && bSeen
         && (*Bill)->TryGetNumberField(TEXT("owner"),Debtor) && (*Bill)->TryGetNumberField(TEXT("amount"),Amount))
     {
-        // MarkCrews() has just decided whether this torso is alive, opaque and outside its box.
+        // FindCrews() has just decided whether this torso is alive, opaque and outside its box.
         for (const auto& Pair:Parts)
         {
             const FClawSlot& Slot=Pair.Value;
-            if (Slot.Crew!=Debtor || !Slot.Model || !Slot.Patch || !Slot.Patch->GetVisibleFlag()) continue;
+            if (Slot.Crew!=Debtor || !Slot.Model || !Slot.bBack) continue;
             Wearer=&Slot;
             break;
         }
@@ -2420,6 +2414,10 @@ void AClawStage::PinBill(const FJsonObject& Frame)
         BillSlip=MakeMesh();
         BillSlip->SetCastShadow(false);
         BillSlip->SetVisibleInRayTracing(false);
+        BillPaper=UMaterialInstanceDynamic::Create(Solid,this);
+        BillPaper->SetVectorParameterValue(TEXT("Tint"),FLinearColor::White);
+        BillPaper->SetScalarParameterValue(TEXT("Opacity"),1.f);
+        BillPaper->SetScalarParameterValue(TEXT("Glow"),.08f);
     }
     if (BillSlip->GetAttachParent()!=Wearer->Model)
     {
@@ -2434,7 +2432,7 @@ void AClawStage::PinBill(const FJsonObject& Frame)
         UV.Reserve(Slip.P.Num());
         for (const FVector& Point:Slip.P) UV.Emplace(Point.X/200.,Point.Y/200.);
         BillSlip->CreateMeshSection(0,Slip.P,Slip.I,Slip.N,UV,{}, {}, {},Slip.C,{},false);
-        BillSlip->SetMaterial(0,CrewCloth);
+        BillSlip->SetMaterial(0,BillPaper);
         BillSkin=Wearer->Key;
         BillAmount=Amount;
     }

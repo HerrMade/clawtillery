@@ -1041,19 +1041,6 @@ function snowHue([r,g,b]) {
  return r>b?[(g/r)**.8,1,(g/Math.max(b,.1))**.8].map(x=>.9*x):[.78,.9,1.06];
 }
 class Scene {
-  // Nine contact samples follow broken terrain. Cache only on the rendering side.
-  groundOf(c) {
-    if(!c?.alive||!c.grounded||c.box) return;
-    const {terrain,turn}=this.view.state;
-    const key=[terrain,terrain.version,turn.waterLevel,c.x,c.y,c.z],cache=this.treads??=new WeakMap(),old=cache.get(c);
-    if(old&&key.every((v,i)=>v===old.key[i]))return old.ground;
-    const drop=(x,z)=>{const h=terrain.rayCast([x,c.y+4,z],[0,-1,0],26);
-      return h&&h.dist>0&&h.y>turn.waterLevel?Math.round(h.y*100)/100:null;};
-    const ground=[drop(c.x,c.z),...Array.from({length:8},(_,k)=>
-      drop(c.x+16.5*Math.cos(k*Math.PI/4),c.z+16.5*Math.sin(k*Math.PI/4)))];
-    cache.set(c,{key,ground});
-    return ground;
-  }
  static Sight=Sight;
  static Stage=Stage;
  static Leash=Leash;

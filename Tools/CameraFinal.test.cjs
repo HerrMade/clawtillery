@@ -313,7 +313,7 @@ test('a head over a low edge shows the cat, and whatever hides the head still hi
  assert.equal(v.covered(other),false,'the drawn lens decides, not the eye of the core');
 });
 
-// The ring below the cat went out whenever the scenery left out a prop in front of her. The plain
+// The mark of the cat went out whenever the scenery left out a prop in front of her. The plain
 // world above mounts no scenery, so this one is the tavern, where a cat starts between stein and bottle.
 test('a prop that is not drawn before the cat on turn leaves her mark, but still hides another cat',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
@@ -327,10 +327,9 @@ test('a prop that is not drawn before the cat on turn leaves her mark, but still
    frame(1,[{dx:120,dy:0}]);
    let f;for(let i=0;i<14;i++)f=frame(3);
    assert.equal(s.activeCat(),cat);assert.equal(v.director.mode,'follow');
-   const {covered,ground}=f.cats.find(c=>c.id===cat.id),lens=f.camera.pos,ray=sub(lens,at);
+   const {covered}=f.cats.find(c=>c.id===cat.id),lens=f.camera.pos,ray=sub(lens,at);
    if(s.terrain.rayCast(at,unit(ray),size(ray)))continue;
    assert.equal(covered,false,'nothing is drawn before the cat, view '+turn);
-   assert.equal(ground?.length,9,'the ring needs the ground below the cat, view '+turn);
    if(!CT.Levels.sceneryBlocks(s,at,unit(ray),size(ray))){open++;continue;}
    left++;
    assert.ok(v.stageDetails.props.some(n=>!n.children[0].visible),'no prop is left out, view '+turn);
@@ -348,9 +347,8 @@ test('fixed scenery that is not drawn leaves the mark as well, as at the start o
  let f;for(let i=0;i<80;i++)f=frame(3);
  const s=h.match.sim,v=h.scene.view,cat=s.activeCat(),bow=v.stageDetails.decals.find(n=>!n.visible&&n.name==='satin bow');
  assert.ok(bow,'the bow is meant to stand between the lens and the cat');
- const {covered,ground}=f.cats.find(c=>c.id===cat.id);
+ const {covered}=f.cats.find(c=>c.id===cat.id);
  assert.equal(covered,false,'nothing is drawn before the cat');
- assert.equal(ground?.length,9,'the ring needs the ground below the cat');
  assert.equal(v.covered({...cat,id:-1}),true,'another cat at this place loses her cover');
  bow.visible=true;
  assert.equal(v.covered(cat),true,'a drawn bow hides the cat');
@@ -655,16 +653,15 @@ for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run alon
   const walk=sim._walk;
   sim._walk=function(c,...way){const {wedged}=c;c.wedged=true;walk.call(this,c,...way);c.wedged=wedged;};
   step(1,{inputs:[{key:'W',down:true}]});
-  let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded,slips=0,blinks=0,place,way;const y=[];
+  let hops=0,turns=0,thuds=0,off=0,ground=cat.grounded,slips=0,place,way;const y=[];
   const cadence=beat(hz);
   for(let i=0;i<hz*1.5;i++) {
     const frame=step(cadence[i%cadence.length]);
     if(i<hz*.5){ground=cat.grounded;continue;}
     hops+=cat.grounded!==ground;ground=cat.grounded;
     thuds+=(frame.fx||[]).filter(e=>e.id==='land').length;
-    const [px,drawn,pz]=host.scene.view.cats.get(cat.id).p,seen=frame.cats.find(c=>c.id===cat.id);
+    const [px,drawn,pz]=host.scene.view.cats.get(cat.id).p;
     off=Math.max(off,Math.hypot(px-cat.x,pz-cat.z),Math.abs(drawn-cat.y));
-    if(!seen.covered)blinks+=seen.ground?.[0]==null;
     if(place&&Math.hypot(px-place[0],pz-place[1])>.3){
       const next=[px-place[0],pz-place[1]];
       slips+=!!way&&next[0]*way[0]+next[1]*way[1]<0;way=next;
@@ -673,11 +670,10 @@ for(const hz of RATES)for(const [x,z] of [[475,739],[1322,968]])test(`a run alon
     const n=y.push(drawn);
     if(n>2&&(y[n-1]-y[n-2])*(y[n-2]-y[n-3])<0&&Math.max(Math.abs(y[n-1]-y[n-2]),Math.abs(y[n-2]-y[n-3]))>.15)turns++;
   }
-  t.diagnostic(`${hops} contacts lost or found, ${turns} jerks, ${slips} slips, ${thuds} landings, ${blinks} pictures without a ring, at most ${off.toFixed(2)} off`);
+  t.diagnostic(`${hops} contacts lost or found, ${turns} jerks, ${slips} slips, ${thuds} landings, at most ${off.toFixed(2)} off`);
   assert.ok(hops>=6,'the slope no longer makes the cat hop, so this test shows nothing');
   assert.ok(turns<=3,`the body jerks ${turns} times in a second`);
   assert.ok(slips<=2,`the body slips back ${slips} times in a second`);
-  assert.equal(blinks,0,'the ring below the cat blinks');
   assert.equal(thuds,0);
   assert.ok(off<1.6,'the drawn cat leaves its real place');
 });

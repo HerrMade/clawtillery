@@ -894,13 +894,8 @@ class Host {
       const rig=scene.view.cats.get(c.id),portrait=rig?.cat?.userData?.portrait;
       if(portrait)c.portrait=portrait;
       c.covered=scene.view.covered(c);
-      let stand=m.sim.catById(c.id);
-      // Scrabbling at a steep slope she is drawn calmly on the ground. The ring stays with that figure.
-      if(rig?.settling()){
-        [c.x,c.y,c.z]=rig.p;
-        stand={alive:true,grounded:c.grounded||rig.hopping(),box:c.box,x:c.x,y:c.y,z:c.z};
-      }
-      if(!c.covered)c.ground=scene.groundOf(stand);
+      // Scrabbling at a steep slope she is drawn calmly on the ground. The name stays with that figure.
+      if(rig?.settling())[c.x,c.y,c.z]=rig.p;
     }
     // Neither field exists without the house rule. bill is the state of this frame, billNote only news.
     const note='bill' in frame?this.billLine(events,played?.passed??count):null;
