@@ -8,6 +8,18 @@ You can update the game via **F2 → Updates → Check for updates**. For an onl
 
 ## December 30, 2026
 
+### [v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247) · Crate Craze, seven weapons and the B54 expansion
+
+- **Crate Craze** is available under **F2 → Rule Set**. Start with a Yarn Rocket and a Paw Nudge. With automatic drops, two weapon crates are waiting when you arrive and up to two more drop after each turn. The host can turn off rare Lucky Cat Crates. ([#158](https://github.com/demarc7/clawtillery/pull/158))
+- **Seven new weapons** bring the arsenal to 57 entries including Skip Turn. Try the Purr UFO, Disco Ball, Lucky Cat, Trading Places, Primal Purr, Wellness Ham and Midnight Mask from round one in **Total Mayhem**. ([#156](https://github.com/demarc7/clawtillery/pull/156))
+- **B54 Hirnsdorf** now extends south of the road. Cross three bridges to reach farms and the orchard, or follow the brook to the drains under the road. ([#152](https://github.com/demarc7/clawtillery/pull/152))
+- The opening camera rises over houses and approaches cats under low ceilings at a shallower angle. The camera stays above the crater through all three Lucky Cat stomps. Grass no longer covers roads, plaster and tree trunks on Casa, Hdorf, B54, the gas station and the backyard. ([#157](https://github.com/demarc7/clawtillery/pull/157), [#153](https://github.com/demarc7/clawtillery/pull/153))
+- **Bots** keep their direction along a wall or give up the chase. In Crate Craze they remember which crates they failed to reach for the rest of the turn, including the retreat after firing. ([#160](https://github.com/demarc7/clawtillery/pull/160))
+- The **Catnip Cloud** now looks like mist. Leaves shrink near the camera and large area effects have thinner outlines. ([#161](https://github.com/demarc7/clawtillery/pull/161))
+- On **Medium and Ultra**, trees on B54, at the gas station, on Casa and in Hirnsdorf have more foliage. Blasts that destroy a crown take its leaves with it. ([#162](https://github.com/demarc7/clawtillery/pull/162))
+- On **Ultra**, Lumen uses distance fields for reflections and keeps hardware ray tracing for lighting. This change aims to prevent crashes reported when loading several matches at once on the RX 6800. ([#159](https://github.com/demarc7/clawtillery/pull/159))
+- In English, guests now see update messages in their chosen language when joining a match. The perch notice uses the team name shown in the team list and preserves custom names. ([#154](https://github.com/demarc7/clawtillery/pull/154), [#155](https://github.com/demarc7/clawtillery/pull/155))
+
 ### [v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722) · B54 Hirnsdorf and Feistritztal Gas Station
 
 - **B54 Hirnsdorf** and **Feistritztal Gas Station** bring the map count to 21. Press **F2** to pick a map. ([#151](https://github.com/demarc7/clawtillery/pull/151))

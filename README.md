@@ -8,7 +8,9 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 ## Schnellstart
 
-[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-144722/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
+[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-183247/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
+
+**Neu im Spiel** · Mit **F2 → Regelwerk → Kistenwahn** startest du mit Wollrakete und Pfotenhieb und sammelst weitere Waffen aus Kisten. Um alle sieben neuen Waffen gleich auszuprobieren, wähle **Totales Chaos**.
 
 ## Anleitungen und Feedback
 
@@ -32,7 +34,7 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**[Windows-Version v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722)** · Die portable Vorabversion für Windows enthält 21 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**[Windows-Version v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247)** · Die portable Vorabversion für Windows enthält 21 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
 Mit **F1 → F1** wählst du **Low, Mittel oder Ultra**. Die Auswahl gilt ab dem nächsten Start. „Mittel“ behält die Details der Spielwelt bei und entlastet die Grafikkarte. Eine gespeicherte Wahl von „Flüssig“ erscheint jetzt als „Low“.
 

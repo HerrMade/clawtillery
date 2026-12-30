@@ -8,6 +8,18 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 30. Dezember 2026
 
+### [v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247) · Kistenwahn, sieben Waffen und die erweiterte B54
+
+- **Kistenwahn** steht unter **F2 → Regelwerk** zur Auswahl. Du startest mit Wollrakete und Pfotenhieb. Bei automatischem Nachschub liegen zwei Waffenkisten bereit. Nach jedem Zug fallen bis zu zwei weitere. Der Gastgeber kann die seltenen Glückskatzen-Kisten ausschalten. ([#158](https://github.com/demarc7/clawtillery/pull/158))
+- **Sieben neue Waffen** bringen das Arsenal auf 57 Einträge einschließlich Auslassen. Schnurr-UFO, Discokugel, Winkekatze, Platztausch, Urschnurren, Wellness-Schinken und Mitternachtsmaske kannst du in **Totales Chaos** ab der ersten Runde ausprobieren. ([#156](https://github.com/demarc7/clawtillery/pull/156))
+- **B54 Hirnsdorf** hat eine neue Südseite. Über drei Brücken erreichst du die Höfe und den Obstgarten. Am Bach entlang führt ein Weg zu den Durchlässen unter der Straße. ([#152](https://github.com/demarc7/clawtillery/pull/152))
+- Die Kamera steigt beim ersten Anflug über Häuser und fliegt bei niedrigen Decken flacher. Bei der Winkekatze bleibt sie für alle drei Stampfer über dem Krater. Auf Casa, Hdorf, B54, an der Tankstelle und im Garten bleiben Asphalt, Putz und Baumstämme frei von Grasstruktur. ([#157](https://github.com/demarc7/clawtillery/pull/157), [#153](https://github.com/demarc7/clawtillery/pull/153))
+- **Bots** behalten an einer Mauer die Laufrichtung bei oder brechen den Weg ab. Im Kistenwahn laufen sie im selben Zug kein zweites Mal zu einer Kiste, die sie nicht erreicht haben. Das gilt auch beim Rückzug nach dem Schuss. ([#160](https://github.com/demarc7/clawtillery/pull/160))
+- Die **Katzenminzwolke** bildet weichen Nebel. Blätter werden vor der Kamera kleiner und die Ränder großer Wirkungsbereiche sind schmaler. ([#161](https://github.com/demarc7/clawtillery/pull/161))
+- Auf **Mittel und Ultra** tragen die Bäume auf B54, an der Tankstelle, auf Casa und in Hirnsdorf mehr Laub und Zweige. Ein Treffer, der die Krone zerstört, reißt das Laub mit. ([#162](https://github.com/demarc7/clawtillery/pull/162))
+- Auf **Ultra** verwendet Lumen für Spiegelungen Distanzfelder. Die Beleuchtung per Hardware-Raytracing bleibt aktiv. Das soll Abstürze beim gleichzeitigen Laden mehrerer Partien auf der RX 6800 verhindern. ([#159](https://github.com/demarc7/clawtillery/pull/159))
+- Wer auf Englisch spielt, sieht beim Beitritt auch die Updatehinweise auf Englisch. Die Sitzplatzmeldung verwendet den Namen aus der Teamliste. Eigene Teamnamen bleiben erhalten. ([#154](https://github.com/demarc7/clawtillery/pull/154), [#155](https://github.com/demarc7/clawtillery/pull/155))
+
 ### [v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722) · B54 Hirnsdorf und Tankstelle Feistritztal
 
 - **B54 Hirnsdorf** und **Tankstelle Feistritztal** erweitern die Auswahl unter **F2** auf 21 Karten. ([#151](https://github.com/demarc7/clawtillery/pull/151))

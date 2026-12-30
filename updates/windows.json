@@ -1,13 +1,13 @@
 [
   {
-    "tag_name": "v0.1.0-20261230-144722",
+    "tag_name": "v0.1.0-20261230-183247",
     "draft": false,
     "assets": [
       {
         "name": "Clawtillery-Win64.zip",
         "state": "uploaded",
-        "size": 927555318,
-        "digest": "sha256:cb1fcb712abfe06a865356258e161cc0175405e9a2b639c4da3a12c8d126832c"
+        "size": 928205755,
+        "digest": "sha256:acf2308a938b7ef6f5731e4a35fd1634ca5b42b32bf53a76f0a871d841abbed0"
       }
     ]
   }
