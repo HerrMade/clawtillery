@@ -199,6 +199,38 @@ const SYSTEM_RULES=[
     `Not enough space ${where==='neben dem Spielordner'?'next to the game folder':'in the Windows Temp folder'}. ${need} MB needed, ${free} MB free.`]
 ];
 
+// ---- the update a guest gets from the host (Release.cjs)
+const UPDATE_CAUSES=new Map(Object.entries({
+  'Die Verbindung zum Gastgeber wurde unterbrochen.':'The connection to the host was interrupted.',
+  'Das Angebot ist abgelaufen.':'The offer has expired.',
+  'Das Laufwerk antwortet seit 90 Sekunden nicht.':'The drive hasn’t responded for 90 seconds.',
+  'Seit 90 Sekunden kommen keine Daten vom Gastgeber.':'No data from the host for 90 seconds.',
+  'Aus dem Spielordner läuft noch ein weiteres Spiel oder ein Hilfsprogramm.':'Another game or helper is still running from the game folder.',
+  'Ein anderes Programm hält den Spielordner offen. Bitte offene Fenster daraus schließen.':'Another program has the game folder open. Please close any windows using it.',
+  'Windows konnte das Ende des Spiels nicht bestätigen. Schließe alle Spielfenster und versuche es erneut.':'Windows couldn’t confirm that the game has closed. Close all game windows and try again.',
+  'Das Spiel wurde nicht rechtzeitig geschlossen.':'The game wasn’t closed in time.'
+}));
+const UPDATE=new Map(Object.entries({
+  'Prüfe die signierte Version und lokale Dateien …':'Checking the signed version and local files …',
+  'Eine neuere Spielversion ist verfügbar.':'A newer game version is available.',
+  'Fehlende Daten werden kopiert und geprüft …':'Copying and checking missing data …',
+  'Alle Dateien geprüft. Einstellungen bleiben erhalten.':'All files checked. Your settings are kept.',
+  'Spiel wird neu gestartet. Auf langsamen Laufwerken dauert das etwas. Danach erneut beitreten.':'Restarting the game. This takes a while on slow drives. Join again afterwards.'
+}));
+// Release.cjs hands the cause of a failed attempt on with 97 characters at most.
+function cause(text,words) {
+  const whole=text.length===97?[...UPDATE_CAUSES.keys()].find(key=>key.startsWith(text))??text:text;
+  const english=say(whole,UPDATE_CAUSES,[],words);
+  return english===whole?say(text,SYSTEM,SYSTEM_RULES,words):english;
+}
+const UPDATE_RULES=[
+  [/^Prüfe die signierte Version und lokale Dateien … (\d+) %$/,(_,done)=>`Checking the signed version and local files … ${done} %`],
+  [/^Unveränderte Dateien werden kopiert … (\d+) %$/,(_,done)=>`Copying unchanged files … ${done} %`],
+  [/^Alle Dateien werden vor der Installation geprüft … (\d+) %$/,(_,done)=>`Checking all files before installing … ${done} %`],
+  [/^Letzter Versuch: (.+) Eine neuere Spielversion ist verfügbar\.$/s,(words,why)=>`Last attempt: ${cause(why,words)} A newer game version is available.`],
+  [/^(.+) Die bisherige Version bleibt erhalten\. Bitte erneut beitreten\.$/s,(words,why)=>`${cause(why,words)} Your current version is kept. Please join again.`]
+];
+
 // ---- the online room (Room.cjs, Online.cjs). TakeNet() in ClawLobby.cpp cuts every message after 160 characters.
 const ROOM=new Map(Object.entries({
   'Das Online-Spiel wurde wegen eines internen Fehlers beendet.':'The online game ended because of an internal error.',
@@ -298,8 +330,11 @@ function room(net,words) {
   const {message}=net,keyed=say(message,ROOM_KEYS,ROOM_KEY_RULES,words);
   if(keyed!==message)return {...net,messageText:keyed};
   return field(net,'message',text=>{
-    const english=say(text,ROOM,ROOM_RULES,words);
-    return english===text?say(text,SYSTEM,SYSTEM_RULES,words):english;
+    for(const [fixed,rules] of [[ROOM,ROOM_RULES],[UPDATE,UPDATE_RULES],[SYSTEM,SYSTEM_RULES]]) {
+      const english=say(text,fixed,rules,words);
+      if(english!==text)return english;
+    }
+    return text;
   });
 }
 
