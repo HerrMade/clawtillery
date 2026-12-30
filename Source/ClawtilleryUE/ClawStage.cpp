@@ -1084,10 +1084,10 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("graz"),TEXT("Alloy"),168.f,1.f,0.f},
         {TEXT("schloss"),TEXT("Felt"),60.f,1.f,0.f},
         {TEXT("weedshop"),TEXT("Felt"),60.f,1.f,0.f},
-        {TEXT("casa"),TEXT("Stone"),118.f,.3f,.21f},
-        {TEXT("hdorf"),TEXT("Stone"),123.f,.3f,.21f},
-        {TEXT("b54"),TEXT("Stone"),127.f,.3f,.21f},
-        {TEXT("tankstelle"),TEXT("Stone"),151.f,.3f,.18f},
+        {TEXT("casa"),TEXT("Grain"),74.f,0.f,.5f},
+        {TEXT("hdorf"),TEXT("Grain"),74.f,0.f,.5f},
+        {TEXT("b54"),TEXT("Grain"),74.f,0.f,.5f},
+        {TEXT("tankstelle"),TEXT("Grain"),74.f,0.f,.5f},
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
@@ -1118,6 +1118,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         Set(TEXT("Firm"),Under->Firm);
     }
     Set(TEXT("Second"),bUnder ? 1.f : 0.f);
+    // Under Grain covers whatever is not green, so no blades grow on asphalt, plaster or cars.
+    Set(TEXT("Turf"),bUnder && Own && !FCString::Strcmp(Own->Image,TEXT("Lawn")) && !FCString::Strcmp(Under->Image,TEXT("Grain")) ? 1.f : 0.f);
     Set(TEXT("Cover"),Own ? 1.f : 0.f);
     Set(TEXT("Grit"),Own ? Own->Grit : 1.f);
     Set(TEXT("Gloss"),Own ? Own->Gloss : .3f);
