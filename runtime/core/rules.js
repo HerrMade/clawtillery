@@ -484,7 +484,7 @@
   const weapons={};
   const labels={
     nova:['Schnurrnova','Nur aus Goldkisten. Markiere ein Ziel. Das schwarze Knäuel zieht Katzen an und explodiert. Auch deine!'],
-    royalClaw:['Königskralle','Nur aus Goldkisten. Markiere die Mitte der Schneise. Die Kralle zieht in Blickrichtung über die Insel und schleudert Katzen weg.'],
+    royalClaw:['Königskralle','Nur aus Goldkisten. Markiere die Mitte der Schneise. Drei Prankenhiebe werfen Katzen hoch, der letzte schleudert sie in Blickrichtung davon.'],
     "slugger": [
       "Baseballschläger",
       "Halt zum Aufladen gedrückt und lass los, um zuzuschlagen. Je länger du wartest, desto weiter fliegt die Katze."
@@ -689,6 +689,22 @@
       return d>8&&d<reach+8&&gap(c,along(f,d))<this.radius;
     }
   };
+  // Three swipes juggle whoever stands in the lane, the third tosses them up, and the last one sends them flying.
+  // Every stroke crosses the whole lane. The picture and the CPU ask the same table as the attack.
+  const royal={
+    length:132,radius:43,tall:135,steps:13,groove:24,rest:.62,
+    strokes:[
+      {at:.45,span:.28,way:1,damage:9,lift:150,push:20},
+      {at:.87,span:.28,way:-1,damage:9,lift:165,push:20},
+      {at:1.29,span:.28,way:1,damage:9,lift:250,push:0},
+      {at:1.95,span:.26,way:1,damage:22,lift:150,push:140}
+    ],
+    // Whoever has been struck stays in play while in the air, a newcomer has to stand at the paw.
+    caught(f,v,x,y,z){
+      return f.prey.includes(v.id)?Math.hypot(v.x-x,v.z-z)<this.radius+14&&v.y>y-this.radius&&v.y<y+this.tall:
+        living(v)&&Math.hypot(v.x-x,v.y-y,v.z-z)<=this.radius;
+    }
+  };
   // Seven slices in a row and one slipper. Mum feeds her own and scolds the others.
   const mama={
     arrive:.75,gap:.2,fall:.42,slices:7,space:36,radius:33,damage:13,heal:12,most:2,
@@ -816,7 +832,11 @@
       case 'nova':
         mark(s,id,{...p,y:p.y+14},1.95,142,c,{busy:true});break;
       case 'royalClaw':
-        mark(s,id,p,1.88,132,c,{busy:true,dx,dz,hit:[],next:0});break;
+{
+        const last=royal.strokes.at(-1);
+        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],spared:[],next:0});
+        break;
+      }
       case 'meteorStorm':{
         // Fixed spiral, resolved against the live roof at impact.
         for(let i=0;i<7;i++){
@@ -984,23 +1004,43 @@
         break;
       }
       case 'royalClaw':{
-        if(age<.45)break;
-        // A single, continuous sweep. Each victim is only struck once, even at a ridge.
-        const end=CT.clamp((age-.45)/1.16,0,1);
-        while(f.next<=12 && f.next/12<=end){
-          const delta=(f.next++/6-1)*f.r,x=f.x+f.dx*delta,z=f.z+f.dz*delta;
+        // Each victim is struck once per stroke, even at a ridge.
+        const n=royal.steps;
+        while(f.next<n*royal.strokes.length){
+          const k=Math.floor(f.next/n),i=f.next%n,stroke=royal.strokes[k],final=k===royal.strokes.length-1;
+          if(age<stroke.at+stroke.span*i/(n-1))break;
+          if(!i)f.hit=[];
+          f.next++;
+          const delta=stroke.way*(2*i/(n-1)-1)*f.r,x=f.x+f.dx*delta,z=f.z+f.dz*delta;
           if(x<0||x>s.terrain.W||z<0||z>s.terrain.D)continue;
           const y=CT.Levels.surfaceAt(s,x,z);
           if(y<s.turn.waterLevel)continue;
           for(const v of s.cats){
-            if(!living(v)||f.hit.includes(v.id)||Math.hypot(v.x-x,v.y-y,v.z-z)>43)continue;
-            f.hit.push(v.id);CT.markKnock(v,f.owner);
-            s.damage(v,49,f.owner);air(v,f.dx*143,134,f.dz*143);
+            if(!v.alive||f.hit.includes(v.id)||!royal.caught(f,v,x,y,z))continue;
+            if(!f.hit.length)s.emit({e:'bounce',x:v.x,y:v.y-6,z:v.z,big:final});
+            f.hit.push(v.id);if(!f.prey.includes(v.id))f.prey.push(v.id);
+            CT.markKnock(v,f.owner);
+            // A carton takes the whole combo, like any other single attack.
+            const boxed=v.box;
+            if(!f.spared.includes(v.id))s.damage(v,stroke.damage,f.owner);
+            if(boxed)f.spared.push(v.id);
+            // Back towards the middle of the lane, so the next swipe finds them again.
+            const aside=final?0:.8*((v.z-f.z)*f.dx-(v.x-f.x)*f.dz),push=stroke.push*stroke.way;
+            air(v,f.dx*push+f.dz*aside,stroke.lift,f.dz*push-f.dx*aside);
           }
-          // Trigger scenery before its support is gone.
-          CT.Arcade.blast(s,x,y,z,17,11,f.owner);
-          s.terrain.carve(x,y,z,17);
-          s.emit({e:'carve',x,y,z,r:17});
+          // Trigger scenery once, before its support is gone.
+          if(!k)CT.Arcade.blast(s,x,y,z,17,11,f.owner);
+          // One shallow groove per swipe, then the last stroke rips the lane open.
+          if(final){
+            s.terrain.carve(x,y,z,17);
+            s.emit({e:'carve',x,y,z,r:17});
+          }else if(i%2===0){
+            const side=(k-1)*royal.groove,q={x:x-f.dz*side,z:z+f.dx*side,r:8};
+            q.y=CT.Levels.surfaceAt(s,q.x,q.z);
+            if(q.y<s.turn.waterLevel)continue;
+            s.terrain.carve(q.x,q.y,q.z,q.r);
+            s.emit({e:'carve',...q});
+          }
         }
         break;
       }
@@ -1221,7 +1261,7 @@
       }
     }
   }
-  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight};
+  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight,royal};
   // Daily shots are local practice. The simulation owns the final score,
   // the menu alone can write a record. Replays never count as attempts.
   const dailySeeds={

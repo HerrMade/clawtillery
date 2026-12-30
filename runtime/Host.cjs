@@ -118,7 +118,7 @@ function cueOf(e) {
       if(e.r<BULLET_CRATER)return null;
       return e.r>=HEAVY_CRATER?['heavy',1]:['blast',e.r<32?.55:.75];
     case 'splash':return ['splash',e.big?.7:.4];
-    case 'bounce':return ['bounce',.45];
+    case 'bounce':return e.big?['blast',.75]:['bounce',.45];
     case 'pickup':return ['pickup',.6];
     case 'jump':return ['jump',.3];
     case 'land':return ['land',e.hard?.7:.35];
@@ -150,7 +150,7 @@ const fuseOf=(id,{fixedFuse,fuse})=>id==='tunaTnt'?5:fixedFuse>0?Math.round(fixe
 // [most damage to one cat, radius] for the card of a weapon. Blasts and shared rules are read from the core.
 // Only numbers the core keeps inside its functions are repeated, Tools/Ready72.test.cjs compares them with it.
 // The paw is missing on purpose, the card already names its reach and damage.
-const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,disco,lucky,purr,mama,midnight}})=>{
+const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,disco,lucky,purr,mama,midnight,royal}})=>{
   const more=(id,n,lp)=>[`bis ${W[id].boom[1]} + ${n} × ${lp}`,W[id].boom[0]],swing=power=>batStrike(0,0,power).damage;
   return {
     ...Object.fromEntries(Object.entries(W).filter(([,w])=>w.boom).map(([id,{boom:[r,lp]}])=>[id,[`bis ${lp}`,r]])),
@@ -163,7 +163,7 @@ const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,d
     slugger:[`${swing(0)}–${swing(1)}`],blowDryer:[`${CT.gustStrike({},0,[0,0,0]).damage}`],
     hoover:['14',200],wool:['26',33],kamikaze:['bis 92',88],hound:['bis 46',54],trojan:['bis 50',51],
     sunbeam:['35',30],bigPaw:['bis 43',78],thunder:['35 / 21 / 12',87],meteorStorm:['bis 7 × 38',45],
-    tsunami:[`${wave.damage}`],nova:['bis 53',70],royalClaw:['49',43],
+    tsunami:[`${wave.damage}`],nova:['bis 53',70],royalClaw:[royal.strokes.map(({damage})=>damage).join(' + '),royal.radius],
     purrwave:[`${purr.damage}`,purr.radius],mamaHam:[`bis ${mama.most*mama.damage+mama.slipper}`,mama.radius],
     midnight:[`bis ${midnight.damage+midnight.claw}`,midnight.radius],
     ufo:['',abduction.radius],disco:[`${disco.damage}`,disco.radius],luckyCat:[`bis ${lucky.stomps} × ${lucky.damage}`,lucky.radius],
