@@ -829,9 +829,10 @@
         slitPupil(b,s,ultra);
       }));
       const cross=hidden(cached('cross'+side,()=>part('xEye'+side,eye.pos.slice(),b=>{
-        for(const sign of [-1,1]) for(const layer of [0,1]) {
-          const a=sign*.76, w=layer?.62:1.04, h=layer?3.13:3.51;
-          const corner=(x,y)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),.58+layer*.14];
+        // Eyes squeezed shut, > <. A dark X with a light rim turned into a military cross once she tumbled.
+        for(const layer of [0,1]) for(const sign of [-1,1]) {
+          const a=Math.atan2(-s*4.2,sign*1.9), w=layer?.56:.86, h=layer?2.62:2.92;
+          const corner=(x,y)=>[s*.1+x*cos(a)-y*sin(a),sign*.95+x*sin(a)+y*cos(a),.58+layer*.14];
           b.quad(corner(-w,-h),corner(w,-h),corner(w,h),corner(-w,h),c(layer?ink:cream));
         }
       })));
