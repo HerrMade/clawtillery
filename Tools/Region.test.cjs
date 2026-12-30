@@ -36,13 +36,13 @@ for(const level of ids)test('The backdrop stays outside '+level+' and Low preser
       for(let j=2;j<a.length;j+=9)front=Math.max(front,a[j]+child.pos[2]);
       assert.ok(front<0,level+' / '+side.name+' intersects arena');
     }
-    assert.ok(tris<=(quality==='low'?4000:420000),level+' budget '+tris);
+    assert.ok(tris<=(quality==='low'?4000:640000),level+' budget '+tris);
     if(view.courtyard){
       const {terrain}=view.state,{root,pieces,refresh}=view.courtyard;
       assert.ok(pieces.length>1000&&pieces.every(p=>p.alive),level+' missing trim at start');
       const vertices=()=>root.children.reduce((sum,n)=>sum+n.mesh.count,0);
       const full=vertices();
-      assert.ok(full/3 < (quality==='low'?65000:140000));
+      assert.ok(full/3 < (quality==='low'?65000:300000));
       assert.ok(root.children.every(n=>n.mesh.data.every(Number.isFinite)));
       // Hirnsdorf.test.cjs walks the two maps from Country.js.
       if(CT.region[level].country){t.diagnostic(quality+' '+full/3+' exterior triangles');continue;}

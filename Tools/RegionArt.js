@@ -656,8 +656,10 @@ function regionArt(id,u){
       m.pot(x,H-34,tz,17,7,h+79,wood,9);
       for(let j=0;j<8;j++){
         const a=j*2.39,b=rand(n+j+55),r=j?44+16*b:0;
-        m.ball(x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r,40,40,40,
-          ['3d6441','547e39','708d3b','9fa641','517643'][Math.floor(b*4.99)],9,6);
+        const at=[x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r],hue=Math.floor(b*4.99);
+        // Five fuller bushes do for the eight balls, the other three would hide behind them.
+        if(CT.flora){if(sin(a)>-.5)CT.flora.crown(u.b,m.at(...at),[43,41,43],j+n,rgb(['5b8a50','75a34f','92b052','bcc05c','6f9a57'][hue]),.6);}
+        else m.ball(...at,40,40,40,['3d6441','547e39','708d3b','9fa641','517643'][hue],9,6);
       }
     }
     for(let j=-9;j<=9;j++){
