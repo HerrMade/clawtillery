@@ -3651,9 +3651,8 @@ CT.installCountry=function(view){
     const at=i=>hash(i+kind*211),goals=[],nodes=[{p:[0,-84,0],up:-1},{p:[0,-76,0],up:0}];
     // Without a head start in several directions the pull from all sides would cancel out.
     for(let i=0;i<5;i++){const a=i*1.257+at(i+300);nodes.push({p:[15*cos(a),-66+5*(i%3),15*sin(a)],up:1});}
-    // The solid crown is in the way, so the limbs fork below it and climb along its outside.
-    const out=p=>{for(const [a,b,c,q,h] of [[0,0,0,50,42],[29,-16,-16,32,28],[-25,-12,21,34,30]]){const d=Math.hypot((p[0]-a)/q,(p[1]-b)/h,(p[2]-c)/q);if(d<1.05)p=[a+(p[0]-a)*1.05/d,b+(p[1]-b)*1.05/d,c+(p[2]-c)*1.05/d];}return p;};
-    for(let i=0;i<34;i++){const a=i*2.4+at(i)*.8,k=at(i+70);goals.push(out([(26+34*k)*cos(a),-48+44*k+14*at(i+140),(26+34*k)*sin(a)]));}
+    // They all end inside the crown, so only the way from the trunk to its underside shows.
+    for(let i=0;i<30;i++){const a=i*2.4+at(i)*.8,k=at(i+70);goals.push([(8+24*k)*cos(a),-38+12*at(i+140),(8+24*k)*sin(a)]);}
     for(let round=0;round<40&&goals.length;round++){
       const pull=new Map();
       for(const g of goals){
@@ -3661,16 +3660,39 @@ CT.installCountry=function(view){
         const sum=pull.get(near)||[0,0,0],{p}=nodes[near];for(let k=0;k<3;k++)sum[k]+=(g[k]-p[k])/best;pull.set(near,sum);
       }
       for(const [i,d] of pull){
-        const l=Math.hypot(...d)||1,p=out(nodes[i].p.map((v,k)=>v+10*d[k]/l));
+        const l=Math.hypot(...d)||1,p=nodes[i].p.map((v,k)=>v+10*d[k]/l);
         if(nodes.every(n=>Math.hypot(n.p[0]-p[0],n.p[1]-p[1],n.p[2]-p[2])>4))nodes.push({p,up:i});
       }
       for(let i=goals.length;i--;)if(nodes.some(({p})=>Math.hypot(p[0]-goals[i][0],p[1]-goals[i][1],p[2]-goals[i][2])<11))goals.splice(i,1);
     }
     // A limb is as thick as all of its twigs together.
     const load=nodes.map(()=>0);
-    for(let i=nodes.length;i-->1;){if(!load[i]){load[i]=1;nodes[i].tip=true;}load[nodes[i].up]+=load[i];}
+    for(let i=nodes.length;i-->1;){load[i]||=1;load[nodes[i].up]+=load[i];}
     nodes.forEach((n,i)=>{n.r=Math.min(7.5,1.35*load[i]**.5);});
     grown.set(kind,nodes);return nodes;
+  }
+  // Foliage on the outside of the three solid balls: tufts of folded leaves all round, and clumps that
+  // stick out here and there, so that the crown is no ball any more. Sorted by the part it falls with.
+  const balls=[[0,0,0,50,42],[29,-16,-16,32,28],[-25,-12,21,34,30]],worn=new Map();
+  function foliage(kind){
+    if(worn.has(kind))return worn.get(kind);
+    const at=i=>hash(i+kind*157.3),parts=new Map(),tufts=[];
+    const within=(p,g)=>balls.some(([a,b,c,q,h])=>Math.hypot((p[0]-a)/q,(p[1]-b)/h,(p[2]-c)/q)<g);
+    const cover=(a,b,c,q,h,n,keep)=>{for(let i=0;i<n;i++){
+      const y=1-2*(i+.5)/n,t=i*2.39996+kind*1.7,k=sqrt(1-y*y),o=[k*cos(t),y,k*sin(t)],p=[a+q*o[0],b+h*o[1],c+q*o[2]];
+      if(!keep(p))continue;
+      const l=Math.hypot(o[0]/q,o[1]/h,o[2]/q);tufts.push([p,[o[0]/q/l,o[1]/h/l,o[2]/q/l],tufts.length]);
+    }};
+    balls.forEach(([a,b,c,q,h],j)=>cover(a,b,c,q,h,Math.round(q*h*.27),p=>!balls.some(([A,B,C,Q,H],g)=>g!==j&&Math.hypot((p[0]-A)/Q,(p[1]-B)/H,(p[2]-C)/Q)<.97)&&(p[1]>-34||Math.hypot(p[0],p[2])>13)));
+    for(let i=0;i<13;i++){
+      const y=.95-1.65*(i+.5)/13,t=i*2.4+at(i)*1.3,k=sqrt(1-y*y),e=1.02+.1*at(i+20),R=11+7*at(i+40);
+      cover(50*e*k*cos(t),42*e*y,50*e*k*sin(t),R,R*.85,Math.round(R*R*.33),p=>!within(p,1.02));
+    }
+    for(const [p,n,i] of tufts){
+      const turn=(Math.atan2(p[2],p[0])/(2*PI)+1)%1,key=(p[1]>14?0:p[1]>-14?1:2)*8+Math.floor(turn*8);
+      if(!parts.has(key))parts.set(key,[]);parts.get(key).push([p,n,i]);
+    }
+    worn.set(kind,parts);return parts;
   }
   // Tapered twig with four sides.
   function twig(m,a,b,r,R,c){
@@ -3790,14 +3812,26 @@ CT.installCountry=function(view){
     },
     crown({x,y,z,s}){
       if(CT.flora){
-        // Foliage around each of the three solid balls. The big one wears several bushes, so a blast
-        // tears a hole into the crown instead of taking all of it.
-        const tones=['7fae58','97c35f','aecb70','719f50'],bush=(X,Y,Z,w,h,i)=>piece(x+X*s,y+Y*s,z+Z*s,m=>
-          CT.flora.crown(m.mesh,m.at(x+X*s,y+Y*s,z+Z*s),[w*s,h*s,w*s],i*2.4+x,rgb(tones[i%4]),.64,false));
-        bush(29,-16,-16,33,29,0);bush(-25,-12,21,35,31,1);bush(0,15,0,42,31,2);
-        for(let i=0;i<5;i++){const a=i*1.257+.4;bush(27*cos(a),i%2?-9:3,27*sin(a),30,31,i+3);}
+        const tones=['6d9c49','86b354','a0c062','5f8c43'].map(rgb),kind=abs(Math.round(x*7+z))%3,yaw=x*.37+z;
+        // The solid balls do not turn, so the leaves on them do not either.
+        for(const [key,list] of foliage(kind)){
+          const a=2*PI*(key%8+.5)/8,row=key>>3,R=row===1?34:26,root=[x+R*s*cos(a),y+[20,-2,-20][row]*s,z+R*s*sin(a)];
+          piece(...root,m=>{for(const [p,n,i] of list){
+            const u=abs(n[1])<.9?[n[2],0,-n[0]]:[1,0,0],l=Math.hypot(...u),e=u.map(v=>v/l),f=[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]];
+            const light=.7+.26*(p[1]+44)/88,tone=tones[Math.floor(hash(i*3+x)*4)];
+            for(let j=0;j<4;j++){
+              const t=j*1.571+hash(i+j*7+z)*1.4,C=cos(t),D=sin(t),L=7+3.6*hash(i*5+j+x),W=3+1.3*hash(i*9+j),up=.3+.55*hash(i*2+j*3+z);
+              const d=[0,1,2].map(k=>e[k]*C+f[k]*D),w=[0,1,2].map(k=>f[k]*C-e[k]*D),q=(g,h,b)=>[x+(p[0]+d[0]*g+n[0]*h+w[0]*b)*s,y+(p[1]+d[1]*g+n[1]*h+w[1]*b)*s,z+(p[2]+d[2]*g+n[2]*h+w[2]*b)*s];
+              const c=tone.map(v=>Math.min(1,v*light*(.9+.24*hash(i*11+j*5)))),A=q(0,.4,0),T=q(L,L*up,0);
+              for(const b of [-1,1]){
+                const B=q(L*.55,L*up*.5+1.2,b*W),N=[0,1,2].map(k=>n[k]*.8+w[k]*b*.32-d[k]*.25),g=Math.hypot(...N),o=N.map(v=>v/g);
+                for(const v of b>0?[A,T,B]:[A,B,T])m.mesh.vert(v,o,c);
+              }
+            }
+          }});
+        }
         // Limbs that carry the leaves. Each fifth of the crown falls with the ground behind it.
-        const nodes=limbs(abs(Math.round(x*7+z))%3),yaw=x*.37+z,C=cos(yaw),Q=sin(yaw),put=([X,Y,Z])=>[x+(X*C+Z*Q)*s,y+Y*s,z+(Z*C-X*Q)*s];
+        const nodes=limbs(kind),C=cos(yaw),Q=sin(yaw),put=([X,Y,Z])=>[x+(X*C+Z*Q)*s,y+Y*s,z+(Z*C-X*Q)*s];
         const inside=([X,Y,Z])=>[[0,0,0,50,42],[29,-16,-16,32,28],[-25,-12,21,34,30]].some(([a,b,c,r,h])=>Math.hypot((x+a*s-X)/r,(y+b*s-Y)/h,(z+c*s-Z)/r)<.94*s);
         const parts=[[],[],[],[],[],[]];
         nodes.forEach((n,i)=>{if(!i)return;const b=put(n.p),a=put(nodes[n.up].p);if(inside(a)&&inside(b))return;const r=Math.hypot(b[0]-x,b[2]-z);parts[r<13*s?5:Math.floor((Math.atan2(b[2]-z,b[0]-x)/(2*PI)+1)%1*5)].push([a,b,n,nodes[n.up],i]);});
@@ -3805,15 +3839,11 @@ CT.installCountry=function(view){
           const a=2*PI*(k+.5)/5,root=k===5?[x,y-60*s,z]:[x+30*s*cos(a),y-6*s,z+30*s*sin(a)];
           if(list.length)piece(...root,m=>{for(const [p,q,n,u,i] of list){
             twig(m,p,q,Math.min(u.r,n.r*1.25)*s,n.r*s,['6b4a31','573a26']);
-            if(n.tip)for(let j=0;j<4;j++){
-              const f=j*1.7+i,e=hash(i*3+j)*6-3,o=[q[0]+5*s*cos(f),q[1]+e*s,q[2]+5*s*sin(f)],t=[q[0]+11*s*cos(f),q[1]+(e+2)*s,q[2]+11*s*sin(f)],w=[-3.2*s*sin(f),1,3.2*s*cos(f)];
-              const l=o.map((v,g)=>v-w[g]),r=o.map((v,g)=>v+w[g]),c=tones[(i+j)%4];both(m,q,l,t,r,c);
-            }
           }});
         });
         if(id==='b54')for(let i=0;i<7;i++){
           const a=i*2.4,h=.45-i*.15,r=sqrt(1-h*h);
-          piece(x+30*s*r*cos(a),y+22*s*h,z+30*s*r*sin(a),m=>m.ball(x+58*s*r*cos(a),y+48*s*h,z+58*s*r*sin(a),4.4,4.4,4.4,red,6,4));
+          piece(x+30*s*r*cos(a),y+22*s*h,z+30*s*r*sin(a),m=>m.ball(x+63*s*r*cos(a),y+53*s*h,z+63*s*r*sin(a),4.4,4.4,4.4,red,6,4));
         }
         return;
       }
@@ -4201,7 +4231,7 @@ function strew(view,notes,{piece,hold,solid,hash,normals}){
   const two=draw=>[mesh(m=>draw(m,3)),mesh(m=>draw(m,17))];
   const kinds={
     tuft:two((m,q)=>{for(let i=0;i<(fine?9:5);i++){
-      const a=i*2.4+q,r=1+3*hash(i+q),h=7+7*hash(i*3+q),x=r*cos(a),z=r*sin(a),w=[-1.1*sin(a),1.1*cos(a)],c=pick(['6f9a3e','88ad4b','567f34'],i*5+q),t=[x+3.5*cos(a),h,z+3.5*sin(a)];
+      const a=i*2.4+q,r=1+3*hash(i+q),h=5+5*hash(i*3+q),x=r*cos(a),z=r*sin(a),w=[-1.1*sin(a),1.1*cos(a)],c=pick(['6f9a3e','88ad4b','567f34'],i*5+q),t=[x+3.5*cos(a),h,z+3.5*sin(a)];
       m.tri([x-w[0],-1,z-w[1]],t,[x+w[0],-1,z+w[1]],c);m.tri([x+w[0],-1,z+w[1]],t,[x-w[0],-1,z-w[1]],c);
     }}),
     moss:two((m,q)=>{for(let i=0;i<(fine?5:3);i++){const a=i*2.4+q;m.ball(5*hash(i+q)*cos(a)*1.4,0,4*hash(i+q)*sin(a),3.2+2*hash(i*3+q),1.3+hash(i+q*2),2.6+1.4*hash(i*7+q),pick(['5f7a34','72893c','4d6a30'],i+q*3),6,4);}}),
@@ -4211,6 +4241,8 @@ function strew(view,notes,{piece,hold,solid,hash,normals}){
       for(const s of [-1,1]){const A=[x-C,y,z-D],B=[x+C,y+.5,z+D],E=[x-D*.5*s,y+.9,z+C*.5*s];m.tri(A,E,B,c);m.tri(B,E,A,c);}
     }})
   };
+  // Medium and Low keep the bare ground they had.
+  if(!['ultra','high'].includes(view.quality))return;
   const spots=[];
   function put(kind,x,y,z,n,pin,size=1){
     const h=floor(x,y,z);
@@ -4236,21 +4268,29 @@ function strew(view,notes,{piece,hold,solid,hash,normals}){
       }
     }else if(kind==='crown'){
       for(let i=0;i<5;i++){n++;const a=i*1.257+hash(n),r=(20+34*hash(n+.2))*d.s;put('leaves',d.x+r*cos(a),d.y-92*d.s,d.z+r*sin(a),n,pin,1.15);}
+    }else if(kind==='fence'){
+      for(let i=1;i<d.pts.length;i++){
+        const [x,z]=d.pts[i-1],[X,Z]=d.pts[i],l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l;
+        for(let s=8;s<l;s+=23){n++;const o=(hash(n+.7)>.5?1:-1)*(4+5*hash(n));put(null,x+u*s-v*o,d.y,z+v*s+u*o,n,pin);}
+      }
+    }else if(kind==='hedge'){
+      const long=d.X-d.x>d.Z-d.z,[a,A]=long?[d.x,d.X]:[d.z,d.Z];
+      for(let p=a+8;p<A;p+=26)for(const o of long?[d.z-5,d.Z+5]:[d.x-5,d.X+5]){n++;put(hash(n)>.4?'leaves':null,long?p+8*hash(n+.3):o,d.y,long?o:p+8*hash(n+.3),n,pin);}
     }else if(kind==='street')for(let i=1;i<d.pts.length;i++){
       const [x,z]=d.pts[i-1],[X,Z]=d.pts[i],l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l,R=(d.w||66)+7;
       for(let s=10;s<l;s+=29)for(const e of [-1,1]){n++;const o=e*(R+5*hash(n));put(hash(n+.1)>.5?'pebbles':null,x+u*s-v*o,d.y+3,z+v*s+u*o,n,pin);}
+      // Leaves and grit that the wind has swept into the gutter.
+      for(let s=22;s<l;s+=47)for(const e of [-1,1]){n++;const o=e*(R-12-5*hash(n));put(hash(n+.4)>.45?'leaves':'pebbles',x+u*(s+20*hash(n+.8))-v*o,d.y+3,z+v*(s+20*hash(n+.8))+u*o,n,pin,.9);}
     }
   }
-  // Chosen by a fixed draw, so a weaker machine sees a part of the same things in the same places.
-  const cap={ultra:900,high:360,medium:180,low:40}[view.quality]??180;
-  spots.sort((a,b)=>a.order-b.order).slice(0,cap).forEach((p,i)=>{
-    p.low=i<40;
+  // Chosen by a fixed draw, so High sees a part of the same things in the same places.
+  const cap=fine?900:200;
+  spots.sort((a,b)=>a.order-b.order).slice(0,cap).forEach(p=>{
     const key=(p.x>>7)+32*(p.z>>7);
     if(!view.cells.has(key))view.cells.set(key,[]);
     view.cells.get(key).push(p);view.meshes.add(p.mesh);
   });
   view.strewn=Math.min(cap,spots.length);
-  if(view.quality!=='ultra'&&view.quality!=='high')return;
   function patch(x,y,z,r,q,oil){
     const h=floor(x,y,z),rim=[];
     if(h==null)return;
@@ -4275,11 +4315,53 @@ function strew(view,notes,{piece,hold,solid,hash,normals}){
       });});
     },'puddle');
   }
+  // Marks in the asphalt: cracks, mended squares and manhole covers, all flat. Each piece falls with the road.
+  function mark(x,y,z,reach,draw){
+    const h=floor(x,y,z);
+    if(h==null)return;
+    for(let i=0;i<8;i++){
+      const a=PI*i/4,u=x+reach*cos(a),v=z+reach*sin(a),f=floor(u,h,v);
+      if(f==null||Math.abs(f-h)>1.1||level.material(...wide.point([u,h-2,v]))!==asphalt)return;
+    }
+    piece(x,h-8,z,m=>draw(m,h));
+  }
+  const dark=level.id==='tankstelle'?['3a4348','495257','424b50']:['454b4f','596064','50575b'];
+  function crack(x,y,z,turn,q){
+    // One jagged line in short pieces, with a branch or two.
+    const lines=[[[x,z],turn,5+Math.floor(3*hash(q))]];
+    for(let k=0;k<lines.length;k++){
+      let [[u,v],a,left]=lines[k];const whole=left;
+      while(left-->0){
+        a+=(hash(q*3+left+k*7)-.5)*1.25;
+        const l=7+7*hash(q+left*5+k),U=u+l*cos(a),V=v+l*sin(a),w=(.35+.75*(left+1)/whole)*(k?.65:1),W=(.2+.75*left/whole)*(k?.65:1),A=a,p=u,o=v;
+        mark((p+U)/2,y,(o+V)/2,l/2+1,(m,h)=>{
+          const c=(X,Z,g)=>[X-g*sin(A),h+.42,Z+g*cos(A)],a0=c(p,o,-w),a1=c(p,o,w),b0=c(U,V,-W),b1=c(U,V,W);
+          m.tri(a0,a1,b1,dark[0]);m.tri(a0,b1,b0,dark[0]);
+        });
+        u=U;v=V;if(!k&&left&&hash(q+left*11)>.55)lines.push([[u,v],a+(hash(q+left)>.5?1:-1)*(.7+.5*hash(left+q*2)),2+Math.floor(2*hash(q*5+left))]);
+      }
+    }
+  }
+  const flat=(m,x,h,z,w,d,a,c)=>{const p=(u,v)=>[x+u*cos(a)-v*sin(a),h,z+u*sin(a)+v*cos(a)];m.tri(p(-w,-d),p(-w,d),p(w,d),c);m.tri(p(-w,-d),p(w,d),p(w,-d),c);};
+  function road(x,z,X,Z,R,y,i){
+    const l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l,a=Math.atan2(v,u),every=fine?1:2,at=(s,o)=>[x+u*s-v*o,y,z+v*s+u*o];
+    for(let s=30,j=0;s<l-30;s+=62,j++)if(j%every===0)crack(...at(s+25*hash(j+i),R*1.5*(hash(j*3+i)-.5)),a+(j%3?1.2:.1)+hash(j)*.7,j*13+i);
+    for(let s=105,j=0;s<l-60;s+=230,j++)if(j%every===0){
+      const p=at(s,(j&1?-1:1)*R*.45),w=17+9*hash(j+i),d=10+5*hash(j*2+i);
+      mark(...p,Math.hypot(w,d)+1,(m,h)=>{flat(m,p[0],h+.3,p[2],w+1.2,d+1.2,a,dark[0]);flat(m,p[0],h+.45,p[2],w,d,a,dark[j%2+1]);});
+    }
+    for(let s=190,j=0;s<l-60;s+=390,j++){
+      const p=at(s,(j&1?1:-1)*R*.5);
+      mark(...p,11,(m,h)=>{const disc=(q,t,c)=>{for(let k=0;k<16;k++){const A=PI*k/8,B=PI*(k+1)/8;m.tri([p[0],t,p[2]],[p[0]+q*cos(B),t,p[2]+q*sin(B)],[p[0]+q*cos(A),t,p[2]+q*sin(A)],c);}};
+        disc(10,h+.3,'3b4145');disc(8.6,h+.5,'71777a');for(const o of [-4.5,0,4.5])for(const e of [-4,0,4])flat(m,p[0]+e,h+.65,p[2]+o,1.3,.8,0,'565c60');});
+    }
+  }
   notes.forEach(([kind,d,pin],i)=>{
     hold(pin);
+    if(kind==='street')for(let k=1;k<d.pts.length;k++)road(...d.pts[k-1],...d.pts[k],d.w||66,d.y+3,i+k);
     if(kind==='street')for(let k=1;k<d.pts.length;k++){
       const [x,z]=d.pts[k-1],[X,Z]=d.pts[k],l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l;
-      for(let s=70,j=0;s<l-40;s+=118,j++){const o=(j&1?-1:1)*(d.w||66)*(.42+.2*hash(j+i));patch(x+u*s-v*o,d.y+3,z+v*s+u*o,8+7*hash(j*3+i),j+i,j%4===3);}
+      for(let s=70,j=0;s<l-40;s+=fine?118:236,j++){const o=(j&1?-1:1)*(d.w||66)*(.42+.2*hash(j+i));patch(x+u*s-v*o,d.y+3,z+v*s+u*o,8+7*hash(j*3+i),j+i,j%4===3);}
     }
     if(kind==='pump')for(const e of [-1,1])patch(d.x+e*14,d.y-14,d.z-11+e*47,7+4*hash(i+e),i+e,true);
     if(kind==='garage')patch(d.x+8,d.y,d.z+34,8,i,true);

@@ -162,18 +162,19 @@ for(const level of ['b54','tankstelle'])test(level+': fish keep to the brook, le
   }
   assert.ok(seen.size>=movers.children.length*.8,seen.size+' of '+movers.children.length+' ever show');
 });
-for(const level of ['b54','tankstelle'])test(level+': small things lie on the ground, the same ones for everybody and few on Low',t=>{
+for(const level of ['b54','tankstelle'])test(level+': small things lie on the ground, the same ones for everybody and fewer on High',t=>{
   const {Host}=require('../runtime/Host.cjs'),fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-strew-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
   const load=(quality,seed=11)=>{const h=new Host(dir);h.init({voice:'off',level,seed,players:2,catsPerTeam:1,crateRate:0},quality);return h.scene.view;};
   const strewn=v=>[...v.cells.values()].flat().filter(p=>p.order!==undefined),places=v=>strewn(v).map(p=>[p.x,p.y,p.z].map(n=>n.toFixed(2)).join()).sort();
   const puddles=v=>v.courtyard.root.children.filter(n=>n.name==='puddle');
-  const best=load('ultra'),low=load('low'),all=new Set(places(best)),{terrain,level:stage}=best.state;
+  const best=load('ultra'),high=load('high'),all=new Set(places(best)),{terrain,level:stage}=best.state;
   assert.ok(strewn(best).length>200&&strewn(best).length<=900);
   for(const p of strewn(best))assert.ok(terrain.solid(p.x,p.y-1.6,p.z)&&!terrain.solid(p.x,p.y+3,p.z)&&p.y>stage.waterLevel,'floating or buried at '+[p.x,p.y,p.z]);
   assert.deepEqual(places(load('ultra',77)),places(best),'another match, other places');
-  assert.ok(strewn(low).length>0&&strewn(low).length<=40&&places(low).every(p=>all.has(p)));
-  assert.ok(puddles(best).length>0&&!puddles(low).length);
+  assert.ok(strewn(high).length>50&&strewn(high).length<=200&&places(high).every(p=>all.has(p)));
+  assert.ok(puddles(best).length>0&&puddles(high).length>0);
+  for(const quality of ['medium','low']){const v=load(quality);assert.ok(!strewn(v).length&&!puddles(v).length,quality);}
   // Flat on the floor, so nobody takes one for a step or a hole.
   for(const n of puddles(best))for(let i=0;i<n.mesh.data.length;i+=9){const [x,y,z]=n.mesh.data.subarray(i,i+3);assert.ok(terrain.solid(x,y-3.5,z)&&!terrain.solid(x,y+1.5,z),'puddle off the ground at '+[x,y,z]);}
 });
