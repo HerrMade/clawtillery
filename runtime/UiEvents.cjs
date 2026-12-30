@@ -42,6 +42,7 @@ const NOTICES=new Map(Object.entries({
   'Knapp daneben?':'Just missed?',
   // ammo, loot and gear
   'Keine Munition!':'Out of ammo!',
+  'Nur eine Utility pro Zug.':'Only one utility per turn.',
   'Nur eine Minzwolke pro Zug.':'Only one mint cloud per turn.',
   'Nur ein Platztausch pro Zug.':'Only one swap per turn.',
   'Der Mitternachtskater ist schon wach.':'The Midnight Tom is already awake.',

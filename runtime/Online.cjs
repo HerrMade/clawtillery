@@ -116,6 +116,8 @@ function checksum(sim) {
   // A prepared jet changes the meaning of the next movement, before it affects position or ammo.
   if(t.jetReady)data.push('jetReady');
   if(t.boost)data.push('boost',t.boost);
+  // The utility of this turn decides what the next click may do.
+  if(t.gear)data.push('gear',t.gear);
   if(CT.Bill?.enabled(sim.cfg,sim.level.id))data.push(CT.Bill.snapshot(sim));
   return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,16);
 }

@@ -237,6 +237,12 @@ macht einen Salto. Mit der Maus die Kamera drehen. Q zum Zielen halten,
 zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
 und zum Schießen loslassen. Rücktaste bricht das Laden ab.
 Bei Haarballgranate und Minz-Streubombe stellen 1 bis 5 oder B den Zünder ein.
+Die Rasselkater-MP reißt den Lauf hoch und zur Seite. Zieh während der Salve
+mit der Maus dagegen. MP und Krallenschrot verlieren mit der Entfernung Kraft.
+Mit Krallenschrot, MP, Präzisionsgewehr und Eiskanone atmet die Katze beim
+Zielen. Der Schuss geht genau dorthin, wo das Fadenkreuz gerade steht. Nach dem
+Laufen schwankt es stärker, im Stehen wird es nach einer Sekunde ruhiger.
+Umschalt hält für zweieinhalb Sekunden den Atem an.
 H wechselt den Abprall zwischen flach, normal und hoch. Beides gilt für dein
 Team, bis du es wieder änderst. U rüstet eine frisch gefundene Waffe aus.
 Ohne Maus drehen Pfeil links und rechts oder Z und X die Katze, R und F
@@ -247,6 +253,10 @@ E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
 Tab oder die rechte Maustaste öffnet und schließt das Arsenal.
 Im neuen Zug zeigt „Bereit“ die einsetzbaren Waffen. F oder der Schalter
 oben öffnet „Alle“ mit den Gründen, warum einzelne Waffen gesperrt sind.
+Oben stehen die Waffen, die beiden Reihen „Utility“ unten sind Ausrüstung.
+Pro Zug gehen eine Utility und danach eine Waffe. Die Waffe beendet den Zug,
+die Utility nicht. Das Wollseil zählt samt Umhängen in der Luft als eine.
+In Rennen und im Training gibt es diese Grenze nicht.
 Pfeil hoch und runter wechselt die Gruppe, links und rechts die Waffe.
 Das Mausrad blättert durch alle Gruppen. Enter rüstet die markierte Waffe aus.
 Alternativ die Maus zum gewünschten Symbol bewegen und links klicken.

@@ -785,7 +785,7 @@
         mark(s,id,front,.36,hit.dist,c,{...d,hit:!!v});
         if(v){
           const frozen=id==='iceCannon';
-          CT.markKnock(v,c.id);s.damage(v,frozen?24:48,c.id);
+          CT.markKnock(v,c.id);s.damage(v,frozen?24:35,c.id);
           if(frozen && living(v))v.ice=4;
           air(v,d.dx*37,42+d.dy*25,d.dz*37);
         }else if(hit.solid && id==='sniper'){

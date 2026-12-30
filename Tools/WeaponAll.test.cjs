@@ -139,7 +139,8 @@ const PROOFS = {
     assert.equal(events(r, 'shot', 'clawShotgun').length, 2, 'two shells');
   },
   alleySMG(r) {
-    hurt(r, 3);
+    hurt(r, 2); // nobody pulls the barrel back here, see Rueckstoss97.test.cjs
+    assert.ok(r.cat.pitch > .25, 'the kick lifts the barrel');
     assert.equal(events(r, 'shot', 'alleySMG').length, CT.WEAPONS.alleySMG.shots, 'one full magazine');
   },
   pawSwipe(r) {
@@ -382,10 +383,10 @@ const PROOFS = {
     stock.swap = 2;
     const said = lab.match.step({actions: [{a: 'target', x: r.victim.x, y: FLOOR, z: r.victim.z}]});
     assert.equal(again.turn.weapon, 'swap');
-    assert.ok(said.some(e => e.e === 'msg' && e.text === 'Nur ein Platztausch pro Zug.'), 'says why');
+    assert.ok(said.some(e => e.e === 'msg' && e.text === 'Nur eine Utility pro Zug.'), 'says why');
     assert.equal(stock.swap, 2);
     assert.deepEqual(again.cats.map(c => [c.x, c.z]), spots);
-    again.turn.round++;
+    again.turn.round++; delete again.turn.gear;
     assert.ok(again._canUse(again.turn.team, 'swap'), 'the next turn may swap again');
     lab.reset({d: 250});
     const {sim, cat, victim} = lab;

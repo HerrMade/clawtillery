@@ -448,9 +448,12 @@ test('a replaying guest drops the aim on the same tick as the host', () => {
 
 // Yaw and pitch covered by one action, including the tick that applies the rest.
 const aimed = (m, act) => {
-  const c = m.sim.activeCat(), {yaw, pitch} = c;
+  // A gun breathes on its own. Only what the player turned counts here.
+  const c = m.sim.activeCat(), base = () => { const [x, y] = m.sim.turn.sway || [0, 0]; return [c.yaw - x, c.pitch - y]; };
+  const [yaw, pitch] = base();
   act(); run(m, 1);
-  return [angle(c.yaw, yaw), c.pitch - pitch];
+  const now = base();
+  return [angle(now[0], yaw), now[1] - pitch];
 };
 test('Q aiming with keys runs at 1.3 times the sim rate, SHIFT and a zoomed scope stay fine', () => {
   for (const [label, weapon, precise, factor] of [
