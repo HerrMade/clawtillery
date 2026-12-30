@@ -29,6 +29,12 @@ test('a paling fence in front of the cat steps aside and comes back whole',t=>{
  assert.equal(drawn(court).reduce((a,d)=>a+d.length,0),pieces.reduce((a,p)=>a+(p.alive?p.data.length:0),0));
  view.overview=false;court.refresh();
  assert.ok(pieces.some(p=>p.veiled));
+ // A staged camera over the cat can see her even when the core lens is behind the fence.
+ const c=sim.activeCat();view.clock+=1;
+ court.refresh({pos:[c.x,c.y+30,c.z]});
+ assert.ok(!pieces.some(p=>p.veiled),'the fence still follows the old lens');
+ court.refresh();
+ assert.ok(pieces.some(p=>p.veiled));
  // Shot away while hidden: it stays away.
  const [lost]=gone;
  sim.terrain.carve(lost.x,lost.y,lost.z,9);

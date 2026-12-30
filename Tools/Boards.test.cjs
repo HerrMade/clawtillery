@@ -42,6 +42,18 @@ test('the lens slides back once the board is shot away',()=>{
  }
  assert.equal(z,0);
 });
+test('a returning lens cannot slide into a wall after losing a board',()=>{
+ const boards=new Boards(),wood=board(6),view=yard([wood]);
+ assert.ok(boards.update(view,LENS,TICK).pos[2]>6);
+ wood.mesh.data=new Float32Array(0);
+ view.state.terrain.sphereHit=(x,y,z)=>z>=4;
+ assert.equal(boards.update(view,LENS,TICK),LENS);
+ assert.equal(boards.push,0);
+});
+test('a board never moves the lens through a thin wall',()=>{
+ const view=yard([board(8)],(x,y,z,r)=>Math.abs(z-4)<r);
+ assert.equal(new Boards().update(view,LENS,TICK),LENS);
+});
 test('a real match on B54 keeps the boards of the houses out of the picture',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-ue-boards-'));
  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));

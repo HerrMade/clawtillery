@@ -2,6 +2,18 @@ Clawtillery for Windows · Notes on This Test Version
 
 New in This Version
 
+The Windows download is smaller. All maps, voices and music are still
+included. Everyone in an online match needs the same version.
+
+Use Primal Purr against a wall and the camera shows your cat and the
+tunnel entrance. The Midnight Mask target stays in view under a roof.
+
+On Casa, Hdorf, B54 and Gas Station, boards, fences and gates move out
+of the way when they hide your cat. Solid walls still provide cover.
+On B54 and Gas Station, window shutters now clear the door frames.
+
+From the Previous Version
+
 Press F2 and pick Crate Craze. You start with a Yarn Rocket and a Paw
 Nudge. With automatic drops, two weapon crates are waiting when you
 arrive. Online, the host decides whether rare crates can drop.

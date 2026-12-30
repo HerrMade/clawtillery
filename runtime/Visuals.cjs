@@ -177,7 +177,6 @@ class NativeView extends CT.View {
   }
   update(...args) {
     super.update(...args);
-    this.courtyard?.refresh();
     if(this[STAGE])keepAway(this,this[STAGE]);
     // A prop that broke or lost its ground cannot go off any more. Opacity is not inherited.
     for(const {root,body,band,clear} of this[STAGE]?.hazards||[]) {

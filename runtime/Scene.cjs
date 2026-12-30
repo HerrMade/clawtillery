@@ -1105,16 +1105,21 @@ class Boards {
     const list=this.near(root,pos,BOARDS.most+BOARDS.reach);
     if(!list.length&&!this.push) return camera;
     const f=way.map(x=>x/far),side=cross3(f,[0,1,0]),wide=Math.hypot(...side);
-    if(wide<.01) return camera;
+    if(wide<.01) {this.push=0;return camera;}
     const right=side.map(x=>x/wide),up=cross3(right,f),rays=[[0,0],[.35,0],[-.35,0],[0,.25],[0,-.25],[.35,.25],[-.35,.25],[.35,-.25],[-.35,-.25]]
       .map(([a,b])=>f.map((x,i)=>x+a*right[i]+b*up[i]));
     const at=s=>pos.map((x,i)=>x+f[i]*s),room=Math.min(BOARDS.most,far-BOARDS.keep);
     // Always start at the lens itself, so that a resting picture keeps its step.
     let push=0;
     for(let i=0,board;i<5&&(board=this.covered(list,at(push),rays));i++)push+=board+BOARDS.back;
-    if(push>room||push&&(this.covered(list,at(push),rays)||view.state.terrain.sphereHit(...at(push),2))) push=0;
-    // Slide back once the board is gone. A leap of a few units would show.
-    else if(!cut) push=Math.max(push,Math.min(room,this.push-60*dt));
+    // The core lens is safe. Check the entire extra step, including any
+    // offset carried over while sliding back after a board disappears.
+    if(push>room)push=0;
+    else {
+      if(!cut)push=Math.max(push,Math.min(room,this.push-60*dt));
+      if(push&&this.covered(list,at(push),rays))push=0;
+      for(let d=push;d>0;d-=2)if(view.state.terrain.sphereHit(...at(d),2)){push=0;break;}
+    }
     this.push=push;
     if(!push) return camera;
     return {...camera,pos:at(push),target:target.map((x,i)=>x+f[i]*push)};
@@ -1420,7 +1425,17 @@ class Scene {
    stage.calm=ui.calmCamera;
    stage.spectating=ui.myTurn===false&&!ui.calmCamera&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
-   if(!ui.targetMode)camera=(this.boards??=new Boards()).update(v,camera,steps/60);
+   if(v.courtyard){
+     // Use the staged lens for both visibility checks. A step along its
+     // centre line keeps the direction but changes the origin of clicks.
+     v.courtyard.refresh(camera);
+     if(ui.targetMode)this.boards=null;
+     else {
+       const shown=(this.boards??=new Boards()).update(v,camera,steps/60);
+       if(shown!==camera)v.renderer.render(v.roots,shown);
+       camera=shown;
+     }
+   }
    // The way back to the shooter starts at the lens on screen, see the director.
    v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another

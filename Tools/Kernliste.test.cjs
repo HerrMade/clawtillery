@@ -18,6 +18,8 @@ test('the core carries every entry of every list',()=>{
       if(found===1)core=core.replace(replace,()=>find);
     }
   }
+  for(const name of ['Courtyards.js','CountryArt.js'])
+    assert.ok(read('runtime','core','dioramas.js').includes(read('Tools',name).trim()),name+' differs from the runtime');
   assert.ok(read('runtime','core','dioramas.js').includes(read('Tools','Districts71.js').trim()),'Districts71.js and the core differ');
 });
 

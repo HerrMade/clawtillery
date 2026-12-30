@@ -16,7 +16,6 @@ function trimSet(view){
     view.root.add(root);
     for(const batch of batches.values()){
       const mesh=batch.b.build();
-      batch.original=mesh.data;
       const node=new CT3D.Node('exterior trim',mesh);
       root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
       for(const p of batch.parts){
@@ -44,8 +43,8 @@ function trimSet(view){
       }
       return false;
     }
-    function sight(){
-      const {state,director,camera}=view,mode=director?.mode,now=view.clock||0;
+    function sight(camera){
+      const {state,director}=view,mode=director?.mode,now=view.clock||0;
       const c=!view.overview&&(mode==='follow'||mode==='aim')&&state.cats.find(k=>k.id===state.turn.catId&&k.alive);
       const eye=camera?.pos,found=new Set();
       let hidden=0;
@@ -76,8 +75,8 @@ function trimSet(view){
       return changed;
     }
     let seen=-1;
-    function refresh(){
-      const moved=sight();
+    function refresh(camera=view.camera){
+      const moved=sight(camera);
       if(terrain.version===seen&&!moved)return;
       const same=terrain.version===seen;
       seen=terrain.version;
