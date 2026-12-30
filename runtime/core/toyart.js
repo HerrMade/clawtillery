@@ -873,6 +873,14 @@
     },
     // One segment of the stroke above, for partly covered areas.
     dash(b) {box(b,1,0,0,.035,.037,.154,white)},
+    // The same two for wide areas, where a share of the radius would make planks of them.
+    rim(b) {
+      for(let i=0;i<28;i++){
+        const a=TAU*i/28;
+        box(b,cos(a),0,sin(a),.014,.008,.13,white,[0,-a,0]);
+      }
+    },
+    sliver(b) {box(b,1,0,0,.014,.02,.13,white)},
     mist(b) {b.sphere(1,white,{seg:9,ring:7,flat:true})},
     aura(b) {b.sphere(1,white,{seg:16,ring:12})},
     // Light cone of the saucer: one unit high, one unit wide at its foot.
@@ -1594,8 +1602,7 @@
             const ang=i*2.4+u*1.7,rad=.81*r*Math.sqrt(i/18)*smooth(-.31,.45,u);
             const x=f.x+cos(ang)*rad,z=f.z+sin(ang)*rad;
             const y=f.y+17+sin(a+i)*12+u*25;
-            const scale=r*(.19+.07*cos(a+i));
-            draw('mist',[x,y,z],[scale*1.56,scale,scale*1.12],[0,ang,0],mint,.16*out,.23);
+            // The mist itself is made of soft dots, see minty() in Scene.cjs.
             draw('leaf',[x,y+21,z],5.3,[ang,age*4+i,a],i%2?lime:mint,out,.22);
           }
           break;
@@ -1630,11 +1637,12 @@
         low=min(low,h);high=max(high,h);
         open.push([a,h]);
       }
-      if(open.length===28&&high-low<1)ring([p[0],high,p[2]],r,color,strength);
+      const wide=r>100;
+      if(open.length===28&&high-low<1)draw(wide?'rim':'stroke',[p[0],high,p[2]],r,[0,now*.18,0],color,strength,.56);
       // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.
       else for(const [a,h] of open){
         const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));
-        if(near>24)draw('dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);
+        if(near>24)draw(wide?'sliver':'dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);
       }
     });
     while(pool.length>count)view.root.remove(pool.pop());

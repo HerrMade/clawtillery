@@ -178,3 +178,25 @@ test('a normal co-op win still credits the first surviving ally',()=>{
   assert.equal(s.arena.reason,'Die Truppe hat die Duchess besiegt!');
   assert.equal(s.events.filter(v=>v.e==='over').length,1);
 });
+
+test('the cloud is soft mist: inside its reach, still in a pause, open for the lens, gone in time',()=>{
+  const {Scene}=require('../runtime/Scene.cjs');
+  const f={type:'mintMist',x:400,y:150,z:500,r:145,start:10,until:13};
+  const at=(time,{quality='high',eye=[400,900,500],effects=[f]}={})=>
+    Scene.prototype.minty.call({view:{quality,state:{time,arena:{effects}}}},eye);
+  const full=at(11.5);
+  assert.ok(full.length>40 && full.length<=54,full.length+' dots');
+  for(const p of full) {
+    assert.ok(Object.values(p).every(Number.isFinite));
+    assert.ok(Math.hypot(p.x-f.x,p.z-f.z)+p.size*.5<f.r*1.05,'reaches past the ring');
+    assert.ok(Math.min(p.r,p.g,p.b)>=.53*Math.max(p.r,p.g,p.b),'too bright a green for dust');
+  }
+  assert.deepEqual(at(11.5),full);
+  assert.ok(at(11.5,{quality:'low'}).length<=22);
+  const near=full[0],lens=at(11.5,{eye:[near.x,near.y,near.z]});
+  assert.ok(!lens.some(p=>p.x===near.x&&p.z===near.z),'a dot right in the lens');
+  const veil=time=>at(time).reduce((sum,p)=>sum+p.a,0);
+  assert.ok(veil(12.9)<.2*veil(11.5),'fades out');
+  for(const time of [9.9,13,20])assert.equal(at(time).length,0);
+  assert.equal(at(11.5,{effects:[{...f,type:'dot'},{...f,r:NaN}]}).length,0);
+});
