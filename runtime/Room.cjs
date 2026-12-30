@@ -37,7 +37,7 @@ const PROTOCOL = 3, PATH = '/claw/v1', PORT = 8443;
 // Milliseconds. RECONNECT is short, so one stuck attempt does not use up the time to rejoin.
 const BEAT = 1000, SETUP = 120e3, AUTH = 5e3, CONNECT = 15e3, RECONNECT = 8e3, JOIN = 45e3, REJOIN = 45e3, GRACE = 15e3,
   QUIET = 5e3, NOTICE = 20e3,
-  SILENCE = 15e3, LOAD = 120e3, HOLD = 180e3, IDLE = 1800e3, HANGUP = 1500, GUARD = 10e3, DRAIN = 250;
+  SILENCE = 15e3, LOAD = 120e3, HOLD = 180e3, IDLE = 1800e3, HANGUP = 1500, PARTING = 8e3, GUARD = 10e3, DRAIN = 250;
 // Sizes and counts.
 const SOCKETS = 12, RATE = 400, BURST = 1000, UP = 16 * 1024, DOWN = 512 * 1024, BATCH = 128 * 1024,
   BUFFER = 8 * 1024 * 1024, LOG = 2000, LOG_CHARS = 4 * 1024 * 1024, CHUNK = 64, QUEUE = 512;
@@ -246,9 +246,9 @@ function meter() {
   };
 }
 
-function hang(ws, code, reason = '') {
+function hang(ws, code, reason = '', wait = HANGUP) {
   try { ws.close(code, reason); } catch { /* already gone */ }
-  setTimeout(() => ws.terminate(), HANGUP).unref();
+  setTimeout(() => ws.terminate(), wait).unref();
 }
 
 // End of input asks the guard to undo its Funnel entry. Killing it is only the last resort.
@@ -609,7 +609,9 @@ class Room {
     this.#keep = this.#again = false;
     this.ended = keep;
     if (!keep) this.#inbox = [];
-    for (const ws of this.#wss?.clients ?? []) hang(ws, reason);
+    // A guest whose computer stands still reads the goodbye late. Cutting the line before that throws the
+    // goodbye away, and the guest would try to reconnect to a room that no longer exists.
+    for (const ws of this.#wss?.clients ?? []) hang(ws, reason, '', PARTING);
     if (this.#ws) hang(this.#ws, reason === ENDED ? BYE : LOCAL_ERROR);
     this.#wss?.close();
     this.#server?.close();

@@ -685,6 +685,8 @@ for(const where of ['room','match'])test('online result: host leaves after the w
  } else assert.ok(guest.online.tick<host.online.tick,'no backlog in the room');
  assert.notEqual(guest.view.turn.phase,'over','the guest was not behind');
  await host.close();
+ // The guest's computer stands still longer than an ordinary hang-up waits. The goodbye must survive that.
+ if(where==='room')for(const end=Date.now()+2000;Date.now()<end;);
  await gone(t,guest);
  drain(guest);
  assert.equal(guest.net.state,'play',guest.net.message);
