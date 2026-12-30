@@ -1,13 +1,23 @@
 // Batches of thin finish on solid ground. A piece disappears as soon as its support point is hit.
 function trimSet(view){
-  const {terrain}=view.state,pieces=[],batches=new Map();
+  const {terrain}=view.state,pieces=[],batches=new Map(),wide=CT.spread(view.state.level.id);
+  let held=null;
+  // Positions are given on the plan. hold() names the pin of a tree or a car that keeps its shape.
+  const hold=p=>{held=wide&&p?wide.pin(p):null;};
+  // Heights and hits of the field, asked and answered on the plan.
+  const top=(x,z)=>{if(!wide)return terrain.topAt(x,z);const [X,,Z]=wide.point([x,0,z]);return wide.Y.from(terrain.topAt(X,Z));};
+  const solid=(x,y,z)=>terrain.solid(...(wide?wide.point([x,y,z]):[x,y,z]));
   function piece(x,y,z,draw){
+    const plan=[x,y,z];
+    const pin=held||wide&&wide.pin();
+    if(wide)[x,y,z]=wide.point(plan,pin);
     const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130);
     let batch=batches.get(key);
     if(!batch){batch={b:new Builder(),parts:[]};batches.set(key,batch);}
     const b=batch.b,from=b.v.length;
     draw(atelier(b));
     if(b.v.length===from)return;
+    wide?.bend(b.v,from,b.v.length,pin);
     const mark={x,y,z,from,end:b.v.length,alive:true};
     batch.parts.push(mark);pieces.push(mark);
   }
@@ -45,7 +55,7 @@ function trimSet(view){
     refresh();
     return {refresh,root,pieces};
   }
-  return {piece,finish};
+  return {piece,finish,hold,top,solid};
 }
 // Exterior joinery is a thin finish on real, destructible geometry. Keep a
 // separate set of supports for each piece so open holes stay open after a hit.

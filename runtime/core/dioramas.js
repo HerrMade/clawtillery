@@ -1323,6 +1323,7 @@
     for(let i=0;i<4;i++){
       const side=new Node('elevation '+i),b=new Builder(),l=new Builder();
       side.pos=origins[i];side.rot[1]=i*PI/2;root.add(side);
+      CT.spread(id)?.backdrop(side,L.waterLevel);
       sets[id]({b,l,m:atelier(b),g:atelier(l),h:L.waterLevel,i,moon:moon===i});
       const w=side.worldMatrix();
       // Same names, glow and static bounds as the two Ultra batches per side.
@@ -2957,14 +2958,24 @@ function regionArt(id,u){
 }
 // Batches of thin finish on solid ground. A piece disappears as soon as its support point is hit.
 function trimSet(view){
-  const {terrain}=view.state,pieces=[],batches=new Map();
+  const {terrain}=view.state,pieces=[],batches=new Map(),wide=CT.spread(view.state.level.id);
+  let held=null;
+  // Positions are given on the plan. hold() names the pin of a tree or a car that keeps its shape.
+  const hold=p=>{held=wide&&p?wide.pin(p):null;};
+  // Heights and hits of the field, asked and answered on the plan.
+  const top=(x,z)=>{if(!wide)return terrain.topAt(x,z);const [X,,Z]=wide.point([x,0,z]);return wide.Y.from(terrain.topAt(X,Z));};
+  const solid=(x,y,z)=>terrain.solid(...(wide?wide.point([x,y,z]):[x,y,z]));
   function piece(x,y,z,draw){
+    const plan=[x,y,z];
+    const pin=held||wide&&wide.pin();
+    if(wide)[x,y,z]=wide.point(plan,pin);
     const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130);
     let batch=batches.get(key);
     if(!batch){batch={b:new Builder(),parts:[]};batches.set(key,batch);}
     const b=batch.b,from=b.v.length;
     draw(atelier(b));
     if(b.v.length===from)return;
+    wide?.bend(b.v,from,b.v.length,pin);
     const mark={x,y,z,from,end:b.v.length,alive:true};
     batch.parts.push(mark);pieces.push(mark);
   }
@@ -3002,7 +3013,7 @@ function trimSet(view){
     refresh();
     return {refresh,root,pieces};
   }
-  return {piece,finish};
+  return {piece,finish,hold,top,solid};
 }
 // Exterior joinery is a thin finish on real, destructible geometry. Keep a
 // separate set of supports for each piece so open holes stay open after a hit.
@@ -3602,8 +3613,8 @@ CT.installCourtyard=function(view){
 CT.installCountry=function(view){
   const {abs,sqrt,sin,cos,PI}=Math;
   const {level}=view.state,id=level.id,fine=view.ultra,notes=[],zero=()=>{};
-  CT.region[id].build({deck:zero,oval:zero,prop:zero,layer:zero,note:(kind,data)=>notes.push([kind,data])});
-  const {piece,finish}=trimSet(view),hash=n=>{const v=sin(n*76.481+level.id.length*9.7)*43758.5;return v-Math.floor(v);};
+  CT.region[id].build({deck:zero,oval:zero,prop:zero,layer:zero,note:(kind,data)=>notes.push([kind,data,CT.pinned()])});
+  const {piece,finish,hold,top:ground,solid}=trimSet(view),hash=n=>{const v=sin(n*76.481+level.id.length*9.7)*43758.5;return v-Math.floor(v);};
   const cream='fff1ce',ivory='fff8e9',walnut='5d3923',glass='3c5563',glint='86a9b4',pine='2f5c42',iron='34424a',brass='d9ab55',honey='b87d42',red='c23a30',stone='a89f90';
   // Draw towards +Z at the origin, then turn the result to its wall.
   const turned=(m,x,y,z,nx,nz,draw)=>{
@@ -3773,7 +3784,7 @@ CT.installCountry=function(view){
         for(let k=0;k<n;k++){
           const f=(k+.5)/n,p=x+(X-x)*f,q=z+(Z-z)*f;
           for(const [o,L,w] of [[0,25,3.6],[-R,52,2.8],[R,52,2.8]]){
-            const u=p+nx*o,v=q+nz*o,h=view.state.terrain.topAt(u,v);
+            const u=p+nx*o,v=q+nz*o,h=ground(u,v);
             if(h>y-9&&h<Y+9)piece(u,h-10,v,m=>m.box(u,h-1,v,L,2.4,w,'f1efe2',[0,a,0]));
           }
         }
@@ -3932,7 +3943,7 @@ CT.installCountry=function(view){
     fence({pts,y,h,look}){
       if(look==='wire'){
         for(let i=1;i<pts.length;i++){const [x,z]=pts[i-1],[X,Z]=pts[i],n=Math.round(Math.hypot(X-x,Z-z)/46);
-          for(let k=0;k<n;k++){const at=f=>{const u=x+(X-x)*f,v=z+(Z-z)*f;return [u,view.state.terrain.topAt(u,v),v];},p=at(k/n),q=at((k+1)/n);
+          for(let k=0;k<n;k++){const at=f=>{const u=x+(X-x)*f,v=z+(Z-z)*f;return [u,ground(u,v),v];},p=at(k/n),q=at((k+1)/n);
             piece(p[0],p[1]-8,p[2],m=>{m.box(p[0],p[1]+h/2,p[2],3,h+4,3,'8d979c');for(const f of [.25,.6,.95])beam(m,[p[0],p[1]+h*f,p[2]],[q[0],q[1]+h*f,q[2]],.7,'b9c0c4');});}
         }
         return;
@@ -3960,8 +3971,7 @@ CT.installCountry=function(view){
     },
     // Three loudspeakers on the wall of the hose tower, narrow windows above each other.
     hose({x,z,y,w}){
-      const T=view.state.terrain;
-      for(const k of [.38,.6,.82]){const h=y+260*k;if(T.solid(x+w*.45,h,z-8))piece(x+w*.45,h,z-8,m=>{m.pot(x+w*.45,h,z+3,8,8,3,'e9ecec',10,[PI/2,0,0]);m.ball(x+w*.45,h,z+6,3,3,2,iron,6,4);});}
+      for(const k of [.38,.6,.82]){const h=y+260*k;if(solid(x+w*.45,h,z-8))piece(x+w*.45,h,z-8,m=>{m.pot(x+w*.45,h,z+3,8,8,3,'e9ecec',10,[PI/2,0,0]);m.ball(x+w*.45,h,z+6,3,3,2,iron,6,4);});}
       for(const k of [.45,.75]){const h=y+260*k;piece(x-w*.3,h,z-8,m=>turned(m,x-w*.3,h,z,0,1,()=>opening(m,{...looks.house,w:14,h:28})));}
     },
     siren({x,z,y,s=1}){piece(x,y-9,z,m=>{m.pot(x,y,z,3*s,3*s,24*s,iron,7);m.pot(x,y+22*s,z,17*s,5*s,9*s,'5a3a34',12);m.pot(x,y+17*s,z,7*s,15*s,5*s,'5a3a34',12);});},
@@ -4007,7 +4017,7 @@ CT.installCountry=function(view){
         piece(...at(0,20,s*17),m=>{box(m,0,22,s*22.6,98,13,1.6,paint);box(m,0,14,s*22.9,60,3,1.4,'20262b');});
         piece(...at(-4,36,s*13),m=>{for(const u of [-17,11])box(m,u,39,s*18.6,23,13,1.4,'33505e');});
         piece(...at(s*42,20,0),m=>{for(const k of [-1,1])box(m,s*48.6,24,k*15,2,6,9,s>0?'fff3c4':red);box(m,s*48.6,15,0,2,6,34,'20262b');});
-        piece(...at(s*24,36,0),m=>box(m,-4+s*28.6,39,0,1.6,13,29,'33505e'));
+        piece(...at(s*20,36,0),m=>box(m,-4+s*28.6,39,0,1.6,13,29,'33505e'));
       }
     },
     engine({x,z,Z,y,w}){
@@ -4030,7 +4040,7 @@ CT.installCountry=function(view){
     },
     tyres({x,z,y,n}){for(let i=0;i<n;i++)piece(x,y+8+i*17,z,m=>m.pot(x,y+.5+i*17,z,26,26,14,i&1?'2b3035':'23282c',fine?14:9));}
   };
-  for(const [kind,data] of notes)draw[kind]?.(data);
+  for(const [kind,data,pin] of notes){hold(pin);draw[kind]?.(data);}
   return finish();
 };
   CT.diorama=function(id,u){
