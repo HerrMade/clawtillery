@@ -46,13 +46,15 @@ Both maps are built by hand after the streets of Hirnsdorf in Styria. They ship 
 
 | B54 Hirnsdorf | Feistritztal Gas Station |
 | --- | --- |
-| [![Yellow house, garden gate and barn with brick lattices on the B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Large canopy with pumps, tanker and price board](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
+| [![Pillared villa, yellow house, garden gate and barn with brick lattices on the B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Large canopy with pumps, tanker and price board](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
 
-These two previews come from [Kartenbild.cjs](Tools/Kartenbild.cjs), not from Unreal Engine. Lighting and surfaces look different in the game.
+[![Back of the farm with silos, grey barn and brick wall](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
+
+These three previews come from [Kartenbild.cjs](Tools/Kartenbild.cjs), not from Unreal Engine. Lighting and surfaces look different in the game.
 
 | Map | What to expect | Launch parameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | The road through the village with barns, a hayloft, a bus stop, the fire station and a gas station. Two drains run below the road. | `-ClawMap=b54` |
+| B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Two drains run below the road. | `-ClawMap=b54` |
 | Feistritztal Gas Station | The canopy is the best position and the most dangerous one. The tank cellar lies below the pumps, the fire station and car wash stand behind them. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf and four more places to play

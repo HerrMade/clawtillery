@@ -6,9 +6,10 @@ const {Host}=require('../runtime/Host.cjs');
 const {Match}=require('../runtime/Match.cjs');
 // Places as [x,z,height]. A cat has to get there from the middle of the street.
 const goals={
-  b54:{street:[800,1000],goal:{'west drain':[750,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'courtyard':[340,700,162],
-    'balcony':[290,760,232],'barn loft':[520,640,234],'hay loft':[430,470,248],'behind the houses':[1080,360,164],'brown house':[930,700,164],'fire station':[1240,480,164],
-    'first floor':[1200,430,244],'shop':[1310,700,164],'shop roof':[1300,700,254],'canopy':[1330,830,320],'orchard':[860,1420,238]}},
+  b54:{street:[800,1000],goal:{'west drain':[950,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'villa':[147,760,194],'villa back door':[147,650,166],
+    'pavilion':[140,530,164],'courtyard':[540,700,162],'balcony':[490,760,232],'barn loft':[720,640,234],'hay loft':[630,470,248],'grey barn':[520,300,164],'brick shed':[630,300,164],
+    'old barn':[770,300,164],'lean-to roof':[262,300,252],'silo':[335,270,334],'meadow':[560,205,164],'behind the houses':[1100,560,164],'brown house':[1130,700,164],'garages':[1104,320,162],
+    'fire station':[1300,480,164],'first floor':[1260,430,244],'shop':[1410,700,164],'shop roof':[1400,700,254],'canopy':[1420,830,320],'orchard':[860,1420,238]}},
   tankstelle:{street:[800,1330],goal:{'tank cellar':[800,1000,68],'river outlet':[330,490,84],'shop':[760,650,161],'shop roof':[800,640,296],'canopy':[900,1000,346],
     'fire station':[1120,300,161],'first floor':[850,240,262],'hose tower':[560,250,161],'car wash':[1325,850,161],'car wash roof':[1330,800,300],'north bank':[180,140,164],'wood':[1450,380,228]}}
 };
@@ -59,7 +60,7 @@ for(const [level,{street,goal}] of Object.entries(goals)){
       const {view}=h.scene,{pieces,refresh}=view.courtyard,{terrain}=view.state;
       const loose=pieces.filter(p=>!p.alive).map(p=>[p.x,p.y,p.z].map(Math.round).join());
       assert.deepEqual(loose.slice(0,8),[],loose.length+' loose');
-      const [x,y,z]=level==='b54'?[499,268,871]:[800,340,1082];
+      const [x,y,z]=level==='b54'?[699,268,871]:[800,340,1082];
       assert.ok(pieces.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y,p.z-z)<20));
       terrain.carve(x,y,z,44);refresh();
       assert.ok(pieces.every(p=>!p.alive||Math.hypot(p.x-x,p.y-y,p.z-z)>40));

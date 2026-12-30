@@ -10,8 +10,8 @@ if(!folder)throw new Error('Missing output folder');
 const {CT}=globalThis,sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
 // Eye and target of the overview, chosen for the landmark of each map.
-const views={b54:[690,430,1340,700,215,780,60], tankstelle:[1180,470,1700,820,210,700,50]};
-const banners={b54:[430,290,1235,400,248,760,24], tankstelle:[900,330,1660,640,265,800,24]};
+const views={b54:[560,440,1400,600,205,740,62], tankstelle:[1180,470,1700,820,210,700,50]};
+const banners={b54:[470,290,1275,470,248,760,27], tankstelle:[900,330,1660,640,265,800,24]};
 function crc(b){let c=-1;for(const v of b){c^=v;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;}return (c^-1)>>>0;}
 function png(file,w,h,rgb){
   const raw=Buffer.alloc((3*w+1)*h);

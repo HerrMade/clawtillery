@@ -125,7 +125,7 @@ const country=(()=>{
     }
     // Hollow gable or hip roof. The ridge runs along z, or along x with cross.
     // half lowers a hip to the last part of the ridge, as on the old farmhouses here.
-    function roof(x,X,z,Z,base,pitch,tone,{cross=false,hip=0,half=0,thick=27,over=15,gable=2,skin,gutter=false}={}){
+    function roof(x,X,z,Z,base,pitch,tone,{cross=false,hip=0,half=0,thick=27,over=15,gable=2,skin,gutter=false,look}={}){
       x-=over;X+=over;z-=over;Z+=over;base-=pitch*over*.6;
       const c=cross?(z+Z)/2:(x+X)/2,w=cross?(Z-z)/2:(X-x)/2;
       const top=(u,v)=>base+pitch*(w-max(abs((cross?v:u)-c),hip?w-half-hip*min(cross?u-x:v-z,cross?X-u:Z-v):0));
@@ -136,7 +136,7 @@ const country=(()=>{
         put(g,base-6,(u,v)=>top(u,v)-8,gable,(u,v)=>min(u-g[0],g[1]-u,v-g[2],g[3]-v));
         if(skin)note('skin',{side:cross?(s?'e':'w'):(s?'s':'n'),x:g[0],X:g[1],z:g[2],Z:g[3],y:base+pitch*over*.6,Y:top,color:skin,t:19});
       }
-      note('roof',{x,X,z,Z,base,pitch,cross,hip,top,tone,thick,gutter});
+      note('roof',{x,X,z,Z,base,pitch,cross,hip,top,tone,thick,gutter,look});
       return top;
     }
     function post(x,z,y,Y,tone,r=11){oval(x,z,r,r,Y,tone,y-16);}
@@ -152,117 +152,170 @@ const country=(()=>{
 
   const places={};
   // Main road 54 through Hirnsdorf, house by house as it stands along the street, drawn by hand:
-  // yellow house, garden gate, barn with brick lattices, hay barn, bus stop, brown roof, fire station, filling station.
+  // villa, yellow house, garden gate, barn with brick lattices, hay barn, bus stop, brown roof, fire station, filling station.
   places.b54={
-    name:'B54 Hirnsdorf', theme:'backyard', blurb:'Die ganze Ortsdurchfahrt: vom gelben Haus über Stadel und Rüsthaus bis aufs Tankstellendach.',
+    name:'B54 Hirnsdorf', theme:'backyard', blurb:'Die ganze Ortsdurchfahrt: von der Säulenvilla über Stadel und Silos bis aufs Tankstellendach.',
     colors:'86a94c 656b70 f2dfae c4532d 8a5832 4c7a35 4f9be0 ffe3b0 dcc79c 4f8c80 ffe9bd bcd6f2 cf9560',
     haze:[1300,4300], sun:[-.52,.6,.6],
     build(t){
       const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car}=kit(t),noise=makeNoise(54);
       const g=160,low=84,ditch=path([[-40,1222,0,64],[500,1227,0,67],[1000,1221,0,66],[1640,1231,0,64]]);
-      const coast=shore(noise,46,1554,46,1554,150,22);
+      const coast=shore(noise,22,1578,46,1554,150,13);
       // Two old storm drains run under the street. Each climbs to a yard behind the houses.
-      const drain=path([[750,1185,low,34],[750,715,low,34],[750,585,g+3,34]],
-        [[1290,1185,low,34],[1290,890,low,40],[1290,800,low,62],[1080,745,low,34],[1080,705,low,34],[1080,570,g+3,34]]);
-      const top=(u,v)=>g+82*ease(1275,1455,v+26*noise(u*.006,3))+86*ease(310,130,v+24*noise(u*.007,9))+3*noise(u*.02,v*.02);
-      mass({box:[40,1560,40,1560],tone:4,cap:0,floorTone:1,cave:drain,high:59,top,edge:(u,v)=>min(coast(u,v),ditch(u,v).d)});
+      const drain=path([[950,1185,low,34],[950,715,low,34],[950,585,g+3,34]],
+        [[1290,1185,low,34],[1290,890,low,40],[1290,800,low,62],[1264,745,low,34],[1264,705,low,34],[1264,570,g+3,34]]);
+      const top=(u,v)=>g+82*ease(1275,1455,v+26*noise(u*.006,3))+46*ease(178,62,v+14*noise(u*.007,9))+3*noise(u*.02,v*.02);
+      mass({box:[16,1584,40,1560],tone:4,cap:0,floorTone:1,cave:drain,high:59,top,edge:(u,v)=>min(coast(u,v),ditch(u,v).d)});
       // Towpath along the water, with a ramp at each end.
       road([[290,1140,g+3,28],[430,1180,124,28],[560,1182,low,28],[1400,1182,low,28],[1540,1146,g+3,28]],1,{bottom:0});
       // Street with raised pavements, paved farm lane and concrete yards.
       road([[-20,1000,g+4,80],[1620,1000,g+4,80]],1,{thick:15});
       road([[-20,902,g+10,17],[1620,902,g+10,17]],2,{thick:20});road([[-20,1098,g+10,17],[1620,1098,g+10,17]],2,{thick:20});
-      note('street',{pts:[[60,1000],[1545,1000]],y:g+2,Y:g+10,w:72});
-      road([[646,900,g+4,46],[646,430,g+4,46],[560,360,g+4,46],[300,350,g+4,40]],2,{thick:15});
-      road([[1195,585,g+4,60],[1500,585,g+4,60]],2,{thick:15});
-      road([[1165,800,g+4,92],[1520,800,g+4,92]],2,{thick:15});
+      note('street',{pts:[[60,1000],[1545,1000]],y:g+2,Y:g+10,w:72});note('zebra',{x:250,z:1000,y:g+4,w:46,d:132});
+      road([[846,900,g+4,46],[846,430,g+4,46],[846,384,g+4,24],[420,377,g+4,24]],2,{thick:15});
+      road([[250,540,g+4,40],[400,500,g+4,46],[470,500,g+4,34]],2,{thick:15});
+      road([[1264,585,g+4,60],[1500,585,g+4,60]],2,{thick:15});
+      road([[1340,800,g+4,92],[1500,800,g+4,72]],2,{thick:15});
+      // Villa with a pillared porch. Two flights of steps meet at the door, a cellar hatch sits between them.
+      block(66,228,694,846,g+34,2,g-14);
+      hall(62,232,690,850,g+34,g+112,2,[['s',147,42,58],['n',147,46,58]],{look:'plain',t:17,skin:'e3e6ea'});
+      const villa=roof(62,232,690,850,g+112,.8,4,{cross:true,hip:1,thick:22,over:13});
+      road([[147,692,g+34,18],[147,640,g+4,18]],2,{thick:18});
+      block(122,172,848,886,g+34,2,g-14);road([[82,872,g+8,13],[124,872,g+34,13]],2,{thick:40});road([[212,872,g+8,13],[170,872,g+34,13]],2,{thick:40});
+      for(const x of [84,122,172,210]){post(x,890,g+4,g+106,2,6);note('column',{x,z:890,y:g+8,Y:g+106});}
+      block(72,222,846,900,g+118,2,g+102);roof(72,222,846,900,g+118,.55,4,{thick:16,over:7,skin:'f7f7f4'});
+      note('gablewood',{x:147,z:900,y:g+122,w:70,h:31,side:'s',plain:'f7f7f4'});
+      note('porch',{x:72,X:222,z:900,y:g+110});note('hatch',{x:147,z:886,y:g+18});
+      for(const x of [92,202])note('pane',{x,z:850,y:g+76,side:'s',look:'villa',w:21,h:34});
+      for(const [x,s] of [[62,'w'],[232,'e']])for(const z of [724,770,816])note('pane',{x,z,y:g+76,side:s,look:'villa',w:20,h:34});
+      for(const x of [88,206])note('pane',{x,z:690,y:g+76,side:'n',look:'villa',w:20,h:34});
+      note('quoins',{x:62,X:232,z:690,Z:850,y:g+36,Y:g+110});
+      // Glass pavilion with a low white gable, once a showroom.
+      hall(74,206,470,580,g+4,g+66,2,[['s',108,50,54],['s',172,50,54],['e',520,46,54]],{look:'plain',t:14,skin:'f1f4f5'});
+      const pavilion=roof(74,206,470,580,g+66,.55,2,{thick:16,over:17,look:'tin',skin:'f1f4f5'});
+      note('glazing',{x:74,X:206,z:470,y:g+8,h:46,side:'n'});note('glazing',{x:470,X:580,z:74,y:g+8,h:46,side:'w'});
+      block(134,148,500,514,pavilion(141,507)+20,3,pavilion(141,507)-20);
+      tree(228,628,g,.8,4,5);tree(98,410,g,.95,4,5);
       // Yellow house: half hip facing the street, green shutters, solar panels on the west slope.
-      hall(70,262,590,880,g+4,g+118,2,[['e',690,54,64],['n',166,54,64],['w',800,54,64]],{look:'shutter',skin:'fbecba'});
-      const home=roof(70,262,590,880,g+118,.95,3,{hip:1.25,half:76,thick:20,gutter:true,skin:'fbecba'});
-      for(const x of [130,202])note('pane',{x,z:880,y:g+137,side:'s',look:'shutter',w:23,h:26});
-      note('solar',{x:76,X:154,z:620,Z:830,top:home});
-      block(214,266,690,742,g+196,4,g+120);roof(222,262,690,742,g+190,.5,3,{cross:true,over:7,thick:16});note('pane',{x:266,z:716,y:g+172,side:'e',look:'plain',w:28,h:24});
-      block(96,122,628,654,g+218,2,g+130);note('cap',{x:109,z:641,y:g+218});
+      hall(270,462,590,880,g+4,g+118,2,[['e',690,54,64],['n',366,54,64],['w',800,54,64]],{look:'shutter',skin:'fbecba'});
+      const home=roof(270,462,590,880,g+118,.95,3,{hip:1.25,half:76,thick:20,gutter:true,skin:'fbecba'});
+      for(const x of [330,402])note('pane',{x,z:880,y:g+137,side:'s',look:'shutter',w:23,h:26});
+      note('solar',{x:276,X:354,z:620,Z:830,top:home});
+      block(414,466,690,742,g+196,4,g+120);roof(422,462,690,742,g+190,.5,3,{cross:true,over:7,thick:16});note('pane',{x:466,z:716,y:g+172,side:'e',look:'plain',w:28,h:24});
+      block(296,322,628,654,g+218,2,g+130);note('cap',{x:309,z:641,y:g+218});
       // Balcony over the courtyard, reached by a wooden stair.
-      block(262,318,610,830,g+72,4,g+52);for(const z of [622,720,818])post(310,z,g,g+54,2,9);
-      road([[352,600,g+4,20],[352,770,g+72,20],[300,800,g+72,20]],4,{thick:18});
+      block(462,518,610,830,g+72,4,g+52);for(const z of [622,720,818])post(510,z,g,g+54,2,9);
+      road([[552,600,g+4,20],[552,770,g+72,20],[500,800,g+72,20]],4,{thick:18});
       // Garden wall with the round brick arch above the door.
-      block(262,296,850,878,g+66,2,g-20);block(366,404,850,878,g+66,2,g-20);
-      hall(296,366,846,882,g+4,g+94,2,[['s',331,46,66],['n',331,46,66]],{look:'plain',t:16,skin:'fbecba'});
-      roof(262,296,850,878,g+64,.6,3,{cross:true,over:7,thick:18});roof(366,404,850,878,g+64,.6,3,{cross:true,over:7,thick:18});
-      roof(296,366,846,882,g+94,.6,3,{cross:true,over:8,thick:20,gutter:true});
-      note('gate',{x:331,z:882,y:g+4});
+      block(462,496,850,878,g+66,2,g-20);block(566,604,850,878,g+66,2,g-20);
+      hall(496,566,846,882,g+4,g+94,2,[['s',531,46,66],['n',531,46,66]],{look:'plain',t:16,skin:'fbecba'});
+      roof(462,496,850,878,g+64,.6,3,{cross:true,over:7,thick:18});roof(566,604,850,878,g+64,.6,3,{cross:true,over:7,thick:18});
+      roof(496,566,846,882,g+94,.6,3,{cross:true,over:8,thick:20,gutter:true});
+      note('gate',{x:531,z:882,y:g+4});
       // Barn: three brick lattices to the street, two doors with a carved sun to the lane.
-      hall(404,594,590,880,g+4,g+106,2,[['e',800,66,74],['w',690,56,64],['n',470,58,64]],{look:'plain',skin:'fbecba'});
-      const barn=roof(404,594,590,880,g+106,.92,3,{hip:1.25,half:76,thick:20,gutter:true,skin:'fbecba'});
-      for(const [x,h,y] of [[499,40,g+108],[453,30,g+95],[545,30,g+95]])note('lattice',{x,z:880,y,w:h>30?30:23,h});
-      for(const x of [447,551])note('pane',{x,z:880,y:g+50,side:'s',look:'plain',w:28,h:20});
-      note('sundoor',{x:594,z:800,y:g+4,w:66,h:74,open:true});note('sundoor',{x:594,z:705,y:g+4,w:66,h:74});
-      block(424,575,609,690,g+74,4,g+54);road([[446,828,g+2,20],[446,685,g+74,20]],4,{thick:18});
+      hall(604,794,590,880,g+4,g+106,2,[['e',800,66,74],['w',690,56,64],['n',670,58,64]],{look:'plain',skin:'fbecba'});
+      roof(604,794,590,880,g+106,.92,3,{hip:1.25,half:76,thick:20,gutter:true,skin:'fbecba'});
+      for(const [x,h,y] of [[699,40,g+108],[653,30,g+95],[745,30,g+95]])note('lattice',{x,z:880,y,w:h>30?30:23,h});
+      for(const x of [647,751])note('pane',{x,z:880,y:g+50,side:'s',look:'plain',w:28,h:20});
+      note('sundoor',{x:794,z:800,y:g+4,w:66,h:74,open:true});note('sundoor',{x:794,z:705,y:g+4,w:66,h:74});
+      block(624,775,609,690,g+74,4,g+54);road([[646,828,g+2,20],[646,685,g+74,20]],4,{thick:18});
       // Hay barn across the end. Its dark gable hangs far out over the lane.
-      hall(262,606,404,590,g+4,g+120,2,[['e',500,60,66],['s',340,56,64],['s',470,58,64],['n',420,62,66],['w',500,56,64]],{look:'plain',skin:'fbecba'});
-      const hay=roof(262,694,404,590,g+120,.86,3,{cross:true,gable:4});
-      put([587,606,404,590],g+112,(u,v)=>hay(u,v)-8,2,(u,v)=>min(u-587,606-u));
-      for(const z of [428,566])put([600,684,z-9,z+9],u=>g+58+max(0,u-604)*.92,g+126,4,(u,v)=>min(u-600,684-u,9-abs(v-z)));
-      note('hayloft',{x:606,z:497,y:g+128});note('gablewood',{x:694,z:497,y:g+124,w:92,h:76});
-      for(const z of [440,554])note('pane',{x:606,z,y:g+48,side:'e',look:'plain',w:22,h:26});
-      note('solar',{x:300,X:680,z:512,Z:588,top:hay,cross:true});
-      block(281,587,423,500,g+88,4,g+68);road([[300,566,g+4,18],[470,566,g+88,18],[520,500,g+88,18]],4,{thick:18});
+      hall(462,806,404,590,g+4,g+120,2,[['e',500,60,66],['s',540,56,64],['s',670,58,64],['n',620,62,66],['w',500,56,64]],{look:'plain',skin:'fbecba'});
+      const hay=roof(462,894,404,590,g+120,.86,3,{cross:true,gable:4});
+      put([787,806,404,590],g+112,(u,v)=>hay(u,v)-8,2,(u,v)=>min(u-787,806-u));
+      for(const z of [428,566])put([800,884,z-9,z+9],u=>g+58+max(0,u-804)*.92,g+126,4,(u,v)=>min(u-800,884-u,9-abs(v-z)));
+      note('hayloft',{x:806,z:497,y:g+128});note('gablewood',{x:894,z:497,y:g+124,w:92,h:76});
+      for(const z of [440,554])note('pane',{x:806,z,y:g+48,side:'e',look:'plain',w:22,h:26});
+      for(const x of [500,560,690,750])note('pane',{x,z:404,y:g+76,side:'n',look:'plain',w:24,h:24});
+      note('solar',{x:500,X:880,z:512,Z:588,top:hay,cross:true});
+      block(481,787,423,500,g+88,4,g+68);road([[500,566,g+4,18],[670,566,g+88,18],[720,500,g+88,18]],4,{thick:18});
+      // The working side of the farm, seen from the meadow: old barn, brick shed, grey barn with silos.
+      hall(700,830,230,350,g+4,g+78,2,[['s',770,56,60],['w',292,54,58],['n',765,50,58]],{look:'plain',skin:'ddd5c2'});
+      roof(700,830,230,350,g+78,.95,4,{cross:true,look:'old',thick:22,skin:'planks'});
+      for(const x of [722,810])note('pane',{x,z:230,y:g+44,side:'n',look:'plain',w:18,h:18});
+      hall(560,700,242,350,g+4,g+70,3,[['s',620,58,58],['e',292,54,58],['w',300,54,58]],{look:'plain',t:16,skin:'bricks'});
+      block(552,706,234,358,g+84,1,g+66);note('sheet',{x:552,X:706,z:234,Z:358,y:g+84});
+      note('pane',{x:606,z:242,y:g+42,side:'n',look:'plain',w:13,h:19});
+      hall(370,560,230,350,g+4,g+136,4,[['n',441,126,108],['s',520,54,62],['e',300,54,58]],{look:'plain',skin:'planks'});
+      const shed=roof(370,560,230,350,g+136,.6,1,{cross:true,look:'sheet',thick:20,skin:'planks'});
+      block(440,494,274,306,shed(467,290)+8,4,shed(467,290)-24);roof(440,494,274,306,shed(467,290)+6,.6,1,{cross:true,look:'sheet',thick:13,over:7});
+      for(const x of [410,470]){oval(x,258,28,28,g+110,1,g-16);note('silo',{x,z:258,r:28,y:g,Y:g+110});}
+      block(390,440,310,330,g+34,3,g);block(440,480,308,330,g+20,3,g);
+      // The round silo is the lookout. Planks lead up over the roof of the lean-to.
+      oval(335,270,31,31,g+174,1,g-16);note('silo',{x:335,z:270,r:31,y:g,Y:g+174,rim:true});
+      hall(196,304,235,345,g+4,g+76,4,[['s',228,46,60],['n',250,50,60]],{look:'plain',t:15,skin:'planks'});block(188,310,227,353,g+92,1,g+72);note('sheet',{x:188,X:310,z:227,Z:353,y:g+92});
+      const gang=pts=>{
+        road(pts,4,{thick:18});
+        for(let i=1;i<pts.length;i++){const [a,b]=[pts[i-1],pts[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/30);note('rails',{pts:Array.from({length:n+1},(_,k)=>a.map((v,j)=>v+(b[j]-v)*k/n)),tone:4});}
+      };
+      gang([[262,480,g+4,17],[262,362,g+92,17],[262,340,g+92,17]]);
+      gang([[214,330,g+92,14],[214,250,g+132,14],[300,250,g+174,14],[318,254,g+174,14]]);
+      // Meadow behind the farm with a wire fence, a clipped hedge and fruit trees.
+      note('fence',{pts:[[90,186],[840,186]],y:g,h:30,look:'wire'});block(880,1190,196,216,g+44,5,g-10,7);note('hedge',{x:880,X:1190,z:196,Z:216,y:g,Y:g+44});
       // Stable with a wooden gable and the red loader in front of it.
-      hall(716,820,390,500,g,g+66,2,[['s',768,50,56],['n',768,50,56]],{look:'plain',t:17});
-      roof(716,820,390,500,g+66,.85,3,{gable:4,over:12});note('gablewood',{x:768,z:500,y:g+72,w:44,h:38,side:'s'});
-      block(806,850,560,596,g+30,3,g+6);block(826,846,564,592,g+56,3,g+20);block(850,872,560,596,g+20,1,g+4);
-      note('loader',{x:828,z:578,y:g});
-      // Front garden with a low wall, picket fence and two fruit trees.
-      block(700,806,874,884,g+16,1,g-10);block(700,710,780,884,g+16,1,g-10);
-      note('fence',{pts:[[702,784],[702,880],[804,880]],y:g+16,h:30,look:'picket'});
-      tree(722,820,g,.72,4,5);tree(792,742,g,.8,4,5);
+      hall(916,1020,390,500,g,g+66,2,[['s',968,50,56],['n',968,50,56]],{look:'plain',t:17,skin:'efe9dc'});
+      roof(916,1020,390,500,g+66,.85,3,{gable:4,over:12});note('gablewood',{x:968,z:500,y:g+72,w:44,h:38,side:'s',warm:true});
+      for(const z of [418,470])note('pane',{x:916,z,y:g+40,side:'w',look:'plain',w:20,h:18});
+      block(1006,1050,560,596,g+30,3,g+6);block(1026,1046,564,592,g+56,3,g+20);block(1050,1072,560,596,g+20,1,g+4);
+      note('loader',{x:1028,z:578,y:g});
+      // Front garden with a low wall, picket fence, notice board and two fruit trees.
+      block(900,1004,874,884,g+16,1,g-10);block(900,910,780,884,g+16,1,g-10);
+      note('fence',{pts:[[902,784],[902,880],[1002,880]],y:g+16,h:30,look:'picket'});
+      block(944,998,862,868,g+64,1,g-8);note('board',{x:971,z:868,y:g+46,w:44,h:34});
+      tree(922,820,g,.72,4,5);tree(992,742,g,.8,4,5);
       // Bus stop.
-      block(818,926,850,858,g+70,1,g-8);block(818,826,850,888,g+70,1,g-8);post(920,884,g,g+78,1,6);post(822,884,g,g+78,1,6);
-      block(808,936,842,896,g+88,1,g+72,8);block(846,898,862,876,g+22,4,g+12);block(848,854,862,876,g+14,4,g-6);block(890,896,862,876,g+14,4,g-6);
-      note('shelter',{x:808,X:936,z:842,Z:896,y:g+88});note('stop',{x:948,z:890,y:g+8});
-      // White house with a long brown roof.
-      hall(850,1030,640,800,g+4,g+84,2,[['s',990,52,62],['n',900,52,62],['e',720,52,62]],{look:'plain',skin:'fbf8ee'});
-      const brown=roof(850,1030,640,800,g+84,.98,4,{cross:true,skin:'fbf8ee'});
-      for(const x of [885,940])note('pane',{x,z:800,y:g+48,side:'s',look:'plain',w:26,h:30});
-      note('pane',{x:1030,z:752,y:g+112,side:'e',look:'plain',w:20,h:28});note('pane',{x:850,z:690,y:g+112,side:'w',look:'plain',w:20,h:28});
-      for(const x of [890,940,1000])note('skylight',{x,z:772,top:brown});
-      note('fence',{pts:[[960,868],[1036,868],[1036,810]],y:g,h:34,look:'rail'});
+      block(1018,1126,850,858,g+70,1,g-8);block(1018,1026,850,888,g+70,1,g-8);post(1120,884,g,g+78,1,6);post(1022,884,g,g+78,1,6);
+      block(1008,1136,842,896,g+88,1,g+72,8);block(1046,1098,862,876,g+22,4,g+12);block(1048,1054,862,876,g+14,4,g-6);block(1090,1096,862,876,g+14,4,g-6);
+      note('shelter',{x:1008,X:1136,z:842,Z:896,y:g+88});note('stop',{x:1148,z:890,y:g+8});
+      // Long white house with a brown roof, set back from the road.
+      hall(1020,1232,640,800,g+4,g+84,2,[['s',1194,48,62],['n',1100,52,62],['e',700,52,62]],{look:'plain',skin:'fbf8ee'});
+      const brown=roof(1020,1232,640,800,g+84,.98,4,{cross:true,skin:'fbf8ee'});
+      for(const x of [1052,1144])note('pane',{x,z:800,y:g+48,side:'s',look:'plain',w:26,h:30});note('slats',{x:1098,z:800,y:g+48,w:48,h:32});
+      for(const x of [1052,1160])note('pane',{x,z:640,y:g+48,side:'n',look:'plain',w:26,h:30});
+      note('pane',{x:1232,z:752,y:g+112,side:'e',look:'plain',w:20,h:28});note('pane',{x:1020,z:690,y:g+112,side:'w',look:'plain',w:20,h:28});
+      note('pane',{x:1232,z:764,y:g+48,side:'e',look:'plain',w:22,h:28});
+      for(const x of [1060,1120,1190])note('skylight',{x,z:772,top:brown});
+      block(1090,1114,694,716,brown(1102,705)+26,2,brown(1102,705)-30);note('cap',{x:1102,z:705,y:brown(1102,705)+26});
+      note('fence',{pts:[[1160,868],[1214,868]],y:g,h:34,look:'rail'});
       // Row of garages behind it.
-      hall(868,1016,440,530,g,g+64,2,[['s',893,38,48],['s',942,38,48],['s',991,38,48],['n',942,44,52]],{look:'plain',t:15});block(858,1026,430,542,g+82,1,g+62);
+      hall(1030,1178,270,360,g,g+64,2,[['s',1055,38,48],['s',1104,38,48],['s',1153,38,48],['n',1104,44,52]],{look:'plain',t:15,skin:'eceae4'});block(1020,1188,260,372,g+82,1,g+62);note('sheet',{x:1020,X:1188,z:260,Z:372,y:g+82});
+      for(const x of [1055,1153])note('garage',{x,z:360,y:g,w:38,h:48});
       // Fire station with hose tower, siren and four dormers. The stair leads to the upper floor and balcony.
-      hall(1130,1460,380,520,g+4,g+144,2,[['s',1180,58,68],['s',1252,58,68],['s',1335,62,66],['n',1290,60,66],['e',450,56,64],['w',440,50,64]],{look:'plain',skin:'eeeabf'});
-      const station=roof(1130,1460,380,520,g+144,.72,3,{cross:true,skin:'eeeabf'});
-      for(const x of [1180,1252,1410])note('pane',{x,z:520,y:g+112,side:'s',look:'plain',w:32,h:28});
-      note('pane',{x:1410,z:520,y:g+48,side:'s',look:'plain',w:32,h:32});
-      for(const x of [1190,1258,1332,1400]){block(x-21,x+21,466,514,g+194,2,g+140);block(x-26,x+26,460,521,g+203,3,g+190);note('pane',{x,z:514,y:g+178,side:'s',look:'plain',w:28,h:18});}
-      block(1149,1441,399,452,g+84,4,g+64);road([[1300,482,g+4,17],[1425,482,g+84,17],[1425,440,g+84,17]],4,{thick:18});
-      block(1298,1372,500,556,g+84,2,g+72);for(const x of [1306,1364])post(x,548,g,g+74,2,7);
-      note('fence',{pts:[[1300,520],[1300,553],[1370,553],[1370,520]],y:g+84,h:22,look:'rail'});
-      for(const x of [1180,1252])note('garage',{x,z:520,y:g+4,w:58,h:68});
-      block(1076,1138,412,482,g+262,2,g-20);block(1068,1146,404,490,g+276,1,g+258);
-      note('hose',{x:1107,z:482,y:g,w:31});note('siren',{x:1107,z:447,y:g+276});
-      // Shop and the huge flat canopy. Both roofs can be reached from the yard behind.
-      hall(1190,1450,650,742,g+4,g+78,1,[['s',1310,84,62],['w',698,48,60],['n',1250,54,60]],{look:'plain',t:17});
-      block(1180,1460,640,754,g+94,1,g+76);note('shop',{x:1190,X:1450,z:742,y:g+4,Y:g+78,door:1310});
-      for(const x of [1222,1398])block(x-20,x+20,686,700,g+40,4,g);
-      for(const x of [1210,1430])for(const z of [782,868])post(x,z,g,g+130,1,11);
-      block(1120,1530,736,906,g+160,1,g+124);note('canopy',{x:1120,X:1530,z:736,Z:906,y:g+142,text:'FEISTRITZTAL'});
-      road([[1500,520,g+4,20],[1500,676,g+94,20],[1440,690,g+94,20]],4,{thick:18});
-      road([[1215,668,g+94,17],[1360,668,g+160,17],[1360,745,g+160,17]],4,{thick:18});
-      for(const x of [1210,1430]){block(x-44,x+44,808,842,g+14,2,g-6);block(x-15,x+15,814,836,g+58,1,g);note('pump',{x,z:836,y:g+14});}
-      block(1086,1098,858,884,g+130,1,g-12);block(1052,1132,862,882,g+256,1,g+112);note('pylon',{x:1092,z:882,y:g+184,w:76,h:140});
-      block(1128,1184,694,704,g+52,4,g-10);note('sign',{text:'GUTE FAHRT',x:1156,z:704,y:g+36,side:'s',w:44});
-      car(1476,612,g+4,2,true);car(1190,600,g+4,1,true);car(560,1030,g+4,3,true);
-      for(const [x,s] of [[238,1],[660,1],[1010,1],[1400,1]])note('lamp',{x,z:898,y:g+10,s});
-      for(const [x,z,s] of [[110,896,.8],[206,897,1],[436,896,.9],[570,896,.7]])bush(x,z,g+8,s);
-      cone(520,900,g-6,g+104,24,5,7);
-      // Over the brook lies the orchard, behind the houses the wooded hill.
+      hall(1200,1525,380,520,g+4,g+144,2,[['s',1246,58,68],['s',1318,58,68],['s',1401,62,66],['n',1360,60,66],['e',450,56,64],['w',440,50,64]],{look:'plain',skin:'eeeabf'});
+      const station=roof(1200,1525,380,520,g+144,.72,3,{cross:true,skin:'eeeabf'});
+      for(const x of [1246,1318,1476])note('pane',{x,z:520,y:g+112,side:'s',look:'plain',w:32,h:28});
+      note('pane',{x:1476,z:520,y:g+48,side:'s',look:'plain',w:32,h:32});
+      for(const x of [1240,1300,1430,1486])for(const h of [48,112])note('pane',{x,z:380,y:g+h,side:'n',look:'plain',w:28,h:28});
+      for(const x of [1256,1324,1398,1466]){block(x-21,x+21,466,514,g+194,2,g+140);block(x-26,x+26,460,521,g+203,3,g+190);note('pane',{x,z:514,y:g+178,side:'s',look:'plain',w:28,h:18});}
+      for(const x of [1290,1432]){const y=station(x,436);block(x-12,x+12,424,448,y+30,2,y-24);note('cap',{x,z:436,y:y+30});}
+      block(1219,1506,399,452,g+84,4,g+64);road([[1366,482,g+4,17],[1490,482,g+84,17],[1490,440,g+84,17]],4,{thick:18});
+      block(1364,1438,500,556,g+84,2,g+72);for(const x of [1372,1430])post(x,548,g,g+74,2,7);
+      note('fence',{pts:[[1366,520],[1366,553],[1436,553],[1436,520]],y:g+84,h:22,look:'rail'});
+      for(const x of [1246,1318])note('garage',{x,z:520,y:g+4,w:58,h:68});
+      block(1142,1204,412,482,g+262,2,g-20);block(1134,1212,404,490,g+276,1,g+258);
+      note('hose',{x:1173,z:482,y:g,w:31});note('siren',{x:1173,z:447,y:g+276});
+      // Shop and the flat canopy. Both roofs can be reached from the yard behind.
+      hall(1322,1492,650,742,g+4,g+78,1,[['s',1412,64,62],['w',698,48,60],['n',1370,54,60]],{look:'plain',t:17});
+      block(1312,1502,640,754,g+94,1,g+76);note('shop',{x:1322,X:1492,z:742,y:g+4,Y:g+78,door:1412});note('sheet',{x:1312,X:1502,z:640,Z:754,y:g+94});
+      block(1340,1376,686,700,g+40,4,g);
+      for(const x of [1346,1506])for(const z of [782,868])post(x,z,g,g+130,1,11);
+      block(1310,1546,736,906,g+160,1,g+124);note('canopy',{x:1310,X:1546,z:736,Z:906,y:g+142,text:'FEISTRITZTAL'});
+      road([[1527,540,g+4,18],[1527,684,g+94,18],[1480,694,g+94,18]],4,{thick:18});
+      road([[1345,668,g+94,17],[1470,668,g+160,17],[1470,745,g+160,17]],4,{thick:18});
+      for(const x of [1386,1466]){block(x-34,x+34,808,842,g+14,2,g-6);block(x-15,x+15,814,836,g+58,1,g);note('pump',{x,z:836,y:g+14});}
+      block(1256,1268,858,884,g+130,1,g-12);block(1222,1302,862,882,g+256,1,g+112);note('pylon',{x:1262,z:882,y:g+184,w:76,h:140});
+      car(1420,612,g+4,2,true);car(1290,612,g+4,1,false);car(720,1030,g+4,3,true);
+      for(const [x,s] of [[256,1],[590,1],[888,1],[1214,1],[1530,1]])note('lamp',{x,z:898,y:g+10,s});
+      for(const [x,z,s] of [[310,896,.8],[366,897,.6],[406,897,1],[636,896,.9],[770,896,.7],[1190,850,.7]])bush(x,z,g+8,s);
+      cone(720,900,g-6,g+104,24,5,7);
+      // Over the brook lies the orchard with a row of cypresses, behind the farm the wooded slope.
       sag(210,1108,g+4,210,1336,g+28,34,4,-22);sag(860,1108,g+4,860,1336,g+28,40,4,-30);sag(1200,1108,g+4,1200,1336,g+28,34,4,-22);
-      for(const [x,z,s] of [[110,1420,1],[330,1400,1.1],[470,1470,1],[600,1395,1.1],[740,1460,1],[980,1400,1.15],[1090,1475,.95],[1320,1410,1.1],[1450,1450,1]])tree(x,z,top(x,z)-3,s,4,5);
-      for(const [x,z,s] of [[150,190,1],[260,120,.9],[380,220,1],[500,130,1.05],[640,200,.95],[760,120,1],[880,220,1.05],[1010,130,1],[1130,210,.95],[1260,120,1],[1390,200,1.05],[1470,130,.9]])fir(x,z,top(x,z)-4,s,4,5);
-      for(const [x,z] of [[520,640],[340,460],[945,490],[1230,440],[1300,870],[180,760]])prop('barrel',x,z,22,45,g+40);
-      for(const [x,z] of [[540,760],[560,460],[960,700],[1395,480],[1390,700],[660,1410],[1180,1400]])prop('food',x,z,20,38,g+110);
-      prop('barrel',1290,820,20,45,g-40);prop('vase',395,905,14,40);
+      for(let i=0;i<5;i++){const z=1350+i*36,y=top(930,z);cone(930,z,y-8,y+84,17,5,4);}
+      for(const [x,z,s] of [[110,1420,1],[330,1400,1.1],[470,1470,1],[600,1395,1.1],[740,1460,1],[1040,1400,1.15],[1130,1475,.95],[1320,1410,1.1],[1450,1450,1]])tree(x,z,top(x,z)-3,s,4,5);
+      for(const [x,z,s] of [[150,110,1],[270,86,.9],[690,84,.8],[790,92,.95],[890,116,1.05],[1010,86,1],[1130,116,.95],[1260,90,1],[1390,130,1.05],[1460,100,.9]])fir(x,z,top(x,z)-4,s,4,5);
+      for(const [x,z] of [[720,640],[540,460],[1130,560],[1330,440],[1420,870],[380,760],[640,300]])prop('barrel',x,z,22,45,g+40);
+      for(const [x,z] of [[740,760],[760,460],[1160,700],[1440,480],[1450,700],[660,1410],[1180,1400],[150,540],[770,300]])prop('food',x,z,20,38,g+110);
+      prop('barrel',1290,820,20,45,g-40);prop('vase',595,905,14,40);
     }
   };
 

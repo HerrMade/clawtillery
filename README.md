@@ -44,13 +44,15 @@ Beide Karten sind von Hand nach dem Straßenbild in Hirnsdorf gebaut. Sie kommen
 
 | B54 Hirnsdorf | Tankstelle Feistritztal |
 | --- | --- |
-| [![Gelbes Haus, Gartentor und Stadel mit Ziegelgittern an der B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Großes Flugdach mit Zapfsäulen, Tankwagen und Preistafel](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
+| [![Säulenvilla, gelbes Haus, Gartentor und Stadel mit Ziegelgittern an der B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Großes Flugdach mit Zapfsäulen, Tankwagen und Preistafel](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
 
-Diese zwei Vorschaubilder stammen aus [Kartenbild.cjs](Tools/Kartenbild.cjs) und nicht aus Unreal Engine. Im Spiel sehen Licht und Oberflächen anders aus.
+[![Rückseite des Hofs mit Silos, grauem Holzstadel und Ziegelmauer](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
+
+Diese drei Vorschaubilder stammen aus [Kartenbild.cjs](Tools/Kartenbild.cjs) und nicht aus Unreal Engine. Im Spiel sehen Licht und Oberflächen anders aus.
 
 | Karte | Was dich erwartet | Startparameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | Die Ortsdurchfahrt mit Stadel, Heuboden, Bushaltestelle, Rüsthaus und Tankstelle. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
+| B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
 | Tankstelle Feistritztal | Das Flugdach ist die beste Stellung und die gefährlichste. Unter den Zapfsäulen liegt der Tankkeller, dahinter stehen Rüsthaus und Waschstraße. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf und vier weitere Schauplätze
