@@ -36,11 +36,11 @@ const WEAPONS = [
     'Gewaltig. Setz sie mit Bedacht ein, denn Milch verschütten ist hier das kleinere Problem.',
     'Massive. Use it wisely, because spilled milk is the smaller problem here.'],
   ['clawShotgun', 'Krallenschrot', 'Claw Shotgun',
-    'Zwei Schüsse pro Zug, aus der Nähe besonders wirksam. Doppelt hält besser.',
-    'Two shots per turn, especially effective up close. Two are better than one.'],
+    'Zwei Schüsse pro Zug. Aus der Nähe stark, auf Distanz kitzelt es nur noch.',
+    'Two shots per turn. Strong up close, at range it only tickles.'],
   ['alleySMG', 'Rasselkater-MP', 'Alley Cat SMG',
-    'Feuer eine Salve mit zehn Schuss. Führ mit Q und der Maus nach und zerfetz dünne Deckung.',
-    'Fire a ten-shot burst. Adjust your aim with Q and the mouse and shred thin cover.'],
+    'Zehn Schuss, die den Lauf hochreißen. Zieh mit der Maus dagegen. Nah stark, auf Distanz fast wirkungslos.',
+    'Ten shots that wrench the barrel up. Pull against it with the mouse. Strong up close, almost useless at range.'],
   ['pawSwipe', 'Pfotenhieb', 'Paw Nudge',
     'Stups die nächste Katze vor dir eine Katzenbreite weiter. Ideal direkt an der Kante. 1 LP Schaden.',
     'Nudge the nearest cat in front of you one cat-width along. Ideal right at the edge. 1 HP damage.'],
@@ -75,8 +75,8 @@ const WEAPONS = [
     'Klick und bau ein Brett in Blickrichtung. Hebst oder senkst du das Ziel, kippt es mit. Dein Zug geht weiter.',
     'Click to build a plank in the direction you are facing. Raise or lower your aim and it tilts too. Your turn continues.'],
   ['scratchDig', 'Kratztunnel', 'Scratch Tunnel',
-    'Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet.',
-    'Scratch a tunnel in the direction you are aiming and pop up where nobody expects you.'],
+    'Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet. Dein Zug geht danach weiter.',
+    'Scratch a tunnel in the direction you are aiming and pop up where nobody expects you. Your turn continues afterwards.'],
   ['skip', 'Zug auslassen', 'Skip Turn',
     'Lass diesen Zug aus und roll dich ein. Die anderen bomben sich ruhig ohne dich in Grund und Boden.',
     'Sit this turn out and curl up. The others can bomb each other into the ground without you.'],
@@ -192,12 +192,13 @@ const HINTS = table(Object.fromEntries(WEAPONS.map(([, , , german, english]) => 
 
 const ROWS = table({
   'Schusswaffen': 'Guns', 'Bomben & Timer': 'Bombs & Timers', 'Lenkung & Jagd': 'Guided & Hunting',
-  'Nahkampf': 'Melee', 'Fernangriffe': 'Long Range', 'Bewegung': 'Movement', 'Spezial': 'Special'
+  'Nahkampf': 'Melee', 'Fernangriffe': 'Long Range', 'Utility: Reise': 'Utility: Travel', 'Utility: Schutz': 'Utility: Defense'
 });
 const BOUNCES = table({flach: 'low', normal: 'normal', hoch: 'high'});
 // lockReason() in Host.cjs: a word for the slot and a line for the card.
 const SLOT_WORDS = table({'1 pro Zug': '1 per turn', 'Kiste': 'Crate', 'leer': 'empty', 'fehlt': 'missing'});
 const REASONS = table({
+  'Nur eine Utility pro Zug': 'Only one utility per turn',
   'Nur eine Minzwolke pro Zug': 'Only one Catnip Cloud per turn',
   'Nur ein Platztausch pro Zug': 'Only one swap per turn',
   'Aufgebraucht, kein Nachschub': 'Used up, no resupply',

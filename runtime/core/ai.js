@@ -464,7 +464,7 @@
         const vertical=impulse*up/Math.sqrt(Math.max(.001,1-dy*dy+up*up));
         // Flat-ground estimate only. A cliff or a crater can change the landing.
         const fall=Math.max(0,Math.round((vertical-428)/5));
-        const splash=direct ? dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1)) : dmg;
+        const splash=direct ? dmg*(1-17/23*CT.shellFade(direct.dist)) : dmg;
         const amt=Math.min(c.hp,(c.box?0:direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15)))+fall),kill=amt>=c.hp;
         const drown = Math.min(1, impulse / 400 * this._risk(ctx, c, bx, bz) * 1.6);
         const zone = g && this._inZone(c, g) ? f : 0;
@@ -1266,6 +1266,8 @@
     _mistPlan(ctx) {
       const s = this.sim, { cat, P } = ctx, w = 'mintMist';
       if (cat.mintRound === s.turn.round || s.turn.shots || s.turn.timer < 16 || !s._canUse(this.team, w)) return null;
+      // Only one utility per turn: with the water coming, keep it for the way out.
+      if (this._floodRisk(cat)) return null;
       let best = null;
       for (const e of ctx.enemies.slice(0, 3)) {
         if (Math.hypot(e.x - cat.x, e.y - cat.y, e.z - cat.z) < 190) continue;
@@ -1756,7 +1758,7 @@
         if(direct && t.c){
           const rival=t.c, chance=CT.clamp(11/(ny*d),.08,1);
           const expected=dmg=>chance*(Math.min(dmg,rival.hp)+(rival.hp<=dmg?29:0));
-          if(rifle)consider({...goal,weapon:'sniper',miss:0,score:expected(48)-5+(this.persona==='sniper'?8:0)});
+          if(rifle)consider({...goal,weapon:'sniper',miss:0,score:expected(35)-5+(this.persona==='sniper'?8:0)});
           if(d<=490&&can('iceCannon'))consider({...goal,weapon:'iceCannon',miss:0,score:expected(24)+(rival.ice?0:6)});
         }
         if(can('clawShotgun') && d<=this._reach(420) && !hit.risk && !this._shellCost(ctx,hit)) {
@@ -1775,9 +1777,12 @@
           }
         }
         if(can('alleySMG') && direct && t.c && d<=360){
-          const chance=CT.clamp(1.22-ny*d/22,.22,1);
-          const score=(Math.min(45,t.c.hp)+(t.c.hp<=35?25:0))*chance-3+(P.pref.clawShotgun||0)
-            +(t.c.box?18:0)+(d<150?17:d<265?11:5)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
+          // What a whole burst really costs the rival from here. Up to its reach a bot holds every bullet on
+          // the cat, further out the spread and its slow hand waste more and more of them.
+          const held=Math.min(1,([0,52,190,260][lvl]||190)/d)**1.5;
+          const worth=CT.WEAPONS.alleySMG.shots*CT.smg.damage(d)*held;
+          const score=Math.min(worth,t.c.hp)+(t.c.hp<=worth*.85?25:0)-3+(P.pref.clawShotgun||0)
+            +(t.c.box?18:0)+(d<150?8:0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
           consider({...goal,weapon:'alleySMG',miss:0,score});
         }
         yield;

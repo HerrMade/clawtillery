@@ -222,5 +222,9 @@
   {
     "find": "Math.hypot(x-at.x,z-at.z)>AREA)continue;",
     "replace": "Math.hypot(x-at.x,z-at.z)>area)continue;"
+  },
+  {
+    "find": "s.damage(v,frozen?24:48,c.id)",
+    "replace": "s.damage(v,frozen?24:35,c.id)"
   }
 ]

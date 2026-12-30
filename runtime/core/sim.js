@@ -77,8 +77,8 @@
     saintBell: { name: "St. Schnurrs Glocke", cat: 'Throwables', kind: 'power', speed: 805, fixedFuse: 3, boom: [113,94], ammo: 1, minRound: 2, desc: "Wirf sie und gönn ihr drei Sekunden plus kurzen Chor. Der letzte Schlag reißt einen Krater in Domgröße." },
     sardineSwarm: { name: "Sardinenschwarm", cat: 'Throwables', kind: 'power', speed: 835, boom: [49,38], ammo: 1, desc: "Wirf ihn auf Land oder Wasser. Er teilt sich in fünf Sardinen, die flach dahinhüpfen und nacheinander hochgehen." },
     milkBomb: { name: "Milchkannen-Bombe", cat: 'Throwables', kind: 'power', speed: 755, fixedFuse: 4, boom: [125, 100], ammo: 1, minRound: 3, desc: "Gewaltig. Setz sie mit Bedacht ein, denn Milch verschütten ist hier das kleinere Problem." },
-    clawShotgun: { name: "Krallenschrot", cat: 'Close range', kind: 'instant', shots: 2, boom: [15, 22], ammo: -1, desc: "Zwei Schüsse pro Zug, aus der Nähe besonders wirksam. Doppelt hält besser." },
-    alleySMG: { name: "Rasselkater-MP", cat: 'Close range', kind: 'instant', shots: 10, ammo: 2, desc: "Feuer eine Salve mit zehn Schuss. Führ mit Q und der Maus nach und zerfetz dünne Deckung." },
+    clawShotgun: { name: "Krallenschrot", cat: 'Close range', kind: 'instant', shots: 2, boom: [15, 22], ammo: -1, desc: "Zwei Schüsse pro Zug. Aus der Nähe stark, auf Distanz kitzelt es nur noch." },
+    alleySMG: { name: "Rasselkater-MP", cat: 'Close range', kind: 'instant', shots: 10, ammo: 2, desc: "Zehn Schuss, die den Lauf hochreißen. Zieh mit der Maus dagegen. Nah stark, auf Distanz fast wirkungslos." },
     pawSwipe: { name: "Pfotenhieb", cat: 'Close range', kind: 'instant', ammo: -1, desc: "Stups die nächste Katze vor dir eine Katzenbreite weiter. Ideal direkt an der Kante. 1 LP Schaden." },
     blowDryer: { name: "Föhn", cat: 'Close range', kind: 'instant', ammo: 2, desc: "Ein kurzer Luftstoß schiebt Katzen und Gegenstände im Kegel weg. Je näher, desto stärker." },
     mouseTrap: { name: "Mausefalle", cat: 'Placed', kind: 'instant', boom: [44, 42], ammo: 2, desc: "Leg die Falle aus. Kommt ihr eine Katze zu nah, schnappt sie gnadenlos zu. Pfoten weg!" },
@@ -90,7 +90,7 @@
     yarnSwing: { name: "Wollseil", cat: 'Utilities', kind: 'instant', utility: true, ammo: 3, desc: "Q halten und mit Linksklick einhaken. W/S klettern, A/D schwingen. Viermal gratis umhängen, solange du in der Luft bist. Leertaste zum Lösen." },
     jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Klick macht den Jet bereit. Starte mit Leertaste, W oder S. 9 Sekunden Schub. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
     plank: { name: "Kartonbrett", cat: 'Utilities', kind: 'target', utility: true, ammo: 3, desc: "Klick und bau ein Brett in Blickrichtung. Hebst oder senkst du das Ziel, kippt es mit. Dein Zug geht weiter." },
-    scratchDig: { name: "Kratztunnel", cat: 'Utilities', kind: 'instant', ammo: 2, desc: "Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet." },
+    scratchDig: { name: "Kratztunnel", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet. Dein Zug geht danach weiter." },
     skip: { name: "Zug auslassen", cat: 'Utilities', kind: 'instant', ammo: -1, desc: "Lass diesen Zug aus und roll dich ein. Die anderen bomben sich ruhig ohne dich in Grund und Boden." },
   };
   Object.assign(W,CT.Arsenal?.weapons);
@@ -733,6 +733,24 @@
     return {kind,self,team,count:queue.length};
   };
 
+  // Rasselkater SMG. The kick turns the cat itself, so the reticle climbs and the player has to pull it back.
+  // The growing spread stays. Every bullet draws from its own short stream, so no other stream moves and
+  // nothing has to be stored or sent: the same turn gives the same burst on every computer.
+  CT.smg={
+    damage:dist=>Math.max(1,Math.round(5-dist/72)),
+    spread:n=>.006+.0042*n,
+    bullet(s,cat,n){
+      const mix=Math.imul(s.turn.round+1,73856093)^Math.imul(cat.id+1,19349663);
+      const draw=CT.rng((s.cfg.seed^0x5C4771E^mix^Math.imul(n+1,83492791))>>>0);
+      const side=CT.rng((s.cfg.seed^0x51DE^mix)>>>0)()<.5?-1:1;
+      const angle=draw()*Math.PI*2,off=this.spread(n)*Math.sqrt(draw());
+      return {yaw:Math.cos(angle)*off,pitch:Math.sin(angle)*off,
+        climb:.034+.014*draw(),drift:.02*side*(n<6?1:-1.4)+.026*(draw()-.5)};
+    }
+  };
+  // Shot spreads out: full force up to 75 units, a quarter of it from 260 on. The rocket takes over from there.
+  CT.shellFade=dist=>CT.clamp((dist-75)/185,0,1);
+
   // The reticle and both shells use the same point on the firing line.
   // Check thin remnants between the eye and the barrel before testing cats.
   CT.shotTrace = function (state, cat, a=aimVec(cat.yaw,cat.pitch),limit=12+1050) {
@@ -757,7 +775,7 @@
           const dx=hitCat.x-x,dy=hitCat.y-y,dz=hitCat.z-z;
           const along=dx*a[0]+dy*a[1]+dz*a[2];
           const miss2=Math.max(0,dx*dx+dy*dy+dz*dz-along*along);
-          directDamage=23-Math.round(4*miss2/contact+11*CT.clamp((dist-95)/320,0,1));
+          directDamage=23-Math.round(4*miss2/contact+17*CT.shellFade(dist));
         }
         return {x,y,z,dist,hitCat,solid,risk,hazard,prop:p,directDamage};
       }
@@ -801,7 +819,12 @@
   const mintSpent=(s,team,w)=>w==='mintMist' && team===s.turn.team &&
     s.activeCat()?.mintRound===s.turn.round;
   const SWAP_SPENT='Nur ein Platztausch pro Zug.';
-  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap' && team===s.turn.team &&
+  // A turn is one utility and one weapon. The rope counts once with all its free hooks. The race is about
+  // moving and the training ground about trying things out, so both keep every utility.
+  const GEAR_SPENT='Nur eine Utility pro Zug.';
+  const gearSpent=(s,team,w)=>!!s.turn.gear && team===s.turn.team && !!W[w]?.utility &&
+    !(w==='yarnSwing' && s.turn.gear===w && CT.freeHooks(s.activeCat())>0);
+  const spentText=(s,team,w)=>gearSpent(s,team,w)?GEAR_SPENT:mintSpent(s,team,w)?MINT_SPENT:w==='swap' && team===s.turn.team &&
     s.activeCat()?.swapRound===s.turn.round?SWAP_SPENT:'';
   CT.freeHooks=cat=>cat && !cat.grounded && cat.ropeHooks>0?Math.max(0,5-cat.ropeHooks):0;
 
@@ -1177,7 +1200,7 @@
       }
       if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));
       if(T.fail)delete T.fail;
-      delete T.jetReady;
+      delete T.jetReady; delete T.gear;
       T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;
       this._burst=null;
       team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);
@@ -1751,7 +1774,7 @@
           case 'target': {
             const info = W[T.weapon];
             if (canFire && T.phase === 'aim' && spentText(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: spentText(this,T.team,T.weapon) }); break; }
-            if (!canFire || T.phase !== 'aim' || T.charging || !(info.needsTarget || info.kind === 'target') || !this._canUse(T.team,T.weapon)) break;
+            if (!canFire || T.phase !== 'aim' || T.charging || cat.digT > 0 || !(info.needsTarget || info.kind === 'target') || !this._canUse(T.team,T.weapon)) break;
             if (info.kind === 'target' && this._lastFireT === this.time) break;
             const tx = +a.x, ty = +a.y, tz = +a.z;
             if (!Number.isFinite(tx) || !Number.isFinite(ty) || !Number.isFinite(tz)) break;
@@ -2103,6 +2126,7 @@
       const free=(dx,dy,dz,r)=>freeSpot(shotSurface(this),cat,dx,dy,dz,r);
       let endsTurn = !info.utility;
       const consume = () => {
+        if(info.utility && this.cfg.mode!=='race' && this.cfg.mode!=='training')T.gear=id;
         if(team.ammo[id]>0)team.ammo[id]--;
         if(team.freshLoot.includes(id)){
           team.freshLoot=team.freshLoot.filter(w=>w!==id);
@@ -2234,7 +2258,7 @@
       this.emit({ e: 'fire', weapon: id, attack, catId: cat.id, x: sx, y: sy, z: sz, yaw: cat.yaw, pitch: cat.pitch, power });
       if(id==='kamikaze'){this._endControl();return;}
       if (!endsTurn) return;
-      T.phase = 'retreat'; T.retreat = (id === 'roboVac'||id==='tomcatAce') ? 10 : id === 'scratchDig' ? 2.6 + this.cfg.retreat : this.cfg.retreat;
+      T.phase = 'retreat'; T.retreat = (id === 'roboVac'||id==='tomcatAce') ? 10 : this.cfg.retreat;
       // Piloted weapons use retreat as the flight timer. Do not extend it.
       if(id!=='roboVac'&&id!=='tomcatAce')this._lootRetreat();
       if (id !== 'laserMissile') T.target = null;
@@ -2250,14 +2274,15 @@
 
     // Each bullet traces the live aim. One trigger pull consumes one magazine.
     _round(cat) {
-      const t=this.turn, a=aimVec(cat.yaw,cat.pitch);
+      const t=this.turn, kick=CT.smg.bullet(this,cat,t.shots);
+      const a=aimVec(cat.yaw+kick.yaw/Math.max(.2,Math.cos(cat.pitch)),cat.pitch+kick.pitch);
       const {x,y,z,hitCat,solid,dist}=CT.shotTrace(this,cat,a);
       const d=Math.min(13,dist*.8);
       const x0=cat.x+a[0]*d,y0=cat.y+4+a[1]*d,z0=cat.z+a[2]*d;
       this.emit({e:'shot',weapon:'alleySMG',catId:cat.id,x:x0,y:y0,z:z0,x0,y0,z0,x1:x,y1:y,z1:z,impact:solid||!!hitCat});
       if(hitCat){
         if(hitCat.hp>0)CT.markKnock(hitCat,cat.id);
-        this.damage(hitCat,5,cat.id);
+        this.damage(hitCat,CT.smg.damage(dist),cat.id);
         hitCat.vx+=a[0]*21;hitCat.vy+=a[1]*21+10;hitCat.vz+=a[2]*21;
         if(hitCat.state==='swing')this._ropeOff(hitCat);
         if(hitCat.state!=='jet')hitCat.state='air';
@@ -2267,6 +2292,7 @@
         this.terrain.carve(x,y,z,8);
         this.emit({e:'carve',x,y,z,r:8});
       }
+      this._aimDelta(cat,{dyaw:kick.drift,dpitch:kick.climb});
       if(++t.shots>=W.alleySMG.shots){
         this._burst=null;t.phase='retreat';t.retreat=this.cfg.retreat;t.target=null;
         this._lootRetreat();
@@ -2281,7 +2307,7 @@
         x0:cat.x+a[0]*muzzle, y0:cat.y+4+a[1]*muzzle, z0:cat.z+a[2]*muzzle, x1:x,y1:y,z1:z});
       if (!solid && !hitCat) return;
       if (hitCat) {
-        const punch=95-45*CT.clamp((dist-95)/320,0,1);
+        const punch=95-55*CT.shellFade(dist);
           hitCat.vx += a[0]*punch; hitCat.vy += a[1]*punch+35; hitCat.vz += a[2]*punch;
       }
       this.explode(x,y,z,...W.clawShotgun.boom,cat.id,undefined,'clawShotgun',undefined,undefined,hit);
@@ -2350,7 +2376,7 @@
         const f = blastStrength(d,r);
         // Splash fades with range like a direct hit, or a near miss would beat it.
         const amt = direct?.hitCat===c ? direct.directDamage :
-          blastDamage(f,direct ? dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1)) : dmg);
+          blastDamage(f,direct ? dmg*(1-17/23*CT.shellFade(direct.dist)) : dmg);
         // A delayed Paw can land during another cat's turn. Keep its caster
         // through knockback, falls and drowning, ending attribution on landing.
         if(c.hp>0)CT.markKnock(c,sourceId,attack);
@@ -3035,7 +3061,7 @@
           ...(c.ropeHooks?[c.ropeHooks,c.rope?r1(c.ropeLen):0]:[])]),
         objs: this.objs.map((o) => [o.id, Sim.KINDS.indexOf(o.kind), o.type, r1(o.x), r1(o.y), r1(o.z), r2(o.yaw || 0), r2(o.pitch || 0), r2(o.spin || 0), o.team === undefined ? -1 : o.team, timer(o), o.trig ? 1 : 0, o.landed ? 1 : 0, r1(o.vx || 0), r1(o.vy || 0), r1(o.vz || 0), o.type==='tomcatAce' && CT.aceArmed(o,this.catById(o.owner)) ? 1 : 0]),
         turn: { phase: T.phase, firstTeam:T.firstTeam, rotation:this.teams.map(t=>t.next),
-          tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },
+          tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, gear: T.gear, mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },
         ammo: this.teams.map((t) => t.ammo),
         // A disconnected player's teams may now be CPU-controlled, even for late joiners.
         cpu: this.teams.map((t) => t.cpu),
@@ -3571,6 +3597,7 @@
          s.turn.round!==this.aceFrame.round||!next.some(o=>o.id===this.aceFrame.id&&o.trig)||
          (s.owners&&s.owners[s.turn.team]!==this.teams[s.turn.team]?.owner)))this.aceFrame=null;
       this.objs = next;
+      delete this.turn.gear;
       Object.assign(this.turn, s.turn);
       const active=this.activeCat();
       if(active)Object.assign(active,{mintRound:s.turn.mintRound,swapRound:s.turn.swapRound});

@@ -347,5 +347,21 @@
   {
     "find": "if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;",
     "replace": "if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;"
+  },
+  {
+    "find": "dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1))",
+    "replace": "dmg*(1-17/23*CT.shellFade(direct.dist))"
+  },
+  {
+    "find": "score:expected(48)-5",
+    "replace": "score:expected(35)-5"
+  },
+  {
+    "find": "          const chance=CT.clamp(1.22-ny*d/22,.22,1);\n          const score=(Math.min(45,t.c.hp)+(t.c.hp<=35?25:0))*chance-3+(P.pref.clawShotgun||0)\n            +(t.c.box?18:0)+(d<150?17:d<265?11:5)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);",
+    "replace": "          // What a whole burst really costs the rival from here. Up to its reach a bot holds every bullet on\n          // the cat, further out the spread and its slow hand waste more and more of them.\n          const held=Math.min(1,([0,52,190,260][lvl]||190)/d)**1.5;\n          const worth=CT.WEAPONS.alleySMG.shots*CT.smg.damage(d)*held;\n          const score=Math.min(worth,t.c.hp)+(t.c.hp<=worth*.85?25:0)-3+(P.pref.clawShotgun||0)\n            +(t.c.box?18:0)+(d<150?8:0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);"
+  },
+  {
+    "find": "!s._canUse(this.team, w)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {",
+    "replace": "!s._canUse(this.team, w)) return null;\n      // Only one utility per turn: with the water coming, keep it for the way out.\n      if (this._floodRisk(cat)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {"
   }
 ]

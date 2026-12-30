@@ -126,14 +126,15 @@ function cueOf(e) {
   }
 }
 
+// Weapons on top, one ends the turn. The utilities stand below in rows of their own, one per turn on top of the weapon.
 const MENU_ROWS=[
   ['Schusswaffen','yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave'],
-  ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm'],
-  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat'],
-  ['Nahkampf','pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco'],
+  ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm mouseTrap'],
+  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat mamaHam'],
+  ['Nahkampf','pawSwipe slugger blowDryer hoover wool kamikaze disco'],
   ['Fernangriffe','fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight'],
-  ['Bewegung','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
-  ['Spezial','mouseTrap plank hideBox deflector magnet life skip mamaHam']
+  ['Utility: Reise','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
+  ['Utility: Schutz','hideBox deflector magnet life plank mintMist skip']
 ].map(([name,ids])=>({name,ids:ids.split(' ')}));
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
@@ -155,8 +156,8 @@ const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,d
     sardineSwarm:more('sardineSwarm',5,P.sprat.boom[1]),chainTuna:more('chainTuna',3,20),
     litter:[more('litter',4,6)[0],76], // the cloud reaches further than the blast
     fishStrike:[`bis 5 × ${P.fish.boom[1]}`,P.fish.boom[0]],
-    clawShotgun:[`bis ${W.clawShotgun.shots} × 23`,W.clawShotgun.boom[0]],alleySMG:[`${W.alleySMG.shots} × 5`],
-    flamethrower:[`${flame.pulses} × ${flame.damage}`],sniper:['48'],iceCannon:['24'],
+    clawShotgun:[`bis ${W.clawShotgun.shots} × 23`,W.clawShotgun.boom[0]],alleySMG:[`bis ${W.alleySMG.shots} × 5`],
+    flamethrower:[`${flame.pulses} × ${flame.damage}`],sniper:['35'],iceCannon:['24'],
     slugger:[`${swing(0)}–${swing(1)}`],blowDryer:[`${CT.gustStrike({},0,[0,0,0]).damage}`],
     hoover:['14',200],wool:['26',33],kamikaze:['bis 92',88],hound:['bis 46',54],trojan:['bis 50',51],
     sunbeam:['35',30],bigPaw:['bis 43',78],thunder:['35 / 21 / 12',87],meteorStorm:['bis 7 × 38',45],
@@ -175,7 +176,7 @@ function lockReason(sim,id) {
   const {cfg,turn:{team,round}}=sim,crew=sim.teams[team],opens=CT.unlockRound(sim,id);
   if(!crew||sim._canUse(team,id))return null;
   if(crew.ammo[id]!==0)return round<opens?[`Runde ${opens}`,`Ab Runde ${opens} einsatzbereit`]
-    :['1 pro Zug',id==='swap'?'Nur ein Platztausch pro Zug':'Nur eine Minzwolke pro Zug'];
+    :['1 pro Zug',sim.turn.gear&&CT.WEAPONS[id].utility?'Nur eine Utility pro Zug':id==='swap'?'Nur ein Platztausch pro Zug':'Nur eine Minzwolke pro Zug'];
   const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([key,{items}])=>items&&CT.supplyItems(sim,key).includes(id))||[];
   const allowed=type==='gold'?!cfg.ammo&&!cfg.teams.some(t=>t.ammo)&&GOLD_SCHEMES.includes(cfg.scheme)
     :crew.scavenge||crew.finds||start!==0;

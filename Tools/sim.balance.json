@@ -639,5 +639,73 @@
   {
     "find": "      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId",
     "replace": "      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId"
+  },
+  {
+    "find": "  // The reticle and both shells use the same point on the firing line.",
+    "replace": "  // Rasselkater SMG. The kick turns the cat itself, so the reticle climbs and the player has to pull it back.\n  // The growing spread stays. Every bullet draws from its own short stream, so no other stream moves and\n  // nothing has to be stored or sent: the same turn gives the same burst on every computer.\n  CT.smg={\n    damage:dist=>Math.max(1,Math.round(5-dist/72)),\n    spread:n=>.006+.0042*n,\n    bullet(s,cat,n){\n      const mix=Math.imul(s.turn.round+1,73856093)^Math.imul(cat.id+1,19349663);\n      const draw=CT.rng((s.cfg.seed^0x5C4771E^mix^Math.imul(n+1,83492791))>>>0);\n      const side=CT.rng((s.cfg.seed^0x51DE^mix)>>>0)()<.5?-1:1;\n      const angle=draw()*Math.PI*2,off=this.spread(n)*Math.sqrt(draw());\n      return {yaw:Math.cos(angle)*off,pitch:Math.sin(angle)*off,\n        climb:.034+.014*draw(),drift:.02*side*(n<6?1:-1.4)+.026*(draw()-.5)};\n    }\n  };\n  // Shot spreads out: full force up to 75 units, a quarter of it from 260 on. The rocket takes over from there.\n  CT.shellFade=dist=>CT.clamp((dist-75)/185,0,1);\n\n  // The reticle and both shells use the same point on the firing line."
+  },
+  {
+    "find": "directDamage=23-Math.round(4*miss2/contact+11*CT.clamp((dist-95)/320,0,1));",
+    "replace": "directDamage=23-Math.round(4*miss2/contact+17*CT.shellFade(dist));"
+  },
+  {
+    "find": "const punch=95-45*CT.clamp((dist-95)/320,0,1);",
+    "replace": "const punch=95-55*CT.shellFade(dist);"
+  },
+  {
+    "find": "dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1))",
+    "replace": "dmg*(1-17/23*CT.shellFade(direct.dist))"
+  },
+  {
+    "find": "      const t=this.turn, a=aimVec(cat.yaw,cat.pitch);\n      const {x,y,z,hitCat,solid,dist}=CT.shotTrace(this,cat,a);",
+    "replace": "      const t=this.turn, kick=CT.smg.bullet(this,cat,t.shots);\n      const a=aimVec(cat.yaw+kick.yaw/Math.max(.2,Math.cos(cat.pitch)),cat.pitch+kick.pitch);\n      const {x,y,z,hitCat,solid,dist}=CT.shotTrace(this,cat,a);"
+  },
+  {
+    "find": "this.damage(hitCat,5,cat.id);",
+    "replace": "this.damage(hitCat,CT.smg.damage(dist),cat.id);"
+  },
+  {
+    "find": "      if(++t.shots>=W.alleySMG.shots){",
+    "replace": "      this._aimDelta(cat,{dyaw:kick.drift,dpitch:kick.climb});\n      if(++t.shots>=W.alleySMG.shots){"
+  },
+  {
+    "find": "Feuer eine Salve mit zehn Schuss. Führ mit Q und der Maus nach und zerfetz dünne Deckung.",
+    "replace": "Zehn Schuss, die den Lauf hochreißen. Zieh mit der Maus dagegen. Nah stark, auf Distanz fast wirkungslos."
+  },
+  {
+    "find": "Zwei Schüsse pro Zug, aus der Nähe besonders wirksam. Doppelt hält besser.",
+    "replace": "Zwei Schüsse pro Zug. Aus der Nähe stark, auf Distanz kitzelt es nur noch."
+  },
+  {
+    "find": "  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap'",
+    "replace": "  // A turn is one utility and one weapon. The rope counts once with all its free hooks. The race is about\n  // moving and the training ground about trying things out, so both keep every utility.\n  const GEAR_SPENT='Nur eine Utility pro Zug.';\n  const gearSpent=(s,team,w)=>!!s.turn.gear && team===s.turn.team && !!W[w]?.utility &&\n    !(w==='yarnSwing' && s.turn.gear===w && CT.freeHooks(s.activeCat())>0);\n  const spentText=(s,team,w)=>gearSpent(s,team,w)?GEAR_SPENT:mintSpent(s,team,w)?MINT_SPENT:w==='swap'"
+  },
+  {
+    "find": "      const consume = () => {\n",
+    "replace": "      const consume = () => {\n        if(info.utility && this.cfg.mode!=='race' && this.cfg.mode!=='training')T.gear=id;\n"
+  },
+  {
+    "find": "      delete T.jetReady;\n      T.team = next;",
+    "replace": "      delete T.jetReady; delete T.gear;\n      T.team = next;"
+  },
+  {
+    "find": "shots: T.shots, mintRound:",
+    "replace": "shots: T.shots, gear: T.gear, mintRound:"
+  },
+  {
+    "find": "      Object.assign(this.turn, s.turn);\n",
+    "replace": "      delete this.turn.gear;\n      Object.assign(this.turn, s.turn);\n"
+  },
+  {
+    "find": "kind: 'instant', ammo: 2, desc: \"Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet.\"",
+    "replace": "kind: 'instant', utility: true, ammo: 2, desc: \"Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet. Dein Zug geht danach weiter.\""
+  },
+  {
+    "find": "? 10 : id === 'scratchDig' ? 2.6 + this.cfg.retreat : this.cfg.retreat;",
+    "replace": "? 10 : this.cfg.retreat;"
+  },
+  {
+    "find": "            if (!canFire || T.phase !== 'aim' || T.charging || !(info.needsTarget",
+    "replace": "            if (!canFire || T.phase !== 'aim' || T.charging || cat.digT > 0 || !(info.needsTarget"
   }
 ]

@@ -227,6 +227,8 @@ somersault. Turn the camera with the mouse. Hold Q to aim, and also hold
 Shift for fine adjustments. Hold the left mouse button to charge and
 release it to fire. Backspace cancels charging.
 For the Hairball Grenade and Catnip Cluster Bomb, 1 to 5 or B sets the fuse.
+The Alley Cat SMG wrenches the barrel up and sideways. Pull against it with the
+mouse during the burst. SMG and Claw Shotgun lose power with distance.
 H switches the bounce between low, normal and high. Both apply to your team
 until you change them again. U equips a newly found weapon.
 Without a mouse, arrow left and right or Z and X turn the cat, R and F
@@ -237,6 +239,10 @@ E shows the overview. For targeted weapons, mark with the mouse and click.
 Tab or the right mouse button opens and closes the arsenal.
 On a new turn, "Ready" shows the weapons you can use. F or the switch at the
 top opens "All" with the reasons why individual weapons are locked.
+Weapons are at the top, the two "Utility" rows at the bottom are equipment.
+Each turn allows one utility and then one weapon. The weapon ends the turn,
+the utility does not. The Yarn Rope counts once, including re-hooks in the air.
+Races and training have no such limit.
 Arrow up and down change the group, left and right the weapon.
 The mouse wheel scrolls through all groups. Enter equips the marked weapon.
 Alternatively, move the mouse to the symbol you want and left-click.
