@@ -2965,12 +2965,13 @@ function trimSet(view){
   // Heights and hits of the field, asked and answered on the plan.
   const top=(x,z)=>{if(!wide)return terrain.topAt(x,z);const [X,,Z]=wide.point([x,0,z]);return wide.Y.from(terrain.topAt(X,Z));};
   const solid=(x,y,z)=>terrain.solid(...(wide?wide.point([x,y,z]):[x,y,z]));
-  // lit pieces shine a little by themselves, like the lamplight of the dioramas.
+  // lit pieces shine a little by themselves, like the lamplight of the dioramas. A name instead picks
+  // the finish that Scene.cjs knows for it.
   function piece(x,y,z,draw,lit=false){
     const plan=[x,y,z];
     const pin=held||wide&&wide.pin();
     if(wide)[x,y,z]=wide.point(plan,pin);
-    const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130)+(lit?':lit':'');
+    const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130)+(lit?':'+lit:'');
     let batch=batches.get(key);
     if(!batch){batch={b:new Builder(),parts:[],lit};batches.set(key,batch);}
     const b=batch.b,from=b.v.length;
@@ -2986,8 +2987,9 @@ function trimSet(view){
     for(const batch of batches.values()){
       const mesh=batch.b.build();
       batch.original=mesh.data;
-      const node=new CT3D.Node(batch.lit?'lamplight':'exterior trim',mesh);
-      if(batch.lit){node.emissive=.48;node.castShadow=false;}
+      const node=new CT3D.Node(batch.lit===true?'lamplight':batch.lit||'exterior trim',mesh);
+      if(batch.lit)node.castShadow=false;
+      if(batch.lit===true)node.emissive=.48;
       root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
     }
     let seen=-1;
@@ -3705,6 +3707,12 @@ CT.installCountry=function(view){
   // Every third window has its light on. The bars stay in front of it.
   const warm=(a,b)=>fine&&hash(a*.37+b*1.7)>.68,glow=(m,w,h)=>m.box(0,0,3,w-2,h-2,1.3,'ffb95a');
   // Plinth and cornice stop at windows and arches.
+  // Every tile and stone has a shade of its own. It hangs on the map alone, so everybody sees the same.
+  const shade=(c,n)=>{
+    if(!fine)return c;
+    const k=1+(Math.floor(hash(n+.37)*9)-4)*.022;
+    return c.match(/../g).map(v=>Math.min(255,Math.round(parseInt(v,16)*k)).toString(16).padStart(2,'0')).join('');
+  };
   const gaps=notes.filter(([k])=>k==='pane'||k==='lattice').map(([,d])=>d);
   const clear=(x,y,z,w)=>!gaps.some(d=>Math.hypot(d.x-x,d.z-z)<d.w/2+w+6&&abs(d.y-y)<d.h/2+d.w/2+6);
   const zinc='939c9f';
@@ -3723,15 +3731,15 @@ CT.installCountry=function(view){
       if(s.none)return;
       const H=Y-y,n=rows||(H>126?2:1),step=s.w>30?84:58;
       if(s.logs){
-        for(let h=y+7;h<Y;h+=13)for(let p=a+20;p<A;p+=40)if(!open(p,h,14))put(p,h,m=>m.box(0,0,1,40,10,5,hash(p+h)>.5?'8a5f37':'775030'));
+        for(let h=y+7;h<Y;h+=13)for(let p=a+20;p<A;p+=40)if(!open(p,h,14))put(p,h,m=>m.box(0,0,1,40,10,5,shade(hash(p+h)>.5?'8a5f37':'775030',p*3+h)));
       }
       if(s.beams){
         for(let p=a+16;p<A;p+=32)if(!open(p,y+20,12))put(p,y+H*.5,m=>m.box(0,0,1,3,H-6,3,'5e3b22'));
-      }else if(look!=='logs')for(let p=a+12;p<A-4;p+=24)if(!open(p,y+4,12))put(p,y+7,m=>m.box(0,0,.8,24,14,3,look==='palace'?'e9d9b4':stone));
+      }else if(look!=='logs')for(let p=a+12;p<A-4;p+=24)if(!open(p,y+4,12))put(p,y+7,m=>m.box(0,0,.8,24,14,3,shade(look==='palace'?'e9d9b4':stone,p+face)));
       // Plinth, floors, cornice and a downpipe give a plain wall its order.
       if(fine&&n===2&&H>110)for(let p=a+20;p<A;p+=40)if(!open(p,y+H*.53,20))put(p,y+H*.55,m=>{m.box(0,0,1.6,40.4,5,4,s.frame);m.box(0,-3.6,1,40.4,2,2.6,'d9cfb6');});
       if(fine)put(A-7,y+H*.5,m=>{m.box(0,0,3,3.4,H-8,3.4,zinc);for(const f of [-.32,.32])m.box(0,H*f,2.6,6,2,5,'6f777b');});
-      if(s.quoin)for(const k of [a+8,A-8])for(let h=y+10,i=0;h<Y-6;h+=17,i++)put(k,h,m=>m.box(0,0,1,i%2?18:12,13,3,s.quoin));
+      if(s.quoin)for(const k of [a+8,A-8])for(let h=y+10,i=0;h<Y-6;h+=17,i++)put(k,h,m=>m.box(0,0,1,i%2?18:12,13,3,shade(s.quoin,h+k)));
       if(s.pilaster||s.quoin||s.wing)for(let p=a+20;p<A;p+=40)put(p,Y-5,m=>m.box(0,0,2,40,6,7,s.frame));
       const count=Math.max(1,Math.floor((A-a-30)/step)),gap=(A-a)/count;
       for(let i=0;i<count;i++)for(let r=0;r<n;r++){
@@ -3759,13 +3767,13 @@ CT.installCountry=function(view){
       for(let i=0;i<rows;i++)for(const s of [-1,1])for(let j=0;j<cols;j++){
         const u=s*w*i/rows,U=s*w*(i+1)/rows,v=long*j/cols,V=long*(j+1)/cols,C=pt((u+U)/2,(v+V)/2,-thick*.45),n=i*31+j*7+(s+1)*99;
         piece(...C,m=>{
-          const col=tiles[Math.floor(hash(n)*tiles.length)],A=pt(u,v,1),B=pt(U,v,3.4),D=pt(U,V,3.4),E=pt(u,V,1);
+          const col=shade(tiles[Math.floor(hash(n)*tiles.length)],n*3),A=pt(u,v,1),B=pt(U,v,3.4),D=pt(U,V,3.4),E=pt(u,V,1);
           const up=(B[2]-A[2])*(D[0]-A[0])-(B[0]-A[0])*(D[2]-A[2])>0;
           if(fine&&!look){
             // Two clay tiles side by side. None lies quite like the next one.
             const lift=(p,k)=>[p[0],p[1]+k,p[2]],half=(p,q)=>p.map((v,k)=>(v+q[k])/2),M=half(A,E),O=half(B,D);
             [[A,B,O,M],[M,O,D,E]].forEach(([a,b,c,d],k)=>{
-              const e=1.5*hash(n*2+k+.5),f=e+.9*(hash(n+k*17)-.5),tone=tiles[Math.floor(hash(n*3+k*5.3)*tiles.length)],q=[lift(a,0),lift(b,e),lift(c,f),lift(d,0)];
+              const e=1.5*hash(n*2+k+.5),f=e+.9*(hash(n+k*17)-.5),tone=shade(tiles[Math.floor(hash(n*3+k*5.3)*tiles.length)],n*5+k),q=[lift(a,0),lift(b,e),lift(c,f),lift(d,0)];
               if(up)quad(m,...q,tone);else quad(m,q[3],q[2],q[1],q[0],tone);
             });
           }else if(up)quad(m,A,B,D,E,col);else quad(m,E,D,B,A,col);
@@ -3919,7 +3927,7 @@ CT.installCountry=function(view){
           const k=(Math.max(l,h)+Math.max(r,h))/2,P=(u,v)=>flat?[u,v,face+nz*.7]:[face+nx*.7,v,u];
           const M=Math.min((h+k)/2,roofAt(c)-(typeof Y==='function'?10:4));
           piece(flat?c:face-nx*t/2,M,flat?face-nz*t/2:c,m=>{
-            both(m,P(p,h),P(q,h),P(q,Math.max(r,h)),P(p,Math.max(l,h)),planks?grey[Math.floor(hash(i*3+a)*4)]:bricks?'a5492f':color);
+            both(m,P(p,h),P(q,h),P(q,Math.max(r,h)),P(p,Math.max(l,h)),planks?shade(grey[Math.floor(hash(i*3+a)*4)],i+a):bricks?'a5492f':color);
             if(fine&&!planks&&!bricks&&wallish){
               const strip=(v,H,d,c)=>flat?m.box(c1,v,face+nz*d*.5,q-p+.4,H,d,c):m.box(face+nx*d*.5,v,c1,d,H,q-p+.4,c),c1=(p+q)/2;
               const [sx,sz]=flat?[c1,face]:[face,c1];
@@ -3929,7 +3937,7 @@ CT.installCountry=function(view){
             if(!fine||!(planks||bricks))return;
             const put=(u,v,w,H,c)=>flat?m.box(u,v,face+nz*1.2,w,H,1,c):m.box(face+nx*1.2,v,u,1,H,w,c),tall=Math.min(l,r)-h;
             if(planks)for(const f of [.25,.75])put(p+step*f,h+tall/2,.9,tall,'57544e');
-            else for(let j=0;j<4&&9*j+8<tall;j++)put(c+(j&1?step*.25:-step*.25),h+4.5+j*9,step*.5-1,7.4,['b85a3a','96402a','c26a45'][Math.floor(hash(i*13+j+h)*3)]);
+            else for(let j=0;j<4&&9*j+8<tall;j++)put(c+(j&1?step*.25:-step*.25),h+4.5+j*9,step*.5-1,7.4,shade(['b85a3a','96402a','c26a45'][Math.floor(hash(i*13+j+h)*3)],i*7+j+h));
           });
         }
       }
@@ -4127,6 +4135,7 @@ CT.installCountry=function(view){
     tyres({x,z,y,n}){for(let i=0;i<n;i++)piece(x,y+8+i*17,z,m=>m.pot(x,y+.5+i*17,z,26,26,14,i&1?'2b3035':'23282c',fine?14:9));}
   };
   for(const [kind,data,pin] of notes){hold(pin);draw[kind]?.(data);}
+  if(id==='b54'||id==='tankstelle')strew(view,notes,{piece,hold,solid,hash,normals});
   const art=finish();
   if(fine)enliven(view,art,notes);
   return art;
@@ -4173,6 +4182,109 @@ function enliven(view,art,notes){
     }
   };
   art.movers=movers;
+}
+
+// Small things at the foot of the walls, along the kerb and under the trees: tufts, moss, pebbles and
+// fallen leaves. They join the scatter of the stage, which only ever shows the nearest few, so more of
+// them never means more to draw. Wet asphalt and spilt oil are flat patches with a glazed finish.
+function strew(view,notes,{piece,hold,solid,hash,normals}){
+  const {sin,cos,PI}=Math,{level,terrain}=view.state,wide=CT.spread(level.id),fine=view.ultra;
+  const lawn=level.id==='b54'?0:5,asphalt=1;
+  // The floor near a height on the plan. A roof or canopy above it does not count.
+  const floor=(x,y,z)=>{
+    let lo=y-14,hi=y+12;
+    if(!solid(x,lo,z)||solid(x,hi,z))return null;
+    for(let i=0;i<9;i++){const mid=(lo+hi)/2;if(solid(x,mid,z))lo=mid;else hi=mid;}
+    return lo;
+  };
+  const mesh=draw=>{const b=new Builder();draw(atelier(b));return b.build();},pick=(list,n)=>list[Math.floor(hash(n)*list.length)];
+  const two=draw=>[mesh(m=>draw(m,3)),mesh(m=>draw(m,17))];
+  const kinds={
+    tuft:two((m,q)=>{for(let i=0;i<(fine?9:5);i++){
+      const a=i*2.4+q,r=1+3*hash(i+q),h=7+7*hash(i*3+q),x=r*cos(a),z=r*sin(a),w=[-1.1*sin(a),1.1*cos(a)],c=pick(['6f9a3e','88ad4b','567f34'],i*5+q),t=[x+3.5*cos(a),h,z+3.5*sin(a)];
+      m.tri([x-w[0],-1,z-w[1]],t,[x+w[0],-1,z+w[1]],c);m.tri([x+w[0],-1,z+w[1]],t,[x-w[0],-1,z-w[1]],c);
+    }}),
+    moss:two((m,q)=>{for(let i=0;i<(fine?5:3);i++){const a=i*2.4+q;m.ball(5*hash(i+q)*cos(a)*1.4,0,4*hash(i+q)*sin(a),3.2+2*hash(i*3+q),1.3+hash(i+q*2),2.6+1.4*hash(i*7+q),pick(['5f7a34','72893c','4d6a30'],i+q*3),6,4);}}),
+    pebbles:two((m,q)=>{for(let i=0;i<(fine?6:3);i++){const a=i*2.4+q,r=2+7*hash(i*2+q);m.ball(r*cos(a),.5,r*sin(a),1.2+1.5*hash(i+q),.9+.8*hash(i*5+q),1.1+hash(i*3+q),pick(['9d968a','b5ad9e','7f7a72','a88f78'],i*3+q),5,3);}}),
+    leaves:two((m,q)=>{for(let i=0;i<(fine?10:5);i++){
+      const a=i*2.4+q,r=9*hash(i*2+q),x=r*cos(a),z=r*sin(a),y=.6+1.6*hash(i*7+q),d=a*1.9,C=2.9*cos(d),D=2.9*sin(d),c=pick(['b9772f','c9973c','96562a','a8a043'],i*3+q);
+      for(const s of [-1,1]){const A=[x-C,y,z-D],B=[x+C,y+.5,z+D],E=[x-D*.5*s,y+.9,z+C*.5*s];m.tri(A,E,B,c);m.tri(B,E,A,c);}
+    }})
+  };
+  const spots=[];
+  function put(kind,x,y,z,n,pin,size=1){
+    const h=floor(x,y,z);
+    if(h==null)return;
+    const [X,Y,Z]=wide.point([x,h,z],wide.pin(pin||undefined)||undefined);
+    let lo=Y-6,hi=Y+6;
+    if(!terrain.solid(X,lo,Z)||terrain.solid(X,hi,Z))return;
+    for(let i=0;i<8;i++){const mid=(lo+hi)/2;if(terrain.solid(X,mid,Z))lo=mid;else hi=mid;}
+    const [nx,ny,nz]=terrain.normal(X,lo,Z);
+    if(ny<.9||lo<level.waterLevel+3)return;
+    if(!kind)kind=level.material(X,lo-2,Z)===lawn?pick(['tuft','tuft','moss','leaves'],n):pick(['moss','moss','pebbles','tuft','leaves'],n);
+    const k=.9+.2*hash(n*3);
+    spots.push({order:hash(n*1.7+x+z*3),x:X,y:lo,z:Z,nx,ny,nz,grass:kind==='tuft',lawn:false,size:size*(.75+.5*hash(n*7)),mesh:kinds[kind][Math.floor(hash(n*11)*2)],
+      rot:[Math.acos(Math.min(1,ny)),Math.atan2(nx,nz),0],yaw:2*PI*hash(n*13),tint:[k,.92+.16*hash(n*5),k]});
+  }
+  let n=0;
+  for(const [kind,d,pin] of notes){
+    if(kind==='wall'){
+      const [nx,nz]=normals[d.side],flat=!nx,[a,A]=flat?[d.x,d.X]:[d.z,d.Z],face=d.side==='n'?d.z:d.side==='s'?d.Z:d.side==='w'?d.x:d.X;
+      for(let p=a+8;p<A-4;p+=17){
+        n++;const q=p+9*hash(n),o=face+(nx+nz)*(4+4*hash(n+.5));
+        if(!d.holes.some(h=>Math.abs(q-h[1])<h[2]/2+8))put(null,flat?q:o,d.y,flat?o:q,n,pin);
+      }
+    }else if(kind==='crown'){
+      for(let i=0;i<5;i++){n++;const a=i*1.257+hash(n),r=(20+34*hash(n+.2))*d.s;put('leaves',d.x+r*cos(a),d.y-92*d.s,d.z+r*sin(a),n,pin,1.15);}
+    }else if(kind==='street')for(let i=1;i<d.pts.length;i++){
+      const [x,z]=d.pts[i-1],[X,Z]=d.pts[i],l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l,R=(d.w||66)+7;
+      for(let s=10;s<l;s+=29)for(const e of [-1,1]){n++;const o=e*(R+5*hash(n));put(hash(n+.1)>.5?'pebbles':null,x+u*s-v*o,d.y+3,z+v*s+u*o,n,pin);}
+    }
+  }
+  // Chosen by a fixed draw, so a weaker machine sees a part of the same things in the same places.
+  const cap={ultra:900,high:360,medium:180,low:40}[view.quality]??180;
+  spots.sort((a,b)=>a.order-b.order).slice(0,cap).forEach((p,i)=>{
+    p.low=i<40;
+    const key=(p.x>>7)+32*(p.z>>7);
+    if(!view.cells.has(key))view.cells.set(key,[]);
+    view.cells.get(key).push(p);view.meshes.add(p.mesh);
+  });
+  view.strewn=Math.min(cap,spots.length);
+  if(view.quality!=='ultra'&&view.quality!=='high')return;
+  function patch(x,y,z,r,q,oil){
+    const h=floor(x,y,z),rim=[];
+    if(h==null)return;
+    for(let i=0;i<20;i++){
+      const a=2*PI*i/20,k=r*(.86+.12*sin(2*a+q)+.09*sin(3*a+q*2.3)),u=x+k*1.5*cos(a),v=z+k*sin(a),f=floor(u,h,v);
+      const [X,Y,Z]=wide.point([u,h-2,v]);
+      if(f==null||Math.abs(f-h)>1.1||level.material(X,Y,Z)!==(level.id==='tankstelle'&&oil?level.material(...wide.point([x,h-2,z])):asphalt))return;
+      rim.push([u,h+.45,v]);
+    }
+    piece(x,h-8,z,m=>{
+      const mid=[x,h+.5,z];
+      // Rings from the damp edge to the middle. Oil carries a faint film of petrol.
+      const road=level.material(...wide.point([x,h-2,z]))===asphalt;
+      const rings=oil&&road?[['5b5f61',1],['4c4d4e',.86],['474855',.6],['43505a',.46],['444547',.32]]:oil?[['7c7a75',1],['66645f',.86],['5d5d66',.6],['58646a',.46],['5b5a57',.32]]:[['5d6366',1],['525a5f',.9],['495257',.74]];
+      // The asphalt of the filling station is darker than that of the village.
+      const dim=road&&level.id==='tankstelle'?.86:1,tone=c=>c.match(/../g).map(v=>Math.round(parseInt(v,16)*dim).toString(16).padStart(2,'0')).join('');
+      const at=(b,k,j)=>[mid[0]+(b[0]-mid[0])*k,mid[1]+j*.12,mid[2]+(b[2]-mid[2])*k];
+      rings.forEach(([hex,k],j)=>{const c=tone(hex),l=rings[j+1]?.[1];rim.forEach((p,i)=>{
+        const o=rim[(i+1)%20],P=at(p,k,j),O=at(o,k,j);
+        if(!l)m.tri(mid.map((v,g)=>g===1?P[1]:v),O,P,c);
+        else{const Q=at(p,l,j+1),U=at(o,l,j+1);m.tri(P,Q,O,c);m.tri(Q,U,O,c);}
+      });});
+    },'puddle');
+  }
+  notes.forEach(([kind,d,pin],i)=>{
+    hold(pin);
+    if(kind==='street')for(let k=1;k<d.pts.length;k++){
+      const [x,z]=d.pts[k-1],[X,Z]=d.pts[k],l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l;
+      for(let s=70,j=0;s<l-40;s+=118,j++){const o=(j&1?-1:1)*(d.w||66)*(.42+.2*hash(j+i));patch(x+u*s-v*o,d.y+3,z+v*s+u*o,8+7*hash(j*3+i),j+i,j%4===3);}
+    }
+    if(kind==='pump')for(const e of [-1,1])patch(d.x+e*14,d.y-14,d.z-11+e*47,7+4*hash(i+e),i+e,true);
+    if(kind==='garage')patch(d.x+8,d.y,d.z+34,8,i,true);
+  });
+  hold();
 }
   CT.diorama=function(id,u){
     if(Object.hasOwn(CT.region,id))return regionArt(id,u);

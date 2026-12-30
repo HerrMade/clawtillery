@@ -105,6 +105,8 @@ try{
     const cam=option('view')?.split(',').map(Number)||onField(id,(card?banners:views)[id]||[1400,620,1900,800,190,760,46]);
     // The scenery on the side of the camera is hidden, as in the match.
     view.camera.pos=cam.slice(0,3);CT.tickUltraSet(view);
+    // Puts out the scatter around this camera.
+    view.life(0,cam.slice(0,3),norm(sub(cam.slice(3,6),cam.slice(0,3))));
     const big=render(view,cam,w*q,h*q),tone=v=>Math.round(255*Math.min(1,Math.max(0,((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14)))**(1/2.2)));
     const rgb=Buffer.alloc(w*h*3);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)for(let k=0;k<3;k++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=big[((j*q+a)*w*q+i*q+b)*3+k];rgb[(j*w+i)*3+k]=tone(s/q/q*.92);}
