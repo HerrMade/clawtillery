@@ -2092,7 +2092,9 @@
         const c=view.renderer.canvas, aspect=max(.2,c.clientWidth/max(1,c.clientHeight));
         // Keep the outside spawn pads clear of the turn clock and the footer.
         // The extra margin scales out when the player deliberately zooms in.
-        const mapZoom=clamp(ui.mapZoom || 1,.54,1.6);
+        // One notch of the wheel changes the height by an eighth. Glide there, a map just opened starts at its zoom.
+        const wanted=clamp(ui.mapZoom || 1,.54,1.6);
+        const mapZoom=this.mapZoom=this.mode==='target' && this.mapZoom ? lerp(this.mapZoom,wanted,approach(15,dt)) : wanted;
         const margin=clamp(78/max(1,c.clientHeight),.075,.18)*smooth(.6,1,mapZoom);
         const distance=(max(view.playWidth/aspect,view.playDepth)*(1.1+margin)+200)*mapZoom;
         target=V.add(this.center,[ui.panX||0,0,ui.panZ||0]);
