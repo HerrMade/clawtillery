@@ -1527,6 +1527,7 @@ class Scene {
    const lit=v.fx.parts.filter(p=>p.a>=.008&&p.size>0&&!Scene.bead(p));
    const swift=[],visible=[];
    for(const p of lit)(Scene.swift(p)?swift:visible).push(p);
+   visible.push(...this.minty(camera.pos));
    const fx=new Float32Array(visible.length*8);
    let k=0;
    for(const p of visible) {
@@ -1552,6 +1553,26 @@ class Scene {
  // Markers of View.object and View.fishboneTrail, recognised by their fixed motion.
  static bead(p) {
    return !p.vx&&!p.vz&&(p.life===.23&&p.growth===-2.5&&p.vy===6||p.life===.24&&p.growth===-4&&p.vy===3);
+ }
+ // The catnip cloud as soft dots. Its age alone sets every dot, so a pause holds the mist and a repeated
+ // picture is the same. Pale enough to count as dust in ClawPyro.cpp, which keeps the cats readable.
+ minty(eye) {
+   const {arena,time}=this.view.state,count=this.view.quality==='low'?22:54,out=[];
+   const ease=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u);};
+   for(const f of arena?.effects||[]) {
+     const age=time-f.start,left=f.until-time;
+     if(f.type!=='mintMist'||!(age>=0&&left>0)||![f.x,f.y,f.z,f.r].every(Number.isFinite))continue;
+     const open=ease(-.1,.7,age),thin=ease(0,.25,age)*ease(0,.9,left);
+     for(let i=0;i<count;i++) {
+       const q=(i+.5)/count,a=i*2.39996+age*(.42-.2*q),lift=i*.61803%1,size=f.r*(.2+.12*(i*.7548%1))*(.55+.45*open);
+       const d=f.r*.86*Math.sqrt(q)*(.2+.8*open),x=f.x+Math.cos(a)*d,z=f.z+Math.sin(a)*d;
+       const y=f.y+size*.4+f.r*.42*(1-q*.75)*lift*open+3*Math.sin(age*1.4+i);
+       const alpha=.13*thin*ease(size*.4,size*1.7,Math.hypot(x-eye[0],y-eye[1],z-eye[2]));
+       // Lighter towards the top, where the sky reaches it.
+       if(alpha>=.008)out.push({x,y,z,size,r:.2+.1*lift,g:.36+.17*lift,b:.2+.09*lift,a:alpha});
+     }
+   }
+   return out;
  }
  static swift(p) {return !!p.add&&p.size<5&&Math.hypot(p.vx,p.vy,p.vz)>30;}
  // Ribbon colour, half width and smoke per projectile. Others use their blast colour.

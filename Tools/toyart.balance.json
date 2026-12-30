@@ -17,7 +17,7 @@
   },
   {
     "find": "      else for(const [a,h] of open)draw('dash',[p[0],h,p[2]],r,[0,-a,0],color,strength,.56);",
-    "replace": "      // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.\n      else for(const [a,h] of open){\n        const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));\n        if(near>24)draw('dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);\n      }"
+    "replace": "      // A dash grows with its circle. Keep wide ones flat, and clear the view right before the lens.\n      else for(const [a,h] of open){\n        const near=V.len(V.sub([p[0]+r*cos(a),h,p[2]+r*sin(a)],eye));\n        if(near>24)draw(wide?'sliver':'dash',[p[0],h,p[2]],[r,min(r,60),r],[0,-a,0],color,strength*smooth(24,96,near),.56);\n      }"
   },
   {
     "find": "    const zone=(p,r,color,strength,first)=>zones[first?'unshift':'push']([p,r,color,strength]);",
@@ -58,5 +58,17 @@
   {
     "find": "      const x=f.x+f.dx*way, z=f.z+f.dz*way;\n      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};\n    }else{\n",
     "replace": "      const x=f.x+f.dx*way, z=f.z+f.dz*way;\n      // Rise before a cliff and sink slowly behind it. At the bare height of the ground the lens would leap at\n      // every edge, and a hill behind the crest would get in between.\n      const step=12, n=Math.ceil(reach/step);\n      const id=[f.start,f.dx,f.r].join();\n      if(d.ride?.id!==id) {\n        const h=Array.from({length:2*n+1},(_,i)=>max(f.y+45,CT.Levels.surfaceAt(state,f.x+f.dx*(i-n)*step,f.z+f.dz*(i-n)*step)+24));\n        for(let i=1;i<=2*n;i++)h[i]=max(h[i],h[i-1]-.5*step);\n        for(let i=2*n;i>0;i--)h[i-1]=max(h[i-1],h[i]-.5*step);\n        d.ride={id,h};\n      }\n      const at=way/step+n, low=Math.min(2*n,Math.floor(at)), y=CT.lerp(d.ride.h[low],d.ride.h[Math.min(2*n,low+1)],at-low);\n      d.impact={p:[x,y,z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};\n    }else{\n"
+  },
+  {
+    "find": "    dash(b) {box(b,1,0,0,.035,.037,.154,white)},\n",
+    "replace": "    dash(b) {box(b,1,0,0,.035,.037,.154,white)},\n    // The same two for wide areas, where a share of the radius would make planks of them.\n    rim(b) {\n      for(let i=0;i<28;i++){\n        const a=TAU*i/28;\n        box(b,cos(a),0,sin(a),.014,.008,.13,white,[0,-a,0]);\n      }\n    },\n    sliver(b) {box(b,1,0,0,.014,.02,.13,white)},\n"
+  },
+  {
+    "find": "            const scale=r*(.19+.07*cos(a+i));\n            draw('mist',[x,y,z],[scale*1.56,scale,scale*1.12],[0,ang,0],mint,.16*out,.23);\n",
+    "replace": "            // The mist itself is made of soft dots, see minty() in Scene.cjs.\n"
+  },
+  {
+    "find": "      if(open.length===28&&high-low<1)ring([p[0],high,p[2]],r,color,strength);\n",
+    "replace": "      const wide=r>100;\n      if(open.length===28&&high-low<1)draw(wide?'rim':'stroke',[p[0],high,p[2]],r,[0,now*.18,0],color,strength,.56);\n"
   }
 ]
