@@ -297,8 +297,8 @@
     "replace": "        if(p.move.crate && this.sim.scheme?.rain)this.hauls++;\n        this.moved = true; this.stage = 'move'; return;"
   },
   {
-    "find": "      if (!this.moved && !tab) { const mv = this._crownMove(cat, ctx) || this._crateMove(cat,ctx); if (mv) return { move: mv }; }",
-    "replace": "      if (!this.moved && !tab) { const mv = this._crownMove(cat, ctx) || this._crateMove(cat,ctx); if (mv) return { move: mv }; }\n      // The clock of a crate rain allows for another crate or two on the way.\n      else if (!tab && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }"
+    "find": "      const mist = this._mistPlan(ctx);\n",
+    "replace": "      // The clock of a crate rain allows for another crate or two on the way.\n      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }\n      const mist = this._mistPlan(ctx);\n"
   },
   {
     "find": "      const {persona,moved,flanked,previous,streak,t}=ai;",

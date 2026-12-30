@@ -1702,7 +1702,7 @@
       const tab=ctx.bill?(yield* this._tabPlan(ctx,ny)):null;
       if (!this.moved && !tab) { const mv = this._crownMove(cat, ctx) || this._crateMove(cat,ctx); if (mv) return { move: mv }; }
       // The clock of a crate rain allows for another crate or two on the way.
-      else if (!tab && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }
+      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }
       const mist = this._mistPlan(ctx);
       if (mist) return mist;
       const can = (w) => sim._canUse(this.team, w) && !(this.noShell && w==='clawShotgun');
