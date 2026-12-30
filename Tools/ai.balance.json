@@ -287,5 +287,41 @@
   {
     "find": "        if(can('mamaHam')){",
     "replace": "        if(can('midnight')&&!CT.Arsenal.midnight.awake(sim)){\n          const near=(v,r)=>Math.hypot(v.x-t.x,v.z-t.z)<r;\n          // Rivals will run, so only a crowd is worth the wait. Friends stay well away.\n          if(!sim.cats.some(v=>v.alive&&this._ally(v.team,cat.team)&&near(v,190))){\n            const crowd=sim.cats.filter(v=>v.alive&&near(v,95)).length;\n            consider({...goal,weapon:'midnight',target:goal.boom,score:22*crowd});\n          }\n        }\n        if(can('mamaHam')){"
+  },
+  {
+    "find": "      const reach=Math.min(470,(s.turn.timer-14)*WALK*.5), dry=",
+    "replace": "      // In a crate rain the kit is a single rocket, so crates are worth a longer walk and a short detour.\n      const rain=!!s.scheme?.rain, reach=Math.min(rain?640:470,(s.turn.timer-14)*WALK*.5), dry="
+  },
+  {
+    "find": "        const worth={health:cat.hp<60?250:128,weapon:158,utility:134,epic:264,gold:365}[kind]||0;\n        const value=worth-.46*d-Math.abs(y+9-cat.y);",
+    "replace": "        const worth={health:cat.hp<60?250:128,weapon:158,utility:134,epic:264,lucky:300,gold:365}[kind]||0;\n        const value=worth*(rain?1.35:1)-(rain?.36:.46)*d-Math.abs(y+9-cat.y);"
+  },
+  {
+    "find": "        if(!straight && (d>240 || ",
+    "replace": "        if(!straight && (d>(rain?380:240) || "
+  },
+  {
+    "find": "    _fresh(w) { const f = this.sim.teams[this.team]?.freshLoot; return Array.isArray(f) && f.includes(w); }",
+    "replace": "    // In a crate rain every find counts as fresh until it is spent. There is always more to come.\n    _fresh(w) {\n      const t = this.sim.teams[this.team], f = t?.freshLoot;\n      return Array.isArray(f) && f.includes(w) || !!this.sim.scheme?.rain && t?.setAmmo?.[w]===0 && t.ammo[w]>0;\n    }"
+  },
+  {
+    "find": "this.moved = false; this.move = null; this.ret = null;\n      this.fireT",
+    "replace": "this.moved = false; this.move = null; this.ret = null;\n      this.hauls = 0;\n      this.fireT"
+  },
+  {
+    "find": "        this.moved = true; this.stage = 'move'; return;",
+    "replace": "        if(p.move.crate && this.sim.scheme?.rain)this.hauls++;\n        this.moved = true; this.stage = 'move'; return;"
+  },
+  {
+    "find": "      const mist = this._mistPlan(ctx);\n",
+    "replace": "      // The clock of a crate rain allows for another crate or two on the way.\n      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }\n      const mist = this._mistPlan(ctx);\n"
+  },
+  {
+    "find": "      const {persona,moved,flanked,previous,streak,t}=ai;",
+    "replace": "      const {persona,moved,flanked,previous,streak,t,hauls}=ai;"
+  },
+  {
+    "find": "bot:{persona,moved,flanked,previous,streak,t}});",
+    "replace": "bot:{persona,moved,flanked,previous,streak,t,hauls}});"
   }
 ]

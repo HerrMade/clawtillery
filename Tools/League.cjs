@@ -70,12 +70,14 @@ function steady(random, work) {
 }
 
 /* Every lap visits all maps once. Scheme, bot level and play style move on by one per map and per lap. Their cycles
- * of 7, 3 and 4 share no factor, so each map meets every combination within 84 laps. */
-function fixture(index, base, rotation = MAPS) {
+ * of 8, 3 and 4 share the factor 2, so the play style takes an extra step after every round of schemes. Each map
+ * then meets every combination within 96 laps. */
+function fixture(index, base, rotation = MAPS, schemes = SCHEMES) {
   const lap = Math.floor(index / rotation.length), place = index % rotation.length, mix = lap + place;
+  const extra = schemes.length % 2 ? 0 : Math.floor(mix / schemes.length);
   const draw = CT.rng((base ^ Math.imul(index + 1, 0x9E3779B1)) >>> 0), whole = () => Math.floor(draw() * 2 ** 32);
-  return {match: index, level: rotation[place], scheme: SCHEMES[mix % SCHEMES.length], botLevel: 1 + mix % 3,
-    shift: mix % SEATS, seed: whole(), noise: whole()};
+  return {match: index, level: rotation[place], scheme: schemes[mix % schemes.length], botLevel: 1 + mix % 3,
+    shift: (mix + extra) % SEATS, seed: whole(), noise: whole()};
 }
 
 // What keeps a turn from ending, following Sim._quiet. Read only.

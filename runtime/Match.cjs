@@ -77,7 +77,8 @@ function whole(name, v, lo, hi) {
 class Match {
   /* Further CT.Sim options (hp, turnTime, retreat, suddenDeath, crateRate, limit ...) pass straight through.
    * teams: optional [{name,color,cats,looks}] overrides per seat.
-   * tavernBill: true switches on "Die Zeche". Only free matches in the tavern react to it, see CT.Bill. */
+   * tavernBill: true switches on "Die Zeche". Only free matches in the tavern react to it, see CT.Bill.
+   * rareCrates: false keeps the "Glückskatzen-Kiste" out. Only "Kistenwahn" has it, see CT.rareCrates. */
   constructor(options = {}) {
     const {level = 'abbey', seed = 476, scheme = 'mayhem', mode = 'classic', catsPerTeam = 4, players = 4,
       bots = 0, botLevel = 2, sensitivity = 1, teams = [], tavernBill = false, botSeed = seed, botDice, ...extra} = options;

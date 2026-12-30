@@ -204,7 +204,8 @@ const REASONS = table({
   'In diesem Match nicht verfügbar': 'Not available in this match'
 });
 const CRATES = table({
-  'Waffenkiste': 'Weapon Crate', 'Ausrüstung': 'Equipment', 'Epische Kiste': 'Epic Crate', 'Goldkiste': 'Gold Crate'
+  'Waffenkiste': 'Weapon Crate', 'Ausrüstung': 'Equipment', 'Epische Kiste': 'Epic Crate', 'Goldkiste': 'Gold Crate',
+  'Glückskatzen-Kiste': 'Lucky Cat Crate'
 });
 
 const READY = ' bereit', READY_EN = ' ready';

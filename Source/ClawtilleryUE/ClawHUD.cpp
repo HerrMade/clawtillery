@@ -478,7 +478,8 @@ namespace ClawSetupData
 		{TEXT("brawl"), TEXT("Hinterhofpr\u00FCgelei")},
 		{TEXT("builders"), TEXT("Festungsbau")},
 		{TEXT("quick"), TEXT("Schnelle Runde")},
-		{TEXT("cratechaos"), TEXT("Kistenchaos")}
+		{TEXT("cratechaos"), TEXT("Kistenchaos")},
+		{TEXT("cratecraze"), TEXT("Kistenwahn")}
 	};
 	static const TCHAR* const RuleEnglish[] = {
 		TEXT("Standard"),
@@ -487,7 +488,8 @@ namespace ClawSetupData
 		TEXT("Alley Brawl"),
 		TEXT("Fort Builders"),
 		TEXT("Quick Round"),
-		TEXT("Crate Chaos")
+		TEXT("Crate Chaos"),
+		TEXT("Crate Craze")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs an English name");
 	static const TCHAR* const MapNotes[] = {
@@ -548,7 +550,8 @@ namespace ClawSetupData
 		TEXT("Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter."),
 		TEXT("Mehr Bretter und Tunnel für deine Festung."),
 		TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7."),
-		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor.")
+		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor."),
+		TEXT("Nur die Wollrakete zum Start. Alles andere steckt in Kisten, die nach den Zügen fallen.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotes) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one note");
 	static const TCHAR* const RuleNotesEnglish[] = {
@@ -558,7 +561,8 @@ namespace ClawSetupData
 		TEXT("Close combat. After two quiet rounds, nap teleporters are back."),
 		TEXT("More planks and tunnels for your fortress."),
 		TEXT("60 HP per cat and 30 seconds per turn. Flood from round 7."),
-		TEXT("Four special-weapon crates by default, your own number wins.")
+		TEXT("Four special-weapon crates by default, your own number wins."),
+		TEXT("Start with just the Yarn Rocket. Everything else is in crates that drop after turns.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotesEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one English note");
 	static const TCHAR* const Grades[] = {TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer")};
@@ -581,7 +585,7 @@ namespace ClawSetupData
 	}
 }
 
-void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill)
+void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill, bool bInRareCrates)
 {
 	Value[Map] = ClawSetupData::FindKey(ClawSetupData::MapTable, ClawSetupData::MapCount, InLevel);
 	Value[Rules] = ClawSetupData::FindKey(ClawSetupData::RuleTable, ClawSetupData::RuleCount, InScheme);
@@ -591,6 +595,7 @@ void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InP
 	Value[Bots] = InBots;
 	Value[Skill] = InSkill;
 	Value[Crates] = InCrates;
+	Value[Rare] = bInRareCrates ? 1 : 0;
 	for (int32 Id = 0; Id < Start; ++Id) { Value[Id] = FMath::Clamp(Value[Id], Lowest(Id), Highest(Id)); }
 }
 
@@ -613,6 +618,7 @@ void FClawSetup::Change(int32 Step)
 bool FClawSetup::IsEnabled(int32 Id) const
 {
 	if (Id == Bill) { return LevelKey() == TEXT("tavern"); }
+	if (Id == Rare) { return SchemeKey() == TEXT("cratecraze") && Value[Crates] != 0; }
 	return Id != Skill || Value[Bots] > 0;
 }
 
@@ -659,7 +665,8 @@ int32 FClawSetup::Highest(int32 Id) const
 	{
 	case Map: return ClawSetupData::MapCount - 1;
 	case Rules: return ClawSetupData::RuleCount - 1;
-	case Bill: return 1;
+	case Bill:
+	case Rare: return 1;
 	case Players: return 4;
 	case Cats: return 4;
 	case Bots: return Value[Players];
@@ -678,6 +685,7 @@ FString FClawSetup::Text(int32 Id) const
 	case Map: return FString(ClawUi::English() ? ClawSetupData::MapEnglish[Number] : ClawSetupData::MapTable[Number].Name);
 	case Rules: return FString(ClawUi::English() ? ClawSetupData::RuleEnglish[Number] : ClawSetupData::RuleTable[Number].Name);
 	case Bill: return Number == 0 ? FString(CT_UI("Aus", "Off")) : CT_FMT("An · %d LP", "On · %d HP", BillHp);
+	case Rare: return FString(Number == 0 ? CT_UI("Aus", "Off") : CT_UI("An", "On"));
 	case Skill: return FString(ClawUi::English() ? ClawSetupData::GradesEnglish[Number - 1] : ClawSetupData::Grades[Number - 1]);
 	case Bots:
 		if (Number == 0) { return FString(CT_UI("Keine", "None")); }
@@ -713,6 +721,7 @@ FString FClawSetup::Hint() const
 			: FString(CT_UI("Bots \u00FCbernehmen immer die letzten Pl\u00E4tze.", "Bots always take the last slots."));
 	case Skill: return FString(CT_UI("Die St\u00E4rke gilt f\u00FCr alle Bots.", "This skill level applies to all bots."));
 	case Crates: return FString(CT_UI("Automatisch nutzt die Spielvorgabe, sonst null bis vier Kisten.", "Automatic follows the rule set, otherwise zero to four crates."));
+	case Rare: return FString(CT_UI("Selten fällt eine Glückskatzen-Kiste mit besonders gutem Fund.", "Now and then a Lucky Cat Crate drops with an extra good find."));
 	default:
 		return bFresh
 			? FString(CT_UI("Enter startet das Match mit diesen Einstellungen.", "Press Enter to start the match with these settings."))
@@ -2571,14 +2580,14 @@ void AClawHUD::DrawSetup()
 	}
 
 	const TCHAR* const RowNames[] = {CT_UI("Karte", "Map"), CT_UI("Regelwerk", "Rule Set"), CT_UI("Die Zeche", "The Tab"), TEXT("Teams"), CT_UI("Katzen pro Team", "Cats per Team"),
-		TEXT("Bots"), CT_UI("Bot-St\u00E4rke", "Bot Skill"), CT_UI("Kisten pro Runde", "Crates per Round")};
+		TEXT("Bots"), CT_UI("Bot-St\u00E4rke", "Bot Skill"), CT_UI("Kisten pro Runde", "Crates per Round"), CT_UI("Seltene Kisten", "Rare Crates")};
 	static const EClawIcon RowIcons[] = {EClawIcon::Map, EClawIcon::Rules, EClawIcon::Tag, EClawIcon::Teams, EClawIcon::Cat,
-		EClawIcon::Bot, EClawIcon::Skill, EClawIcon::Crate};
+		EClawIcon::Bot, EClawIcon::Skill, EClawIcon::Crate, EClawIcon::Crate};
 	static_assert(static_cast<int32>(UE_ARRAY_COUNT(RowNames)) == static_cast<int32>(FClawSetup::Start)
 		&& static_cast<int32>(UE_ARRAY_COUNT(RowIcons)) == static_cast<int32>(FClawSetup::Start), "Every setup row needs a name and an icon");
 	const TCHAR* const GroupNames[] = {CT_UI("Schauplatz", "Location"), CT_UI("Besetzung", "Roster"), CT_UI("Nachschub", "Supplies")};
 	const int32 RowNum = FClawSetup::Start;
-	constexpr float ListH = 642.f, RowH = 64.f, GroupH = 35.f;
+	constexpr float ListH = 642.f, RowH = 57.f, GroupH = 35.f;
 	const float RowL = X + 14.f, RowW = ColW - 28.f;
 	const float ValueL = RowL + 392.f, ValueR = RowL + RowW - 14.f, ValueX = (ValueL + ValueR) * .5f;
 	Panel(X, Top, ColW, ListH, Gold);
@@ -2627,7 +2636,9 @@ void AClawHUD::DrawSetup()
 			}
 		}
 		else { Badge(EClawIcon::Lock, ValueL + 26.f, MidY, 32.f, .7f); }
-		const TCHAR* const Idle = i == FClawSetup::Bill ? CT_UI("Nur in der Hafenkneipe", "Harbor Pub only") : CT_UI("Ohne Bots", "No bots");
+		const TCHAR* const Idle = i == FClawSetup::Bill ? CT_UI("Nur in der Hafenkneipe", "Harbor Pub only")
+			: i != FClawSetup::Rare ? CT_UI("Ohne Bots", "No bots")
+			: Setup.SchemeKey() == TEXT("cratecraze") ? CT_UI("Ohne Kisten", "No crates") : CT_UI("Nur in Kistenwahn", "Crate Craze only");
 		Label(bLive ? Setup.Text(i) : FString(Idle), ValueX, MidY - (bPick ? 22.f : 17.f), 34.f,
 			!bLive ? Muted : bPick ? Gold : Cream, .5f, ValueR - ValueL - 92.f);
 		RowY += RowH;
