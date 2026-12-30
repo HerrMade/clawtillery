@@ -2976,24 +2976,82 @@ function trimSet(view){
       batch.original=mesh.data;
       const node=new CT3D.Node('exterior trim',mesh);
       root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
+      for(const p of batch.parts){
+        p.data=mesh.data.subarray(p.from,p.end);p.until=0;
+        p.low=[0,1,2].map(a=>p.data.reduce((m,v,i)=>i%9===a?Math.min(m,v):m,Infinity));
+        p.high=[0,1,2].map(a=>p.data.reduce((m,v,i)=>i%9===a?Math.max(m,v):m,-Infinity));
+      }
+    }
+    // Props between the lens and the cat on turn are not drawn, see obstructs in the scenery. A paling fence, a gate
+    // or a gutter hid her completely. The pieces that cover her step aside as well, the solid core behind them stays.
+    let open=false,veils=0;
+    function covers(p,eye,way){
+      const {data}=p;
+      for(let i=0;i<data.length;i+=27){
+        const ax=data[i],ay=data[i+1],az=data[i+2];
+        const ex=data[i+9]-ax,ey=data[i+10]-ay,ez=data[i+11]-az,fx=data[i+18]-ax,fy=data[i+19]-ay,fz=data[i+20]-az;
+        const hx=way[1]*fz-way[2]*fy,hy=way[2]*fx-way[0]*fz,hz=way[0]*fy-way[1]*fx,k=ex*hx+ey*hy+ez*hz;
+        if(Math.abs(k)<1e-7)continue;
+        const qx=eye[0]-ax,qy=eye[1]-ay,qz=eye[2]-az,u=(qx*hx+qy*hy+qz*hz)/k;
+        if(u<0||u>1)continue;
+        const wx=qy*ez-qz*ey,wy=qz*ex-qx*ez,wz=qx*ey-qy*ex,v=(way[0]*wx+way[1]*wy+way[2]*wz)/k;
+        if(v<0||u+v>1)continue;
+        const t=(fx*wx+fy*wy+fz*wz)/k;
+        if(t>0&&t<.95)return true;
+      }
+      return false;
+    }
+    function sight(){
+      const {state,director,camera}=view,mode=director?.mode,now=view.clock||0;
+      const c=!view.overview&&(mode==='follow'||mode==='aim')&&state.cats.find(k=>k.id===state.turn.catId&&k.alive);
+      const eye=camera?.pos,found=new Set();
+      let hidden=0;
+      if(c&&eye){
+        const flat=Math.hypot(eye[0]-c.x,eye[2]-c.z)||1,sx=(eye[2]-c.z)/flat,sz=(c.x-eye[0])/flat;
+        const from=[c.x,c.y+4,c.z].map((x,a)=>Math.min(eye[a],x-14)),to=[c.x,c.y+4,c.z].map((x,a)=>Math.max(eye[a],x+14)),near=[];
+        for(const p of pieces){
+          const {low,high}=p;
+          if(p.alive&&low[0]<to[0]&&high[0]>from[0]&&low[2]<to[2]&&high[2]>from[2]&&low[1]<to[1]&&high[1]>from[1])near.push(p);
+        }
+        if(near.length)for(const y of [-4,4,12])for(const s of [-5,0,5]){
+          const way=[c.x+s*sx-eye[0],c.y+y-eye[1],c.z+s*sz-eye[2]];
+          let blocked=false;
+          for(const p of near)if(covers(p,eye,way)){found.add(p);blocked=true;}
+          if(blocked)hidden++;
+        }
+      }
+      // Two thirds of her have to be covered. Then the way stays open until she is almost free.
+      open=hidden>=(open?2:6);
+      if(open)for(const p of found)p.until=now+.4;
+      let count=0,changed=false;
+      if(open||veils)for(const p of pieces){
+        const veiled=p.until>now&&!!c;
+        if(veiled)count++;
+        if(veiled!==!!p.veiled){p.veiled=veiled;changed=true;}
+      }
+      veils=count;
+      return changed;
     }
     let seen=-1;
     function refresh(){
-      if(terrain.version===seen)return;
+      const moved=sight();
+      if(terrain.version===seen&&!moved)return;
+      const same=terrain.version===seen;
       seen=terrain.version;
       for(const batch of batches.values()){
         let size=0,changed=false;
         for(const p of batch.parts){
-          const supported=terrain.solid(p.x,p.y,p.z);
-          changed||=p.alive!==supported;
-          p.alive=supported;
-          if(supported)size+=p.end-p.from;
+          if(!same)p.alive=terrain.solid(p.x,p.y,p.z);
+          const drawn=p.alive&&!p.veiled;
+          changed||=(p.drawn??true)!==drawn;
+          p.drawn=drawn;
+          if(drawn)size+=p.end-p.from;
         }
         if(!changed)continue;
         const data=new Float32Array(size);
         let offset=0;
-        for(const p of batch.parts)if(p.alive){
-          data.set(batch.original.subarray(p.from,p.end),offset);
+        for(const p of batch.parts)if(p.drawn){
+          data.set(p.data,offset);
           offset+=p.end-p.from;
         }
         batch.mesh.setData(data);
