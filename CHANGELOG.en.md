@@ -8,6 +8,13 @@ You can update the game via **F2 → Updates → Check for updates**. For an onl
 
 ## December 30, 2026
 
+### [v0.1.0-20261230-212803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-212803) · Smaller Windows download and clearer camera views
+
+- The Windows ZIP is **667.9 MB**, down from 928.2 MB (28% smaller). It keeps all 21 maps, voice packs, music and graphics settings. The build drops the old WebGL renderer and offline path tracing models and uses stronger lossless compression.
+- Fire **Primal Purr** into a wall and you can see your cat and the tunnel entrance. The **Midnight Mask** camera keeps the mark in view near walls and under low roofs. ([#163](https://github.com/demarc7/clawtillery/pull/163))
+- On **Casa, Hdorf, B54 and Gas Station**, the camera clears boards close to the lens. Fences, gates and gutters move out of sight when they hide the active cat. Solid cover still stops shots. The camera checks its path in both directions. ([#164](https://github.com/demarc7/clawtillery/pull/164), [#165](https://github.com/demarc7/clawtillery/pull/165))
+- Window shutters on B54 and Gas Station now clear the door frames. ([#166](https://github.com/demarc7/clawtillery/pull/166))
+
 ### [v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247) · Crate Craze, seven weapons and the B54 expansion
 
 - **Crate Craze** is available under **F2 → Rule Set**. Start with a Yarn Rocket and a Paw Nudge. With automatic drops, two weapon crates are waiting when you arrive and up to two more drop after each turn. The host can turn off rare Lucky Cat Crates. ([#158](https://github.com/demarc7/clawtillery/pull/158))
