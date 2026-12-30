@@ -48,11 +48,13 @@ Mit **O** öffnest du die Einstellungen für Sprache, Maus, Ton und Kamera. Klic
 
 [![Rückseite des Hofs mit Silos, grauem Holzstadel und Ziegelmauer](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-[Kartenbild.cjs](Tools/Kartenbild.cjs) rendert die drei Vorschaubilder. Im Spiel berechnet Unreal Engine Licht und Oberflächen.
+[![Blick über die Straße nach Süden mit Haltestelle, Bach, Brücken und Höfen](Docs/Karten/b54-sued.png)](Docs/Karten/b54-sued.png)
+
+[Kartenbild.cjs](Tools/Kartenbild.cjs) rendert die vier Vorschaubilder. Im Spiel berechnet Unreal Engine Licht und Oberflächen.
 
 | Karte | Was dich erwartet | Startparameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
+| B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Gegenüber führen drei Brücken über den Bach zu Obstgarten und Bauernhöfen. Zwei Kanäle laufen unter der Straße durch. | `-ClawMap=b54` |
 | Tankstelle Feistritztal | Vom Shop und von der Waschstraße führen Rampen aufs Flugdach. Durch den Tankkeller gelangst du auf die andere Seite der Zapfsäulen. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf und vier weitere Schauplätze

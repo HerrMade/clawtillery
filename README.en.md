@@ -50,11 +50,13 @@ Press **F2** to open setup and use the arrows to find the two new maps. Both are
 
 [![Back of the farm with silos, grey barn and brick wall](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-[Kartenbild.cjs](Tools/Kartenbild.cjs) renders all three previews. Unreal Engine handles lighting and surfaces in the game.
+[![View south across the road with the bus stop, brook, bridges and farms](Docs/Karten/b54-sued.png)](Docs/Karten/b54-sued.png)
+
+[Kartenbild.cjs](Tools/Kartenbild.cjs) renders all four previews. Unreal Engine handles lighting and surfaces in the game.
 
 | Map | What to expect | Launch parameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Two drains run below the road. | `-ClawMap=b54` |
+| B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Across the road, three bridges lead over the brook to an orchard and more farms. Two drains run below the road. | `-ClawMap=b54` |
 | Feistritztal Gas Station | Walk up to the canopy from the shop or car wash roof. Take the cellar route to cross beneath the pumps. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf and four more places to play
