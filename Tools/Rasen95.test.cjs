@@ -6,7 +6,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-for(const [level,triangles] of [['backyard',62*10],['harbor',17*10]])test(level+': every blade is lit from both sides and rooted',t=>{
+for(const [level,triangles] of [['backyard',62*10],['hirnsdorf',62*10],['harbor',17*10]])test(level+': every blade is lit from both sides and rooted',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-rasen-'));
  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
  const h=new Host(dir);
@@ -25,6 +25,12 @@ for(const [level,triangles] of [['backyard',62*10],['harbor',17*10]])test(level+
   // Ten triangles per blade. Each one has a twin that winds the other way, so no side shows the back of a skin.
   for(let blade=0;blade<count/3;blade+=10)for(const [near,far] of [[0,2],[1,3],[4,6],[5,7],[8,9]])
    assert.ok(dot(face(blade+near),face(blade+far))<0,'blade '+blade/10);
+ }
+ // The farm has planks, straw and brick next to its meadows.
+ const {material}=v.state.level;
+ if(level==='hirnsdorf'){
+  assert.ok(tufts.length>300,tufts.length+' tufts');
+  for(const p of [...v.cells.values()].flat())assert.equal(material(p.x,p.y-2,p.z),4,'only the meadow is overgrown');
  }
  let floating=0,roots=0;
  for(const p of tufts) {
