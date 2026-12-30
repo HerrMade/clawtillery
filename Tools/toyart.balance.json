@@ -178,5 +178,9 @@
   {
     "find": "disco:42,luckyCat:62,mamaHam:62",
     "replace": "disco:42,mamaHam:62"
+  },
+  {
+    "find": "            draw('leaf',[x,y+21,z],5.3,[ang,age*4+i,a],i%2?lime:mint,out,.22);",
+    "replace": "            // Scale down near the lens so a drifting leaf cannot cover the target.\n            const p=[x,y+21,z],size=5.3*smooth(22,175,V.len(V.sub(p,eye)));\n            if(size>.05)draw('leaf',p,size,[ang,age*4+i,a],i%2?lime:mint,out,.22);"
   }
 ]

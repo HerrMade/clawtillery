@@ -200,3 +200,28 @@ test('the cloud is soft mist: inside its reach, still in a pause, open for the l
   for(const time of [9.9,13,20])assert.equal(at(time).length,0);
   assert.equal(at(11.5,{effects:[{...f,type:'dot'},{...f,r:NaN}]}).length,0);
 });
+
+test('mint leaves shrink near the lens and keep their size across the field',t=>{
+  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+  const {Host}=require('../runtime/Host.cjs');
+  const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-mint-'));
+  t.after(()=>fs.rmSync(cache,{recursive:true,force:true}));
+  const h=new Host(cache);
+  const draw=extra=>h.frame({steps:0,width:1280,height:720,inputs:[],...extra});
+  draw({init:{level:'b54',seed:476,players:4,catsPerTeam:4,bots:0,voice:'off'},quality:'ultra'});
+  const s=h.match.sim,view=h.scene.view;
+  const [x,y,z]=view.camera.pos;
+  const cloud={type:'mintMist',owner:0,team:0,x,y:y-35,z,r:145,start:s.time-1.2,until:s.time+1.8};
+  s.arena.effects.push(cloud);
+  const leaves=()=>view.toyNodes.filter(n=>n.visible&&n.mesh===view.toyMeshes.get('leaf'));
+  draw();
+  const close=leaves();
+  assert.ok(close.length>=6,'the cloud still has leaves');
+  for(const n of close){
+    const dist=Math.hypot(...n.pos.map((v,i)=>v-view.camera.pos[i]));
+    assert.ok(n.scale[0]<=.04*dist,'oversized leaf at distance '+dist);
+  }
+  cloud.x+=350;
+  draw();
+  assert.ok(leaves().some(n=>n.scale[0]===5.3),'distant leaves keep their original size');
+});

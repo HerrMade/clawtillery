@@ -1603,7 +1603,9 @@
             const x=f.x+cos(ang)*rad,z=f.z+sin(ang)*rad;
             const y=f.y+17+sin(a+i)*12+u*25;
             // The mist itself is made of soft dots, see minty() in Scene.cjs.
-            draw('leaf',[x,y+21,z],5.3,[ang,age*4+i,a],i%2?lime:mint,out,.22);
+            // Scale down near the lens so a drifting leaf cannot cover the target.
+            const p=[x,y+21,z],size=5.3*smooth(22,175,V.len(V.sub(p,eye)));
+            if(size>.05)draw('leaf',p,size,[ang,age*4+i,a],i%2?lime:mint,out,.22);
           }
           break;
         default: {
