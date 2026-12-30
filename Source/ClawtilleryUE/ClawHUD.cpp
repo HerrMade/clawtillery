@@ -478,7 +478,8 @@ namespace ClawSetupData
 		{TEXT("brawl"), TEXT("Hinterhofpr\u00FCgelei")},
 		{TEXT("builders"), TEXT("Festungsbau")},
 		{TEXT("quick"), TEXT("Schnelle Runde")},
-		{TEXT("cratechaos"), TEXT("Kistenchaos")}
+		{TEXT("cratechaos"), TEXT("Kistenchaos")},
+		{TEXT("cratecraze"), TEXT("Kistenwahn")}
 	};
 	static const TCHAR* const RuleEnglish[] = {
 		TEXT("Standard"),
@@ -487,7 +488,8 @@ namespace ClawSetupData
 		TEXT("Alley Brawl"),
 		TEXT("Fort Builders"),
 		TEXT("Quick Round"),
-		TEXT("Crate Chaos")
+		TEXT("Crate Chaos"),
+		TEXT("Crate Craze")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs an English name");
 	static const TCHAR* const MapNotes[] = {
@@ -548,7 +550,8 @@ namespace ClawSetupData
 		TEXT("Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter."),
 		TEXT("Mehr Bretter und Tunnel für deine Festung."),
 		TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7."),
-		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor.")
+		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor."),
+		TEXT("Du startest mit Wollrakete und Pfotenhieb. Weitere Waffen findest du in Kisten.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotes) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one note");
 	static const TCHAR* const RuleNotesEnglish[] = {
@@ -558,7 +561,8 @@ namespace ClawSetupData
 		TEXT("Close combat. After two quiet rounds, nap teleporters are back."),
 		TEXT("More planks and tunnels for your fortress."),
 		TEXT("60 HP per cat and 30 seconds per turn. Flood from round 7."),
-		TEXT("Four special-weapon crates by default, your own number wins.")
+		TEXT("Four special-weapon crates by default, your own number wins."),
+		TEXT("Start with the Yarn Rocket and Paw Nudge. Find more weapons in crates.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotesEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one English note");
 	static const TCHAR* const Grades[] = {TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer")};
@@ -581,7 +585,7 @@ namespace ClawSetupData
 	}
 }
 
-void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill)
+void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill, bool bInRareCrates)
 {
 	Value[Map] = ClawSetupData::FindKey(ClawSetupData::MapTable, ClawSetupData::MapCount, InLevel);
 	Value[Rules] = ClawSetupData::FindKey(ClawSetupData::RuleTable, ClawSetupData::RuleCount, InScheme);
@@ -591,6 +595,7 @@ void FClawSetup::Load(const FString& InLevel, const FString& InScheme, int32 InP
 	Value[Bots] = InBots;
 	Value[Skill] = InSkill;
 	Value[Crates] = InCrates;
+	Value[Rare] = bInRareCrates ? 1 : 0;
 	for (int32 Id = 0; Id < Start; ++Id) { Value[Id] = FMath::Clamp(Value[Id], Lowest(Id), Highest(Id)); }
 }
 
@@ -613,6 +618,7 @@ void FClawSetup::Change(int32 Step)
 bool FClawSetup::IsEnabled(int32 Id) const
 {
 	if (Id == Bill) { return LevelKey() == TEXT("tavern"); }
+	if (Id == Rare) { return SchemeKey() == TEXT("cratecraze") && Value[Crates] != 0; }
 	return Id != Skill || Value[Bots] > 0;
 }
 
@@ -659,7 +665,8 @@ int32 FClawSetup::Highest(int32 Id) const
 	{
 	case Map: return ClawSetupData::MapCount - 1;
 	case Rules: return ClawSetupData::RuleCount - 1;
-	case Bill: return 1;
+	case Bill:
+	case Rare: return 1;
 	case Players: return 4;
 	case Cats: return 4;
 	case Bots: return Value[Players];
@@ -678,6 +685,7 @@ FString FClawSetup::Text(int32 Id) const
 	case Map: return FString(ClawUi::English() ? ClawSetupData::MapEnglish[Number] : ClawSetupData::MapTable[Number].Name);
 	case Rules: return FString(ClawUi::English() ? ClawSetupData::RuleEnglish[Number] : ClawSetupData::RuleTable[Number].Name);
 	case Bill: return Number == 0 ? FString(CT_UI("Aus", "Off")) : CT_FMT("An · %d LP", "On · %d HP", BillHp);
+	case Rare: return FString(Number == 0 ? CT_UI("Aus", "Off") : CT_UI("An", "On"));
 	case Skill: return FString(ClawUi::English() ? ClawSetupData::GradesEnglish[Number - 1] : ClawSetupData::Grades[Number - 1]);
 	case Bots:
 		if (Number == 0) { return FString(CT_UI("Keine", "None")); }
@@ -713,6 +721,7 @@ FString FClawSetup::Hint() const
 			: FString(CT_UI("Bots \u00FCbernehmen immer die letzten Pl\u00E4tze.", "Bots always take the last slots."));
 	case Skill: return FString(CT_UI("Die St\u00E4rke gilt f\u00FCr alle Bots.", "This skill level applies to all bots."));
 	case Crates: return FString(CT_UI("Automatisch nutzt die Spielvorgabe, sonst null bis vier Kisten.", "Automatic follows the rule set, otherwise zero to four crates."));
+	case Rare: return FString(CT_UI("Selten fällt eine Glückskatzen-Kiste mit besonders gutem Fund.", "Now and then a Lucky Cat Crate drops with an extra good find."));
 	default:
 		return bFresh
 			? FString(CT_UI("Enter startet das Match mit diesen Einstellungen.", "Press Enter to start the match with these settings."))
@@ -1959,7 +1968,7 @@ void AClawHUD::DrawArsenal()
 	const TArray<FVal>* Groups = GetList(Frame, TEXT("arsenalRows"));
 	// The panel scales with the shorter screen axis. All seven rows stay on screen.
 	constexpr float W = 1780.f, H = 908.f, PitchX = 124.f, PitchY = 111.f;
-	constexpr float CellW = PitchX - 8.f, CellH = PitchY - 8.f, DetailsW = 486.f;
+	constexpr float CellH = PitchY - 8.f, DetailsW = 486.f;
 	const float X = (ViewW - W) * .5f, Y = (ViewH - H - 56.f) * .5f;
 	const float GridX = X + 247.f, GridY = Y + 108.f;
 	const float Right = X + W - 24.f, Card = Right - DetailsW;
@@ -2002,7 +2011,16 @@ void AClawHUD::DrawArsenal()
 
 	// The standard loadout only needs three columns. Use the extra room for
 	// readable names. Pointer positions still refer to the same logical cells.
+	constexpr int32 MostColumns = 9;
 	int32 Columns = Packed ? 3 : 8;
+	if (!Packed)
+	{
+		// A full group may hold one weapon more. All tiles then get a little narrower.
+		for (const FVal& Value : *Arsenal)
+		{
+			Columns = FMath::Clamp(FMath::RoundToInt(GetNum(AsObject(Value), TEXT("col")))+1, Columns, MostColumns);
+		}
+	}
 	if (Packed)
 	{
 		for (const FVal& Value : *Packed)
@@ -2010,7 +2028,7 @@ void AClawHUD::DrawArsenal()
 			double Column;
 			if (Value.IsValid() && Value->TryGetNumber(Column))
 			{
-				Columns = FMath::Max(Columns, FMath::Clamp(FMath::RoundToInt(Column)+1, 3, 8));
+				Columns = FMath::Max(Columns, FMath::Clamp(FMath::RoundToInt(Column)+1, 3, MostColumns));
 			}
 		}
 	}
@@ -2032,7 +2050,7 @@ void AClawHUD::DrawArsenal()
 		double Place = GetNum(Item, TEXT("col"), -1.f);
 		if (Packed && !(Packed->IsValidIndex(i) && (*Packed)[i].IsValid() && (*Packed)[i]->TryGetNumber(Place))) { continue; }
 		const int32 Col = static_cast<int32>(FMath::RoundToDouble(Place));
-		if (Col < 0 || Col >= 8) { continue; }
+		if (Col < 0 || Col >= Columns) { continue; }
 		const float CX = GridX + Col * StepX, CY = GridY + Row * PitchY;
 		const float IconX = CX + (bNames ? 57.f : TileW*.5f);
 		if (bPick) { Fill(Gold,CX-3.f,CY-3.f,TileW+6.f,CellH+6.f); }
@@ -2042,9 +2060,9 @@ void AClawHUD::DrawArsenal()
 			Label(GetStr(Item,TEXT("name")),CX+111.f,CY+24.f,28.f,bPick ? Gold : Cream,0.f,TileW-123.f);
 			Fill(Tints[Row],CX+111.f,CY+65.f,32.f,3.f);
 		}
-		if (!WeaponIcon(i, IconX, CY + CellH * .45f, bPick ? 98.f : 92.f, bReady || bPick ? 1.f : .50f) && !bNames)
+		if (!WeaponIcon(i, IconX, CY + CellH * .45f, FMath::Min(bPick ? 98.f : 92.f, TileW - 8.f), bReady || bPick ? 1.f : .50f) && !bNames)
 		{
-			Label(GetStr(Item, TEXT("name")), CX + CellW * .5f, CY + 30.f, 22.f, Cream, .5f, CellW - 8.f);
+			Label(GetStr(Item, TEXT("name")), CX + TileW * .5f, CY + 30.f, 22.f, Cream, .5f, TileW - 8.f);
 		}
 		if (bEquipped)
 		{
@@ -2068,10 +2086,10 @@ void AClawHUD::DrawArsenal()
 			// One word says why, the card on the right explains it.
 			if (Reasons && Reasons->IsValidIndex(i) && (*Reasons)[i].IsValid())
 			{
-				Fill(Solid, CX, CY + CellH - 26.f, CellW, 26.f);
-				Label((*Reasons)[i]->AsString(), CX + 7.f, CY + CellH - 24.f, 20.f, Muted, 0.f, CellW - (Ammo > 0 ? 40.f : 14.f));
+				Fill(Solid, CX, CY + CellH - 26.f, TileW, 26.f);
+				Label((*Reasons)[i]->AsString(), CX + 7.f, CY + CellH - 24.f, 20.f, Muted, 0.f, TileW - (Ammo > 0 ? 40.f : 14.f));
 			}
-			if (Ammo > 0) { Label(FString::FromInt(Ammo),CX+CellW-15.f,CY+CellH-27.f,23.f,Muted,.5f); }
+			if (Ammo > 0) { Label(FString::FromInt(Ammo),CX+TileW-15.f,CY+CellH-27.f,23.f,Muted,.5f); }
 		}
 	}
 	for (int32 Row = 0; Row < Rows; ++Row)
@@ -2128,7 +2146,7 @@ void AClawHUD::DrawArsenal()
 	{
 		double MX, MY;
 		if ((*Mouse)[0]->TryGetNumber(MX) && (*Mouse)[1]->TryGetNumber(MY)
-			&& MX>=0. && MX<8. && MY>=0. && MY<Rows)
+			&& MX>=0. && MX<Columns && MY>=0. && MY<Rows)
 		{
 			DrawPointer(GridX+float(MX)*StepX-4.f, GridY+float(MY)*PitchY-4.f);
 		}
@@ -2562,14 +2580,14 @@ void AClawHUD::DrawSetup()
 	}
 
 	const TCHAR* const RowNames[] = {CT_UI("Karte", "Map"), CT_UI("Regelwerk", "Rule Set"), CT_UI("Die Zeche", "The Tab"), TEXT("Teams"), CT_UI("Katzen pro Team", "Cats per Team"),
-		TEXT("Bots"), CT_UI("Bot-St\u00E4rke", "Bot Skill"), CT_UI("Kisten pro Runde", "Crates per Round")};
+		TEXT("Bots"), CT_UI("Bot-St\u00E4rke", "Bot Skill"), CT_UI("Kisten pro Runde", "Crates per Round"), CT_UI("Seltene Kisten", "Rare Crates")};
 	static const EClawIcon RowIcons[] = {EClawIcon::Map, EClawIcon::Rules, EClawIcon::Tag, EClawIcon::Teams, EClawIcon::Cat,
-		EClawIcon::Bot, EClawIcon::Skill, EClawIcon::Crate};
+		EClawIcon::Bot, EClawIcon::Skill, EClawIcon::Crate, EClawIcon::Crate};
 	static_assert(static_cast<int32>(UE_ARRAY_COUNT(RowNames)) == static_cast<int32>(FClawSetup::Start)
 		&& static_cast<int32>(UE_ARRAY_COUNT(RowIcons)) == static_cast<int32>(FClawSetup::Start), "Every setup row needs a name and an icon");
 	const TCHAR* const GroupNames[] = {CT_UI("Schauplatz", "Location"), CT_UI("Besetzung", "Roster"), CT_UI("Nachschub", "Supplies")};
 	const int32 RowNum = FClawSetup::Start;
-	constexpr float ListH = 642.f, RowH = 64.f, GroupH = 35.f;
+	constexpr float ListH = 642.f, RowH = 57.f, GroupH = 35.f;
 	const float RowL = X + 14.f, RowW = ColW - 28.f;
 	const float ValueL = RowL + 392.f, ValueR = RowL + RowW - 14.f, ValueX = (ValueL + ValueR) * .5f;
 	Panel(X, Top, ColW, ListH, Gold);
@@ -2618,7 +2636,9 @@ void AClawHUD::DrawSetup()
 			}
 		}
 		else { Badge(EClawIcon::Lock, ValueL + 26.f, MidY, 32.f, .7f); }
-		const TCHAR* const Idle = i == FClawSetup::Bill ? CT_UI("Nur in der Hafenkneipe", "Harbor Pub only") : CT_UI("Ohne Bots", "No bots");
+		const TCHAR* const Idle = i == FClawSetup::Bill ? CT_UI("Nur in der Hafenkneipe", "Harbor Pub only")
+			: i != FClawSetup::Rare ? CT_UI("Ohne Bots", "No bots")
+			: Setup.SchemeKey() == TEXT("cratecraze") ? CT_UI("Ohne Kisten", "No crates") : CT_UI("Nur in Kistenwahn", "Crate Craze only");
 		Label(bLive ? Setup.Text(i) : FString(Idle), ValueX, MidY - (bPick ? 22.f : 17.f), 34.f,
 			!bLive ? Muted : bPick ? Gold : Cream, .5f, ValueR - ValueL - 92.f);
 		RowY += RowH;
@@ -3342,15 +3362,15 @@ UTexture2D* AClawHUD::FindSetupArt(int32 Index)
 // Never change the network choice index when a weapon moves to another menu row.
 bool AClawHUD::WeaponIcon(int32 Index, float CentreX, float CentreY, float Size, float Opacity)
 {
-	constexpr int32 Side = 2048;
-	if (Index < 0 || Index >= 50) { return false; }
+	constexpr int32 Side = 2048, Tall = 2304;
+	if (Index < 0 || Index >= 57) { return false; }
 	if (!bTriedWeaponAtlas)
 	{
 		bTriedWeaponAtlas = true;
 		TArray<uint8> Bytes;
-		if (ClawSetupArt::ReadPixels(TEXT("arsenal"), Side, Side, Bytes))
+		if (ClawSetupArt::ReadPixels(TEXT("arsenal"), Side, Tall, Bytes))
 		{
-			WeaponAtlas = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8, NAME_None,
+			WeaponAtlas = UTexture2D::CreateTransient(Side, Tall, PF_B8G8R8A8, NAME_None,
 				TConstArrayView64<uint8>(Bytes.GetData(), Bytes.Num()));
 			if (WeaponAtlas && !WeaponAtlas->GetResource()) { WeaponAtlas->UpdateResource(); }
 		}
@@ -3361,10 +3381,10 @@ bool AClawHUD::WeaponIcon(int32 Index, float CentreX, float CentreY, float Size,
 	const bool bSmall = Span <= 112.f;
 	const int32 N = bSmall ? 25 : 8;
 	const float Pixel = bSmall ? 80.f : 256.f;
-	const float U = (Index % N) * Pixel, V = (Index / N) * Pixel + (bSmall ? 1792.f : 0.f);
+	const float U = (Index % N) * Pixel, V = (Index / N) * Pixel + (bSmall ? 2048.f : 0.f);
 	DrawTexture(WeaponAtlas.Get(), FMath::RoundToFloat(CentreX * Unit - Span * .5f),
 		FMath::RoundToFloat(CentreY * Unit - Span * .5f), Span, Span,
-		U / Side, V / Side, Pixel / Side, Pixel / Side, FLinearColor(1.f, 1.f, 1.f, Opacity));
+		U / Side, V / Tall, Pixel / Side, Pixel / Tall, FLinearColor(1.f, 1.f, 1.f, Opacity));
 	return true;
 }
 

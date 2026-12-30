@@ -94,14 +94,14 @@ const CUE_REST={winder:12,boop:8,tin:12,seek:12,spool:10,launch:12,cannon:12,sca
   blast:9,heavy:18,splash:15,bounce:8,pickup:15,jump:12,land:15,crack:12};
 const WEAPON_CUES={
   winder:{yarnRocket:.8},seek:{laserMissile:.8},boop:{pawSwipe:.68},tin:{tunaTnt:.72},spool:{yarnSwing:.65},
-  launch:{tomcatAce:.8,kamikaze:.8,meteorStorm:.6},
+  launch:{tomcatAce:.8,kamikaze:.8,meteorStorm:.6,mamaHam:.55},
   cannon:{sniper:.9,iceCannon:.8},
   scatter:{clawShotgun:.85},
   throw:{hairball:.5,catnipCluster:.5,saintBell:.5,sardineSwarm:.5,milkBomb:.5,fishbone:.5,
     chainTuna:.5,litter:.5,wool:.5,fishStrike:.5},
-  swing:{slugger:.75,bigPaw:.75,royalClaw:.8},
+  swing:{slugger:.75,bigPaw:.75,royalClaw:.8,luckyCat:.7,midnight:.6},
   jet:{blowDryer:.6,flamethrower:.7,hoover:.6,mintMist:.45,jetpack:.6},
-  beam:{sunbeam:.8,thunder:.8,nova:.8,dot:.35},
+  beam:{sunbeam:.8,thunder:.8,nova:.8,dot:.35,ufo:.8,disco:.5,purrwave:.8},
   splash:{tsunami:.8},
   crack:{trojan:.5}
 };
@@ -127,13 +127,13 @@ function cueOf(e) {
 }
 
 const MENU_ROWS=[
-  ['Schusswaffen','yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone'],
+  ['Schusswaffen','yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave'],
   ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm'],
-  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot'],
-  ['Nahkampf','pawSwipe slugger blowDryer hoover mintMist wool kamikaze'],
-  ['Fernangriffe','fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw'],
-  ['Bewegung','yarnSwing jetpack teleport flap parachute scratchDig zoomies'],
-  ['Spezial','mouseTrap plank hideBox deflector magnet life skip']
+  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat'],
+  ['Nahkampf','pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco'],
+  ['Fernangriffe','fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight'],
+  ['Bewegung','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
+  ['Spezial','mouseTrap plank hideBox deflector magnet life skip mamaHam']
 ].map(([name,ids])=>({name,ids:ids.split(' ')}));
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
@@ -147,7 +147,7 @@ const fuseOf=(id,{fixedFuse,fuse})=>id==='tunaTnt'?5:fixedFuse>0?Math.round(fixe
 // [most damage to one cat, radius] for the card of a weapon. Blasts and shared rules are read from the core.
 // Only numbers the core keeps inside its functions are repeated, Tools/Ready72.test.cjs compares them with it.
 // The paw is missing on purpose, the card already names its reach and damage.
-const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike}})=>{
+const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,disco,lucky,purr,mama,midnight}})=>{
   const more=(id,n,lp)=>[`bis ${W[id].boom[1]} + ${n} × ${lp}`,W[id].boom[0]],swing=power=>batStrike(0,0,power).damage;
   return {
     ...Object.fromEntries(Object.entries(W).filter(([,w])=>w.boom).map(([id,{boom:[r,lp]}])=>[id,[`bis ${lp}`,r]])),
@@ -161,23 +161,26 @@ const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike}})=>{
     hoover:['14',200],wool:['26',33],kamikaze:['bis 92',88],hound:['bis 46',54],trojan:['bis 50',51],
     sunbeam:['35',30],bigPaw:['bis 43',78],thunder:['35 / 21 / 12',87],meteorStorm:['bis 7 × 38',45],
     tsunami:[`${wave.damage}`],nova:['bis 53',70],royalClaw:['49',43],
+    purrwave:[`${purr.damage}`,purr.radius],mamaHam:[`bis ${mama.most*mama.damage+mama.slipper}`,mama.radius],
+    midnight:[`bis ${midnight.damage+midnight.claw}`,midnight.radius],
+    ufo:['',abduction.radius],disco:[`${disco.damage}`,disco.radius],luckyCat:[`bis ${lucky.stomps} × ${lucky.damage}`,lucky.radius],
     mintMist:['',145],dot:['',220],magnet:['',156],deflector:['',50]
   };
 })(CT);
 
-const GOLD_SCHEMES=['standard','mayhem','builders']; // see _crateKind in core/sim.js
+const GOLD_SCHEMES=['standard','mayhem','builders','cratecraze']; // see _crateKind in core/sim.js
 // Why the crew on turn cannot use a weapon: [word for its slot, line for the card], or null if it can.
 // Supplies are only promised where crates of this match may really hold the weapon, see contents() in core/sim.js.
 function lockReason(sim,id) {
   const {cfg,turn:{team,round}}=sim,crew=sim.teams[team],opens=CT.unlockRound(sim,id);
   if(!crew||sim._canUse(team,id))return null;
   if(crew.ammo[id]!==0)return round<opens?[`Runde ${opens}`,`Ab Runde ${opens} einsatzbereit`]
-    :['1 pro Zug','Nur eine Minzwolke pro Zug'];
-  const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([,{items}])=>items.includes(id))||[];
+    :['1 pro Zug',id==='swap'?'Nur ein Platztausch pro Zug':'Nur eine Minzwolke pro Zug'];
+  const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([key,{items}])=>items&&CT.supplyItems(sim,key).includes(id))||[];
   const allowed=type==='gold'?!cfg.ammo&&!cfg.teams.some(t=>t.ammo)&&GOLD_SCHEMES.includes(cfg.scheme)
     :crew.scavenge||crew.finds||start!==0;
   if(crate&&allowed&&sim.crateRate>0&&sim.cratesPerRound!==0){
-    const from=Math.max(type==='gold'?3:2,opens); // no crate falls in the first round
+    const from=Math.max(type==='gold'?3:sim.rain?1:2,opens); // only a crate rain drops crates in the first round
     return ['Kiste',`Nachschub: ${crate.name}${round<from?` ab Runde ${from}`:''}`];
   }
   return start>0?['leer','Aufgebraucht, kein Nachschub']:['fehlt','In diesem Match nicht verfügbar'];
@@ -438,7 +441,7 @@ class Host {
   // Keeps the choice on a weapon that is on screen, otherwise takes the nearest one. Returns its place there.
   settle() {
     const {rows}=this.shown(),from=MENU_SLOTS.get(CT.WEAPON_ORDER[this.choice]);
-    const far=id=>{const {row,col}=MENU_SLOTS.get(id);return 8*Math.abs(row-from.row)+Math.abs(col-from.col);};
+    const far=id=>{const {row,col}=MENU_SLOTS.get(id);return 9*Math.abs(row-from.row)+Math.abs(col-from.col);};
     const id=rows.flat().reduce((a,b)=>far(b)<far(a)?b:a),{row}=MENU_SLOTS.get(id),choice=CT.WEAPON_ORDER.indexOf(id);
     if(choice!==this.choice){this.choice=choice;this.column=null;}
     return {rows,row,col:rows[row].indexOf(id),id};
@@ -977,11 +980,14 @@ function recoverShields() {
 function localView(frame, english, refreshBook=false, labels=null) {
   if(refreshBook && frame?.turn && !frame.book) frame={...frame,book:missionBook()};
   if(!english) return frame;
+  const teams={};
   if(labels && Array.isArray(frame.teams)) {
+    // A message only holds the name. If a player gave the same one to another team, leave it alone.
+    frame.teams.forEach((t,i)=>{if(labels[i]&&frame.teams.every((o,j)=>j===i||o.name!==t.name))teams[t.name]=labels[i];});
     frame={...frame,teams:frame.teams.map((t,i)=>labels[i]?{...t,name:labels[i]}:t)};
   }
   const armory=require('./UiArmory.cjs');
-  return require('./UiEvents.cjs')(armory(require('./UiStory.cjs')(frame)),armory.names);
+  return require('./UiEvents.cjs')(armory(require('./UiStory.cjs')(frame)),armory.names,teams);
 }
 if(require.main===module){
   if(process.env.CLAW_FINISH)require('./Release.cjs').finishRestart();

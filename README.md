@@ -48,11 +48,13 @@ Mit **O** öffnest du die Einstellungen für Sprache, Maus, Ton und Kamera. Klic
 
 [![Rückseite des Hofs mit Silos, grauem Holzstadel und Ziegelmauer](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-[Kartenbild.cjs](Tools/Kartenbild.cjs) rendert die drei Vorschaubilder. Im Spiel berechnet Unreal Engine Licht und Oberflächen.
+[![Blick über die Straße nach Süden mit Haltestelle, Bach, Brücken und Höfen](Docs/Karten/b54-sued.png)](Docs/Karten/b54-sued.png)
+
+[Kartenbild.cjs](Tools/Kartenbild.cjs) rendert die vier Vorschaubilder. Im Spiel berechnet Unreal Engine Licht und Oberflächen.
 
 | Karte | Was dich erwartet | Startparameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
+| B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Gegenüber führen drei Brücken über den Bach zu Obstgarten und Bauernhöfen. Zwei Kanäle laufen unter der Straße durch. | `-ClawMap=b54` |
 | Tankstelle Feistritztal | Vom Shop und von der Waschstraße führen Rampen aufs Flugdach. Durch den Tankkeller gelangst du auf die andere Seite der Zapfsäulen. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf und vier weitere Schauplätze
@@ -167,7 +169,7 @@ Beispiel für einen eigenen Engine-Pfad
 - Zwei bis vier lokale Teams mit je einer bis vier Katzen. Voreingestellt sind vier Teams zu vier Katzen. Die KI kann einzelne oder alle Teams übernehmen. Karte, Regelwerk und Teamgröße lassen sich mit F2 wählen. Befehlszeilenparameter stehen in [Spielen.txt](Tools/Spielen.txt).
 - Online spielen zwei bis vier Menschen mit je einem Team. Bots sind dabei ausgeschaltet.
 - Die Kampagne unter F3 enthält alle 32 Missionen. Das Spiel speichert die zuletzt gewählte Mission, den Einstieg zum Weiterspielen und die gewonnenen Missionen im Abschnitt `campaign` von `Clawtillery.json`. Mit **P** setzt du nach einem Neustart die Kampagne fort. Nach einem Sieg führt **F5** zur nächsten Mission. Für den Umzug auf einen anderen Rechner nimm die Profildatei mit. Zwischensequenzen fehlen noch.
-- Der Quellstand umfasst 50 Arsenalplätze einschließlich Auslassen, 21 Karten und 32 Missionen. Die Kernmodule stammen aus der Webversion. [Sync-Core.cjs](Tools/Sync-Core.cjs) ergänzt die Unreal-Anpassungen, darunter die [sechs regionalen Spielfelder](Tools/Region.js), die [zwei Karten aus Hirnsdorf](Tools/Country.js), [Kulissen](Tools/RegionArt.js) und [vereinfachten Low-Modelle](Tools/LowSet72.js).
+- Der Quellstand umfasst 57 Arsenalplätze einschließlich Auslassen, 21 Karten und 32 Missionen. Die Kernmodule stammen aus der Webversion. [Sync-Core.cjs](Tools/Sync-Core.cjs) ergänzt die Unreal-Anpassungen, darunter die [sechs regionalen Spielfelder](Tools/Region.js), die [zwei Karten aus Hirnsdorf](Tools/Country.js), [Kulissen](Tools/RegionArt.js) und [vereinfachten Low-Modelle](Tools/LowSet72.js).
 - Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
 - Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Für die Oberflächen gibt es 52 PNG-Quellbilder, darunter 17 kartenspezifische Bodenmuster und eigene Reliefbilder für die Grundmaterialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
 - Die Originalregeln laufen mit 60 festen Schritten pro Spielsekunde im mitgelieferten signierten Node-Prozess für Windows x64. Er kommuniziert über zwei lokale Pipes. Der Editor hostet keine Webseite. Die Spielversion braucht keinen Browser. Lokale Partien kommen ohne offene Ports aus. Beim Hosten einer Online-Partie leitet Tailscale Funnel den öffentlichen Port 8443 per WSS an das lokale Spiel weiter. Der Unterordner `runtime` muss neben dem Ordner `Binaries` im Projekt bleiben. Die Node-Lizenz befindet sich in `runtime/node/LICENSE`. Die Online-Verbindung nutzt die Bibliothek `ws` unter MIT-Lizenz.

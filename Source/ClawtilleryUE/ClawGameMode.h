@@ -100,6 +100,8 @@ private:
     int32 Players=4, CatsPerTeam=4, CrateRate=-1;
     // The wish for "Die Zeche". Send() only passes it on for a free match in the harbour pub.
     bool bTavernBill=false;
+    // "Seltene Kisten" of "Kistenwahn". Send() only mentions them when they are off.
+    bool bRareCrates=true;
     EClawTide Tide=EClawTide::Map;
     float SetupLead=0.f;
     bool bSetupOpen=false, bSetupOffered=false, bSetupWasPaused=false, bFromSetup=false;

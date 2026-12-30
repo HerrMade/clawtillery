@@ -240,7 +240,9 @@ test('every weapon fires exactly once through native input', () => {
     seen.push(...run(m, 1));
     assert.equal(s.turn.weapon, w);
     if (info.kind === 'target' || info.needsTarget) {
-      assert.ok(m.input({target: CENTRE}), w + ' accepts a target');
+      const mate = s.cats.find(c => c.alive && c.id !== catId);
+      const goal = w === 'swap' ? [mate.x, mate.y - 10, mate.z] : CENTRE;
+      assert.ok(m.input({target: goal}), w + ' accepts a target');
       seen.push(...run(m, 1));
     }
     if (info.kind !== 'target') {

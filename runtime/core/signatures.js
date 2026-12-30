@@ -76,6 +76,13 @@
       case 'magnet':for(let i of [-1,1]){bar(.5*i,0,.39,1.19,i<0?red:blue);bar(.5*i,.61,.41,.34,white)}bar(0,-.52,1.35,.45,iron);break;
       case 'nova':ring(.69,.13,plum);star(4,.21,ice);break;
       case 'royalClaw':cut([-.8,-.52,-1,.59,-.41,.03,0,.94,.41,.03,1,.59,.8,-.52],yellow);disc(0,-.12,.21,red);break;
+      case 'midnight':disc(0,0,.86,pink);cut([-.5,.1,-.2,.42,-.12,.02],yellow);cut([.5,.1,.2,.42,.12,.02],yellow);break;
+      case 'purrwave':for(let i of [0,1,2])disc(-.5+i*.42,0,.62-i*.17,i%2?yellow:pink,0,.08);break;
+      case 'mamaHam':disc(0,0,.86,pink);disc(.08,.05,.62,yellow,0,.06);bar(-.2,.1,.5,.16,pink,.5,0,.2);break;
+      case 'ufo':bar(0,-.08,1.9,.3,iron);disc(0,.2,.5,ice);for(let i of [-1,0,1])disc(i*.62,-.12,.13,i?yellow:pink,0,.34,5);break;
+      case 'disco':bar(0,0,1.2,1.2,ice,.785);bar(-.26,.26,.5,.5,pink,.785,0,.27);bar(.26,-.26,.5,.5,yellow,.785,0,.27);break;
+      case 'luckyCat':cut([-.62,-.9,-.85,0,-.62,.9,.62,.9,.85,0,.62,-.9],yellow,.24,0,gold);bar(0,0,.34,.62,gold,0,0,.29);break;
+      case 'swap':cut([-1,.5,.35,.5,.35,.95,1,.35,.35,-.1,.35,.2,-1,.2],mint);cut([1,-.5,-.35,-.5,-.35,-.95,-1,-.35,-.35,.1,-.35,-.2,1,-.2],pink);break;
       case 'sniper':cut([-1,0,.61,.18,1,0,.61,-.18],cream);break;
       case 'skip':bar(0,0,.24,1.84,ice,-.67);for(let i of [-1,1])bar(0,i*.73,1.29,.24,ice);break;
       default:return null;
@@ -100,7 +107,8 @@
     kamikaze:'fall',mintMist:'float',deflector:'lock',dot:'drain',flap:'drain',life:'float',thunder:'slice',
     tsunami:'spray',meteorStorm:'fall',pickleRain:'fall',sunbeam:'lock',fishStrike:'jet',alleySMG:'case',
     clawShotgun:'case',jetpack:'jet',laserMissile:'lock',yarnRocket:'spiral',blowDryer:'jet',chainTuna:'scatter',
-    hoover:'drain',iceCannon:'scatter',flamethrower:'jet',magnet:'drain',nova:'spiral',royalClaw:'float',sniper:'slice',skip:'nap'};
+    hoover:'drain',iceCannon:'scatter',flamethrower:'jet',magnet:'drain',nova:'spiral',royalClaw:'float',sniper:'slice',skip:'nap',
+    ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall',midnight:'spiral'};
   function init(v){
     const low=v.quality==='low', maxParts=low?12:34;
     const mesh=new Mesh(), node=new Node('weapon signatures',mesh);
@@ -314,7 +322,7 @@
           const d=f.r*(2*age/3.8-1);
           trail(s,key,f.type,f.x+f.dx*d,f.y+20,f.z+f.dz*d,Math.atan2(f.dz,f.dx),.12);break;
         }
-        case 'mintMist':case 'pickleRain':case 'dot':case 'thunder':case 'magnet':case 'nova':
+        case 'mintMist':case 'pickleRain':case 'dot':case 'thunder':case 'magnet':case 'nova':case 'ufo':case 'disco':case 'midnight':
           if(age<1.6&&!s.trails.has(key)&&(f.type!=='thunder'||age>.42)){
             s.trails.set(key,s.stamp);
             burst(s,f.type,f.x,f.y+9,f.z,0,'hit',min(24,f.r*.16));
@@ -343,7 +351,7 @@
         }break;
         case 'crateBreak':
           burst(s,'plank',e.x,e.y,e.z,0,'hit',6);
-          if(e.kind==='gold'||e.kind==='epic')burst(s,e.kind==='gold'?'royalClaw':'nova',e.x,e.y,e.z,0,'fire');
+          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst(s,e.kind==='gold'?'royalClaw':'nova',e.x,e.y,e.z,0,'fire');
           break;
         case 'rope':burst(s,'yarnSwing',e.x,e.y,e.z,0,'hit');break;
         case 'teleport':burst(s,'teleport',e.x1,e.y1,e.z1,0,'hit',11);break;
