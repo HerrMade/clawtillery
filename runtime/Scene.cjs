@@ -1042,10 +1042,89 @@ const CONFETTI=new Set(['fire','shot','boom','crateBreak','rope','teleport','bui
 function snowHue([r,g,b]) {
  return r>b?[(g/r)**.8,1,(g/Math.max(b,.1))**.8].map(x=>.9*x):[.78,.9,1.06];
 }
+// The joinery on the houses, wagons and pumps of the villages is only drawn. The lens keeps its distance from the
+// solid core behind it, so it could come to rest inside a board that then filled the whole picture. Step past the
+// board towards what the camera looks at. Presentation only: the director, v.camera, input and shots never notice.
+const BOARDS={near:2,reach:9,share:5,most:26,back:1.2,keep:34};
+class Boards {
+  push=0;
+  #sets=new WeakMap();
+  // Corners and bounds of all triangles of one batch. A hit rebuilds the data of the batch.
+  #set(mesh) {
+    const known=this.#sets.get(mesh);
+    if(known?.data===mesh.data) return known;
+    const {data}=mesh,n=data.length/27,box=new Float32Array(6*n),all=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<n;i++)for(let a=0;a<3;a++) {
+      const u=data[27*i+a],v=data[27*i+9+a],w=data[27*i+18+a],lo=Math.min(u,v,w),hi=Math.max(u,v,w);
+      box[6*i+a]=lo;box[6*i+3+a]=hi;
+      all[a]=Math.min(all[a],lo);all[3+a]=Math.max(all[3+a],hi);
+    }
+    const set={data,box,all};
+    this.#sets.set(mesh,set);
+    return set;
+  }
+  // The triangles within reach of a place, as corner and two edges.
+  near(root,p,reach) {
+    const list=[],out=(b,i)=>[0,1,2].some(a=>p[a]<b[i+a]-reach||p[a]>b[i+3+a]+reach);
+    for(const {mesh,visible} of root.children) {
+      if(visible===false||!mesh?.data.length) continue;
+      const {data,box,all}=this.#set(mesh);
+      if(out(all,0)) continue;
+      for(let i=0;6*i<box.length;i++) {
+        if(out(box,6*i)) continue;
+        const at=k=>[data[27*i+9*k],data[27*i+9*k+1],data[27*i+9*k+2]],a=at(0);
+        list.push([a,minus(at(1),a),minus(at(2),a)]);
+      }
+    }
+    return list;
+  }
+  // How far the farthest board in front of this place is, or 0 if less than half of the picture is covered.
+  covered(list,p,rays) {
+    let hits=0,far=0;
+    for(const d of rays) {
+      let most=0;
+      for(const [a,e,f] of list) {
+        const h=cross3(d,f),k=dot3(e,h);
+        if(Math.abs(k)<1e-7) continue;
+        const q=minus(p,a),u=dot3(q,h)/k;
+        if(u<0||u>1) continue;
+        const w=cross3(q,e),v=dot3(d,w)/k;
+        if(v<0||u+v>1) continue;
+        const t=dot3(f,w)/k;
+        if(t>BOARDS.near&&t<BOARDS.reach) most=Math.max(most,t);
+      }
+      if(most) {hits++;far=Math.max(far,most);}
+    }
+    return hits<BOARDS.share?0:far;
+  }
+  update(view,camera,dt) {
+    const root=view.courtyard?.root,{pos,target}=camera,way=minus(target,pos),far=Math.hypot(...way);
+    if(!root||far<BOARDS.keep) {this.push=0;return camera;}
+    const cut=!this.last||Math.hypot(...minus(pos,this.last))>40;
+    this.last=[...pos];
+    const list=this.near(root,pos,BOARDS.most+BOARDS.reach);
+    if(!list.length&&!this.push) return camera;
+    const f=way.map(x=>x/far),side=cross3(f,[0,1,0]),wide=Math.hypot(...side);
+    if(wide<.01) return camera;
+    const right=side.map(x=>x/wide),up=cross3(right,f),rays=[[0,0],[.35,0],[-.35,0],[0,.25],[0,-.25],[.35,.25],[-.35,.25],[.35,-.25],[-.35,-.25]]
+      .map(([a,b])=>f.map((x,i)=>x+a*right[i]+b*up[i]));
+    const at=s=>pos.map((x,i)=>x+f[i]*s),room=Math.min(BOARDS.most,far-BOARDS.keep);
+    // Always start at the lens itself, so that a resting picture keeps its step.
+    let push=0;
+    for(let i=0,board;i<5&&(board=this.covered(list,at(push),rays));i++)push+=board+BOARDS.back;
+    if(push>room||push&&(this.covered(list,at(push),rays)||view.state.terrain.sphereHit(...at(push),2))) push=0;
+    // Slide back once the board is gone. A leap of a few units would show.
+    else if(!cut) push=Math.max(push,Math.min(room,this.push-60*dt));
+    this.push=push;
+    if(!push) return camera;
+    return {...camera,pos:at(push),target:target.map((x,i)=>x+f[i]*push)};
+  }
+}
 class Scene {
  static Sight=Sight;
  static Stage=Stage;
  static Leash=Leash;
+ static Boards=Boards;
  constructor(sim,cache,quality) {
    this.view=createView(sim,quality);
    // The native renderer has a private cache and only one frame in flight.
@@ -1341,6 +1420,7 @@ class Scene {
    stage.calm=ui.calmCamera;
    stage.spectating=ui.myTurn===false&&!ui.calmCamera&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
+   if(!ui.targetMode)camera=(this.boards??=new Boards()).update(v,camera,steps/60);
    // The way back to the shooter starts at the lens on screen, see the director.
    v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
