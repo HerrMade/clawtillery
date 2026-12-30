@@ -14,6 +14,14 @@ class AClawStage;
 class FClawPointer;
 struct FClawTeamEditor;
 
+// For renderers that cannot run Unreal's built-in dynamic resolution (e.g. DX12 in UE 5.7).
+struct FClawGpuScale
+{
+    int32 Percent=0, Pressure=0;
+    float Budget=1000.f/60.f;
+    bool Sample(float GpuMs,int32 Cap);
+};
+
 struct FClawFrameRow
 {
     double At=0, Sim=0;
@@ -193,6 +201,7 @@ private:
     bool bNativeOutput=false, bMedium=false;
     FString GradeName() const { return bMedium ? FString(TEXT("medium")) : Quality; }
     int32 LastPercent=0;
+    FClawGpuScale GpuScale;
     void RefreshScale(int32 Width,int32 Height);
     bool bAllowFinish=false, bFinishedEarly=false;
     bool PlainProbe() const { return bProbe && !bImpact && (Review.IsEmpty() || Review==TEXT("hud")) && ProbePortrait==0 && FaceTest.IsEmpty(); }

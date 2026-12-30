@@ -678,6 +678,21 @@ void AClawController::BeginPlay()
     StartGame();
 }
 
+bool FClawGpuScale::Sample(float GpuMs,int32 Cap)
+{
+    // Reject missing timestamps. A burst of slow CPU frames or a single explosion
+    // should not blur the picture. Recover more slowly, with room for the next step.
+    if (!(GpuMs>0.f && GpuMs<500.f)) { Pressure=0; return false; }
+    if (GpuMs>Budget*1.04f) Pressure=FMath::Max(0,Pressure)+1;
+    else if (GpuMs<Budget*.82f) Pressure=FMath::Min(0,Pressure)-1;
+    else Pressure=0;
+    if (Pressure<16 && Pressure>-36) return false;
+    const int32 Previous=Percent;
+    Percent=FMath::Clamp(Percent+(Pressure>0 ? -6 : 3),LowestPercent(Cap),Cap);
+    Pressure=0;
+    return Previous!=Percent;
+}
+
 void AClawController::RefreshScale(int32 Width,int32 Height)
 {
     if (Width<=0 || Height<=0 || !FApp::IsGame()) return;
@@ -692,11 +707,12 @@ void AClawController::RefreshScale(int32 Width,int32 Height)
         IConsoleVariable* V=IConsoleManager::Get().FindConsoleVariable(Name);
         if (V && !V->TestFlags(ECVF_ReadOnly)) V->Set(Value,ECVF_SetByCode);
     };
+    GpuScale={Target,0,FMath::Clamp(Budget,1.f,100.f)};
     Set(TEXT("r.ScreenPercentage"),Target);
     Set(TEXT("r.DynamicRes.MaxScreenPercentage"),Target);
     Set(TEXT("r.DynamicRes.MinScreenPercentage"),LowestPercent(Target));
     Set(TEXT("r.DynamicRes.FrameTimeBudget"),Budget);
-    Set(TEXT("r.DynamicRes.OperationMode"),bNativeOutput?0.f:2.f);
+    Set(TEXT("r.DynamicRes.OperationMode"),bNativeOutput || !GRHISupportsDynamicResolution ? 0.f : 2.f);
 }
 
 void AClawController::StartGame()
@@ -1495,6 +1511,11 @@ FClawFrameRow AClawController::CloseProbeRow(double Before)
         FDynamicResolutionStateInfos Scale;
         GEngine->GetDynamicResolutionCurrentStateInfos(Scale);
         if (Scale.Status==EDynamicResolutionStatus::Enabled) Row.Scale=100.f*Scale.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction];
+        else if (!GUsingNullRHI)
+        {
+            static const auto* Fixed=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+            if (Fixed) Row.Scale=Fixed->GetFloat();
+        }
     }
     if (PlayerCameraManager)
     {
@@ -2305,6 +2326,17 @@ bool FClawUltraScaleTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Ultra may drop to"),LowestPercent(94),63);
     TestEqual(TEXT("Low may drop to"),LowestPercent(80),53);
     TestEqual(TEXT("Medium UHD may drop to"),LowestPercent(50),33);
+    FClawGpuScale Scale{94,0,16.f};
+    for (int32 I=0;I<15;++I) Scale.Sample(20.f,94);
+    Scale.Sample(0.f,94);
+    Scale.Sample(24.f,94);
+    TestEqual(TEXT("Ignore short peaks and unavailable GPU timing"),Scale.Percent,94);
+    for (int32 I=0;I<160;++I) Scale.Sample(22.f,94);
+    TestEqual(TEXT("Sustained load stops at the floor"),Scale.Percent,63);
+    for (int32 I=0;I<100;++I) Scale.Sample(15.f,94);
+    TestEqual(TEXT("No oscillation near the budget"),Scale.Percent,63);
+    for (int32 I=0;I<500;++I) Scale.Sample(9.f,94);
+    TestEqual(TEXT("Recover to the preset cap"),Scale.Percent,94);
     return true;
 }
 
@@ -2418,6 +2450,12 @@ void AClawController::PlayerTick(float DeltaSeconds)
     ON_SCOPE_EXIT { if (bReviewStats) EndProbeTick(); };
     Super::PlayerTick(DeltaSeconds);
     if (!IsLocalController()) return;
+    if (!bNativeOutput && !GUsingNullRHI && !GRHISupportsDynamicResolution && LastPercent>0
+        && GpuScale.Sample(float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))),LastPercent))
+    {
+        if (IConsoleVariable* Scale=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+            Scale->Set(float(GpuScale.Percent),ECVF_SetByCode);
+    }
     TickPointer();
     if (!Stage || !Stage->Camera)
     {
