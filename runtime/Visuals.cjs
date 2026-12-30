@@ -187,6 +187,17 @@ class NativeView extends CT.View {
     for(const {body,part,clear} of this[PARTS]||[])part.alpha=body.alpha/clear;
   }
 }
+// The core clears its scatter from every named map as soon as the stage is up. The meadows of the farm keep theirs,
+// planks, straw and brick stay bare, also under the rim of a tuft. Ultra only, like the gardens themselves.
+const {gardens}=CT;
+CT.gardens=function(view,id) {
+  gardens(view,id);
+  if(id!=='hirnsdorf')return;
+  const {material}=view.state.level;
+  const rim=[[0,0],[9,0],[-9,0],[0,9],[0,-9]];
+  for(const cell of view.cells.values())for(const p of cell)
+    if(rim.every(([x,z])=>material(p.x+x,p.y-2,p.z+z)===4))p.diorama=true;
+};
 // The two landing stages of the pirate island are planks. Pebbles and litter end up there, plants do not grow.
 function sweep(view) {
   const {id,material}=view.state.level;

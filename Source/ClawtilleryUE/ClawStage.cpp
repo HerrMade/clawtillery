@@ -1032,10 +1032,10 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     struct FSkin { const TCHAR* Site; const TCHAR* Image; float Width, Relief, Contrast, Rough, Grit, Gloss, Metal, Glint; };
     static const FSkin Skins[]=
     {
-        {TEXT("hirnsdorf"),TEXT("Grain"),77.f,1.f,.8f,.94f,.34f,.25f,0.f,0.f},
-        {TEXT("graz"),TEXT("Slate"),118.f,1.08f,.85f,.75f,.15f,.52f,0.f,0.f},
-        {TEXT("schloss"),TEXT("Stone"),147.f,1.24f,.81f,.82f,.19f,.32f,0.f,0.f},
-        {TEXT("weedshop"),TEXT("Enamel"),96.f,.62f,.72f,.55f,.08f,.63f,.18f,0.f},
+        {TEXT("hirnsdorf"),TEXT("Lawn"),80.f,.9f,.66f,1.04f,.3f,.2f,0.f,0.f},
+        {TEXT("graz"),TEXT("Slate"),118.f,1.08f,.85f,.92f,.15f,.1f,0.f,0.f},
+        {TEXT("schloss"),TEXT("Stone"),147.f,.9f,.5f,.82f,.19f,.32f,0.f,0.f},
+        {TEXT("weedshop"),TEXT("Timber"),121.f,.6f,.5f,.7f,.08f,.45f,0.f,0.f},
         {TEXT("backyard"),TEXT("Lawn"),80.f,.9f,.66f,1.04f,.3f,.2f,0.f,0.f},
         {TEXT("kitchen"),TEXT("Enamel"),128.f,.5f,.7f,.54f,.06f,.5f,0.f,0.f},
         {TEXT("bath"),TEXT("Enamel"),104.f,.5f,.7f,.48f,.04f,.5f,0.f,0.f},
@@ -1067,9 +1067,9 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
     static const FUnder Unders[]=
     {
         {TEXT("hirnsdorf"),TEXT("Timber"),139.f,0.f,.25f},
-        {TEXT("graz"),TEXT("Stone"),167.f,1.f,0.f},
-        {TEXT("schloss"),TEXT("Slate"),214.f,1.f,0.f},
-        {TEXT("weedshop"),TEXT("Timber"),121.f,0.f,0.f},
+        {TEXT("graz"),TEXT("Alloy"),168.f,1.f,0.f},
+        {TEXT("schloss"),TEXT("Felt"),60.f,1.f,0.f},
+        {TEXT("weedshop"),TEXT("Felt"),60.f,1.f,0.f},
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
@@ -1113,7 +1113,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         Set(TEXT("Relief"),Own->Relief);
         Set(TEXT("Contrast"),Own->Contrast);
         Set(TEXT("Rough"),Own->Rough);
-        const bool bLawn=Venue.Contains(TEXT("backyard"));
+        const bool bLawn=Venue.Contains(TEXT("backyard")) || Venue.Contains(TEXT("hirnsdorf"));
         const bool bIce=Venue.Contains(TEXT("winter"));
         Naturalise(bIce ? .45f : (bLawn ? .3f : 0.f),0.f,bLawn ? .85f : 0.f,(bLawn || bIce) ? 1.f : .6f);
         return;
