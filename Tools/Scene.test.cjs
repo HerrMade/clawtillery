@@ -916,6 +916,7 @@ test('the minimap follows the terrain, uses north-up coordinates and never ident
  h.match={sim};
  const first=h.chart(),raw=Buffer.from(first.chart,'base64');
  assert.equal(raw.length,N*N*4);assert.deepEqual(first.supplies,[200,110,800,670]);
+ assert.deepEqual(first.field,[1600,1600]);
  const red=(x,z)=>raw[4*(x+z*N)+2];
  assert.ok(red(20,20)>red(90,20));assert.ok(red(20,20)>red(20,90));
  assert.equal(h.chart().chart,undefined);

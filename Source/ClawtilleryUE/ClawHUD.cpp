@@ -87,7 +87,7 @@ namespace ClawHudUtil
 	static const FLinearColor Alarm = Srgb(255, 84, 84);
 
 	constexpr float Tau = 6.2831853f;
-	constexpr float WorldSize = 1600.f; // simulation units
+	constexpr float WorldSize = 1600.f; // simulation units, for a match that does not name its field
 	constexpr float TagLift = 34.f;     // simulation units above the cat position
 	constexpr float NameLight = .32f;  // least luminance of a name in its team colour, Tools/TeamRead70.test.cjs checks it
 	constexpr float TagInset = 8.f;     // layout units kept free between a cat tag and the screen edge
@@ -1438,8 +1438,15 @@ void AClawHUD::DrawMinimap()
 		Fill(Grid, Left + Pad + Inner * i * .25f, Top + Pad, 1.f, Inner);
 		Fill(Grid, Left + Pad, Top + Pad + Inner * i * .25f, Inner, 1.f);
 	}
-	auto MapX = [=](double Value) { return Left + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
-	auto MapY = [=](double Value) { return Top + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
+	// Maps differ in size, see chart() in Host.cjs. The picture always covers the whole field.
+	float FieldW = WorldSize, FieldD = WorldSize;
+	if (const TArray<FVal>* Field = GetList(Frame, TEXT("field")); Field && Field->Num() == 2)
+	{
+		FieldW = FMath::Max(1.f, static_cast<float>((*Field)[0]->AsNumber()));
+		FieldD = FMath::Max(1.f, static_cast<float>((*Field)[1]->AsNumber()));
+	}
+	auto MapX = [=](double Value) { return Left + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / FieldW, 0.f, 1.f); };
+	auto MapY = [=](double Value) { return Top + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / FieldD, 0.f, 1.f); };
 	if (const TArray<FVal>* Supplies=GetList(Frame,TEXT("supplies")))
 	{
 		for (int32 i=0;i+1<Supplies->Num();i+=2)

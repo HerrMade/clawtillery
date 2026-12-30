@@ -484,10 +484,10 @@ class Host {
   // Local rendering only. Never send the chart or hidden crate contents over the network.
   chart(){
     const {terrain:t,turn,objs,time}=this.match.sim,water=Math.round(turn.waterLevel);
-    const supplies=[];
+    const supplies=[],field=[(t.nx-1)*t.C,(t.nz-1)*t.C]; // what the picture covers, maps differ in size
     for(const o of objs)if(o.kind==='crate'&&!o.dead&&!o.trig)supplies.push(o.x,o.z);
     const rev=t.version+'/'+water;
-    if(this.lastChart===rev||time<this.nextChart)return {supplies};
+    if(this.lastChart===rev||time<this.nextChart)return {supplies,field};
     this.lastChart=rev;this.nextChart=time+.30;
     const N=112,heights=new Int16Array(N*N),chart=Buffer.alloc(N*N*4);
     for(let z=0,k=0;z<N;z++){
@@ -510,7 +510,7 @@ class Host {
       chart[4*k+2]=h?(shore?105:45+light):22+foam;
       chart[4*k+3]=255;
     }
-    return {supplies,chart:chart.toString('base64')};
+    return {supplies,field,chart:chart.toString('base64')};
   }
   // row and col of an entry are its fixed place in the full view and never change. arsenalView goes with them,
   // in the order of the entries: slots is the column in the packed view (-1: not on screen), why the word on a slot.
