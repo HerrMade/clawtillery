@@ -116,3 +116,29 @@ for(const [level,name,height,[x,z,y],...points] of walks)test(level+': walk '+na
   }
   assert.ok(c.alive&&c.grounded&&Math.abs(c.y-height-10)<6,'wrong landing height '+c.y);
 });
+
+// The first cat can be below the loft. A late climb over the building used to
+// end in a cut through the ceiling when the boom finally hit it.
+for(const [level,seed] of [['b54',9],['tankstelle',1],['tankstelle',24]])
+test(level+': approach the first cat under cover, seed '+seed,t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-arrival-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const h=new Host(dir);
+  h.init({voice:'off',level,seed,scheme:'standard',players:4,catsPerTeam:4},'low');
+  const sim=h.match.sim,cam=h.scene.view.director;
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  let last,seen=false;
+  for(let i=0;i<320;i++){
+    const {pos}=h.frame({width:1280,height:720,steps:2,inputs:[]}).camera;
+    if(cam.mode!=='follow')continue;
+    assert.ok(!sim.terrain.sphereHit(...pos,2),'camera embedded in terrain');
+    if(last){
+      const extra=distance(pos,last.pos)-distance(cam.eye,last.eye);
+      assert.ok(extra<60,'camera jumps '+extra.toFixed(1)+' units beyond its flight');
+    }
+    if(cam.descent)seen=true;
+    else if(seen)return;
+    last={pos:pos.slice(),eye:cam.eye.slice()};
+  }
+  assert.fail('opening flight did not finish');
+});

@@ -2512,14 +2512,21 @@
         if(!d.roofs) {
           d.roofs=[];
           const tr=view.state.terrain;
+          // Leave room to descend below a low ceiling. Lifting over the cat's own roof
+          // at the end of the flight would force an abrupt cut back into the room.
+          const ceiling=tr.rayCast(pivot,[0,1,0],90);
+          const arrival=ceiling?260:160;
+          if(ceiling && tr.sphereHit(...eye,5))d.duck=max(0,goal.pitch-.25);
           for(let u=.02;u<1;u+=.02) {
             const at=way(smooth(0,1,u),d.yaw);
-            if(V.len(V.sub(at,pivot))<160)break;
+            if(V.len(V.sub(at,pivot))<arrival)break;
             let up=0;
             while(up<240 && tr.sphereHit(at[0],at[1]+up,at[2],10))up+=8;
             if(up)d.roofs.push([u,up]);
           }
         }
+        // Approach a blocked perch at a shallower angle, then restore the normal view.
+        if(d.duck)goal.pitch-=d.duck*smooth(.65,.86,d.u)*(1-smooth(.9,1,d.u));
         this.eye=way(w,d.yaw);
         let lift=0;
         for(const [u,up] of d.roofs)lift=max(lift,up*(1-smooth(.04,.4,abs(d.u-u))));
