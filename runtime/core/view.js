@@ -2022,7 +2022,7 @@
         hits.push({p:[e.x,e.y,e.z],r:e.r,at:t});
       }
       // Each stomp is deeper in the ground. The lens stays above the hole.
-      if(e.weapon==='luckyCat')return;
+      if(e.weapon==='luckyCat' || (this.impact?.stomp && t<this.impact.until))return;
       const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;
       if(e.weapon==='fish'||e.weapon==='sprat'){
         if(!shot || t>=shot.until || (!shot.portrait && shot.id==null))
@@ -2057,7 +2057,7 @@
       const sighting=ui.myTurn && turn.phase==='aim';
       if(this.impact?.dialogue&&turn.phase!=='settle')this.impact=null;
       const retreatFollow=ui.myTurn && ui.followRetreat && turn.phase==='retreat' && turn.weapon!=='tomcatAce';
-      const volley=this.impact?.spread && t<this.impact.until && !ui.aimMode;
+      const volley=(this.impact?.spread || this.impact?.stomp) && t<this.impact.until && !ui.aimMode;
       const pinned=t<this.impact?.pinUntil && !ui.aimMode && !ui.targetMode;
       // Finish the tracked knockback on the ground, before cutting back to the shooter.
       // No hold over player control, dialogue, a new shot, a death or a different turn.

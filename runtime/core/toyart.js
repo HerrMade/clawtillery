@@ -1689,11 +1689,16 @@
       d.impact={p:[x,y,z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
     }else{
       // The lens looks at a point above the ground. The cats that are hit have to be in sight as well.
-      // The lucky cat falls from far above. Its landing place is what matters.
-      const at=f.type==='luckyCat'?[f.x,f.top,f.z]:xyz(f),review=f.type==='ufo'&&f.used&&state.time-f.start>3.8;
+      // Frame all the stomps as one attack. A flying victim or an exploding prop
+      // must not drag the lens into the hole. Keep the original rim in view.
+      if(f.type==='luckyCat'){
+        d.impact={stomp:true,p:[f.x,f.top+26,f.z],r:ranges.luckyCat,yaw:yaw+PI-.54,elevation:1.44,until:view.clock+dt+.12};
+        return;
+      }
+      const at=xyz(f),review=f.type==='ufo'&&f.used&&state.time-f.start>3.8;
       const sees=[{p:V.add(at,[0,6,0]),r:0}];
       for(const k of state.cats)if(k.alive && V.len(V.sub(xyz(k),xyz(f)))<45)sees.push({p:xyz(k,5),r:9});
-      d.impact={p:V.add(at,[0,review?52:{bigPaw:54,ufo:124,disco:42,luckyCat:62,mamaHam:62}[f.type]??16,0]),r:review?215:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};
+      d.impact={p:V.add(at,[0,review?52:{bigPaw:54,ufo:124,disco:42,mamaHam:62}[f.type]??16,0]),r:review?215:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};
     }
   }
   const update=CT.View.prototype.update;

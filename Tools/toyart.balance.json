@@ -158,5 +158,13 @@
   {
     "find": "      purrwave() {\n        G(32, 32, 29",
     "replace": "      midnight() {\n        G(32, 34, 28, '120,220,255');\n        P([[32, 58], [15, 44], [12, 25], [13, 6], [25, 16], [32, 15]]); fs('#fff3dc'); P([[32, 58], [49, 44], [52, 25], [51, 6], [39, 16], [32, 15]]); fs('#241a4d');\n        E(22.5, 31, 6, 4.4, .3, '#1a1030', 1.6); E(22.5, 31, 1.5, 3.6, .3, '#7deaff', 0); S([[41.5, 24], [41.5, 38]], '#7deaff', 2); S([[34.5, 31], [48.5, 31]], '#7deaff', 2);\n        S([[32, 15], [34, 23], [30, 30], [34, 39], [31, 47], [32, 57]], '#7deaff', 1.8); E(32, 42, 2.6, 1.8, 0, '#ac71ff', 1.4);\n      },\n      purrwave() {\n        G(32, 32, 29"
+  },
+  {
+    "find": "      // The lucky cat falls from far above. Its landing place is what matters.\n      const at=f.type==='luckyCat'?[f.x,f.top,f.z]:xyz(f),review=",
+    "replace": "      // Frame all the stomps as one attack. A flying victim or an exploding prop\n      // must not drag the lens into the hole. Keep the original rim in view.\n      if(f.type==='luckyCat'){\n        d.impact={stomp:true,p:[f.x,f.top+26,f.z],r:ranges.luckyCat,yaw:yaw+PI-.54,elevation:1.44,until:view.clock+dt+.12};\n        return;\n      }\n      const at=xyz(f),review="
+  },
+  {
+    "find": "disco:42,luckyCat:62,mamaHam:62",
+    "replace": "disco:42,mamaHam:62"
   }
 ]

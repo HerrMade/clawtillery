@@ -1215,3 +1215,30 @@ test('what a cat wears for a weapon sits on its face, not inside its head',t=>{
   }
  }
 });
+
+// The first hit can throw someone into an exploding prop. Keep the three beats
+// together even when the last one lands more than a storey below the first.
+for(const level of ['b54','hdorf','tankstelle','backyard'])
+test('Lucky Cat keeps the crater and cat in shot through all three stomps / '+level,t=>{
+ const h=new Host(sandbox(t)),req={width:1600,height:900,quality:'low',steps:4,inputs:[]};
+ h.frame({...req,steps:0,init:{level,seed:476,players:2,bots:0,catsPerTeam:2,scheme:'mayhem',voice:'off'}});
+ const s=h.match.sim,view=h.scene.view;
+ for(let i=0;i<120;i++)h.frame(req);
+ const c=s.activeCat(),v=s.cats.find(v=>v.team!==c.team);
+ s.turn.weapon='luckyCat';
+ s.turn.target=[v.x,CT.Levels.surfaceAt(s,v.x,v.z),v.z];
+ s._fire(c,1);
+ let hits=0;
+ for(let i=0;i<160;i++){
+  h.frame({...req,steps:2});
+  const f=s.arena.effects.find(f=>f.type==='luckyCat');
+  if(!f)break;
+  if(f.stomps===hits)continue;
+  hits++;
+  assert.equal(view.director.mode,'impact','lost focus at stomp '+hits);
+  assert.ok(view.director.inShot([f.x,f.top+22,f.z],35),'rim at stomp '+hits);
+  assert.ok(view.director.inShot([f.x,f.floor+56,f.z],35),'cat at stomp '+hits);
+  assert.ok(!s.terrain.solid(...view.camera.pos),'lens inside terrain');
+ }
+ assert.equal(hits,3);
+});

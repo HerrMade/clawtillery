@@ -407,5 +407,13 @@
   {
     "find": "        model.emissive=rare?.21+.11*sin(t*4):.055;\n",
     "replace": "        model.emissive=rare?.21+.11*sin(t*4):.055;\n        // The lucky cat glows and waves its paw.\n        if(lucky){model.emissive=.34+.14*sin(t*4);nodes.wave.rot[2]=.34*sin(t*5.2);}\n"
+  },
+  {
+    "find": "const volley=this.impact?.spread && t<this.impact.until && !ui.aimMode;",
+    "replace": "const volley=(this.impact?.spread || this.impact?.stomp) && t<this.impact.until && !ui.aimMode;"
+  },
+  {
+    "find": "if(e.weapon==='luckyCat')return;",
+    "replace": "if(e.weapon==='luckyCat' || (this.impact?.stomp && t<this.impact.until))return;"
   }
 ]
