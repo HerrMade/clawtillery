@@ -833,7 +833,7 @@
       case 'royalClaw':
 {
         const last=royal.strokes.at(-1);
-        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],next:0});
+        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],spared:[],next:0});
         break;
       }
       case 'meteorStorm':{
@@ -1018,7 +1018,11 @@
             if(!v.alive||f.hit.includes(v.id)||!royal.caught(f,v,x,y,z))continue;
             if(!f.hit.length)s.emit({e:'bounce',x:v.x,y:v.y-6,z:v.z,big:final});
             f.hit.push(v.id);if(!f.prey.includes(v.id))f.prey.push(v.id);
-            CT.markKnock(v,f.owner);s.damage(v,stroke.damage,f.owner);
+            CT.markKnock(v,f.owner);
+            // A carton takes the whole combo, like any other single attack.
+            const boxed=v.box;
+            if(!f.spared.includes(v.id))s.damage(v,stroke.damage,f.owner);
+            if(boxed)f.spared.push(v.id);
             // Back towards the middle of the lane, so the next swipe finds them again.
             const aside=final?0:.8*((v.z-f.z)*f.dx-(v.x-f.x)*f.dz),push=stroke.push*stroke.way;
             air(v,f.dx*push+f.dz*aside,stroke.lift,f.dz*push-f.dx*aside);

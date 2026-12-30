@@ -109,7 +109,9 @@
     clawShotgun:'case',jetpack:'jet',laserMissile:'lock',yarnRocket:'spiral',blowDryer:'jet',chainTuna:'scatter',
     hoover:'drain',iceCannon:'scatter',flamethrower:'jet',magnet:'drain',nova:'spiral',royalClaw:'float',sniper:'slice',skip:'nap',
     ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall',midnight:'spiral'};
-  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco']);
+  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco',
+    'iceCannon','sniper','ufo','tsunami','pawSwipe','blowDryer']);
+  const light=new Set(['pawSwipe','blowDryer']);
   function init(v){
     const low=v.quality==='low', maxParts=low?12:34;
     const mesh=new Mesh(), node=new Node('weapon signatures',mesh);
@@ -357,7 +359,7 @@
         case 'dmg':{
           // Blows without a blast throw their own confetti off the victim.
           const id=state.turn?.weapon;
-          if(e.amount>=8&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))
+          if((e.amount>=8||light.has(id))&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))
             burst(s,id,e.x,e.y-10,e.z,0,'hit',6);
           break;
         }

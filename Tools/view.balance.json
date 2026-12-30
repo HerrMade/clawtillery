@@ -495,5 +495,17 @@
   {
     "find": "        case 'bounce': fx.spray(p,palette.debris,11,45,2.4,116); break;",
     "replace": "        case 'bounce':\n          fx.spray(p,palette.debris,e.big?26:11,e.big?88:45,2.4,116);\n          if(e.big)this.shake(4.5);\n          break;"
+  },
+  {
+    "find": "              rig.splat=clamp((rig.pain||0)/38,.3,1);",
+    "replace": "              // The stomper itself hides the first squeeze, so the cat lands as a pancake once more.\n              // The pancake replaces the belly landing. Both together would squeeze it out of sight.\n              rig.splat=rig.pancake?0:clamp((rig.pain||0)/38,.3,1);\n              if(rig.pancake)rig.timers.flat=t;\n              rig.pancake=false;"
+  },
+  {
+    "find": "              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*rig.splat,palette.dust);",
+    "replace": "              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*(rig.splat||1),palette.dust);"
+  },
+  {
+    "find": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight'))rig.timers.flat=t;",
+    "replace": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight')){rig.timers.flat=t;rig.pancake=true;}\n            if(weapon==='ufo')rig.timers.flat=t;"
   }
 ]

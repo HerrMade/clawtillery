@@ -262,6 +262,18 @@ const PROOFS = {
     }
     const miss = use(lab, 'royalClaw', {d: 250, target: ({cat}) => [cat.x + 250, FLOOR + 1, cat.z + royal.radius + 12]});
     assert.equal(miss.loss.length, 0, 'nobody is hit beside the marked lane');
+    // One carton takes the whole combo, but only for the cat inside it.
+    const boxed = use(lab, 'royalClaw', {d: 250, mate: [60, 0], target: ({victim}) => {
+      victim.box = true;
+      return [victim.x, FLOOR + 1, victim.z];
+    }});
+    assert.equal(boxed.loss.length, 0, 'the carton takes all four strokes');
+    assert.equal(boxed.victim.box, false, 'and is spent');
+    assert.deepEqual(boxed.log.filter(e => e.e === 'dmg' && e.catId === boxed.spare.id).map(e => e.loss), blows,
+      'a cat beside it is hit in full');
+    assert.ok(boxed.shift > 75, 'the cat inside is still flung away');
+    const later = use(lab, 'royalClaw', {d: 250});
+    assert.deepEqual(later.loss, blows, 'the next claw counts in full');
   },
   ufo(r) {
     const top = Math.max(...r.track.map(p => p.y)), way = r.track.at(-1).x - r.start.x;

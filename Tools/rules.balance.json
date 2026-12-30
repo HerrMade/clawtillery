@@ -246,5 +246,13 @@
   {
     "find": "  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight};",
     "replace": "  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight,royal};"
+  },
+  {
+    "find": "        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],next:0});",
+    "replace": "        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],spared:[],next:0});"
+  },
+  {
+    "find": "            CT.markKnock(v,f.owner);s.damage(v,stroke.damage,f.owner);",
+    "replace": "            CT.markKnock(v,f.owner);\n            // A carton takes the whole combo, like any other single attack.\n            const boxed=v.box;\n            if(!f.spared.includes(v.id))s.damage(v,stroke.damage,f.owner);\n            if(boxed)f.spared.push(v.id);"
   }
 ]

@@ -3440,9 +3440,13 @@
             const flown=time(t,rig.timers.dmg);
             if(flown>.2 && flown<3 && rig.splatOf!==rig.timers.dmg){
               rig.splatOf=rig.timers.dmg;rig.timers.splat=t;
-              rig.splat=clamp((rig.pain||0)/38,.3,1);
+              // The stomper itself hides the first squeeze, so the cat lands as a pancake once more.
+              // The pancake replaces the belly landing. Both together would squeeze it out of sight.
+              rig.splat=rig.pancake?0:clamp((rig.pain||0)/38,.3,1);
+              if(rig.pancake)rig.timers.flat=t;
+              rig.pancake=false;
               if(rig.pain>=20)rig.timers.big=t;
-              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*rig.splat,palette.dust);
+              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*(rig.splat||1),palette.dust);
             }
           }
           break;
@@ -3454,7 +3458,8 @@
             rig.pain=(t-(rig.painAt??-9)<1.6?rig.pain:0)+e.amount;rig.painAt=t;
             if(rig.pain>=32)rig.timers.big=t;
             if(hot){rig.soot=min(1,rig.soot+e.amount*.022);if(e.amount>=8)rig.timers.smoke=t;}
-            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight'))rig.timers.flat=t;
+            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight')){rig.timers.flat=t;rig.pancake=true;}
+            if(weapon==='ufo')rig.timers.flat=t;
             if(weapon==='thunder'||weapon==='blowDryer')rig.timers.fry=t;
             if(weapon==='flamethrower')rig.timers.burn=t;
             if(weapon==='tsunami')rig.wet=1;
