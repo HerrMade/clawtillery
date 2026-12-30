@@ -1823,8 +1823,9 @@
         if(can('nova')&&d>155 && this._evalBoom(ctx,t.x,t.y,t.z,148,48).loss===0)
           consider({...goal,weapon:'nova',target:goal.boom,score:67});
         if(can('royalClaw')&&d>180&&Math.abs(t.y-sim.terrain.topAt(t.x,t.z))<27){
-          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<178&&
-            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);
+          const {royal}=CT.Arsenal;
+          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<royal.length+royal.radius+3&&
+            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<royal.radius+5);
           if(!line.some(v=>this._ally(v.team,cat.team)))
             consider({...goal,weapon:'royalClaw',target:goal.boom,score:55+Math.max(0,line.length-1)*32});
         }

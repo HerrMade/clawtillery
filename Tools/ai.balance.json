@@ -347,5 +347,9 @@
   {
     "find": "if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;",
     "replace": "if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;"
+  },
+  {
+    "find": "          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<178&&\n            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);",
+    "replace": "          const {royal}=CT.Arsenal;\n          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<royal.length+royal.radius+3&&\n            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<royal.radius+5);"
   }
 ]

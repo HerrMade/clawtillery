@@ -252,6 +252,16 @@ const PROOFS = {
     hurt(r);
     shoved(r);
     assert.ok(events(r, 'carve').length >= 5, 'rips up the ground');
+    const {royal} = CT.Arsenal, blows = royal.strokes.map(({damage}) => damage);
+    assert.deepEqual(r.loss, blows, 'every stroke hits once');
+    assert.equal(total(r), 49, 'and all of them cost as much as the single one did');
+    // Anywhere in the lane, also away from its middle, and for two cats at once.
+    for (const [dx, dz] of [[-120, 0], [-60, 30], [0, -36], [70, 25], [125, 0]]) {
+      const hit = use(lab, 'royalClaw', {d: 250 + dx, mate: [-dx / 2, -dz], target: ({cat}) => [cat.x + 250, FLOOR + 1, cat.z - dz]});
+      assert.deepEqual(hit.loss, blows, `${dx}/${dz}`);
+    }
+    const miss = use(lab, 'royalClaw', {d: 250, target: ({cat}) => [cat.x + 250, FLOOR + 1, cat.z + royal.radius + 12]});
+    assert.equal(miss.loss.length, 0, 'nobody is hit beside the marked lane');
   },
   ufo(r) {
     const top = Math.max(...r.track.map(p => p.y)), way = r.track.at(-1).x - r.start.x;

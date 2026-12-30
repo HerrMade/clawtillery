@@ -227,7 +227,7 @@ const INSIDE = {
   kamikaze: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},owner.id`]],
   nova: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},f.owner`]],
   bigPaw: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},f.sourceId`]],
-  royalClaw: [RULES, (n, r) => [`v.z-z)>${r})continue;`, `s.damage(v,${n[0]},f.owner);air(v,f.dx*143`]],
+  royalClaw: [RULES, (n, r) => [`length:132,radius:${r},`, ...n.map(damage => `damage:${damage},lift:`)]],
   hoover: [RULES, (n, r) => [`effect(s,id,c,1.2,${r},team)`, `s.damage(c,${n[0]},f.owner);}`]],
   wool: [RULES, (n, r) => [`effect(s,id,c,woolLimit(s),${r},team)`, `s.damage(c,${n[0]},f.owner);f.hit.push`]],
   mintMist: [RULES, (n, r) => [`effect(s,id,p,3,${r},team)`]],
