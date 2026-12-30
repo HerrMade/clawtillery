@@ -1075,18 +1075,25 @@ bool FClawProfile::SelfTest(FString& Problem)
     Editor.Sensitivity=1.25;
     Expect(Editor.SaveTeamEdits(Editor,Reason) && ReadBytes(Own)==Before,TEXT("Nur Maustempo geaendert"));
 
-    Expect(!Editor.bUiEnglish,TEXT("Legacy profile opens in German"));
-    Editor.bUiEnglish=true;
-    Expect(Editor.SaveTeamEdits(Editor,Reason),TEXT("Save English in place"));
+    // Exercise language changes separately. The following team-edit check compares
+    // every byte against the original legacy profile, which has no uiLanguage member.
+    FClawProfile Toggle=Editor;
+    Expect(!Toggle.bUiEnglish,TEXT("Legacy profile opens in German"));
+    Toggle.bUiEnglish=true;
+    Expect(Toggle.SaveTeamEdits(Toggle,Reason),TEXT("Save English in place"));
     FClawProfile English;
     English.LoadFromFolder(Folder,false,false);
-    Expect(English.bUiEnglish && SameEdits(Editor,English) && Editor.Match==English.Match
+    Expect(English.bUiEnglish && SameEdits(Toggle,English) && Toggle.Match==English.Match
         && English.VoiceBank==Draft.VoiceBank && SameTeams(English,Draft),TEXT("UI language is independent of audio and teams"));
-    Editor.bUiEnglish=false;
-    Expect(Editor.SaveTeamEdits(Editor,Reason),TEXT("Switch back to German"));
+    Toggle.bUiEnglish=false;
+    Expect(Toggle.SaveTeamEdits(Toggle,Reason),TEXT("Switch back to German"));
     FClawProfile German;
     German.LoadFromFolder(Folder,false,false);
-    Expect(!German.bUiEnglish && SameEdits(Editor,German),TEXT("German survives restart"));
+    Expect(!German.bUiEnglish && SameEdits(Toggle,German),TEXT("German survives restart"));
+
+    const FString WithLanguage=FString(TEXT("{\n    \"uiLanguage\": \"de\","))+Valid.RightChop(1);
+    Expect(ReadBytes(Own)==Encode(WithLanguage),TEXT("Language switch preserves all other profile bytes"));
+    Expect(WriteBytes(Own,Before),TEXT("Restore legacy team editor fixture"));
 
     const FString Special=TEXT("\"Zw\u00F6lf\" \\ {[,]} \U0001F63A");
     Draft.Teams[0].Name=TEXT("  ")+Special+TEXT(" ");
