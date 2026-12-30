@@ -140,3 +140,27 @@ test('a crate rain sends no bot twice for the box it could not reach',()=>{
   bot._commit({move:{...first,crate:farther.id}},cat);
   assert.equal(bot._crateMove(cat,ctx),null);
 });
+
+test('a retreat scan at a corner cannot send the bot straight back along the wall',()=>{
+  const {s,cat,box,bot}=scene();
+  s.turn.phase='retreat';
+  Object.assign(box,{landed:true,x:690,y:201});
+  s.terrain.addBox(578,260,800,9,70,120);
+  s.terrain.addBox(550,260,829,75,70,9);
+  const heading=Math.PI/2;
+  bot.ret={yaw:heading,dest:[box.x,box.z],time:3,t:.5,scanT:0,crate:box.id};
+  const {held}=bot._retreat(cat,DT,{held:{},actions:[]});
+  assert.ok(!held.fwd || Math.cos(held.moveYaw-heading)>=-.5);
+});
+
+test('retreat remembers a missed crate from before the shot, then resets next turn',()=>{
+  const {s,cat,box,bot}=scene();
+  s.scheme={...s.scheme,rain:CT.SCHEMES.cratecraze.rain};
+  Object.assign(box,{landed:true,y:201});
+  assert.equal(bot._retreatCrate(cat,{}).crate,box.id);
+  bot._commit({move:bot._crateMove(cat,ctx)},cat);
+  bot._endMove();
+  assert.equal(bot._retreatCrate(cat,{}),null);
+  bot.reset();
+  assert.equal(bot._retreatCrate(cat,{}).crate,box.id);
+});

@@ -339,5 +339,13 @@
   {
     "find": "        if(!groundedCrate(o)||o.trig||this._spotTrap(cat,o))continue;\n        const d=Math.hypot(o.x-cat.x,o.z-cat.z);\n        if(d>reach)continue;",
     "replace": "        // A box it could not get to a moment ago is still out of reach.\n        if(!groundedCrate(o)||o.trig||this.hauls?.includes(o.id)||this._spotTrap(cat,o))continue;\n        const d=Math.hypot(o.x-cat.x,o.z-cat.z);\n        if(d>reach)continue;"
+  },
+  {
+    "find": "const y = r.dest ? this._pathYaw(cat, r.dest[0], r.dest[1]) : null;",
+    "replace": "const y = r.dest ? this._pathYaw(cat, r.dest[0], r.dest[1], dt, r.yaw) : null;"
+  },
+  {
+    "find": "if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;",
+    "replace": "if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;"
   }
 ]

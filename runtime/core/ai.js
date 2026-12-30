@@ -1063,7 +1063,7 @@
       if (reach < 30 || cat.ice > 0 || cat.dizzy > 0) return null;
       let pick = null;
       for (const o of s.objs) {
-        if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;
+        if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;
         const d = Math.hypot(o.x - cat.x, o.z - cat.z);
         if (d > reach || o.y < dry || Math.abs(o.y + 9 - cat.y) > 40 || (pick && d >= pick.d)) continue;
         if (plan.boom && Math.hypot(o.x - plan.boom[0], o.z - plan.boom[2]) < 95) continue;
@@ -1092,7 +1092,7 @@
       if (r.scanT <= 0) {
         r.scanT = 0.4;
         if (this._safeSteps(cat, r.yaw, 2).steps < 2) {
-          const y = r.dest ? this._pathYaw(cat, r.dest[0], r.dest[1]) : null;
+          const y = r.dest ? this._pathYaw(cat, r.dest[0], r.dest[1], dt, r.yaw) : null;
           if (y == null) { r.time = 0; return out; }
           r.yaw = y;
         }
