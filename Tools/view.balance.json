@@ -379,5 +379,13 @@
   {
     "find": "        const mapZoom=clamp(ui.mapZoom || 1,.54,1.6);\n",
     "replace": "        // One notch of the wheel changes the height by an eighth. Glide there, a map just opened starts at its zoom.\n        const wanted=clamp(ui.mapZoom || 1,.54,1.6);\n        const mapZoom=this.mapZoom=this.mode==='target' && this.mapZoom ? lerp(this.mapZoom,wanted,approach(15,dt)) : wanted;\n"
+  },
+  {
+    "find": "thunder|meteorStorm|royalClaw|tsunami|flap)$/.test(id)?4:",
+    "replace": "thunder|meteorStorm|royalClaw|tsunami|flap|luckyCat|swap)$/.test(id)?4:"
+  },
+  {
+    "find": "      const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;",
+    "replace": "      // Each stomp is deeper in the ground. The lens stays above the hole.\n      if(e.weapon==='luckyCat')return;\n      const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;"
   }
 ]

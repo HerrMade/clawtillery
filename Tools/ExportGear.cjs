@@ -1,5 +1,5 @@
 'use strict';
-// Dump the 50 authored in-game models with their assembled accessory transforms.
+// Dump the 57 authored in-game models with their assembled accessory transforms.
 const path=require('node:path'),fs=require('node:fs');
 require('../runtime/Scene.cjs');
 const dir=process.argv[2];fs.mkdirSync(dir,{recursive:true});

@@ -115,9 +115,9 @@
   };
   const supplies=CT.SUPPLIES={
     health:{name:'Sanitätskiste',color:'#52ed9b',items:[]},
-    weapon:{name:'Waffenkiste',color:'#ff5361',items:['catnipCluster','laserMissile','mouseTrap','tunaTnt','fishbone','blowDryer','roboVac','alleySMG','sniper','slugger','flamethrower','iceCannon','litter','trojan','hoover','mintMist','wool','dot']},
-    utility:{name:'Ausrüstung',color:'#4faaff',items:['teleport','jetpack','yarnSwing','plank','scratchDig','parachute','deflector','magnet','zoomies','hideBox','flap']},
-    epic:{name:'Epische Kiste',color:'#d689ff',items:['tomcatAce','saintBell','sardineSwarm','milkBomb','sunbeam','fishStrike','bigPaw','hound','chainTuna','thunder','kamikaze','tsunami','meteorStorm','life']},
+    weapon:{name:'Waffenkiste',color:'#ff5361',items:['catnipCluster','laserMissile','mouseTrap','tunaTnt','fishbone','blowDryer','roboVac','alleySMG','sniper','slugger','flamethrower','iceCannon','litter','trojan','mintMist','wool','dot']},
+    utility:{name:'Ausrüstung',color:'#4faaff',items:['teleport','jetpack','yarnSwing','plank','scratchDig','parachute','deflector','magnet','zoomies','hideBox','flap','swap']},
+    epic:{name:'Epische Kiste',color:'#d689ff',items:['tomcatAce','saintBell','sardineSwarm','milkBomb','sunbeam','fishStrike','bigPaw','hound','chainTuna','thunder','kamikaze','tsunami','meteorStorm','life','ufo','luckyCat','disco','hoover','purrwave','mamaHam','midnight']},
     gold:{name:'Goldkiste',color:'#ffcf44',items:['nova','royalClaw']},
     fake:{name:'Falle',color:'#ff5361',items:[]}
   };
@@ -150,7 +150,7 @@
       ammo:only({yarnRocket:-1,hairball:-1,clawShotgun:-1,pawSwipe:-1,alleySMG:1,mouseTrap:1,tunaTnt:1,
         yarnSwing:2,jetpack:1,plank:1,scratchDig:1,skip:-1}),crateRate:.44,cratesPerRound:2 },
     mayhem: { name: 'Totales Chaos', desc: 'Alle Waffen ab Runde eins, mehr Kisten und Vorräte. Schutz und Rettung sind begrenzt.', ammo: (() => {
-      const caps={meteorStorm:1,tsunami:1,deflector:2,thunder:2,magnet:2,chainTuna:2,kamikaze:1,tomcatAce:2,saintBell:1,sardineSwarm:2,sunbeam:1,bigPaw:2,hideBox:2,life:1};
+      const caps={meteorStorm:1,tsunami:1,deflector:2,thunder:2,magnet:2,chainTuna:2,kamikaze:1,tomcatAce:2,saintBell:1,sardineSwarm:2,sunbeam:1,bigPaw:2,hideBox:2,life:1,ufo:2,disco:2,luckyCat:1,swap:2,purrwave:1,mamaHam:1,midnight:1};
       const a={};
       for(const k of ORDER)a[k]=caps[k] ?? (base[k]<0?-1:base[k]*3);
       return a;
@@ -187,7 +187,9 @@
   function startAmmo(cfg,t={},scheme=SCHEMES[cfg.scheme]||SCHEMES.standard){
     // Mission 1 (index 0) teaches with the plain standard kit. Set it here and not
     // through cfg.ammo, a kit chosen on purpose would also ban the gold crates.
-    const stock=cfg.mission>0 && scheme===SCHEMES.standard ? base : scheme.ammo;
+    // The missions were tuned before the saucer landed and keep their old supplies.
+    const kit=scheme===SCHEMES.standard ? base : scheme.ammo;
+    const stock=cfg.mission>0 ? {...kit,ufo:0,disco:0,luckyCat:0,swap:0,purrwave:0,mamaHam:0,midnight:0} : scheme.ammo;
     const chosen=t.ammo||cfg.ammo,ammo=makeAmmo(chosen||stock);
     // An open bill of Die Zeche can only change hands by paw. A rule set that
     // comes without one gets the regular free paw, kits chosen on purpose do not.
@@ -777,6 +779,9 @@
   const MINT_SPENT='Nur eine Minzwolke pro Zug.';
   const mintSpent=(s,team,w)=>w==='mintMist' && team===s.turn.team &&
     s.activeCat()?.mintRound===s.turn.round;
+  const SWAP_SPENT='Nur ein Platztausch pro Zug.';
+  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap' && team===s.turn.team &&
+    s.activeCat()?.swapRound===s.turn.round?SWAP_SPENT:'';
   CT.freeHooks=cat=>cat && !cat.grounded && cat.ropeHooks>0?Math.max(0,5-cat.ropeHooks):0;
 
   class Sim {
@@ -1262,7 +1267,7 @@
       const t = this.teams[team], info = typeof w === 'string' && Object.prototype.hasOwnProperty.call(W, w) ? W[w] : null;
       if (!info || !t) return false;
       if (this.turn.round < CT.unlockRound(this,w)) return false;
-      if (mintSpent(this,team,w)) return false;
+      if (spentText(this,team,w)) return false;
       return t.ammo[w] !== 0;
     }
     _crateKind(live){
@@ -1672,7 +1677,7 @@
         if (a.a === 'select') {
           if (!T.charging && !T.shots && cat.state !== 'jet' && typeof a.w === 'string' && Object.prototype.hasOwnProperty.call(W, a.w) && T.phase !== 'retreat') {
             if (this._canUse(T.team, a.w)) { if (a.w !== T.weapon) delete T.jetReady; T.weapon = a.w; T.target = null; if (a.w !== 'skip') team.lastWeapon = a.w; }
-            else if (mintSpent(this,T.team,a.w)) this.emit({ e: 'msg', text: MINT_SPENT });
+            else if (spentText(this,T.team,a.w)) this.emit({ e: 'msg', text: spentText(this,T.team,a.w) });
             else if (T.round < CT.unlockRound(this,a.w)) this.emit({ e: 'msg', text: `${W[a.w].name} gibt es ab Runde ${CT.unlockRound(this,a.w)}.` });
           }
           continue;
@@ -1686,7 +1691,7 @@
         switch (a.a) {
           case 'target': {
             const info = W[T.weapon];
-            if (canFire && T.phase === 'aim' && mintSpent(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: MINT_SPENT }); break; }
+            if (canFire && T.phase === 'aim' && spentText(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: spentText(this,T.team,T.weapon) }); break; }
             if (!canFire || T.phase !== 'aim' || T.charging || !(info.needsTarget || info.kind === 'target') || !this._canUse(T.team,T.weapon)) break;
             if (info.kind === 'target' && this._lastFireT === this.time) break;
             const tx = +a.x, ty = +a.y, tz = +a.z;
@@ -1724,7 +1729,7 @@
             break;
           case 'fireDown': {
             if (!canFire || T.phase !== 'aim' || this._lastFireT === this.time || cat.state === 'jet' || T.charging || cat.digT > 0) break;
-            if (!(T.shots === 1 && T.weapon === 'clawShotgun') && !this._ropeChain(cat) && !this._canUse(T.team, T.weapon)) { this._fail(mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!'); break; }
+            if (!(T.shots === 1 && T.weapon === 'clawShotgun') && !this._ropeChain(cat) && !this._canUse(T.team, T.weapon)) { this._fail(spentText(this,T.team,T.weapon) || 'Keine Munition!'); break; }
             const info = W[T.weapon];
             if (info.kind === 'target') { this._fail('Wähle ein Ziel auf der Karte.'); break; }
             if (info.needsTarget && !T.target) { this._fail('Setze zuerst den Laserpunkt auf der Karte.'); break; }
@@ -2971,7 +2976,7 @@
           ...(c.ropeHooks?[c.ropeHooks,c.rope?r1(c.ropeLen):0]:[])]),
         objs: this.objs.map((o) => [o.id, Sim.KINDS.indexOf(o.kind), o.type, r1(o.x), r1(o.y), r1(o.z), r2(o.yaw || 0), r2(o.pitch || 0), r2(o.spin || 0), o.team === undefined ? -1 : o.team, timer(o), o.trig ? 1 : 0, o.landed ? 1 : 0, r1(o.vx || 0), r1(o.vy || 0), r1(o.vz || 0), o.type==='tomcatAce' && CT.aceArmed(o,this.catById(o.owner)) ? 1 : 0]),
         turn: { phase: T.phase, firstTeam:T.firstTeam, rotation:this.teams.map(t=>t.next),
-          tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, mintRound: this.activeCat()?.mintRound ?? 0 },
+          tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },
         ammo: this.teams.map((t) => t.ammo),
         // A disconnected player's teams may now be CPU-controlled, even for late joiners.
         cpu: this.teams.map((t) => t.cpu),
@@ -3509,7 +3514,7 @@
       this.objs = next;
       Object.assign(this.turn, s.turn);
       const active=this.activeCat();
-      if(active)active.mintRound=s.turn.mintRound;
+      if(active)Object.assign(active,{mintRound:s.turn.mintRound,swapRound:s.turn.swapRound});
       s.ammo.forEach((a, i) => { if (this.teams[i]) this.teams[i].ammo = a; });
       s.cpu?.forEach((level,i)=>{
         const t=this.teams[i]; if(!t)return;

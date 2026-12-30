@@ -11,7 +11,7 @@ test('localizing one four-team frame does not change the simulation or the other
   const init={level:'hirnsdorf',seed:88,players:4,catsPerTeam:4,bots:0,voice:'off',teams:[{name:'Rot'}]};
   const raw=host.frame({init,quality:'low',steps:0,inputs:[],width:1920,height:1080});
   assert.equal(raw.cats.length,16);
-  assert.equal(raw.arsenal.length,50);
+  assert.equal(raw.arsenal.length,57);
   const original=JSON.stringify(raw);
   const en=localView(raw,true,false,host.uiTeamLabels);
   assert.deepEqual(en.teams.map(t=>t.name),['Rot','Blue','Green','Yellow']);

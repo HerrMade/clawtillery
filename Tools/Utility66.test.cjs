@@ -81,6 +81,7 @@ const UNUSED = {
   magnet: 'unsuitable: pulls hostile rockets towards everyone around the marked point',
   zoomies: 'unsuitable: paths are walked before the shot and timed for the normal pace',
   flap: 'unsuitable: the gate stays open for rivals as well',
+  swap: 'unsuitable: only pays off with a plan for both places at once',
   yarnSwing: 'unsuitable: there is no flight preview for a rope as there is for jumps and the jetpack',
   plank: 'unsuitable: needs a building site and can block the own line of fire',
   scratchDig: 'unsuitable: ends the turn without an attack',

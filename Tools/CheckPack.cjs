@@ -41,11 +41,11 @@ for(const id of tracks){
  assert.ok(!/^(RIFF|RIFX|RF64|FORM|OggS|fLaC|ID3)/.test(pcm.toString('latin1',0,4)),id+'.pcm has a file header, raw samples expected');
  assert.ok(pcm.some(b=>b!==0),id+'.pcm contains only silence');
 }
-const arts=[...tracks.map(id=>id==='menu'?'crest':id),'hirnsdorf','graz','schloss','weedshop','casa','hdorf','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'],showcase=path.join(root,'Showcase'),artBytes=1024*256*4,atlasSide=2048;
+const arts=[...tracks.map(id=>id==='menu'?'crest':id),'hirnsdorf','graz','schloss','weedshop','casa','hdorf','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'],showcase=path.join(root,'Showcase'),artBytes=1024*256*4,atlasSide=2048,atlasTall=2304;
 const shown=fs.readdirSync(showcase).sort();
 assert.deepEqual(shown,arts.map(id=>id+'.bgra').sort(),'runtime/Showcase must hold exactly the '+arts.length+' named art files, found '+shown.join(', '));
 for(const id of arts){
- const bytes=id==='arsenal'?atlasSide*atlasSide*4:id==='helm'?2048*1024*4:artBytes;
+ const bytes=id==='arsenal'?atlasSide*atlasTall*4:id==='helm'?2048*1024*4:artBytes;
  assert.equal(fs.statSync(path.join(showcase,id+'.bgra')).size,bytes,id+'.bgra must hold exactly '+bytes+' bytes of raw BGRA8');
 }
 const effects=['launch','cannon','scatter','rapid','throw','swing','jet','beam','blast','heavy','splash','bounce','pickup','jump','land','crack'];
@@ -66,7 +66,7 @@ try{
  assert.equal(f.cats.length,16);assert.equal(f.teams.length,4);assert.ok(f.assets.length>10);
  for(const id of f.assets)assert.equal(fs.statSync(path.join(cache,id+'.ctm')).size%108,0);
  const {CT}=globalThis;
- assert.equal(CT.WEAPON_ORDER.length,50,'arsenal.bgra is laid out for exactly 50 weapons');
+ assert.equal(CT.WEAPON_ORDER.length,57,'arsenal.bgra is laid out for exactly 57 weapons');
  const helm=fs.readFileSync(path.join(showcase,'helm.bgra'));
  for(let i=0;i<127;i++){
   let high=0,low=255;
@@ -90,7 +90,7 @@ try{
   const icon=alphaRange(i%8*256,Math.floor(i/8)*256,256);
   assert.ok(icon.high>0,'arsenal.bgra icon '+i+' ('+id+') is empty');
   assert.ok(icon.low<icon.high,'arsenal.bgra icon '+i+' ('+id+') is a solid block');
-  const sprite=alphaRange(i%25*80,1792+Math.floor(i/25)*80,80);
+  const sprite=alphaRange(i%25*80,2048+Math.floor(i/25)*80,80);
   assert.ok(sprite.high>0,'arsenal.bgra sprite '+i+' ('+id+') is empty');
  });
  const preview=answer({ticket:7,seed:2,color:[.9,.3,.2],look:[0,0,0,4,0,1,0,0]});

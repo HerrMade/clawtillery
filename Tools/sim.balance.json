@@ -511,5 +511,77 @@
   {
     "find": "          cfg.mission==null && !cfg.layout)this._saferStart(chosen,pts);",
     "replace": "          cfg.mission==null && !cfg.layout)this._saferStart(chosen,pts);\n      if(cfg.catsPerTeam>1 && chosen.length===need && (cfg.mode||'classic')==='classic' &&\n          cfg.mission==null && !cfg.layout)chosen.splice(0,need,...this._fairStart(chosen));"
+  },
+  {
+    "find": "'trojan','hoover','mintMist','wool','dot']}",
+    "replace": "'trojan','mintMist','wool','dot']}"
+  },
+  {
+    "find": "'zoomies','hideBox','flap']}",
+    "replace": "'zoomies','hideBox','flap','swap']}"
+  },
+  {
+    "find": "'tsunami','meteorStorm','life']}",
+    "replace": "'tsunami','meteorStorm','life','ufo','luckyCat','disco','hoover']}"
+  },
+  {
+    "find": "hideBox:2,life:1};",
+    "replace": "hideBox:2,life:1,ufo:2,disco:2,luckyCat:1,swap:2};"
+  },
+  {
+    "find": "    const stock=cfg.mission>0 && scheme===SCHEMES.standard ? base : scheme.ammo;",
+    "replace": "    // The missions were tuned before the saucer landed and keep their old supplies.\n    const kit=scheme===SCHEMES.standard ? base : scheme.ammo;\n    const stock=cfg.mission>0 ? {...kit,ufo:0,disco:0,luckyCat:0,swap:0} : scheme.ammo;"
+  },
+  {
+    "find": "  CT.freeHooks=cat=>",
+    "replace": "  const SWAP_SPENT='Nur ein Platztausch pro Zug.';\n  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap' && team===s.turn.team &&\n    s.activeCat()?.swapRound===s.turn.round?SWAP_SPENT:'';\n  CT.freeHooks=cat=>"
+  },
+  {
+    "find": "      if (mintSpent(this,team,w)) return false;",
+    "replace": "      if (spentText(this,team,w)) return false;"
+  },
+  {
+    "find": "            else if (mintSpent(this,T.team,a.w)) this.emit({ e: 'msg', text: MINT_SPENT });",
+    "replace": "            else if (spentText(this,T.team,a.w)) this.emit({ e: 'msg', text: spentText(this,T.team,a.w) });"
+  },
+  {
+    "find": "mintSpent(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: MINT_SPENT }); break; }",
+    "replace": "spentText(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: spentText(this,T.team,T.weapon) }); break; }"
+  },
+  {
+    "find": "this._fail(mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!')",
+    "replace": "this._fail(spentText(this,T.team,T.weapon) || 'Keine Munition!')"
+  },
+  {
+    "find": "mintRound: this.activeCat()?.mintRound ?? 0 },",
+    "replace": "mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },"
+  },
+  {
+    "find": "      if(active)active.mintRound=s.turn.mintRound;",
+    "replace": "      if(active)Object.assign(active,{mintRound:s.turn.mintRound,swapRound:s.turn.swapRound});"
+  },
+  {
+    "find": "'luckyCat','disco','hoover']}",
+    "replace": "'luckyCat','disco','hoover','purrwave','mamaHam']}"
+  },
+  {
+    "find": "luckyCat:1,swap:2};",
+    "replace": "luckyCat:1,swap:2,purrwave:1,mamaHam:1};"
+  },
+  {
+    "find": "luckyCat:0,swap:0} : scheme.ammo;",
+    "replace": "luckyCat:0,swap:0,purrwave:0,mamaHam:0} : scheme.ammo;"
+  },
+  {
+    "find": "'purrwave','mamaHam']}",
+    "replace": "'purrwave','mamaHam','midnight']}"
+  },
+  {
+    "find": "purrwave:1,mamaHam:1};",
+    "replace": "purrwave:1,mamaHam:1,midnight:1};"
+  },
+  {
+    "find": "purrwave:0,mamaHam:0} : scheme.ammo;",
+    "replace": "purrwave:0,mamaHam:0,midnight:0} : scheme.ammo;"
   }
 ]

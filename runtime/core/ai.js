@@ -1723,6 +1723,16 @@
       // lane with shell one is useful but is not scored as a hit on the rival.
       for (const t of targets) {
         const dx=t.x-ox,dy=t.y-oy,dz=t.z-oz,d=Math.hypot(dx,dy,dz);
+        if(can('purrwave')&&t.c&&d>70&&d<380&&Math.abs(dy)<d*.7){
+          const {purr}=CT.Arsenal,beam={x:ox,y:oy,z:oz,dx:dx/d,dy:dy/d,dz:dz/d},flat=Math.hypot(dx,dz);
+          const sea=(x,z)=>CT.Levels.surfaceAt(sim,x,z)<=sim.turn.waterLevel;
+          const caught=sim.cats.filter(v=>v.alive&&v!==cat&&purr.caught(beam,v,purr.range));
+          // The recoil must not end in the sea, and no friend may stand in the way.
+          const safe=[40,80,120].every(n=>!sea(cat.x-dx/flat*n,cat.z-dz/flat*n));
+          if(safe&&caught.length&&!caught.some(v=>this._ally(v.team,cat.team)))consider({yaw:Math.atan2(dz,dx),pitch:Math.asin(dy/d),
+            power:1,tid:t.c.id,tpos:[t.x,t.y,t.z],boom:[t.x,t.y,t.z],weapon:'purrwave',miss:0,
+            score:caught.reduce((sum,v)=>sum+this._value(ctx,v,sea(v.x+dx/flat*130,v.z+dz/flat*130),purr.damage),0)-6});
+        }
         const rifle=can('sniper');
         if(d>(rifle?2700:this._reach(520))||d<1)continue;
         const dir=[dx/d,dy/d,dz/d],hit=CT.shotTrace(sim,cat,dir,rifle?2700:1062);
@@ -1804,6 +1814,44 @@
             Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);
           if(!line.some(v=>this._ally(v.team,cat.team)))
             consider({...goal,weapon:'royalClaw',target:goal.boom,score:55+Math.max(0,line.length-1)*32});
+        }
+        if(can('midnight')&&!CT.Arsenal.midnight.awake(sim)){
+          const near=(v,r)=>Math.hypot(v.x-t.x,v.z-t.z)<r;
+          // Rivals will run, so only a crowd is worth the wait. Friends stay well away.
+          if(!sim.cats.some(v=>v.alive&&this._ally(v.team,cat.team)&&near(v,190))){
+            const crowd=sim.cats.filter(v=>v.alive&&near(v,95)).length;
+            consider({...goal,weapon:'midnight',target:goal.boom,score:22*crowd});
+          }
+        }
+        if(can('mamaHam')){
+          const {mama}=CT.Arsenal,mark={x:t.x,y:t.y-10,z:t.z};
+          let score=0;
+          for(const [v,n] of mama.plan(sim,mark,Math.cos(yaw),Math.sin(yaw)))
+            score+=this._ally(v.team,cat.team)?n*mama.heal*.5:Math.min(v.hp,n*mama.damage)+(v.hp<=n*mama.damage?29:0);
+          if(score>0)consider({...goal,weapon:'mamaHam',target:goal.boom,score:score+mama.slipper-4});
+        }
+        if(can('ufo')||can('disco')||can('luckyCat')){
+          const {abduction,disco,lucky}=CT.Arsenal,dx=Math.cos(yaw),dz=Math.sin(yaw),mark={x:t.x,y:t.y-10,z:t.z};
+          // Never risk a friend or the own cat. Then every victim counts with its fall or its bath.
+          const worth=(cats,wet,damage)=>!cats.length||cats.some(v=>this._ally(v.team,cat.team))?0:
+            cats.reduce((sum,v)=>sum+this._value(ctx,v,wet(v),damage),0);
+          if(can('ufo')){
+            const haul=abduction.plan(sim,mark,dx,dz);
+            const score=worth(haul.cats,()=>haul.wet,haul.damage);
+            if(score>0)consider({...goal,weapon:'ufo',target:goal.boom,score:score-4});
+          }
+          if(can('disco')&&d>disco.radius*.4){
+            const wet=v=>disco.ends(v,mark,dx,dz).some(q=>CT.Levels.surfaceAt(sim,q.x,q.z)<=sim.turn.waterLevel);
+            const score=worth(disco.dancers(sim,mark,cat.id),wet,disco.damage);
+            if(score>0)consider({...goal,weapon:'disco',target:goal.boom,score:score-3});
+          }
+          const top=sim.terrain.topAt(t.x,t.z);
+          if(can('luckyCat')&&d>125&&Math.abs(top-t.y)<26){
+            const hit=this._evalBoom(ctx,t.x,top,t.z,lucky.radius+20,lucky.damage+10);
+            // On thin ground the shaft opens the way to the sea.
+            if(!hit.loss&&hit.gain>0)consider({...goal,weapon:'luckyCat',target:goal.boom,
+              score:hit.gain+(top<sim.turn.waterLevel+lucky.radius*lucky.stomps?14:2)});
+          }
         }
         if(can('thunder')&&CT.Arsenal){
           const path=CT.Arsenal.lightning(sim,t);
