@@ -1,4 +1,5 @@
 'use strict';
+const fs=require('node:fs'),path=require('node:path');
 const test=require('node:test'),assert=require('node:assert/strict');
 const translate=require('../runtime/UiEvents.cjs');
 
@@ -238,4 +239,29 @@ test('local errors and the update check',()=>{
     'Not enough space next to the game folder. 900 MB needed, 12 MB free.');
   assert.equal(translate({error:'Zu wenig Platz im Windows-Ordner Temp. Nötig sind 90 MB, frei sind 12 MB.'}).error,
     'Not enough space in the Windows Temp folder. 90 MB needed, 12 MB free.');
+});
+
+// The texts are read from Release.cjs itself, so a new cause cannot reach an English player untranslated.
+test('an update from the host speaks English, from the first check to a failed attempt',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../runtime/Release.cjs'),'utf8'),{GuestUpdate}=require('../runtime/Release.cjs');
+  const german=/[äöüß]|\b(Die|Das|Der|Ein|Eine|Bitte|nicht|wird|werden|Laufwerk)\b/,check=text=>{
+    const english=net(text).message;
+    assert.doesNotMatch(english,german,text);
+    assert.ok(english.length<=160,`${english.length} characters, the game shows 160: ${english}`);
+  };
+  const causes=[...source.matchAll(/(?:new Hint\(|\?|:)\s*'([^'\n]+\.)'/g)].map(m=>m[1])
+    .filter(text=>source.includes(`Hint('${text}'`)||/^(Das Angebot|Das Laufwerk|Seit 90|Windows verweigert|Ein anderes|Eine Datei)/.test(text));
+  assert.ok(causes.length>=10,`${causes.length} causes found`);
+  causes.push('Die Verbindung zum Gastgeber wurde unterbrochen.','Zu wenig Platz neben dem Spielordner. Nötig sind 900 MB, frei sind 12 MB.');
+  for(const text of causes) {
+    let failed;
+    GuestUpdate.prototype.problem.call({fail:x=>{failed=x;}},{code:'none'});
+    check(failed.replace('Eine Datei ist unvollständig oder beschädigt.',()=>text));
+    check(`Letzter Versuch: ${text.slice(0,97)} Eine neuere Spielversion ist verfügbar.`);
+  }
+  const status=(state,work)=>GuestUpdate.prototype.status.call({state,work,local:{},remote:{}}).message;
+  for(const state of ['check','offer','loading','ready','restart'])check(status(state));
+  const works=[...source.matchAll(/this\.track\('([^']+)'/g)].map(m=>m[1]);
+  assert.equal(works.length,3);
+  for(const text of works)check(status('loading',{text,total:8,done:3}));
 });
