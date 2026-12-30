@@ -2,6 +2,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {Host}=require('../runtime/Host.cjs'),{CT}=globalThis;
+// These scenes were recorded before teams traded their start sites (FairStart.test.cjs).
+globalThis.CT.Sim.prototype._fairStart=sites=>sites;
 // Reproduced at 5 ticks per displayed frame after the grenade. The aquarium glass
 // entered the frame at landing + the first two frames of the next turn.
 test('aquarium 476: sight of the victim through landing and into the next turn',t=>{

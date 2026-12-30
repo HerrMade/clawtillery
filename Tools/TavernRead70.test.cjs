@@ -30,6 +30,8 @@ Module._load=function(request,...rest) {
   return load.call(this,request,...rest);
 };
 const {Host,encodeLine}=require('../runtime/Host.cjs'),{Online}=require('../runtime/Online.cjs');
+// These scenes were recorded before teams traded their start sites (FairStart.test.cjs).
+globalThis.CT.Sim.prototype._fairStart=sites=>sites;
 Module._load=load;
 const {CT}=globalThis;
 

@@ -6,6 +6,8 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs'),{Scene}=require('../runtime/Scene.cjs');
+// These scenes were recorded before teams traded their start sites (FairStart.test.cjs).
+globalThis.CT.Sim.prototype._fairStart=sites=>sites;
 const TICK=1/60,RATES=[30,60,120],FLOOR=200,SIZE={width:1280,height:720},FIRE='LeftMouseButton';
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
