@@ -212,3 +212,17 @@ test('a rival drowns and the winner is hurt in the last moment: the eyes open ag
   assert.ok(face.eyes&&!face.crosses,'the winner celebrates with crossed eyes');
   if(core.crosses)assert.ok(face.fold<core.fold-.5,'the ears stay pinned');
 });
+
+// A dark X with a light rim looked like a military cross as soon as the hit cat was tilted. Squeezed eyes, > <,
+// close towards the nose and open outwards, so no angle turns them into one.
+test('the eyes of a hit cat are squeezed shut and never form a cross',t=>{
+  const {host}=duel(t),{nodes}=host.scene.view.cats.get(host.match.sim.cats[0].id);
+  for(const [side,s] of [['L',1],['R',-1]]) {
+    const {data}=nodes['xEye'+side].mesh,points=[];
+    for(let i=0;i<data.length;i+=9)points.push([s*data[i],Math.abs(data[i+1])]);
+    const nose=points.filter(p=>p[0]<-1.5),ear=points.filter(p=>p[0]>1.5);
+    assert.ok(nose.length&&ear.length,`eye ${side} has two ends`);
+    const tip=Math.max(...nose.map(p=>p[1])),gap=Math.min(...ear.map(p=>p[1]));
+    assert.ok(tip<gap,`eye ${side}: strokes meet at the nose within ${tip.toFixed(2)}, open from ${gap.toFixed(2)}`);
+  }
+});
