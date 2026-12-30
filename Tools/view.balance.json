@@ -375,5 +375,9 @@
   {
     "find": "        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02) {\n        const u=(t-this.returnAt)/1.02;\n",
     "replace": "        this.descent={rig,u:0,focus:this.focus.slice(),from:orbit(pivot,this.eye)};\n      if(mode==='follow' && !ui.myTurn && time(t,this.returnAt)<1.02 && !(this.returnAt<this.turnTime)) {\n        const u=(t-this.returnAt)/1.02;\n"
+  },
+  {
+    "find": "        const mapZoom=clamp(ui.mapZoom || 1,.54,1.6);\n",
+    "replace": "        // One notch of the wheel changes the height by an eighth. Glide there, a map just opened starts at its zoom.\n        const wanted=clamp(ui.mapZoom || 1,.54,1.6);\n        const mapZoom=this.mapZoom=this.mode==='target' && this.mapZoom ? lerp(this.mapZoom,wanted,approach(15,dt)) : wanted;\n"
   }
 ]

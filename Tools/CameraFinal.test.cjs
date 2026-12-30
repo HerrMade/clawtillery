@@ -727,3 +727,25 @@ test('the calm camera cuts to the next cat, where the normal one flies across th
  assert.ok(normal>=40,'the normal camera no longer flies, so this test shows nothing');
  assert.ok(calm<=8,`the calm camera races for ${calm} pictures`);
 });
+
+// A notch of the wheel used to move the lens over the map by an eighth of its height within one picture.
+test('the map glides to its new zoom and opens at it at once',t=>{
+ for(const hz of RATES) {
+  const {h,frame}=world(t),high=(...a)=>frame(beat(hz)[0],...a).camera.pos[1];
+  for(let i=0;i<90&&h.match.sim.turn.phase!=='aim';i++)frame(2);
+  const open=high([down('E')]),turn=(wheel,n)=>{const y=[];for(let i=0;i<n;i++)y.push(high(i?[]:[{wheel}]));return y;};
+  assert.equal(h.match.ui.targetMode,true);
+  assert.ok(Math.abs(high()-open)<.01,`${hz} Hz: the map is still moving after it opened`);
+  let last=open;
+  for(const wheel of [1,1,-1]) {
+   const y=turn(wheel,hz),way=y.at(-1)-last,steps=y.map((v,i)=>v-(i?y[i-1]:last));
+   assert.ok(Math.abs(way)>100&&Math.sign(way)===-wheel,`${hz} Hz: a notch moved the lens by ${way}`);
+   assert.ok(steps.every(d=>d*way>=0),`${hz} Hz: the lens went back`);
+   assert.ok(Math.max(...steps.map(Math.abs))<(hz===30?.45:.3)*Math.abs(way),`${hz} Hz: ${Math.max(...steps.map(Math.abs))} of ${way} in one picture`);
+   assert.ok(Math.abs(y[Math.round(.3*Math.min(hz,60))]-y.at(-1))<.02*Math.abs(way),`${hz} Hz: not there after .3 s`);
+   last=y.at(-1);
+  }
+  frame(1,[{key:'E',down:false}]);frame(1,[down('E')]);
+  assert.ok(Math.abs(high()-open)<.01,`${hz} Hz: a map opened again starts at its own zoom`);
+ }
+});
