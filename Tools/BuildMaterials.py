@@ -940,7 +940,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 # lawn, worn flagstones on the plain floors of the abbey. Weave picks those hues, otherwise it lies on bare brown.
                 brown = gap(red, green, 6, -2.1)
                 woven = binary('Max', gap(green, red, 6, -2), cloth, -1200)
-                other = mul(blend(brown, woven, param('Weave', 0)), param('Second', 0))
+                other = blend(brown, woven, param('Weave', 0))
+                other = sat(add(other, mul(add(other, number(-1)), param('Firm', 0))))
+                other = mul(other, param('Second', 0))
                 span = param('UnderTile', 1 / 104)
                 shelf_top = mul(plan, span, -2100)
                 # Height runs across the picture, so planks lie level along a hull.
@@ -1049,7 +1051,10 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 worn = blend(worn, polish, mul(hard, number(.75)))
                 worn = blend(worn, number(.3), sat(add(mul(glint, number(.6)), mul(wet, number(.65)))))
                 worn = blend(blend(worn, number(.06), pool), number(.74), drift)
-                shine = add(mul(sat(mul(height, number(.9))), param('Gloss', .3)), mul(glint, number(.2)))
+                # Cloth and leaves stay matt. Under a low sun the varnish of the planks bleached the teal tablecloths to sand.
+                gleam = mul(hard, invert(mul(other, param('Weave', 0))))
+                gleam = mul(param('Gloss', .3), blend(number(.2), number(1), gleam))
+                shine = add(mul(sat(mul(height, number(.9))), gleam), mul(glint, number(.2)))
                 output(param('Metal', 0), 'METALLIC')
                 output(sat(add(mul(height, number(.55)), number(.5))), 'AMBIENT_OCCLUSION')
 

@@ -1044,6 +1044,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("aquarium"),TEXT("Reef"),66.f,.9f,.5f,.78f,.3f,.4f,0.f,0.f},
         {TEXT("orbit"),TEXT("Alloy"),168.f,.7f,.85f,.6f,.04f,.5f,.3f,0.f},
         {TEXT("winter"),TEXT("Frost"),88.f,.6f,.85f,.8f,.35f,.45f,0.f,1.f},
+        {TEXT("market"),TEXT("Enamel"),128.f,.5f,.6f,.6f,.06f,.45f,0.f,0.f},
     };
     const FSkin* Own=nullptr;
     for (const FSkin& Row:Skins) if (Venue.Contains(Row.Site)) { Own=&Row; break; }
@@ -1063,7 +1064,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
             Paint->SetTextureParameterValue(TEXT("Form"),Form);
     };
     // Second ground, see BuildMaterials.py. Beds: how clearly the layers of a cut show.
-    struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds; };
+    // Firm: above 0 only clear hues get it, so close neighbours do not end up as a mix of both.
+    struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds, Firm=0.f; };
     static const FUnder Unders[]=
     {
         {TEXT("hirnsdorf"),TEXT("Timber"),139.f,0.f,.25f},
@@ -1073,6 +1075,12 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
+        // A supermarket: shelves and counters of planks, tiles on everything painted.
+        {TEXT("market"),TEXT("Timber"),139.f,0.f,0.f},
+        // Wooden table and floor between knitted cushions. The mustard ones stay knitted.
+        {TEXT("lounge"),TEXT("Timber"),139.f,0.f,0.f,2.f},
+        // Tablecloths and seats of the harbour pub.
+        {TEXT("tavern"),TEXT("Felt"),60.f,1.f,0.f},
     };
     const FUnder* Under=nullptr;
     for (const FUnder& Row:Unders) if (Venue.Contains(Row.Site)) { Under=&Row; break; }
@@ -1091,6 +1099,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         Set(TEXT("UnderTile"),1.f/Under->Width);
         Set(TEXT("Weave"),Under->Weave);
         Set(TEXT("Beds"),Under->Beds);
+        Set(TEXT("Firm"),Under->Firm);
     }
     Set(TEXT("Second"),bUnder ? 1.f : 0.f);
     Set(TEXT("Cover"),Own ? 1.f : 0.f);
