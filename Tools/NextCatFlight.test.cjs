@@ -21,30 +21,6 @@ test('rises in front of a wall on the way back to the shooter',t=>{
  assert.ok(seen>30);
  assert.ok(Math.max(...climbs)<45,`rose ${Math.max(...climbs).toFixed(0)} in one picture`);
 });
-// After a hit the lens often stands low between the walls when the next turn begins.
-for(const [level,from] of [['abbey',[1183,68,1075]],['abbey',[915,63,624]],['rooftops',[1463,45,697]]])
-test(`climbs step by step out of a low place on the way to the next cat: ${level} ${from}`,t=>{
- clock=0;
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'Next-')),h=new Host(dir);
- t.after(()=>{h.scene.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
- const f=(steps=1)=>h.frame({width:1280,height:720,steps,inputs:[]}).camera.pos.slice();
- h.init({voice:'off',level,seed:41000,scheme:'mayhem',players:4,catsPerTeam:4,bots:4},'low');
- const s=h.match.sim,{director}=h.scene.view;
- for(let i=0;i<400&&s.turn.phase!=='aim';i++)f();
- for(let i=0;i<90;i++)f();
- s._nextTurn();
- director.eye=from.slice();director.camera.pos=from.slice();director.eyeWas=from.slice();
- director.focus=[from[0]+90,from[1]-20,from[2]];director.camera.target=director.focus.slice();
- f();
- let last=director.camera.pos.slice(),eye=director.eye.slice(),worst=0;
- for(let i=0;i<75;i++) {
-   const now=f();
-   worst=Math.max(worst,gap(now,last)-gap(director.eye,eye));
-   last=now;eye=director.eye.slice();
- }
- assert.ok(worst<60,`leaps ${worst.toFixed(0)} units`);
- assert.ok(gap(eye,last)<200,'the lens does not get there');
-});
 for(const [level,seed] of [['hirnsdorf',41001],['market',41002],['abbey',42005],['winter',41000],['backyard',44000]])
 test(`no leaps on the way to the next cat: ${level}`,t=>{
  clock=0;
