@@ -7,13 +7,14 @@ function trimSet(view){
   // Heights and hits of the field, asked and answered on the plan.
   const top=(x,z)=>{if(!wide)return terrain.topAt(x,z);const [X,,Z]=wide.point([x,0,z]);return wide.Y.from(terrain.topAt(X,Z));};
   const solid=(x,y,z)=>terrain.solid(...(wide?wide.point([x,y,z]):[x,y,z]));
-  function piece(x,y,z,draw){
+  // lit pieces shine a little by themselves, like the lamplight of the dioramas.
+  function piece(x,y,z,draw,lit=false){
     const plan=[x,y,z];
     const pin=held||wide&&wide.pin();
     if(wide)[x,y,z]=wide.point(plan,pin);
-    const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130);
+    const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130)+(lit?':lit':'');
     let batch=batches.get(key);
-    if(!batch){batch={b:new Builder(),parts:[]};batches.set(key,batch);}
+    if(!batch){batch={b:new Builder(),parts:[],lit};batches.set(key,batch);}
     const b=batch.b,from=b.v.length;
     draw(atelier(b));
     if(b.v.length===from)return;
@@ -27,7 +28,8 @@ function trimSet(view){
     for(const batch of batches.values()){
       const mesh=batch.b.build();
       batch.original=mesh.data;
-      const node=new CT3D.Node('exterior trim',mesh);
+      const node=new CT3D.Node(batch.lit?'lamplight':'exterior trim',mesh);
+      if(batch.lit){node.emissive=.48;node.castShadow=false;}
       root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
     }
     let seen=-1;

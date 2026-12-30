@@ -144,3 +144,21 @@ test(level+': approach the first cat under cover, seed '+seed,t=>{
   }
   assert.fail('opening flight did not finish');
 });
+for(const level of ['b54','tankstelle'])test(level+': fish keep to the brook, leaves fall from standing trees, Low has neither',t=>{
+  const {Host}=require('../runtime/Host.cjs'),fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-fish-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const load=quality=>{const h=new Host(dir);h.init({voice:'off',level,seed:11,players:2,catsPerTeam:1,crateRate:0},quality);return h.scene.view;};
+  assert.equal(load('low').courtyard.movers,undefined);
+  const view=load('ultra'),{movers,refresh}=view.courtyard,{terrain}=view.state,water=view.state.level.waterLevel,seen=new Set();
+  const named=name=>movers.children.filter(n=>n.name===name);
+  assert.ok(named('trout').length===8&&named('falling leaf').length>4);
+  for(let i=0;i<240;i++){
+    view.clock=i*1.3;refresh();
+    for(const n of movers.children)if(n.visible){
+      seen.add(n);
+      assert.ok(n.pos.every(Number.isFinite)&&!terrain.solid(...n.pos),n.name+' inside the ground');
+      if(n.name==='trout')assert.ok(n.pos[1]<water+20&&n.pos[0]>0&&n.pos[0]<terrain.W,'trout on land');
+    }
+  }
+  assert.ok(seen.size>=movers.children.length*.8,seen.size+' of '+movers.children.length+' ever show');
+});
