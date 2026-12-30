@@ -59,9 +59,9 @@ Clicking the map preview moves on to the next map. The arrows on it go
 back and forward. "Free Play" starts the match right away.
 Arrow up and down select a row, arrow left and right change the value.
 WASD works too. You can choose the map, ruleset, teams, cats per team,
-bots, bot difficulty and crates per round. Bots always take the last
-slots. Enter jumps to the Free Play row, and pressing Enter again starts
-the match. Esc or F2 closes the setup and the match then continues.
+bots, bot difficulty, crates per round and, in "Crate Craze", the rare
+crates. Bots always take the last slots. Enter jumps to the Free Play row,
+and pressing Enter again starts the match. Esc or F2 closes the setup and the match then continues.
 If it was paused before, it stays paused. A charged weapon does not fire
 when this happens, and the charge is lost.
 
@@ -75,6 +75,12 @@ Press R or click "Quick Round" to choose 60 HP and 30 seconds per turn.
 From round 7 the water rises faster. "Crate Chaos" leaves you a small
 stock and, on automatic, brings four crates per round from the second
 round. A crate count you set yourself always takes priority.
+In "Crate Craze" you only have the Yarn Rocket and the Paw Nudge. Everything
+else is in crates. Two are there from the start, and after every turn
+usually one or two more drop, sometimes none. Crates nobody fetches
+disappear after four rounds. Now and then a Lucky Cat Crate drops, white
+with cat ears and a pink glow. It always holds something good. "Rare Crates"
+turns it off, and online the host decides.
 
 The Tab
 Choose the Harbor Pub and turn on "The Tab". This works in local free play

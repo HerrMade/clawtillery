@@ -604,9 +604,40 @@ function regionArt(id,u){
       }
     }
   }
+  // What stands next to the main road in Hirnsdorf, drawn close behind the wall.
+  function neighbours(){
+    const y=H-20,house=(x,z,w,h,d,col,roof,ridge=62)=>{m.box(x,y+h/2,z,w,h,d,'plaster:'+col);peaked(x,y+h,z,w,ridge,d,'plaster:'+col,roof);for(let i=0;i<Math.floor(w/70);i++)panes(x-w/2+45+i*70,y+h*.55,z+d/2+2,26,38,i%3?null:lamp);};
+    if(side===0){
+      // Kindergarten with swings, and the workshop for farm machines.
+      house(-420,-290,300,120,120,'f6ead2',tile,74);
+      for(const x of [-190,-120]){for(const s of pair)m.wire([[x+s*26,y,-210],[x,y+92,-222],[x+s*26,y,-234]],3.4,s>0?'d9483a':'e6b434');}
+      m.wire([[-190,y+92,-222],[-120,y+92,-222]],3.4,'3f7fb0');for(const x of [-172,-138]){for(const s of pair)m.wire([[x+s*7,y+92,-222],[x+s*7,y+36,-222]],.9,wood);m.box(x,y+35,-222,18,3,9,'d9483a');}
+      m.box(300,y+82,-330,430,164,150,'plaster:dfe3e2');m.box(300,y+170,-330,446,14,166,'50565f');for(let i=0;i<4;i++)m.box(150+i*100,y+58,-253,76,104,4,i&1?'8fa3ad':'a5b6bd');
+    }
+    if(side===1){
+      // White window factory with a long glass front and three flags.
+      m.box(-300,y+100,-300,520,200,170,'plaster:f7f8f7');m.box(-300,y+206,-300,532,12,182,'c9d0d3');m.box(40,y+70,-320,170,140,150,'plaster:eef1f1');
+      for(let i=0;i<6;i++){panes(-510+i*84,y+142,-213,70,54,null);m.box(-510+i*84,y+58,-213,60,66,3,'5a6f7a');}
+      m.box(-300,y+186,-211,210,22,5,'2c4f86');
+      for(let i=0;i<3;i++){const x=-520+i*130;post(x,y,-196,250,4,'d5dadd');for(let k=0;k<5;k++)m.box(x+10+k*15,y+232-k*k*1.2,-196+5*sin(k*1.4+i),15.5,34,2,['c23a30','f4f4f0','2c4f86'][i]);}
+      m.box(-60,y+34,-218,96,46,40,'f4f5f4');m.box(4,y+26,-218,34,30,40,'f4f5f4');m.box(8,y+36,-197,20,14,2,'33505e');for(const x of [-86,2])m.pot(x,y+12,-196,12,12,6,'20242a',12,[PI/2,0,0]);
+    }
+    if(side===2){
+      // More farms along the lanes, then Christmas trees in rows.
+      house(330,-280,270,104,110,'efe2c4','roof:8d4a35',76);house(-60,-330,210,112,120,'f4efe2',tile,70);
+      for(let i=0;i<14;i++)for(let k=0;k<3;k++)m.pot(-690+i*36,y+4,-210-k*42,15,1,40+8*rand(i+k*9),i+k&1?'3f6b3a':'4c7a42',7);
+    }
+    if(side===3){
+      // The inn on the corner, a red house and ploughed strips of field.
+      house(-430,-290,330,128,120,'f3d9a0','roof:9c4a34',82);m.box(-430,y+92,-226,130,24,5,'6b3f24');
+      house(-120,-320,200,118,120,'d8583c',tile,70);
+      for(let i=0;i<11;i++)m.box(420,y+6+i*2.4,-190-i*24,560,8,22,['8a6440','7c5836','94704a','6f9750'][i%4]);
+    }
+  }
   if(id!=='weedshop')hills();
   const country=CT.region[id].country;
   if(country)horizon();
+  if(id==='b54')neighbours();
   if(id==='casa'||id==='hdorf'||country){
     // A hillside of orchards and silhouettes beyond the property.
     const village=id==='hdorf'||country,line=village?H+44:H+29;
@@ -619,6 +650,8 @@ function regionArt(id,u){
         peaked(x,y,z,w,72,168,'plaster:fff1c8','roof:ae5141');
         for(const t of pair)panes(x+t*40,y-42,z+80,31,43,t===1?lamp:null);
       }else spruce(x,line-15,z,1.4+k,n);
+      // Leave a view of the neighbours, only a few low trees stand in front of them.
+      if(id==='b54'&&Math.abs(x)<720&&i%4)continue;
       const h=32+115*rand(n+8),tz=-244-34*rand(n+81);
       m.pot(x,H-34,tz,17,7,h+79,wood,9);
       for(let j=0;j<8;j++){

@@ -6,10 +6,12 @@ const {Host}=require('../runtime/Host.cjs');
 const {Match}=require('../runtime/Match.cjs');
 // Places as [x,z,height]. A cat has to get there from the middle of the street.
 const goals={
-  b54:{street:[800,1000],goal:{'west drain':[950,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'villa':[147,760,194],'villa back door':[147,650,166],
+  b54:{street:[800,1000],goal:{'west drain':[950,860,84],'east drain':[1290,860,84],'towpath':[1250,1303,84],'villa':[147,760,194],'villa back door':[147,650,166],
     'pavilion':[140,530,164],'courtyard':[540,700,162],'balcony':[490,760,232],'barn loft':[720,640,234],'hay loft':[630,470,248],'grey barn':[520,300,164],'brick shed':[630,300,164],
     'old barn':[770,300,164],'lean-to roof':[262,300,252],'silo':[335,270,334],'meadow':[560,205,164],'behind the houses':[1100,560,164],'brown house':[1130,700,164],'garages':[1104,320,162],
-    'fire station':[1300,480,164],'first floor':[1260,430,244],'shop':[1410,700,164],'shop roof':[1400,700,254],'canopy':[1420,830,320],'orchard':[860,1420,238]}},
+    'fire station':[1300,480,164],'first floor':[1260,430,244],'shop':[1410,700,164],'shop roof':[1400,700,254],'canopy':[1420,830,320],'orchard':[170,1400,186],
+    'pale house':[1080,1180,164],'pale loft':[1190,1180,238],'pale house, west door':[1000,1180,164],'grey hall':[1287,1230,164],'yellow house':[1480,1190,164],'old farmhouse':[400,1450,186],'farm loft':[540,1466,260],
+    'red house':[773,1460,186],'gallery':[1080,1414,258],'orange house':[1083,1480,186],'garden shed':[1284,1480,186],'south lane':[930,1480,186]}},
   tankstelle:{street:[800,1330],goal:{'tank cellar':[800,1000,68],'river outlet':[330,490,84],'shop':[760,650,161],'shop roof':[800,640,296],'canopy':[900,1000,346],
     'fire station':[1120,300,161],'first floor':[850,240,262],'hose tower':[560,250,161],'car wash':[1325,850,161],'car wash roof':[1330,800,300],'north bank':[180,140,164],'wood':[1450,380,228]}}
 };
@@ -75,8 +77,22 @@ const walks=[
   ['b54','silo lookout',334,[262,480,180],[262,362],[262,340],[214,330],[214,250],[300,250],[318,254],[335,270]],
   ['b54','villa porch',194,[147,620,180],[147,700],[147,860]],
   ['b54','west drain',160,[950,1182,101],[950,715],[950,555]],
-  ['b54','east drain',160,[1290,1182,101],[1290,895],[1256,808],[1264,745],[1264,550]],
+  ['b54','east drain',160,[1290,1303,101],[1290,895],[1256,808],[1264,745],[1264,550]],
   ['b54','shop to canopy',320,[1527,540,181],[1527,684],[1480,694],[1345,706],[1345,668],[1470,668],[1470,770]],
+  ['b54','barn loft',234,[646,838,180],[646,685],[720,650]],
+  ['b54','hay loft',248,[506,540,181],[520,552],[672,552],[720,500]],
+  ['b54','fire station upstairs',244,[1340,476,181],[1482,476],[1482,440],[1300,430]],
+  ['b54','west bridge',170,[210,1080,187],[210,1322]],
+  ['b54','farm lane',187,[930,1080,187],[930,1322],[930,1500]],
+  ['b54','yard bridge',186,[1364,1140,181],[1364,1262],[1364,1432]],
+  ['b54','brook path',84,[1390,1303,101],[1135,1303],[1035,1256],[925,1182],[600,1182]],
+  ['b54','pale house loft',238,[1000,1177,181],[1036,1192],[1150,1194],[1190,1180]],
+  ['b54','grey hall',164,[1287,1130,181],[1287,1255]],
+  ['b54','yellow house',164,[1375,1200,181],[1470,1200],[1470,1250]],
+  ['b54','farmhouse passage',186,[360,1395,203],[360,1532]],
+  ['b54','farmhouse loft',260,[270,1466,203],[500,1466],[540,1466]],
+  ['b54','red house',186,[773,1385,203],[773,1455],[773,1530]],
+  ['b54','wooden gallery',258,[1188,1530,204],[1188,1412],[1060,1414]],
   ['tankstelle','through cellar',158,[190,1140,178],[390,1040],[610,984],[693,1008],[918,1008],[1020,991],[1210,1040],[1410,1130]],
   ['tankstelle','shop to canopy',346,[1180,500,179],[977,500],[960,500],[925,545],[600,640],[635,686],[655,805]],
   ['tankstelle','car wash to canopy',346,[1455,930,178],[1455,700],[1420,680],[1254,800],[1150,840]]
@@ -99,4 +115,30 @@ for(const [level,name,height,[x,z,y],...points] of walks)test(level+': walk '+na
     if(name==='through cellar'&&a===693)assert.ok(c.y<90,'must pass below the pumps');
   }
   assert.ok(c.alive&&c.grounded&&Math.abs(c.y-height-10)<6,'wrong landing height '+c.y);
+});
+
+// The first cat can be below the loft. A late climb over the building used to
+// end in a cut through the ceiling when the boom finally hit it.
+for(const [level,seed] of [['b54',9],['tankstelle',1],['tankstelle',24]])
+test(level+': approach the first cat under cover, seed '+seed,t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-arrival-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const h=new Host(dir);
+  h.init({voice:'off',level,seed,scheme:'standard',players:4,catsPerTeam:4},'low');
+  const sim=h.match.sim,cam=h.scene.view.director;
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  let last,seen=false;
+  for(let i=0;i<320;i++){
+    const {pos}=h.frame({width:1280,height:720,steps:2,inputs:[]}).camera;
+    if(cam.mode!=='follow')continue;
+    assert.ok(!sim.terrain.sphereHit(...pos,2),'camera embedded in terrain');
+    if(last){
+      const extra=distance(pos,last.pos)-distance(cam.eye,last.eye);
+      assert.ok(extra<60,'camera jumps '+extra.toFixed(1)+' units beyond its flight');
+    }
+    if(cam.descent)seen=true;
+    else if(seen)return;
+    last={pos:pos.slice(),eye:cam.eye.slice()};
+  }
+  assert.fail('opening flight did not finish');
 });

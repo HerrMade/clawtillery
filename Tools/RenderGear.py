@@ -28,7 +28,7 @@ for backend in ['OPTIX','CUDA']:
 sc.world=bpy.data.worlds.new('Studio')
 sc.world.color=(.36,.40,.55)
 sc.render.resolution_x=int(pixels)*8
-sc.render.resolution_y=int(pixels)*7
+sc.render.resolution_y=int(pixels)*8
 sc.render.resolution_percentage=100
 sc.render.film_transparent=True
 sc.render.image_settings.file_format='PNG'
@@ -106,7 +106,7 @@ def add(i,id):
  cloth=id in ['hairball','wool','life','tomcatAce','hound','pawSwipe','parachute','zoomies','yarnSwing','yarnRocket']
  ix=np.where(c[tri[keep,0]].mean(1)<.115,2,1 if cloth else 0)
  mesh.polygons.foreach_set('material_index',ix.astype('i'))
- ob.location=((i%8-3.5)*4,(3-i//8)*4,0)
+ ob.location=((i%8-3.5)*4,(3.5-i//8)*4,0)
  if id not in ['yarnRocket','hairball','wool','tsunami','life','royalClaw','nova']:
   mod=ob.modifiers.new('Edge light','BEVEL');mod.width=.027;mod.segments=3;mod.limit_method='ANGLE';mod.angle_limit=.78
   mod.harden_normals=True
@@ -120,7 +120,7 @@ def snooze(i):
   return [(cx+r*math.cos(t),cy+r*math.sin(t)) for t in np.linspace(a,b,48)]
  poly(arc(0,0,1.63,1.44,6.03)+arc(.74,.58,1.16,5.50,2.1))
  poly([(.7+(.52 if j%2==0 else .22)*math.sin(j*math.pi/5),.72+(.52 if j%2==0 else .22)*math.cos(j*math.pi/5)) for j in range(10)])
- ob=bpy.data.objects.new('Nap',s);sc.collection.objects.link(ob);ob.location=((i%8-3.5)*4,(3-i//8)*4,0);s.materials.append(m)
+ ob=bpy.data.objects.new('Nap',s);sc.collection.objects.link(ob);ob.location=((i%8-3.5)*4,(3.5-i//8)*4,0);s.materials.append(m)
 for i,id in enumerate(order):
  if id=='skip':snooze(i)
  else:add(i,id)

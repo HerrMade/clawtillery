@@ -50,11 +50,13 @@ Press **F2** to open setup and use the arrows to find the two new maps. Both are
 
 [![Back of the farm with silos, grey barn and brick wall](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-[Kartenbild.cjs](Tools/Kartenbild.cjs) renders all three previews. Unreal Engine handles lighting and surfaces in the game.
+[![View south across the road with the bus stop, brook, bridges and farms](Docs/Karten/b54-sued.png)](Docs/Karten/b54-sued.png)
+
+[Kartenbild.cjs](Tools/Kartenbild.cjs) renders all four previews. Unreal Engine handles lighting and surfaces in the game.
 
 | Map | What to expect | Launch parameter |
 | --- | --- | --- |
-| B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Two drains run below the road. | `-ClawMap=b54` |
+| B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Across the road, three bridges lead over the brook to an orchard and more farms. Two drains run below the road. | `-ClawMap=b54` |
 | Feistritztal Gas Station | Walk up to the canopy from the shop or car wash roof. Take the cellar route to cross beneath the pumps. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf and four more places to play
@@ -169,7 +171,7 @@ Example of a custom engine path
 - Two to four local teams with one to four cats each. The default is four teams of four cats. The AI can control individual teams or all of them. Press F2 to choose the map, ruleset and team size. Command-line parameters are listed in [Spielen.en.txt](Tools/Spielen.en.txt).
 - Online matches are for two to four people with one team each. Bots are disabled.
 - The campaign under F3 contains all 32 missions. The game saves the last selected mission, the point to continue from and the missions won in the `campaign` section of `Clawtillery.json`. Press **P** to continue the campaign after a restart. After a victory, **F5** leads to the next mission. To move to another computer, take the profile file with you. Cutscenes are still missing.
-- The game has 50 arsenal entries (including Skip Turn), 21 maps and 32 missions. The core modules come from the web version. [Sync-Core.cjs](Tools/Sync-Core.cjs) adds the Unreal adaptations, including the [six regional maps](Tools/Region.js), the [two maps of Hirnsdorf](Tools/Country.js), [scenery](Tools/RegionArt.js) and [simplified Low models](Tools/LowSet72.js).
+- The game has 57 arsenal entries (including Skip Turn), 21 maps and 32 missions. The core modules come from the web version. [Sync-Core.cjs](Tools/Sync-Core.cjs) adds the Unreal adaptations, including the [six regional maps](Tools/Region.js), the [two maps of Hirnsdorf](Tools/Country.js), [scenery](Tools/RegionArt.js) and [simplified Low models](Tools/LowSet72.js).
 - Opus 5.6 at xhigh provided the input adapter, the comparison tests and the first version of the HUD and weapon menu. Integration and corrections are included in this project.
 - The UE module manages input, camera, HUD, lighting, fog, water, particles and procedural geometry. Rendering uses DX12 with Shader Model 6, TSR, Lumen and virtual shadow maps. The surfaces use 52 PNG source images, including 17 map-specific ground patterns and dedicated relief images for the base materials. The `-ClawLow` launch parameter reduces resolution and lighting cost.
 - The original rules run at 60 fixed steps per game second in the included signed Node process for Windows x64. It communicates through two local pipes. The editor does not host a web page. The game release does not need a browser. Local matches work without open ports. When you host an online match, Tailscale Funnel forwards public port 8443 to the local game over WSS. The `runtime` subfolder must stay next to the `Binaries` folder in the project. The Node license is in `runtime/node/LICENSE`. The online connection uses the `ws` library under the MIT license.

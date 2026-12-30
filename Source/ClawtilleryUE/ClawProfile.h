@@ -21,11 +21,14 @@ struct FClawProfile
         bool bTavernBill=false;
         // Last tide of a free match. By default the map decides, see FClawSetup::ScoresTide().
         EClawTide Tide=EClawTide::Map;
+        // "Seltene Kisten", optional in the file and on without a word. Only "Kistenwahn" has them.
+        bool bRareCrates=true;
 
         bool operator==(const FMatch& Other) const
         {
             return Map==Other.Map && Scheme==Other.Scheme && Players==Other.Players && Cats==Other.Cats
-                && Bots==Other.Bots && Skill==Other.Skill && Crates==Other.Crates && bTavernBill==Other.bTavernBill && Tide==Other.Tide;
+                && Bots==Other.Bots && Skill==Other.Skill && Crates==Other.Crates && bTavernBill==Other.bTavernBill && Tide==Other.Tide
+                && bRareCrates==Other.bRareCrates;
         }
     };
 

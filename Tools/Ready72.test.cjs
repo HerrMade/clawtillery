@@ -190,6 +190,9 @@ test('the reason names round, supplies or the rule', () => {
   assert.deepEqual([kit.card('teleport').weaponWhy, kit.look().why[slot('teleport')]], ['Aufgebraucht, kein Nachschub', 'leer']);
   kit.sim.activeCat().mintRound = kit.sim.turn.round;
   assert.equal(kit.card('mintMist').weaponWhy, 'Nur eine Minzwolke pro Zug');
+  kit.ammo.swap = 1;
+  kit.sim.activeCat().swapRound = kit.sim.turn.round;
+  assert.equal(kit.card('swap').weaponWhy, 'Nur ein Platztausch pro Zug');
 });
 
 // ------------------------------------------------------------ damage and radius

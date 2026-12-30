@@ -43,6 +43,13 @@ const NOTICES=new Map(Object.entries({
   // ammo, loot and gear
   'Keine Munition!':'Out of ammo!',
   'Nur eine Minzwolke pro Zug.':'Only one mint cloud per turn.',
+  'Nur ein Platztausch pro Zug.':'Only one swap per turn.',
+  'Der Mitternachtskater ist schon wach.':'The Midnight Tom is already awake.',
+  'Der Mitternachtskater erwacht. Noch drei Glockenschläge.':'The Midnight Tom awakens. Three tolls to go.',
+  'Erster Glockenschlag. Noch zwei.':'First toll. Two to go.',
+  'Zweiter Glockenschlag. Noch einer!':'Second toll. One to go!',
+  'Die Maske ist zerbrochen. Jetzt sucht er den Träger!':'The mask is broken. Now he comes for the wearer!',
+  'Mama ruft: Wellness-Schinken ist fertig!':'Mum calls: Wellness Ham is ready!',
   'Schon ausgerüstet.':'Already equipped.',
   'Bereits aktiv.':'Already active.',
   'Frische Beute · +1 s Rückzug':'Fresh loot · +1 s retreat',
@@ -84,6 +91,7 @@ const NOTICES=new Map(Object.entries({
   'Ausgang weiter weg setzen':'Place the exit farther away',
   'Ausgang zu nah am Wasser':'Exit too close to the water',
   'Ausgang blockiert':'Exit blocked',
+  'Klick direkt auf eine Katze':'Click right on a cat',
   'Klappe offen! Geh kurz hinaus und wieder hinein.':'Flap open! Step out, then back in.',
   'Öffne die Katzenklappe außerhalb des äußeren Rings.':({weapon})=>`Open the ${weapon('Katzenklappe')} outside the outer ring.`,
   'Der Baum ist geschützt! Wähle einen Platz außerhalb des äußeren Rings.':'The tree is protected! Pick a spot outside the outer ring.',
@@ -111,7 +119,7 @@ const NOTICE_RULES=[
   [/^(.+) wurde vor dem ersten Zug gerettet!$/s,(_,who)=>`${who} was rescued before the first turn!`],
   [/^(.+) ist zurück an Land!$/s,(_,who)=>`${who} is back on land!`],
   [/^(.+) · Mir is fad\. Immer des Gleiche!$/s,(_,who)=>`${who} · I’m bored. Always the same!`],
-  [/^Sitzplatz für (.+)!$/s,(_,who)=>`${who} holds the perch!`],
+  [/^Sitzplatz für (.+)!$/s,({team},who)=>`${team(who)} holds the perch!`],
   [/^Fisch (\d+) von (\d+)! Fauch-Jet aufgetankt\.$/,({weapon},n,all)=>`Fish ${n} of ${all}! ${weapon('Fauch-Jet')} refueled.`],
   [/^Letzte Chance! 1 LP pro Katze · Flutpause bis Runde (\d+)$/,(_,round)=>
     `Last chance! 1 HP per cat · Tide paused until round ${round}`],
@@ -197,6 +205,38 @@ const SYSTEM_RULES=[
   [/^Unbekannte Mission: (.*)$/s,(_,id)=>`Unknown mission: ${id}`],
   [/^Zu wenig Platz (neben dem Spielordner|im Windows-Ordner Temp)\. Nötig sind (\d+) MB, frei sind (\d+) MB\.$/,(_,where,need,free)=>
     `Not enough space ${where==='neben dem Spielordner'?'next to the game folder':'in the Windows Temp folder'}. ${need} MB needed, ${free} MB free.`]
+];
+
+// ---- the update a guest gets from the host (Release.cjs)
+const UPDATE_CAUSES=new Map(Object.entries({
+  'Die Verbindung zum Gastgeber wurde unterbrochen.':'The connection to the host was interrupted.',
+  'Das Angebot ist abgelaufen.':'The offer has expired.',
+  'Das Laufwerk antwortet seit 90 Sekunden nicht.':'The drive hasn’t responded for 90 seconds.',
+  'Seit 90 Sekunden kommen keine Daten vom Gastgeber.':'No data from the host for 90 seconds.',
+  'Aus dem Spielordner läuft noch ein weiteres Spiel oder ein Hilfsprogramm.':'Another game or helper is still running from the game folder.',
+  'Ein anderes Programm hält den Spielordner offen. Bitte offene Fenster daraus schließen.':'Another program has the game folder open. Please close any windows using it.',
+  'Windows konnte das Ende des Spiels nicht bestätigen. Schließe alle Spielfenster und versuche es erneut.':'Windows couldn’t confirm that the game has closed. Close all game windows and try again.',
+  'Das Spiel wurde nicht rechtzeitig geschlossen.':'The game wasn’t closed in time.'
+}));
+const UPDATE=new Map(Object.entries({
+  'Prüfe die signierte Version und lokale Dateien …':'Checking the signed version and local files …',
+  'Eine neuere Spielversion ist verfügbar.':'A newer game version is available.',
+  'Fehlende Daten werden kopiert und geprüft …':'Copying and checking missing data …',
+  'Alle Dateien geprüft. Einstellungen bleiben erhalten.':'All files checked. Your settings are kept.',
+  'Spiel wird neu gestartet. Auf langsamen Laufwerken dauert das etwas. Danach erneut beitreten.':'Restarting the game. This takes a while on slow drives. Join again afterwards.'
+}));
+// Release.cjs hands the cause of a failed attempt on with 97 characters at most.
+function cause(text,words) {
+  const whole=text.length===97?[...UPDATE_CAUSES.keys()].find(key=>key.startsWith(text))??text:text;
+  const english=say(whole,UPDATE_CAUSES,[],words);
+  return english===whole?say(text,SYSTEM,SYSTEM_RULES,words):english;
+}
+const UPDATE_RULES=[
+  [/^Prüfe die signierte Version und lokale Dateien … (\d+) %$/,(_,done)=>`Checking the signed version and local files … ${done} %`],
+  [/^Unveränderte Dateien werden kopiert … (\d+) %$/,(_,done)=>`Copying unchanged files … ${done} %`],
+  [/^Alle Dateien werden vor der Installation geprüft … (\d+) %$/,(_,done)=>`Checking all files before installing … ${done} %`],
+  [/^Letzter Versuch: (.+) Eine neuere Spielversion ist verfügbar\.$/s,(words,why)=>`Last attempt: ${cause(why,words)} A newer game version is available.`],
+  [/^(.+) Die bisherige Version bleibt erhalten\. Bitte erneut beitreten\.$/s,(words,why)=>`${cause(why,words)} Your current version is kept. Please join again.`]
 ];
 
 // ---- the online room (Room.cjs, Online.cjs). TakeNet() in ClawLobby.cpp cuts every message after 160 characters.
@@ -298,12 +338,16 @@ function room(net,words) {
   const {message}=net,keyed=say(message,ROOM_KEYS,ROOM_KEY_RULES,words);
   if(keyed!==message)return {...net,messageText:keyed};
   return field(net,'message',text=>{
-    const english=say(text,ROOM,ROOM_RULES,words);
-    return english===text?say(text,SYSTEM,SYSTEM_RULES,words):english;
+    for(const [fixed,rules] of [[ROOM,ROOM_RULES],[UPDATE,UPDATE_RULES],[SYSTEM,SYSTEM_RULES]]) {
+      const english=say(text,fixed,rules,words);
+      if(english!==text)return english;
+    }
+    return text;
   });
 }
 
-module.exports=function(frame,names={}) {
+// teams: display names of the built-in teams by their name in the rules.
+module.exports=function(frame,names={},teams={}) {
   if(!frame||typeof frame!=='object')return frame;
   const known=(list,name)=>Array.isArray(list)&&list.includes(name);
   const words={
@@ -311,6 +355,7 @@ module.exports=function(frame,names={}) {
       Object.hasOwn(WEAPONS,name)?WEAPONS[name]:name,
     // The rules say "Eine Katze" for a cat they do not name. A cat that is really called that keeps its name.
     cat:name=>name==='Eine Katze'&&!(Array.isArray(frame.cats)&&frame.cats.some(c=>c?.name===name))?'A cat':name,
+    team:name=>teams&&Object.hasOwn(teams,name)?teams[name]:name,
     // The same for "Mitspieler" while the room does not know whom it waits for.
     player:name=>name==='Mitspieler'&&!known(frame.net?.names,name)?'other players':name
   };

@@ -23,7 +23,7 @@ const pose=({pos,target,fov})=>[...pos,...unit(sub(target,pos)).map(x=>50*x),fov
 const apart=(a,b)=>Math.max(...a.map((x,i)=>Math.abs(x-b[i])));
 
 // A real match and scene on a flat floor. The active cat stands in the middle and looks along +x.
-function world(t,build=()=>{}) {
+function world(t,build=()=>{},opening=()=>{}) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
  const h=new Host(dir);
@@ -40,7 +40,7 @@ function world(t,build=()=>{}) {
  // The scene starts on this world, not on the map it replaces.
  h.scene=new Scene(s,dir,'low');
  const v=h.scene.view,frame=(steps,inputs=[],extra={})=>h.frame({...SIZE,steps,inputs,...extra});
- for(let i=0;i<150||s.turn.phase!=='aim';i++){assert.ok(i<400,'the turn never started');frame(2);}
+ for(let i=0;i<150||s.turn.phase!=='aim';i++){assert.ok(i<400,'the turn never started');opening(frame(2).camera,v.director,s);}
  assert.equal(s.activeCat(),cat);assert.ok(cat.grounded,'the cat stands on the floor');
  assert.equal(v.director.mode,'follow');
  return {h,s,v,cat,other,frame};
@@ -255,6 +255,31 @@ test('the way to a distant cat leads over the hills instead of diving between th
  assert.ok(back<6&&falls===0,`the lens goes back ${back.toFixed(0)} units and dives ${falls} times between the hills`);
  assert.ok(passed>=3,`the lens passes the hills: ${passed}`);
  assert.ok(aside<8,`a hill pushes the lens ${aside.toFixed(0)} units along its way`);
+});
+// The front of a house in that way used to stop the flight: the lens cut to the cat from hundreds of units away.
+test('the first flight of a match rises over a house instead of cutting to the cat',t=>{
+ const flight=build=>{
+   const way=[];
+   const look=({pos},d,s)=>{
+     const c=s.activeCat();
+     way.push({pos:pos.slice(),eye:d.eye.slice(),mode:d.mode,reach:far(pos,[c.x,c.y,c.z]),inside:!!s.terrain.sphereHit(...pos,2)});
+   };
+   const {s,v,frame}=world(t,build,look);
+   for(let i=0;i<60;i++)look(frame(2).camera,v.director,s);
+   return way;
+ };
+ const open=flight(),house=open.filter(p=>p.mode==='follow').reduce((a,p)=>Math.abs(p.reach-300)<Math.abs(a.reach-300)?p:a);
+ const [x,y,z]=house.eye,top=y+70,way=flight(terrain=>terrain.addBox(x,(FLOOR+top)/2,z,45,(top-FLOOR)/2,45));
+ let least=Infinity;
+ for(const [i,p] of way.entries()) {
+   if(p.mode!=='follow'||way[i-1]?.mode!=='follow')continue;
+   const jump=far(p.pos,way[i-1].pos)-far(p.eye,way[i-1].eye);
+   assert.ok(jump<40,`the lens jumps ${jump.toFixed(0)} units off its way, ${p.reach.toFixed(0)} from the cat`);
+   assert.ok(!p.inside,'the lens is inside the house');
+   least=Math.min(least,p.reach);
+ }
+ assert.ok(least<open.at(-1).reach+5,`the lens stays ${least.toFixed(0)} units away from the cat`);
+ assert.ok(apart(way.at(-1).pos,open.at(-1).pos)<3,'the house changes where the flight ends');
 });
 test('the way to the next cat leads over a hill without a dive to the ground',t=>{
  for(const hz of RATES) {

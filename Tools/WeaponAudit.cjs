@@ -49,7 +49,7 @@ class Lab {
     turn.waterLevel = s.level.waterLevel;
     for (const c of s.cats) Object.assign(c, {hp: HP, alive: true, yaw: 0, pitch: 0, fuel: 0, thrust: [0, 0, 0],
       wedgeT: 0, wedged: false, digT: 0, ice: 0, dizzy: 0, scaredT: 0, moved: false, box: false, charm: false,
-      zoom: false, diving: false, exitGate: false, mintRound: undefined, jumpAt: undefined,
+      zoom: false, diving: false, exitGate: false, mintRound: undefined, swapRound: undefined, jumpAt: undefined,
       flipLaunchY: undefined, lureStep: undefined, knockSource: undefined, rope: null, ropeHooks: 0});
     for (const t of s.teams) { t.ammo = {...t.setAmmo}; t.freshLoot = []; }
     s._nextTurn();
@@ -166,6 +166,13 @@ const SCENES = {
   kamikaze: {d: 150, ticks: 150},
   nova: {d: 250, target: ahead(190), ticks: 180},
   royalClaw: {d: 250, ticks: 180},
+  ufo: {d: 250, ticks: 420},
+  disco: {d: 200, ticks: 270},
+  luckyCat: {d: 250, ticks: 360},
+  swap: {d: 250, ticks: 60},
+  purrwave: {d: 200, ticks: 200},
+  mamaHam: {d: 250, ticks: 330},
+  midnight: {d: 250, ticks: 200},
 };
 
 function directPitch(lab, id, power) {

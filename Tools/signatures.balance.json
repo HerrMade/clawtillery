@@ -6,5 +6,41 @@
   {
     "find": "      puffs:low?null:Array.from({length:18},blank), sparks:low?null:Array.from({length:26},blank),\n",
     "replace": "      puffs:null, sparks:null,\n"
+  },
+  {
+    "find": "      case 'sniper':cut(",
+    "replace": "      case 'ufo':bar(0,-.08,1.9,.3,iron);disc(0,.2,.5,ice);for(let i of [-1,0,1])disc(i*.62,-.12,.13,i?yellow:pink,0,.34,5);break;\n      case 'disco':bar(0,0,1.2,1.2,ice,.785);bar(-.26,.26,.5,.5,pink,.785,0,.27);bar(.26,-.26,.5,.5,yellow,.785,0,.27);break;\n      case 'luckyCat':cut([-.62,-.9,-.85,0,-.62,.9,.62,.9,.85,0,.62,-.9],yellow,.24,0,gold);bar(0,0,.34,.62,gold,0,0,.29);break;\n      case 'swap':cut([-1,.5,.35,.5,.35,.95,1,.35,.35,-.1,.35,.2,-1,.2],mint);cut([1,-.5,-.35,-.5,-.35,-.95,-1,-.35,-.35,.1,-.35,-.2,1,-.2],pink);break;\n      case 'sniper':cut("
+  },
+  {
+    "find": "sniper:'slice',skip:'nap'};",
+    "replace": "sniper:'slice',skip:'nap',\n    ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral'};"
+  },
+  {
+    "find": "case 'thunder':case 'magnet':case 'nova':\n",
+    "replace": "case 'thunder':case 'magnet':case 'nova':case 'ufo':case 'disco':\n"
+  },
+  {
+    "find": "      case 'ufo':bar(0,-.08",
+    "replace": "      case 'purrwave':for(let i of [0,1,2])disc(-.5+i*.42,0,.62-i*.17,i%2?yellow:pink,0,.08);break;\n      case 'mamaHam':disc(0,0,.86,pink);disc(.08,.05,.62,yellow,0,.06);bar(-.2,.1,.5,.16,pink,.5,0,.2);break;\n      case 'ufo':bar(0,-.08"
+  },
+  {
+    "find": "luckyCat:'fall',swap:'spiral'};",
+    "replace": "luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall'};"
+  },
+  {
+    "find": "      case 'purrwave':for(",
+    "replace": "      case 'midnight':disc(0,0,.86,pink);cut([-.5,.1,-.2,.42,-.12,.02],yellow);cut([.5,.1,.2,.42,.12,.02],yellow);break;\n      case 'purrwave':for("
+  },
+  {
+    "find": "purrwave:'drain',mamaHam:'fall'};",
+    "replace": "purrwave:'drain',mamaHam:'fall',midnight:'spiral'};"
+  },
+  {
+    "find": "case 'nova':case 'ufo':case 'disco':",
+    "replace": "case 'nova':case 'ufo':case 'disco':case 'midnight':"
+  },
+  {
+    "find": "          if(e.kind==='gold'||e.kind==='epic')burst(",
+    "replace": "          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst("
   }
 ]
