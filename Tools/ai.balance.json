@@ -347,5 +347,25 @@
   {
     "find": "if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;",
     "replace": "if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;"
+  },
+  {
+    "find": "    _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {\n",
+    "replace": "    _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {\n      // Double damage reaches further and hurts the own cats just as much.\n      const boost=CT.boost.of(this.sim,ctx.cat.id);\n      if(boost>1)r*=CT.boost.reach[boost];\n"
+  },
+  {
+    "find": "(c.box?0:direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15)))+fall)",
+    "replace": "(c.box?0:boost*(direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15))))+fall)"
+  },
+  {
+    "find": "if(p.weapon==='yarnRocket'||p.weapon==='hairball'){",
+    "replace": "if(p.weapon==='yarnRocket'||p.weapon==='hairball'||p.weapon==='chainTuna'){"
+  },
+  {
+    "find": "      const radius=this._boomOf(p.weapon)[0]+6;\n      return this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&\n        Math.hypot(f.x-r.x,f.y-r.y,f.z-r.z)<radius);",
+    "replace": "      const radius=this._boomOf(p.weapon)[0]+6,near=(d,reach)=>this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&\n        Math.hypot(f.x-r.x-d*Math.cos(p.yaw),f.y-r.y,f.z-r.z-d*Math.sin(p.yaw))<reach);\n      // The chain runs on behind its impact, three blasts of 35.\n      return near(0,radius) || p.weapon==='chainTuna' && [35,70,105].some(d=>near(d,41));"
+  },
+  {
+    "find": "          if(!this._blastNearFriend(cat,raised))p.pitch=raised.pitch;",
+    "replace": "          // A higher chain only starts further on. The clean throw is the better way out.\n          if(p.weapon!=='chainTuna' && !this._blastNearFriend(cat,raised))p.pitch=raised.pitch;"
   }
 ]

@@ -79,3 +79,22 @@ test('double damage is an ordinary find, triple damage a very rare one',()=>{
   assert.ok(Math.abs(count[2]/total-.2)<.02,'double '+count[2]/total);
   assert.ok(Math.abs(count[3]/total-.02)<.005,'triple '+count[3]/total);
 });
+test('a restored state without the bonus takes it away',()=>{
+  const {s,cat}=open(),plain=JSON.parse(JSON.stringify(s.snapshot()));
+  find(s,cat,.1);
+  const strong=JSON.parse(JSON.stringify(s.snapshot()));
+  const mirror=new CT.Mirror(JSON.parse(JSON.stringify(s.initInfo())));
+  mirror.applySnapshot(strong);assert.equal(mirror.turn.boost,2);
+  mirror.applySnapshot(plain);assert.equal(mirror.turn.boost,undefined);
+});
+test('a bot counts the bonus, for the rival and for itself',()=>{
+  const {m,s,cat,foe}=open({bots:2}),brain=m.ai.get(cat.team);
+  const ctx={cat,P:{focus:1,water:1,hold:1,splash:1},forts:[],enemies:[foe],g:null};
+  brain._risk=()=>0;
+  const rate=(c,far)=>brain._evalBoom(ctx,c.x+far,c.y,c.z,40,30);
+  const before=[rate(foe,0).gain,rate(cat,0).loss,rate(cat,50).loss];
+  find(s,cat,.1);
+  assert.equal(rate(foe,0).gain,2*before[0]);
+  assert.equal(rate(cat,0).loss,2*before[1]);
+  assert.equal(before[2]===0||rate(cat,50).loss>before[2],true);
+});

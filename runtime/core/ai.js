@@ -452,6 +452,9 @@
     // Expected value of a blast including landing and water risks.
     // skip: id of a cat that will have walked away (placed charges).
     _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {
+      // Double damage reaches further and hurts the own cats just as much.
+      const boost=CT.boost.of(this.sim,ctx.cat.id);
+      if(boost>1)r*=CT.boost.reach[boost];
       const P = ctx.P, g = ctx.g;
       let gain = 0, loss = 0, hits = 0;
       for (const c of this.sim.cats) {
@@ -465,7 +468,7 @@
         // Flat-ground estimate only. A cliff or a crater can change the landing.
         const fall=Math.max(0,Math.round((vertical-428)/5));
         const splash=direct ? dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1)) : dmg;
-        const amt=Math.min(c.hp,(c.box?0:direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15)))+fall),kill=amt>=c.hp;
+        const amt=Math.min(c.hp,(c.box?0:boost*(direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15))))+fall),kill=amt>=c.hp;
         const drown = Math.min(1, impulse / 400 * this._risk(ctx, c, bx, bz) * 1.6);
         const zone = g && this._inZone(c, g) ? f : 0;
         if (c.id === ctx.cat.id) loss += amt * 2.5 + (kill ? 300 : 0) + drown * 150 + zone * 20;
@@ -506,9 +509,10 @@
       const power=Math.round(p.power*ticks)/ticks;
       const r=this.sim.traceShot(cat,p.weapon,p.yaw,p.pitch,power,p.fuse,p.target);
       if(r.result!=='boom')return false;
-      const radius=this._boomOf(p.weapon)[0]+6;
-      return this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&
-        Math.hypot(f.x-r.x,f.y-r.y,f.z-r.z)<radius);
+      const radius=this._boomOf(p.weapon)[0]+6,near=(d,reach)=>this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&
+        Math.hypot(f.x-r.x-d*Math.cos(p.yaw),f.y-r.y,f.z-r.z-d*Math.sin(p.yaw))<reach);
+      // The chain runs on behind its impact, three blasts of 35.
+      return near(0,radius) || p.weapon==='chainTuna' && [35,70,105].some(d=>near(d,41));
     }
     _finish(best) {
       const [ny, np] = NOISE[this._lvl()] || NOISE[2], p = Object.assign({}, best);
@@ -524,11 +528,12 @@
       if(p.weapon==='clawShotgun')p.line=[best.yaw,best.pitch]; // the sight without the error
       // A poor release can clip the lip directly in front of the barrel.
       // Check safety only, not whether the imperfect shot will hit the enemy.
-      if(p.weapon==='yarnRocket'||p.weapon==='hairball'){
+      if(p.weapon==='yarnRocket'||p.weapon==='hairball'||p.weapon==='chainTuna'){
         const cat=this.sim.activeCat();
         if(cat && this._blastNearFriend(cat,p)){
           const raised={...p,pitch:Math.min(1.45,p.pitch+.13)};
-          if(!this._blastNearFriend(cat,raised))p.pitch=raised.pitch;
+          // A higher chain only starts further on. The clean throw is the better way out.
+          if(p.weapon!=='chainTuna' && !this._blastNearFriend(cat,raised))p.pitch=raised.pitch;
           else if(!this._blastNearFriend(cat,best)){
             p.pitch=best.pitch;p.yaw=best.yaw;p.power=best.power;
           }

@@ -3591,6 +3591,7 @@
          s.turn.round!==this.aceFrame.round||!next.some(o=>o.id===this.aceFrame.id&&o.trig)||
          (s.owners&&s.owners[s.turn.team]!==this.teams[s.turn.team]?.owner)))this.aceFrame=null;
       this.objs = next;
+      delete this.turn.boost;
       Object.assign(this.turn, s.turn);
       const active=this.activeCat();
       if(active)Object.assign(active,{mintRound:s.turn.mintRound,swapRound:s.turn.swapRound});

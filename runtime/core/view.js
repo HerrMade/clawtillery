@@ -3531,10 +3531,7 @@
           }
           break;
         }
-        case 'pickup': case 'crate':
-          fx.glitter(p,gold);
-          if(e.boost)for(let i=1;i<=2*e.boost;i++)fx.glitter(V.add(p,[0,9*i,0]),e.boost>2?[1,.16,.12]:[1,.5,.08]);
-          break;
+        case 'pickup': case 'crate': fx.glitter(p,gold); break;
         case 'crateLand': {
           const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:e.kind==='lucky'?[1,.56,.76]:[.96,.79,.53];
           for(let j=0;j<8;j++){
