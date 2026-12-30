@@ -2507,8 +2507,23 @@
         // flips the flight to the other side when the mouse crosses the opposite bearing.
         const last=d.yaw??d.from.yaw;
         d.yaw=last+wrapped(goal.yaw-last);
-        this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),
-          lerp(d.from.reach,goal.reach,w));
+        const way=(w,yaw)=>along(pivot,aim(lerp(d.from.yaw,yaw,w),lerp(d.from.pitch,goal.pitch,w)),lerp(d.from.reach,goal.reach,w));
+        // A house may stand in the way. Rise over its roof in time instead of cutting to the cat at the front wall.
+        if(!d.roofs) {
+          d.roofs=[];
+          const tr=view.state.terrain;
+          for(let u=.02;u<1;u+=.02) {
+            const at=way(smooth(0,1,u),d.yaw);
+            if(V.len(V.sub(at,pivot))<160)break;
+            let up=0;
+            while(up<240 && tr.sphereHit(at[0],at[1]+up,at[2],10))up+=8;
+            if(up)d.roofs.push([u,up]);
+          }
+        }
+        this.eye=way(w,d.yaw);
+        let lift=0;
+        for(const [u,up] of d.roofs)lift=max(lift,up*(1-smooth(.04,.4,abs(d.u-u))));
+        this.eye[1]+=lift*(1-smooth(.8,1,d.u));
       } else {
         const was=this.hand;
         if(byHand && this.mode==='follow' && was?.rig===rig) {
