@@ -6,6 +6,14 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 30. Dezember 2026
 
+### [v0.1.0-20261230-095803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-095803) · Ruhigere Kamerafahrten, neue Grafikstufe und mehr Kartendetails
+
+- **Kamera.** Die Kamera beschleunigt beim Wechsel zur nächsten Katze sanft. Bei schnellen Schwenks kann Unreal die vorherigen Bilder für die Kantenglättung weiterverwenden. Bei weit entfernten Treffern fliegt die Kamera auch dann ruhig weiter, wenn eine Mauer kurz die Sicht versperrt. Bei einer Flutwelle berücksichtigt sie Höhenunterschiede früher. ([#138](https://github.com/demarc7/clawtillery/pull/138), [#139](https://github.com/demarc7/clawtillery/pull/139), [#145](https://github.com/demarc7/clawtillery/pull/145), [#147](https://github.com/demarc7/clawtillery/pull/147))
+- **Grafikstufen.** Unter **F1 → F1** findest du jetzt **Low, Mittel und Ultra**. „Mittel“ behält die Details der Szene bei und vereinfacht Beleuchtung, Schatten und Spiegelungen. „Flüssig“ heißt jetzt „Low“. Deine bisherige Wahl bleibt erhalten. Bei anhaltend hoher GPU-Last kann das Spiel die interne Auflösung vorübergehend senken, auch unter DirectX 12 mit Unreal 5.7. Schrift und HUD bleiben scharf. Mit **Clawtillery-Nativ.cmd** bleibt die Auflösung bei 100 Prozent. ([#140](https://github.com/demarc7/clawtillery/pull/140))
+- **Teamfarben.** Wenn ein Feld oder ein anderer Name im Weg ist, kann das Namensschild zur Seite oder unter die Katze ausweichen. ([#141](https://github.com/demarc7/clawtillery/pull/141))
+- **Karten.** In Hirnsdorf wachsen Gräser und Blumen auf den Wiesen. Die Murinsel in Graz hat Stahlplatten, das Schloss Stoffpolster und der Weed Shop Holzböden. Auf Mittel und Ultra haben die Bäume im Hintergrund mehr Äste und Blätter. Im Markt sind Regale und Fliesen besser unterscheidbar. Die Lounge hat Holztische und die Hafenkneipe ein mattes Tischtuch. ([#142](https://github.com/demarc7/clawtillery/pull/142), [#143](https://github.com/demarc7/clawtillery/pull/143), [#144](https://github.com/demarc7/clawtillery/pull/144))
+- **Online.** Wenn der Host den Raum schließt, haben Gäste bis zu acht Sekunden Zeit, die Abschiedsmeldung zu empfangen. Das verhindert unnötige Verbindungsversuche nach einem kurzen Hänger. Bei einem sofortigen Programmabbruch kann die Meldung weiterhin ausbleiben. ([#146](https://github.com/demarc7/clawtillery/pull/146))
+
 ### [v0.1.0-20261230-003451](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-003451) · Direktere Maussteuerung, ruhigere Kamera und neues Licht
 
 - **Maus und Kamera.** Mit **O** kannst du die Empfindlichkeit von **0,20 bis 6,00** einstellen. **X** setzt sie auf 1,00 zurück. Beim Umsehen folgt die Kamera der Maus direkt. Schwenks per Taste bleiben sanft. ([#125](https://github.com/demarc7/clawtillery/pull/125), [#128](https://github.com/demarc7/clawtillery/pull/128))
