@@ -271,6 +271,16 @@ Esc pausiert, F2 öffnet die Match-Einrichtung, F5 startet neu,
 F6 startet sofort ein Match auf einer zufälligen Karte,
 M schaltet die Musik aus und wieder an, Ende führt zurück ins Menü.
 
+Killcam
+Nach einem herausragenden Treffer läuft die Szene noch einmal in Zeitlupe,
+bevor die nächste Katze an der Reihe ist. Leertaste, Enter oder Linksklick
+überspringt sie, S speichert sie, X schaltet die Killcam ganz aus.
+Bei geöffnetem Arsenal (Tab) zeigt R die gespeicherten Szenen, und X schaltet
+die Killcam aus und wieder an. Pfeil links und rechts blättert, Leertaste
+führt zurück in die Partie. Die Dateien liegen im Spielordner unter
+Saved\Killcam, meist 10 bis 25 MB pro Szene. Nicht mehr gewünschte
+Szenen kannst du dort löschen. In Online-Partien gibt es keine Killcam.
+
 Zurück ins Menü und Spiel beenden mit Ende
 Im Match, in der Pause, nach Sieg oder Niederlage und in der Kampagne führt
 Ende zurück in die Match-Einrichtung. Das Match bleibt dabei angehalten, Esc
