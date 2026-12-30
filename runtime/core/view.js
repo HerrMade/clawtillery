@@ -2784,9 +2784,12 @@
         if((this.mode===mode || (mode==='follow' && this.returnAt===t)) && V.len(step)>limit) {
           const p=along(previousEye,V.norm(step),limit);
           let q=travel || (this.arriving && !open(p)) ? over(p) : open(p) && p;
-          // On the way back to the shooter a wall can stand right in front of the lens. Go straight up first.
-          const lift=[previousEye[0],previousEye[1]+limit,previousEye[2]];
-          if(q && mode==='follow' && turn.phase!=='start' && q[1]>lift[1] && open(lift))q=lift;
+          // On the way to a cat a wall can stand right in front of the lens. Go straight up first, in smaller
+          // steps where an arch or a roof hangs low above it.
+          if(q && mode==='follow')for(const part of [1,.6,.3]) {
+            const lift=[previousEye[0],previousEye[1]+limit*part,previousEye[2]];
+            if(q[1]>lift[1] && open(lift)){q=lift;break;}
+          }
           if(q && (mode!=='impact' || lost || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;
