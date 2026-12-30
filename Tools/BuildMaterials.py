@@ -940,7 +940,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 # lawn, worn flagstones on the plain floors of the abbey. Weave picks those hues, otherwise it lies on bare brown.
                 brown = gap(red, green, 6, -2.1)
                 woven = binary('Max', gap(green, red, 6, -2), cloth, -1200)
-                other = mul(blend(brown, woven, param('Weave', 0)), param('Second', 0))
+                other = blend(brown, woven, param('Weave', 0))
+                other = sat(add(other, mul(add(other, number(-1)), param('Firm', 0))))
+                other = mul(other, param('Second', 0))
                 span = param('UnderTile', 1 / 104)
                 shelf_top = mul(plan, span, -2100)
                 # Height runs across the picture, so planks lie level along a hull.

@@ -1064,7 +1064,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
             Paint->SetTextureParameterValue(TEXT("Form"),Form);
     };
     // Second ground, see BuildMaterials.py. Beds: how clearly the layers of a cut show.
-    struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds; };
+    // Firm: above 0 only clear hues get it, so close neighbours do not end up as a mix of both.
+    struct FUnder { const TCHAR* Site; const TCHAR* Image; float Width, Weave, Beds, Firm=0.f; };
     static const FUnder Unders[]=
     {
         {TEXT("hirnsdorf"),TEXT("Timber"),139.f,0.f,.25f},
@@ -1076,6 +1077,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
         // A supermarket: shelves and counters of planks, tiles on everything painted.
         {TEXT("market"),TEXT("Timber"),139.f,0.f,0.f},
+        // Wooden table and floor between knitted cushions. The mustard ones stay knitted.
+        {TEXT("lounge"),TEXT("Timber"),139.f,0.f,0.f,2.f},
         // Tablecloths and seats of the harbour pub.
         {TEXT("tavern"),TEXT("Felt"),60.f,1.f,0.f},
     };
@@ -1096,6 +1099,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         Set(TEXT("UnderTile"),1.f/Under->Width);
         Set(TEXT("Weave"),Under->Weave);
         Set(TEXT("Beds"),Under->Beds);
+        Set(TEXT("Firm"),Under->Firm);
     }
     Set(TEXT("Second"),bUnder ? 1.f : 0.f);
     Set(TEXT("Cover"),Own ? 1.f : 0.f);
