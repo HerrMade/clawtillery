@@ -6,7 +6,7 @@ public class ClawtilleryUE : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "Json", "ProceduralMeshComponent", "AudioExtensions" });
-        PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "VorbisAudioDecoder" });
+        PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "RenderCore", "VorbisAudioDecoder" });
         PrivateIncludePathModuleNames.Add("TargetPlatform");
         PublicSystemLibraries.Add("dxgi.lib");
         AddEngineThirdPartyPrivateStaticDependencies(Target, "UEOgg", "Vorbis", "VorbisFile");

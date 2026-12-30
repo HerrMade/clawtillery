@@ -62,10 +62,12 @@ namespace ClawProfileUtil
     };
     constexpr int32 LevelCount=static_cast<int32>(UE_ARRAY_COUNT(LevelTable));
     constexpr int32 SwitchCount=static_cast<int32>(UE_ARRAY_COUNT(SwitchTable));
-    static const TCHAR* const GraphicsKeys[]={TEXT("auto"),TEXT("fluid"),TEXT("ultra")};
+    static const TCHAR* const GraphicsKeys[]={TEXT("auto"),TEXT("fluid"),TEXT("medium"),TEXT("ultra")};
     static_assert(UE_ARRAY_COUNT(GraphicsKeys)==int32(FClawProfile::GraphicsCount));
-    // Cards that start in Ultra without a stored choice. Any other or unknown card starts fluid.
-    static const TCHAR* const UltraCards[]={TEXT("RTX 4080"),TEXT("RTX 4090"),TEXT("RTX 5080"),TEXT("RTX 5090")};
+    // Cards that start in Ultra or Medium without a stored choice. Any other or unknown card starts fluid.
+    static const TCHAR* const UltraCards[]={TEXT("RTX 4080"),TEXT("RTX 4090"),TEXT("RTX 5070 Ti"),TEXT("RTX 5080"),TEXT("RTX 5090")};
+    static const TCHAR* const MediumCards[]={TEXT("RTX 3060 Ti"),TEXT("RTX 3070"),TEXT("RTX 3080"),TEXT("RTX 3090"),
+        TEXT("RTX 4060"),TEXT("RTX 4070"),TEXT("RTX 5060"),TEXT("RTX 5070")};
 
     static TArray<uint8> Encode(const FString& Content)
     {
@@ -864,7 +866,7 @@ bool FClawProfile::PackFile(const TCHAR* Name,FString& File)
 
 FString FClawProfile::GraphicsFlags(const TCHAR* Args,int32 Level,const FString& Card)
 {
-    for (const TCHAR* Own:{TEXT("ClawLow"),TEXT("ClawUltra"),TEXT("ClawNative")})
+    for (const TCHAR* Own:{TEXT("ClawLow"),TEXT("ClawMedium"),TEXT("ClawUltra"),TEXT("ClawNative")})
     {
         if (FParse::Param(Args,Own)) return FString();
     }
@@ -873,11 +875,14 @@ FString FClawProfile::GraphicsFlags(const TCHAR* Args,int32 Level,const FString&
     if (Level==AutoGraphics)
     {
         // Automated runs must give the same result on every computer.
-        bool bUltra=bProbe || FParse::Param(Args,TEXT("unattended"));
-        for (const TCHAR* Strong:ClawProfileUtil::UltraCards) bUltra=bUltra || Card.Contains(Strong);
-        Level=bUltra?Ultra:Fluid;
+        Level=bProbe || FParse::Param(Args,TEXT("unattended"))?Ultra:Fluid;
+        if (Level==Fluid) for (const TCHAR* Solid:ClawProfileUtil::MediumCards) if (Card.Contains(Solid)) Level=Medium;
+        for (const TCHAR* Strong:ClawProfileUtil::UltraCards) if (Card.Contains(Strong)) Level=Ultra;
+        // The notebook chip of that name is a good deal slower than the card.
+        if (Level==Ultra && Card.Contains(TEXT("RTX 5070 Ti Laptop"))) Level=Medium;
     }
     if (Level==Ultra) return FString();
+    if (Level==Medium) return TEXT(" -ClawMedium");
     // The same options as in Clawtillery-Low.cmd. A window chosen by hand keeps its size and mode.
     FString Flags=TEXT(" -ClawLow");
     if (!FParse::Param(Args,TEXT("noraytracing"))) Flags+=TEXT(" -noraytracing");
@@ -1305,6 +1310,13 @@ bool FClawProfile::SelfTest(FString& Problem)
         Draft=Restarted;
         Draft.Graphics=Ultra;
         const bool bUltra=Restarted.SaveTeamEdits(Draft,Reason) && Restarted.Text.Contains(TEXT("\"graphics\": \"ultra\","));
+        Draft.Graphics=Medium;
+        FClawProfile Between=Restarted, Halfway;
+        Expect(Between.SaveTeamEdits(Draft,Reason) && Halfway.Parse(Between.Text,Reason) && Halfway.Graphics==Medium,TEXT("mittlere Grafikstufe speichern und lesen"));
+        Restarted=Between;
+        Draft=Restarted;
+        Draft.Graphics=Ultra;
+        Expect(Restarted.SaveTeamEdits(Draft,Reason),TEXT("von Mittel zurueck zu Ultra"));
         Draft.Graphics=GraphicsCount;
         Expect(bUltra && !Restarted.SaveTeamEdits(Draft,Reason) && Restarted.Graphics==Ultra,TEXT("ungueltige Grafikstufe wird abgelehnt"));
         FClawProfile Vague;
@@ -1320,11 +1332,20 @@ bool FClawProfile::SelfTest(FString& Problem)
         };
         Expect(Adds(TEXT(""),AutoGraphics,Radeon,LowStart) && Adds(TEXT(""),AutoGraphics,TEXT(""),LowStart) && Adds(TEXT(""),AutoGraphics,GeForce,TEXT("")),
             TEXT("erster Start nach Grafikkarte"));
+        for (const TCHAR* Middle:{TEXT("NVIDIA GeForce RTX 3070"),TEXT("NVIDIA GeForce RTX 4060"),TEXT("NVIDIA GeForce RTX 4060 Laptop GPU"),TEXT("NVIDIA GeForce RTX 3060 Ti"),TEXT("NVIDIA GeForce RTX 5070"),TEXT("NVIDIA GeForce RTX 5070 Ti Laptop GPU")})
+        {
+            Expect(Adds(TEXT(""),AutoGraphics,Middle,TEXT(" -ClawMedium")) && Adds(TEXT(""),Fluid,Middle,LowStart) && Adds(TEXT(""),Ultra,Middle,TEXT("")),
+                TEXT("mittlere Grafikkarte startet in Mittel"));
+        }
+        Expect(Adds(TEXT(""),AutoGraphics,TEXT("NVIDIA GeForce RTX 5070 Ti"),TEXT("")),TEXT("RTX 5070 Ti startet in Ultra"));
+        Expect(Adds(TEXT(""),AutoGraphics,TEXT("NVIDIA GeForce RTX 3060"),LowStart) && Adds(TEXT(""),Medium,Radeon,TEXT(" -ClawMedium"))
+            && Adds(TEXT("-windowed"),Medium,Radeon,TEXT(" -ClawMedium")) && Adds(TEXT("-unattended"),AutoGraphics,TEXT("NVIDIA GeForce RTX 3070"),TEXT("")),
+            TEXT("Mittel nach Wahl und Grafikkarte"));
         Expect(PickRenderingCard({{TEXT("Microsoft Basic Render Driver"),true},{GeForce,false},{Radeon,false}},TEXT("Microsoft Remote Display Adapter"))==GeForce
             && PickRenderingCard({{TEXT("Microsoft Basic Render Driver"),true}},Radeon)==Radeon && PickRenderingCard({},Radeon)==Radeon,
             TEXT("Grafikstufe richtet sich nach der rechnenden Karte"));
         Expect(Adds(TEXT(""),Fluid,GeForce,LowStart) && Adds(TEXT(""),Ultra,Radeon,TEXT("")),TEXT("gespeicherte Grafikstufe vor Grafikkarte"));
-        for (const TCHAR* Given:{TEXT("-ClawLow"),TEXT("-ClawUltra"),TEXT("-ClawNative"),TEXT("-ClawProbe -unattended")})
+        for (const TCHAR* Given:{TEXT("-ClawLow"),TEXT("-ClawMedium"),TEXT("-ClawUltra"),TEXT("-ClawNative"),TEXT("-ClawProbe -unattended")})
         {
             Expect(Adds(Given,Fluid,Radeon,TEXT("")) && Adds(Given,AutoGraphics,Radeon,TEXT("")),TEXT("Startparameter vor Grafikstufe"));
         }

@@ -507,7 +507,7 @@ foreach ($file in 'ClawtilleryUE.exe','ClawtilleryUE\Binaries\Win64\ClawtilleryU
 # The Low options come from the shipped launcher, so a broken launcher fails here as well.
 $launcher = Get-Content -Raw -LiteralPath (Join-Path $Fresh 'Clawtillery-Low.cmd')
 if ($launcher -notmatch 'ClawtilleryUE\.exe"\s+(-ClawLow\b[^\r\n]*)') { throw 'Clawtillery-Low.cmd does not start ClawtilleryUE.exe with -ClawLow' }
-$levels = [ordered]@{ low = $Matches[1].Trim(); ultra = '-windowed -ResX=1280 -ResY=720' }
+$levels = [ordered]@{ low = $Matches[1].Trim(); medium = '-ClawMedium -windowed -ResX=1280 -ResY=720'; ultra = '-windowed -ResX=1280 -ResY=720' }
 foreach ($level in $levels.Keys) {
     $user = Join-Path $FreshRoot $level
     $flags = "-ClawProbe -ClawPixels -ClawReviewStats -ClawSeconds=5 -ClawMap=tavern -ClawBots=4 -ClawSeed=476 -unattended -NoSound -NoSplash -RenderOffscreen $($levels[$level]) " + '"-UserDir=' + $user + '"'

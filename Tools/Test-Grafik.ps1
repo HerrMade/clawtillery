@@ -7,7 +7,7 @@ param(
  [int]$Startwert=476,
  [ValidateRange(1,10)][int]$Laeufe=3,
  [ValidateRange(5,180)][int]$Sekunden=60,
- [ValidateSet('Low','Ultra')][string]$Stufe='Low',
+ [ValidateSet('Low','Mittel','Ultra')][string]$Stufe='Low',
  [ValidateSet('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop')]
  [string[]]$Karten=@('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop')
 )
@@ -18,7 +18,7 @@ if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Der Ordner muss Clawtil
 $report=Join-Path ([IO.Path]::GetTempPath()) ('Clawtillery-Bildtest-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $report|Out-Null
 Write-Host "Lokaler Messordner $report"
-$mode=if($Stufe -eq 'Low'){'-ClawLow -noraytracing -ResX=1920 -ResY=1080'}else{'-ClawUltra -ResX=3840 -ResY=2160'}
+$mode=if($Stufe -eq 'Low'){'-ClawLow -noraytracing -ResX=1920 -ResY=1080'}elseif($Stufe -eq 'Mittel'){'-ClawMedium -ResX=2560 -ResY=1440'}else{'-ClawUltra -ResX=3840 -ResY=2160'}
 $audio=if($MitTon){'-ClawProbeVoice -ClawVoice=defamily -AudioMixer'}else{'-NoSound'}
 $node=Join-Path $root 'ClawtilleryUE\runtime\node\node.exe'
 $reader=Join-Path $PSScriptRoot 'Bildlauf77.cjs'
