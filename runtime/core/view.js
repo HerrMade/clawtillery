@@ -3067,7 +3067,6 @@
       this.root.add(this.marker);
       this.director=new Director(this); this.camera=this.director.camera;
       this.initShore();
-      CT.Premiere?.prepare(this);
       for(const id of new Set([...CT.WEAPON_ORDER,'yarnSwing'])) this.weapons.set(id,Art.createWeapon(id));
       for(const id of [...Object.keys(CT.PROJ),'mouseTrap'])
         this.templates.set(id,Art.createProjectile(id));
@@ -3209,87 +3208,18 @@
       this.updateShore();
     }
     initShore() {
-      const gl=this.renderer.gl, {nx,nz,C}=this.state.terrain;
-      this.island={shore:gl.createTexture(),size:[nx*C,nz*C],water:-1,count:0,contact:new Float32Array(24)};
+      this.island={water:-1};
       this.scorches=[];
-      this.ripples??=[];
-      this.island.heading=new Float32Array(4);this.island.headingAxis=new Float32Array(4);
-      this.island.ripples=new Float32Array(24);this.island.rippleCount=0;
       this.island.burnAge=new Float32Array(8);
       this.island.burns=new Float32Array(32);
       this.island.setting=['backyard','kitchen','rooftops','harbor','lounge','market','bath','aquarium','winter','orbit','pirates','tavern','abbey'].indexOf(this.state.cfg?.level||this.state.level.id)+1;
-      this.island.probe=this.state.cfg?.level||this.state.level.id;
-      this.island.facades=this.state.level.facades;
-      this.island.cornices=this.state.level.cornices;
-      this.island.pigment=({1:'grass',4:'sand',5:'wood',6:'wood',9:'snow',11:'sand',12:'wood'})[this.island.setting];
-      const sky=this.state.cfg?.sky;
-      this.island.skyStyle=this.island.setting===10?'cobalt':sky==='night'?'aurora':sky==='sunset'?'sherbet':sky==='day'?'lagoon':
-        ({3:'aurora',5:'sherbet',6:'sherbet',9:'frost',11:'trade',12:'lantern'})[this.island.setting]||'lagoon';
-      this.island.grade=sky&&sky!=='auto'?0:this.island.setting;
-      // Start both image transfers during terrain construction. GPU uploads
-      // still happen in render(), after the browser finishes image decoding.
-      this.renderer.prepareIsland?.(this.island);
-      this.island.theme=['backyard','kitchen','rooftops','harbor'].indexOf(this.state.level.theme)+1;
-      this.shorePixels=new Uint8Array(nx*nz);
-      this.coastPixels=new Uint8Array(2*nx*nz);
-      gl.bindTexture(gl.TEXTURE_2D,this.island.shore);
-      gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG8,nx,nz);
-      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
-      for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
     }
     updateShore() {
       const {terrain:t,turn}=this.state, y=turn.waterLevel;
-      // Clock the wash from the water actually rendered, so an effect
-      // packet arriving before its snapshot cannot paint the old coast.
-      const island=this.island;
-      if(island.water!==y){
-        const rise=y-island.water;
-        island.floodStrength=island.water>=0 && rise>0?clamp(.65+rise/40,.65,1):0;
-        island.floodStart=this.clock;
-      }
-      island.floodPhase=island.floodStrength?Math.min(1,(this.clock-island.floodStart)/2.16):0;
-      if(island.floodPhase>=1)island.floodStrength=0;
       if(t.version===this.shoreVersion && this.island.water===y) return;
       this.shoreVersion=t.version; this.island.water=y;
       this.water.pos[1]=y;
       for(const p of this.props) p.supported=p.y>y-2 && t.solid(p.x,p.y-2,p.z);
-      // A short chamfer distance transform around this waterline slice.
-      // Unlike a height map this also finds pillars underneath bridges.
-      const {nx:w,nz:h,C}=t, p=this.shorePixels;
-      // G stores depth to the first submerged surface (64 units or more
-      // is deep water). Search down from the slice, ignoring overhead decks.
-      const pixels=this.coastPixels, j=Math.floor(y/C), frac=y/C-j;
-      for(let k=0;k<h;k++) for(let i=0;i<w;i++){
-        const q=k*w+i, lo=t.s(i,j,k), hi=t.s(i,j+1,k);
-        p[q]=lo+(hi-lo)*frac>=t.ISO?255:0;
-        let depth=p[q]?0:64;
-        if(depth)for(let b=j;b>=0 && y-b*C<64+C;b--){
-          const d=t.s(i,b,k);
-          if(d<t.ISO)continue;
-          depth=clamp(y-C*(b+(d-t.ISO)/max(1,d-t.s(i,b+1,k))),0,64);
-          break;
-        }
-        pixels[2*q+1]=Math.round(depth*255/64);
-      }
-      for(let k=1;k<h-1;k++) for(let i=k*w+1;i<(k+1)*w-1;i++)
-        p[i]=max(p[i],p[i-1]-72,p[i-w]-72,p[i-w-1]-101,p[i-w+1]-101);
-      for(let k=h-2;k>0;k--) for(let i=(k+1)*w-2;i>k*w;i--)
-        p[i]=max(p[i],p[i+1]-72,p[i+w]-72,p[i+w+1]-101,p[i+w-1]-101);
-      for(let q=0;q<p.length;q++)pixels[2*q]=p[q];
-      const gl=this.renderer.gl;
-      gl.bindTexture(gl.TEXTURE_2D,this.island.shore);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RG,gl.UNSIGNED_BYTE,pixels);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
-    }
-    ripple(p,strength) {
-      // Preserve the strongest wave when a cluster of small objects hits
-      // the same patch of water in a single frame.
-      if(!Number.isFinite(p[0]+p[2]+strength)||strength<=0)return;
-      const wave=this.ripples.find(w=>this.clock-w.t<.09 && Math.hypot(w.x-p[0],w.z-p[2])<25);
-      if(wave){wave.strength=max(wave.strength,strength);return}
-      this.ripples.unshift({x:p[0],z:p[2],t:this.clock,strength});
-      this.ripples.length=min(this.ripples.length,6);
     }
     // A close impact can arrive between two 20 Hz snapshots. Use only
     // positions sampled by the host. A visible projectile owns its trail.
@@ -3423,7 +3353,6 @@
           if(e.background)break;
           d.impact={p:xyz(e,5),id:e.catId,at:t,until:t+1.48,yaw:(rig?.yaw||0)+.8,portrait:true,splash:true}; break;
         case 'boom':
-          if(Math.abs(e.y-this.state.turn.waterLevel)<e.r*1.14)this.ripple(p,clamp(e.r*.017,.32,1.34));
           this.scatter(e);
           if(e.shortFlight)this.shortFlight(e);
           const near=this.localControl && V.len(V.sub(p,this.camera.pos))<max(145,2.4*e.r);
@@ -3435,7 +3364,6 @@
           d.boomShot(e,t);
           break;
         case 'splash':
-          this.ripple(p,e.big?1.18:.68);
           fx.splash(p,e.big,this.state.level.theme==='kitchen',this.quality==='low',dropBudget); break;
         case 'afterburner':
           fx.spray(p,ice,21,68,2.1,18,true,.32);break;
@@ -3802,29 +3730,6 @@
       this.fx.muzzle(p,ray?V.norm(V.sub(end,p)):dir,weapon,end,this.aiming,low);
       if(ray && e.impact)this.fx.contact(end,dir,low);
     }
-    contactShadows(state){
-      // Reserve a contact for the player, then keep the closest visible
-      // grounded cats. Same eight uniforms, no per-frame sort allocations.
-      const island=this.island,scores=this.shadowScores??=new Float64Array(8);
-      const limit=this.quality==='low'?4:8;
-      island.count=0;
-      const eye=this.camera.pos,axis=V.norm(V.sub(this.camera.target,eye));
-      for(const c of state.cats){
-        const own=c.id===state.turn.catId;
-        if(!c.alive||!c.grounded)continue;
-        const p=this.cats.get(c.id).p,x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2];
-        const d2=x*x+y*y+z*z,depth=x*axis[0]+y*axis[1]+z*axis[2];
-        const priority=own?-1:d2+(depth>0&&depth*depth>d2*.36?0:1e8);
-        let i=island.count;
-        while(i>0&&scores[i-1]>priority)i--;
-        if(i>=limit)continue;
-        for(let j=min(limit-1,island.count);j>i;j--){
-          scores[j]=scores[j-1];island.contact.copyWithin(j*3,j*3-3,j*3);
-        }
-        scores[i]=priority;island.contact.set(p,i*3);island.contact[3*i+1]-=9;
-        island.count=min(limit,island.count+1);
-      }
-    }
     update(dt,state,events=[],ui={}) {
       if(this.disposed) return;
       this.state=state; this.clock+=dt;
@@ -3865,7 +3770,6 @@
       const pilot=ui.myTurn&&!CT.Replay?.playing&&(state.jetFrame||state.ropeFrame);
       for(const c of state.cats)this.cats.get(c.id).pose(c,dt,state.turn,pilot||ui.walkFrame,ui.remoteWalk);
       for(const e of events)if(e.e==='shot'||e.e==='fire')this.shot(e);
-      this.contactShadows(state);
       for(const o of state.objs) this.object(o,dt,ui);
       for(const [id,rec] of this.cats) if(!state.cats.some(c=>c.id===id)) {
         this.root.remove(rec.root); this.cats.delete(id);
@@ -3875,14 +3779,6 @@
       }
       while(this.scorches.length && this.clock-this.scorches.at(-1).t>16)this.scorches.pop();
       this.island.burnCount=this.scorches.length;
-      while(this.ripples.length && this.clock-this.ripples.at(-1).t>=2.46)this.ripples.pop();
-      const island=this.island;
-      island.rippleCount=min(this.ripples.length,this.ultra?6:this.quality==='low'?2:4);
-      for(let i=0;i<island.rippleCount;i++){
-        const w=this.ripples[i],offset=i*4;
-        island.ripples[offset]=w.x;island.ripples[offset+1]=w.z;
-        island.ripples[offset+2]=this.clock-w.t;island.ripples[offset+3]=w.strength;
-      }
       this.scorches.forEach(({p,r,t},i)=>{
         this.island.burnAge[i]=this.clock-t;
         this.island.burns.set(p,i*4);
@@ -3903,7 +3799,6 @@
         }
       }
       this.director.update(dt,ui);
-      this.updateHeading(ui);
       if(this.ultra)CT.tickUltraSet?.(this,dt);else CT.tickLowSet?.(this,dt);
       CT.courier?.(this);
       CT.salvage?.(this);
@@ -3996,20 +3891,11 @@
       for(const {kind,n} of this.fx.active)if(kind==='crown'){
         n.rot[1]=Math.atan2(this.camera.pos[0]-n.pos[0],this.camera.pos[2]-n.pos[2]);
       }
-      this.island.lightweight=!high;
-      this.island.medium=this.quality==='medium';
-      this.island.shaftStrength=this.overview?0:this.aiming?.36:1;
-      this.island.ultra=this.ultra && high;
-      // Depth blur is reserved for victory shots and the optional replay camera.
-      this.island.portraitDepth=photo ? photo.depth : this.ultra && this.director.mode==='victory' && this.state.turn.phase==='over'
-        ? V.len(V.sub(this.camera.target,this.camera.pos)):0;
       // Optional object module: once per drawn frame, after all presentation
       // logic and with the final camera, right before the draw call.
       const state=this.state;
-      CT.Premiere?.update(this);
       CT.Coaster?.render?.(this,state);
-      this.renderer.render(this.roots,this.camera,this.env,{frameTime,time:this.clock,particles:this.fx.parts,
-        island:this.island,cutIn:photo?null:this.director.cutIn,photoLook:photo?.look,post:high,shadows:high||this.renderer.shadows,forceShadows:high});
+      this.renderer.render(this.roots,this.camera);
     }
     // Follow the animated head, including interpolation on remote clients.
     nameAnchor(c) {
@@ -4070,38 +3956,6 @@
       }
       return hit?xyz(hit):null;
     }
-    // A heading, never a range forecast. Paint on the same visible surface
-    // as the feet, and clip to the first gap, steep rise or side of a tank.
-    updateHeading(ui) {
-      const {heading,headingAxis:axis}=this.island;
-      heading[3]=0;
-      if(!ui.myTurn||ui.inMenu||ui.aimMode||ui.targetMode||this.director.free||
-         this.director.mode!=='follow'||CT.Replay?.playing)return;
-      const s=this.state,t=s.turn,c=s.activeCat?.();
-      if(!c?.alive||!c.grounded||c.digT>0||abs(c.pitch)>1.32||t.weapon==='laserMissile'||
-         (CT.timedThrow(t.weapon)&&(t.charging||s.localPower!=null)))return;
-      const yaw=CT.followYaw(t,c,ui);
-      if(yaw==null)return;
-      const rig=this.cats.get(c.id),boat=rig.boat>=0;
-      const [x,y,z]=rig.p,feet=y-9,dx=cos(yaw),dz=sin(yaw);
-      let limit=61;
-      if(!boat){
-        for(let r=11;r<=59;r+=6){
-          const a=x+r*dx,b=z+r*dz;
-          if(s.terrain.solid(a,feet+15,b)||CT.Levels.contact(s,a,feet+5,b,1)||
-             (!s.terrain.solid(a,feet-8,b)&&!s.terrain.solid(a,feet-17,b))){
-            limit=r-1;break;
-          }
-        }
-        if(limit<22)return;
-      }
-      const ex=x-this.camera.pos[0],ez=z-this.camera.pos[2];
-      const range=max(.001,Math.hypot(ex,ez)),behind=(ex*dx+ez*dz)/range;
-      // Split the chevrons around the cat when its body hides the centre.
-      const rise=(this.camera.pos[1]-feet)/range;
-      axis[0]=dx;axis[1]=dz;axis[2]=smooth(.847,.988,behind)*(1-smooth(.5,.94,rise));axis[3]=limit;
-      heading[0]=x;heading[1]=feet;heading[2]=z;heading[3]=boat?-1:1;
-    }
     aimPoint(shot,hook,shooter) {
       const c=shooter||this.state.cats.find(a=>a.id===this.state.turn.catId && a.alive);
       if(!c?.alive || this.overview || this.director.free) return null;
@@ -4131,11 +3985,6 @@
     dispose() {
       if(this.disposed) return;
       this.disposed=true;
-      this.track(this.root);
-      for(const m of Object.values(this.fx.mesh)) this.meshes.add(m);
-      for(const m of this.meshes) this.renderer.disposeMesh(m);
-      this.renderer.gl.deleteTexture(this.island.shore);
-      this.renderer.disposePost();
       this.root.children.length=0; this.cats.clear(); this.objects.clear(); this.meshes.clear();
     }
   }

@@ -266,7 +266,6 @@ $CodeFiles = @(
     'core\forge.js',
     'core\gl.js',
     'core\levels.js',
-    'core\matinee.js',
     'core\mesher.js',
     'core\rules.js',
     'core\salvage.js',
@@ -335,12 +334,9 @@ $CodeFiles = @(
     'core\voices-espirate-combat.js',
     'core\voices-estoon-combat.js',
     'core\worldlife.js',
-    'vendor\ws\browser.js',
     'vendor\ws\index.js',
     'vendor\ws\LICENSE',
     'vendor\ws\package.json',
-    'vendor\ws\README.md',
-    'vendor\ws\wrapper.mjs',
     'vendor\ws\lib\buffer-util.js',
     'vendor\ws\lib\constants.js',
     'vendor\ws\lib\event-target.js',
@@ -441,7 +437,12 @@ if (Test-Path -LiteralPath (Join-Path $Pack 'Clawtillery.json')) { throw 'The pr
 & (Join-Path $PSScriptRoot 'Sign-Release.ps1') -Pack $Pack -Release (Split-Path $Out -Leaf)
 $Zip = Join-Path $Out 'Clawtillery-Win64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($Pack,$Zip,[IO.Compression.CompressionLevel]::Fastest,$true)
+# Keep standard ZIP/Deflate for all existing updaters. SmallestSize is available on .NET 6+.
+$compression = if ([Enum]::IsDefined([IO.Compression.CompressionLevel], "SmallestSize")) {
+    [IO.Compression.CompressionLevel]::SmallestSize
+} else { [IO.Compression.CompressionLevel]::Optimal }
+[IO.Compression.ZipFile]::CreateFromDirectory($Pack,$Zip,$compression,$true)
+Write-Host "Portable ZIP ($compression): $((Get-Item -LiteralPath $Zip).Length) bytes"
 $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
 try {
     $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') })

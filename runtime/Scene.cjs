@@ -29,7 +29,7 @@ function residentSets(roots) {
   for(const root of roots||[])walk(root);
   return sets;
 }
-// Parts that follow the live expression. The regions match flex() in gl.js.
+// Parts that follow the live expression. Keep the region indices in sync with the native face deformation.
 const FACES=new Map([['head',5],['mouth',6],['open mouth',7]]);
 // Coat bits shared with ClawGroom.cpp. Bit 16 marks a surface that grows fibres
 // and bits 32 to 128 hold its region. Without bit 16 they select an eye or a pupil.

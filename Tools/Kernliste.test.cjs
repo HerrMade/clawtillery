@@ -26,3 +26,16 @@ test('every file the game loads at run time is part of the package',()=>{
   for(const name of fs.readdirSync(runtime).filter(name=>/\.(cjs|json)$/.test(name)&&!name.includes('.test.')))
     assert.ok(pack.includes(`'${name}'`)||pack.includes(`runtime\\${name}`),name+' is missing from the package');
 });
+
+test('native runtime keeps geometry and fur without browser assets or WebGL uploads',()=>{
+  const core=name=>read('runtime','core',name+'.js');
+  assert.match(core('forge'),/window\.CT_RUFF=/);
+  assert.doesNotMatch(core('forge'),/CTForge|data:image/);
+  assert.doesNotMatch(core('gl'),/webgl|#version 300 es|\.createShader\(/i);
+  assert.doesNotMatch(core('view'),/renderer\.gl\b|coastPixels|shorePixels/);
+  assert.doesNotMatch(read('runtime','Visuals.cjs'),/matinee|texSubImage2D/);
+  assert.doesNotMatch(read('Tools','Sync-Core.cjs'),/art\/matinee/);
+  const pack=read('Tools','Package-Windows.ps1');
+  assert.doesNotMatch(pack,/matinee\.js|browser\.js|wrapper\.mjs|CompressionLevel\]::Fastest/);
+  assert.ok(pack.includes('vendor\\ws\\LICENSE'));
+});

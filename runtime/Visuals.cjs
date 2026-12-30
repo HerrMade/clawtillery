@@ -2,12 +2,11 @@
 // CT.View owns the original camera director, animation clocks, rig poses, and
 // terrain meshing. The GPU and all draw calls belong to Unreal.
 global.window=globalThis;
-for (const name of 'gl art coats forge util matinee express dredge levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath'.split(' ')) require('./core/'+name);
+for (const name of 'gl art coats forge util express dredge levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath'.split(' ')) require('./core/'+name);
 const {flora,dress}=require('./Flora.cjs');
 const facades=require('./Facades.cjs');
 const {furnish}=require('./Props.cjs');
 facades.install();
-const skip=()=>{};
 const MESHER=Symbol('native mesher'),STAGE=Symbol('native stage details'),PARTS=Symbol('parts of props');
 // Every entry of level.props goes off when a blast reaches it, see Arcade.blast in core/rules.js.
 // Each one wears the same warning band: slanted stripes and plates with a burst. Fixtures, shelf
@@ -211,9 +210,7 @@ function sweep(view) {
   }
 }
 function createView(sim,quality='ultra') {
-  const renderer={project:CT3D.Renderer.prototype.project,canvas:{clientWidth:1920,clientHeight:1080,width:1920,height:1080},cinematic:quality==='ultra',
-    gl:{createTexture:()=>({}),bindTexture:skip,texParameteri:skip,texStorage2D:skip,texSubImage2D:skip,deleteTexture:skip,pixelStorei:skip},
-    disposeMesh:skip,disposePost:skip};
+  const renderer={project:CT3D.Renderer.prototype.project,canvas:{clientWidth:1920,clientHeight:1080,width:1920,height:1080},cinematic:quality==='ultra'};
   // Read by leaf(), palm() and pine() of the core while the stage is built.
   CT.flora=quality==='ultra'?flora:null;
   CT.craft=quality==='ultra'?facades.land:null;

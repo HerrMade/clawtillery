@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const check=process.argv.includes('--check');
 const src=path.resolve(process.argv.slice(2).find(arg=>arg!=='--check')||path.join(__dirname,'..','..','clawtillery'));
 const dest=path.join(__dirname,'..','runtime','core');
-const files=['engine/gl','art/art','art/coats','art/forge','art/matinee','art/express','art/dredge',
+const files=['engine/gl','art/art','art/coats','art/forge','art/express','art/dredge',
  ...'util levels terrain rules sim ai mesher view scenery salvage dioramas atmosphere spectacle toyart worldlife armory signatures aftermath campaign'.split(' ').map(n=>'game/'+n)];
 // UE-only: aftermath and portrait patches plus the Blender sculpts. Other modules stay byte-exact.
 const patchedName='game/aftermath',patchFile=path.join(__dirname,'Aftermath.patch.json');
@@ -147,6 +147,10 @@ const modules=files.map(name=>{
  if(name==='game/dioramas')insert([
    ["  CT.diorama=function(id,u){",regional('RegionArt.js')+"\n"+regional('Courtyards.js')+"\n"+regional('CountryArt.js')+"\n  CT.diorama=function(id,u){\n    if(Object.hasOwn(CT.region,id))return regionArt(id,u);"]
  ]);
+ if(['engine/gl','game/view','art/forge'].includes(name)){
+   const native=require('./NativeCore.cjs').nativeCore(name,toLf(source));
+   source=Buffer.from(name==='art/forge'?native.replace(/\n/g,'\r\n'):native);
+ }
  return {name,source,out:path.join(dest,path.basename(name)+'.js')};
 });
 if(!check) fs.mkdirSync(dest,{recursive:true});
