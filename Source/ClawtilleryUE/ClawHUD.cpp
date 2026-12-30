@@ -551,7 +551,7 @@ namespace ClawSetupData
 		TEXT("Mehr Bretter und Tunnel für deine Festung."),
 		TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7."),
 		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor."),
-		TEXT("Nur die Wollrakete zum Start. Alles andere steckt in Kisten, die nach den Zügen fallen.")
+		TEXT("Du startest mit Wollrakete und Pfotenhieb. Weitere Waffen findest du in Kisten.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotes) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one note");
 	static const TCHAR* const RuleNotesEnglish[] = {
@@ -562,7 +562,7 @@ namespace ClawSetupData
 		TEXT("More planks and tunnels for your fortress."),
 		TEXT("60 HP per cat and 30 seconds per turn. Flood from round 7."),
 		TEXT("Four special-weapon crates by default, your own number wins."),
-		TEXT("Start with just the Yarn Rocket. Everything else is in crates that drop after turns.")
+		TEXT("Start with the Yarn Rocket and Paw Nudge. Find more weapons in crates.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotesEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one English note");
 	static const TCHAR* const Grades[] = {TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer")};

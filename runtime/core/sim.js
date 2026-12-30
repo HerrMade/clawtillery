@@ -183,7 +183,7 @@
   // open crates lie there at the start, chance[n] is the likelihood of n more after each turn, at most
   // most lie around at once. near is the share that comes down close to the cat on turn, the others land
   // near any living crew. loot weighs the kinds of crate, never single weapons.
-  SCHEMES.cratecraze={name:'Kistenwahn',desc:'Nur die Wollrakete zum Start. Alles andere steckt in Kisten, die nach den Zügen fallen.',
+  SCHEMES.cratecraze={name:'Kistenwahn',desc:'Du startest mit Wollrakete und Pfotenhieb. Weitere Waffen findest du in Kisten.',
     ammo:only({yarnRocket:-1,pawSwipe:-1,skip:-1}),crateRate:1,finds:true,
     rain:{open:2,chance:[.12,.43,.45],most:10,near:.7,
       loot:{weapon:56,utility:17,health:10,fake:5,epic:7,lucky:4,gold:1}}};
