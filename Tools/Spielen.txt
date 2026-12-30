@@ -63,9 +63,9 @@ Die Kartenvorschau blättert beim Anklicken zur nächsten Karte. Die Pfeile
 darauf gehen vor und zurück. „Freies Spiel“ beginnt direkt die Partie.
 Pfeil hoch und runter wählen eine Zeile, Pfeil links und rechts ändern
 den Wert. WASD geht ebenso. Zur Wahl stehen Karte, Regelwerk,
-Teams, Katzen pro Team, Bots, Bot-Stärke und Kisten pro Runde. Bots übernehmen
-immer die letzten Plätze. Enter springt zur Zeile Freies Spiel, ein weiteres
-Enter startet. Esc oder F2 schließt die Einrichtung, das Match läuft dann
+Teams, Katzen pro Team, Bots, Bot-Stärke, Kisten pro Runde und in
+„Kistenwahn“ die seltenen Kisten. Bots übernehmen immer die letzten Plätze.
+Enter springt zur Zeile Freies Spiel, ein weiteres Enter startet. Esc oder F2 schließt die Einrichtung, das Match läuft dann
 weiter. War es vorher pausiert, bleibt es in der Pause. Eine geladene Waffe
 feuert dabei nicht, die Ladung verfällt.
 
@@ -79,6 +79,12 @@ Mit R oder einem Klick auf „Schnelle Runde“ wählst du 60 LP und 30 Sekunden
 pro Zug. Ab Runde 7 steigt das Wasser schneller. „Kistenchaos“ lässt dir
 einen kleinen Vorrat und bringt bei Automatik ab der zweiten Runde vier
 Kisten pro Runde. Eine eigene Kistenzahl hat immer Vorrang.
+In „Kistenwahn“ hast du nur die Wollrakete und den Pfotenhieb. Alles andere
+steckt in Kisten. Zwei liegen schon da, nach jedem Zug fallen meist eine oder
+zwei dazu, manchmal keine. Nach vier Runden verschwinden liegen gebliebene.
+Selten fällt eine Glückskatzen-Kiste, weiß mit Katzenohren und rosa Schein.
+In ihr steckt immer etwas Gutes. Mit „Seltene Kisten“ schaltest du sie aus,
+online entscheidet der Host.
 
 Die Zeche
 Wähle die Hafenkneipe und schalte „Die Zeche“ ein. Das geht in freien

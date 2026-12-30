@@ -126,5 +126,21 @@
   {
     "find": "          Object.assign(c,p);air(c,0,45,0);effect(s,'flap',p,.5,20,c.team);\n",
     "replace": "          Object.assign(c,p);air(c,0,45,0);c.gateFall=true;effect(s,'flap',p,.5,20,c.team);\n"
+  },
+  {
+    "find": "      const room=box.type==='gold'||box.type==='epic'?94:82,",
+    "replace": "      const room=['gold','epic','lucky'].includes(box.type)?94:82,"
+  },
+  {
+    "find": "    return {route,drop};\n",
+    "replace": "    // The crates that lie there before the first turn. A cat can walk to each of them, but no crew has both\n    // on its doorstep, and with three or more crews neither lies closest to the one that begins.\n    function opening(s,count){\n      const {width,depth}=s.level,rng=s.lootRng,first=s.turn.team,crews=s.teams.length;\n      const cells=[...field(s,{x:width/2,z:depth/2},starts(s),width+depth).values()].flat();\n      const gaps=p=>s.teams.map(t=>Math.min(...t.catIds.map(id=>s.catById(id))\n        .map(c=>Math.hypot(p.x-c.x,p.z-c.z,p.h+10-c.y))));\n      const spots=cells.map(p=>{\n        const gap=gaps(p),[a,b]=gap.map((d,team)=>({d,team})).sort((q,r)=>q.d-r.d||q.team-r.team);\n        // Contested ground: a fair run for the closest crew, and the next one not much further away.\n        return {p,crew:a.team,score:-Math.abs(a.d-230)-.6*(b.d-a.d)+(crews>2?Math.min(gap[first],520)*.7:0)+rng()*60};\n      }).sort((a,b)=>b.score-a.score);\n      const taken=[];\n      for(const strict of [true,false])for(const {p,crew} of spots){\n        if(taken.length>=count)break;\n        if(strict&&(taken.includes(crew)||crews>2&&crew===first)||!landing(s,p,94))continue;\n        const type='weapon',{x,z}=p,y=s.terrain.topAt(x,z)+1;\n        s.objs.push({id:s.nextId++,kind:'crate',type,x,y,z,vx:0,vy:0,vz:0,yaw:rng()*6.28,spin:0,\n          landed:true,rest:true,team:-1,round:s.turn.round});\n        s.drops++;taken.push(crew);\n        s.emit({e:'crate',x,y,z,kind:type});\n      }\n    }\n    return {route,drop,opening};\n"
+  },
+  {
+    "find": "    function field(s,at,from){",
+    "replace": "    function field(s,at,from,area=AREA){"
+  },
+  {
+    "find": "Math.hypot(x-at.x,z-at.z)>AREA)continue;",
+    "replace": "Math.hypot(x-at.x,z-at.z)>area)continue;"
   }
 ]

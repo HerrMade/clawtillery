@@ -89,7 +89,8 @@ match           Vorauswahl für das nächste Match
   map           random, backyard, kitchen, rooftops, harbor, lounge, market,
                 bath, aquarium, winter, orbit, pirates, tavern, abbey,
                 hirnsdorf, graz, schloss, weedshop
-  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
+  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos,
+                cratecraze
   players       Teams, 2 bis 4
   cats          Katzen pro Team, 1 bis 4
   bots          0 bis zur Zahl der Teams, Bots übernehmen die letzten Plätze
@@ -100,6 +101,8 @@ match           Vorauswahl für das nächste Match
   tideDraw      true lässt die letzte Flut auch in der Schaumschlacht remis enden.
   tavernBill    true aktiviert „Die Zeche“ in freien Partien auf tavern.
                 Ohne diesen Eintrag ist die Regel aus. Unabhängig von tipsy.
+  rareCrates    false nimmt in cratecraze die Glückskatzen-Kiste heraus.
+                Ohne diesen Eintrag ist sie dabei.
 
 teams           immer vier Teams mit je vier Katzen, auch wenn weniger mitspielen
   name          Teamname, bis 20 Zeichen

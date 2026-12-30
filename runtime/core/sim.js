@@ -119,7 +119,9 @@
     utility:{name:'Ausrüstung',color:'#4faaff',items:['teleport','jetpack','yarnSwing','plank','scratchDig','parachute','deflector','magnet','zoomies','hideBox','flap']},
     epic:{name:'Epische Kiste',color:'#d689ff',items:['tomcatAce','saintBell','sardineSwarm','milkBomb','sunbeam','fishStrike','bigPaw','hound','chainTuna','thunder','kamikaze','tsunami','meteorStorm','life']},
     gold:{name:'Goldkiste',color:'#ffcf44',items:['nova','royalClaw']},
-    fake:{name:'Falle',color:'#ff5361',items:[]}
+    fake:{name:'Falle',color:'#ff5361',items:[]},
+    // Only rule sets with a crate rain know this one. It draws from the epic list, see contents().
+    lucky:{name:'Glückskatzen-Kiste',color:'#ff9fc4',items:[]}
   };
   // Only standard crews may discover gear that started at zero. Explicit
   // restrictions in a custom or themed kit remain bans, even in mixed games.
@@ -129,10 +131,21 @@
   // but without the streak breaker of a standard crew. Custom kits stay bans.
   CT.supplyFinds=(cfg,t)=>cfg.mission==null && cfg.mode!=='training' &&
     !t?.ammo && !cfg.ammo && !!SCHEMES[cfg.scheme]?.finds;
+  // Rare crates of the crate rain ("Seltene Kisten"). On unless the match switches them off.
+  CT.rareCrates=cfg=>!!SCHEMES[cfg?.scheme]?.rain && cfg.rareCrates!==false;
+  // In a crate rain the everyday guns that the starter kit leaves out come in weapon crates.
+  // They follow from the kits, so new weapons and crate lists join by themselves.
+  CT.supplyItems=(s,type)=>type==='weapon'&&s.rain ?
+    ORDER.filter(w=>W[w].ammo<0 && s.scheme.ammo[w]===0).concat(supplies.weapon.items) : supplies[type].items;
   function contents(s,team,type){
+    if(type==='lucky'){
+      // Never a mere bandage: without an epic find left it still holds a weapon.
+      const epic=contents(s,team,'epic');
+      return epic.length?epic:contents(s,team,'weapon');
+    }
     if(type==='gold')return supplies.gold.items.filter(w=>W[w] && team.ammo[w]===0);
     const open=team.scavenge||team.finds;
-    const pool=supplies[type].items.filter(w=>W[w] && (open||team.setAmmo[w]!==0) &&
+    const pool=CT.supplyItems(s,type).filter(w=>W[w] && (open||team.setAmmo[w]!==0) &&
       team.ammo[w]!==-1 && team.ammo[w]<(team.setAmmo[w]===0 ? 1 : Math.max(2,team.setAmmo[w]+1)) &&
       s.turn.round>=CT.unlockRound(s,w));
     if(open && type!=='utility'){
@@ -166,6 +179,14 @@
   SCHEMES.cratechaos={name:'Kistenchaos',desc:'Kleiner Vorrat zum Start. Vier Kisten pro Runde mit vielen Spezialwaffen.',
     ammo:only({yarnRocket:-1,hairball:-1,clawShotgun:-1,pawSwipe:-1,yarnSwing:2,jetpack:1,skip:-1}),
     crateRate:.8,cratesPerRound:4,finds:true};
+  // The kit is one plain rocket, everything else has to be fetched. rain replaces the crates per round:
+  // open crates lie there at the start, chance[n] is the likelihood of n more after each turn, at most
+  // most lie around at once. near is the share that comes down close to the cat on turn, the others land
+  // near any living crew. loot weighs the kinds of crate, never single weapons.
+  SCHEMES.cratecraze={name:'Kistenwahn',desc:'Nur die Wollrakete zum Start. Alles andere steckt in Kisten, die nach den Zügen fallen.',
+    ammo:only({yarnRocket:-1,pawSwipe:-1,skip:-1}),crateRate:1,finds:true,
+    rain:{open:2,chance:[.12,.43,.45],most:10,near:.7,
+      loot:{weapon:56,utility:17,health:10,fake:5,epic:7,lucky:4,gold:1}}};
   CT.WEAPONS = W; CT.WEAPON_ORDER = ORDER; CT.PROJ = PROJ; CT.SCHEMES = SCHEMES;
 
   // One decision for firing, the projected reticle and the ground marking.
@@ -792,6 +813,8 @@
       this.cratesPerRound=Number.isInteger(count)&&count>=0 ? Math.min(4,count) :
         cfg.crateRate===undefined && cfg.mission==null && !cfg.ammo ? scheme.cratesPerRound : undefined;
       if(cfg.mode==='training'||cfg.mode==='race'||cfg.crateRate===0)this.cratesPerRound=0;
+      // A mission or a kit chosen on purpose keeps the usual supplies.
+      this.rain=cfg.mission==null && !cfg.ammo && this.cratesPerRound!==0 && scheme.rain || null;
       const seed = cfg.seed >>> 0;
       this.level = CT.Levels.make(cfg.level, seed);
       CT.Editor?.apply(this.level,cfg.layout);
@@ -1167,7 +1190,7 @@
         if (!this._sdAnnounced) { this._sdAnnounced = true; this.emit({ e: 'msg', text: 'Hochwasser! Der Pegel steigt!' }); }
       }
 
-      if(T.round>1 && this.crateRate>0 && this.cratesPerRound!==0){
+      if(!this._crateRain(newRound && T.round===1) && T.round>1 && this.crateRate>0 && this.cratesPerRound!==0){
         this.objs=this.objs.filter(o=>o.kind!=='crate'||!o.round||o.trig||T.round-o.round<4);
         if(this.cratesPerRound!=null){
           // Rotate the first recipient. Carry missed slots forward if a
@@ -1251,7 +1274,7 @@
       if (this.cfg.mode==='coop' && c.boss) return this.teams.length>=4;
       // A duel deserves the same first action as a full table. Only the last cat is sheltered.
       return this.teams.length>=2 && (this.cfg.mode||'classic')==='classic' &&
-        this.cfg.mission==null && ['standard','quick','cratechaos'].includes(this.cfg.scheme) &&
+        this.cfg.mission==null && ['standard','quick','cratechaos','cratecraze'].includes(this.cfg.scheme) &&
         !this.cats.some(q=>q.team===c.team && q!==c && q.alive && q.hp>0);
     }
     _label(c) {
@@ -1265,7 +1288,33 @@
       if (mintSpent(this,team,w)) return false;
       return t.ammo[w] !== 0;
     }
+    // Crates that fall after every turn instead of a number per round. True once this turn is served.
+    // A number of crates chosen by the player only keeps the open crates and the kinds.
+    _crateRain(opening){
+      const rain=this.rain;
+      if(!rain || !(this.crateRate>0))return false;
+      if(opening){CT.CrateReach?.opening(this,rain.open);return true;}
+      if(this.cratesPerRound!=null || this.cfg.crateRate!==undefined)return false;
+      this.objs=this.objs.filter(o=>o.kind!=='crate'||!o.round||o.trig||this.turn.round-o.round<4);
+      let r=this.lootRng(),n=0;
+      while(n<rain.chance.length-1 && (r-=rain.chance[n])>=0)n++;
+      while(n-->0)this._dropCrate();
+      return true;
+    }
+    // Kinds by weight. What cannot fall right now leaves its share to the others.
+    _rainKind(live){
+      const t=this.turn,w={...this.rain.loot},lies=type=>live.some(o=>o.type===type);
+      const any=type=>this.teams.some(team=>team.alive&&contents(this,team,type).length);
+      if(!CT.rareCrates(this.cfg)||lies('lucky'))w.lucky=0;
+      if(this.cfg.teams.some(team=>team.ammo)||lies('gold')||t.round<3||this.goldRound&&t.round-this.goldRound<3)w.gold=0;
+      if(lies('fake')||!this.drops)w.fake=0;
+      for(const type of ['weapon','utility','epic','lucky','gold'])if(w[type]&&!any(type))w[type]=0;
+      let r=this.lootRng()*Object.values(w).reduce((a,b)=>a+b,0);
+      for(const type in w)if((r-=w[type])<0)return type;
+      return 'health';
+    }
     _crateKind(live){
+      if(this.rain)return this._rainKind(live);
       const t=this.turn, r=this.lootRng(), any=type=>this.teams.some(team=>team.alive&&contents(this,team,type).length);
       // A restricted match must never grant a gold attack outside its rules.
       const goldAllowed=!this.cfg.ammo && !this.cfg.teams.some(team=>team.ammo) &&
@@ -1311,21 +1360,31 @@
       }
       return false;
     }
+    // Whom the next crate of a rain comes down near: the cat on turn or one of any living crew.
+    _rainCat(){
+      const rng=this.lootRng;
+      if(rng()<this.rain.near)return this.activeCat();
+      const crews=this.teams.map((_,i)=>this.cats.filter(c=>c.team===i&&c.alive&&c.hp>0)).filter(cats=>cats.length);
+      if(!crews.length)return this.activeCat();
+      const cats=crews[Math.floor(rng()*crews.length)];
+      return cats[Math.floor(rng()*cats.length)];
+    }
     _dropCrate() {
-      const L=this.level,T=this.terrain,cat=this.activeCat(),rng=this.lootRng;
+      const L=this.level,T=this.terrain,rng=this.lootRng,shower=this.rain&&this.cratesPerRound==null;
+      const cat=shower?this._rainCat():this.activeCat();
       const live=this.objs.filter(o=>o.kind==='crate'&&!o.dead);
       // Retire old supplies only after finding a replacement. Never remove
       // an armed trap, a box still in flight, or one from this round.
       const retire=live.length>=6 && this.cratesPerRound>0 &&
         live.find(o=>o.landed && !o.trig && o.round<this.turn.round);
-      if(live.length>=6&&!retire)return;
+      if(live.length>=(shower?this.rain.most:6)&&!retire)return;
       // In the small starter kit, break streaks of rare drops and of
       // support/traps for one seat. The box is still open to every team.
       const crew=this.activeTeam(),rolled=this._crateKind(live);
-      const group=rolled==='epic'||rolled==='gold'?'rare':rolled==='weapon'?'weapon':'support';
+      const group=['epic','gold','lucky'].includes(rolled)?'rare':rolled==='weapon'?'weapon':'support';
       const repeat=crew.scavenge && group!=='weapon' && crew.lastSupply===group;
       const type=repeat && contents(this,crew,'weapon').length ? 'weapon' : rolled;
-      const rare=type==='gold'||type==='epic';
+      const rare=group==='rare'&&type===rolled;
       let best=null,score=-Infinity;
       // On narrow piers, random picks in the whole map mostly hit water.
       // Fall back to rings around known dry positions without extra RNG draws.
@@ -2673,7 +2732,7 @@
         what=W[item].name;
       }
       let heckle=false;
-      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId===c.id && this.turn.phase==='aim' &&
+      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId===c.id && this.turn.phase==='aim' &&
          !this.exchange && !this.lastCall && !this.lastWords && !c.box &&
          !(this.time<this.nextExchange || this.time<this.nextCrateTalk) &&
          this.cfg.mode!=='training' && this.cfg.mode!=='race'){

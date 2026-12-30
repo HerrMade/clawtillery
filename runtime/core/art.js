@@ -1745,13 +1745,46 @@
     });
   }
 
+  // "Glückskatzen-Kiste": a waving lucky cat as a crate. Ears, face and paw set its outline apart from every
+  // other box, so it reads without its colours as well.
+  function luckyCrate(chute) {
+    const root=part('crate:lucky',[0,0,0],b=>{
+      box(b,[0,9.9,0],18.8,18.2,18.8,snow);
+      for(const y of [1.32,18.5]) box(b,[0,y,0],20.6,2.64,20.6,y<9?'e0457b':gold);
+      for(const x of [-9.1,9.1])for(const z of [-9.1,9.1]) box(b,[x,10,z],2.5,16,2.5,gold);
+      for(const s of [-1,1]) {
+        // Ears stand across the box, so both faces and the camera from above see two of them.
+        poly(b,[s*6.1,19.6,0],[[-3.9,0],[3.9,0],[s*1.7,9.4]],6.4,snow);
+        for(const z of [-1,1]) poly(b,[s*6.1,20.3,z*3.3],[[-2.3,0],[2.3,0],[s*1.1,5.7]],.6,'ff7fa8');
+        const z=s*9.75;
+        for(const x of [-4.1,4.1]) {
+          tube(b,[[x-1.9,11,z],[x-1.1,12.4,z],[x,12.9,z],[x+1.1,12.4,z],[x+1.9,11,z]],.52,ink,5);
+          disc(b,[x+(x<0?-1.8:1.8),8.7,z],1,1,rose);
+          for(const y of [-.6,.9]) tube(b,[[x<0?-6:6,9.2+y*.6,z+.1*s],[x<0?-8.6:8.6,9.2+y*1.5,z+.1*s]],.2,ink,4);
+          box(b,[x+(x<0?-1.8:1.8),8.5,z],1.9,1.1,.5,'ff9fc0');
+        }
+        poly(b,[0,9.7,z],[[-1.1,.8],[1.1,.8],[0,-.7]],.8,'e0457b');
+        tube(b,[[-2.1,8.2,z],[-1,7.4,z],[0,8.7,z],[1,7.4,z],[2.1,8.2,z]],.36,ink,5);
+        box(b,[0,4.2,z],15.6,1.9,1,'e0457b');
+        oval(b,[0,3.9,s*10.5],[1.7,1.7,1.3],gold,10,6);
+        box(b,[0,3.3,s*11.75],1.7,.5,.4,ink);
+      }
+    });
+    const paw=part('wave',[11.2,11,0],b=>{
+      tube(b,[[0,0,0],[2.6,3.4,0],[2.9,8.6,0]],2,snow,8);
+      oval(b,[2.8,10.2,0],[2.9,2.8,2.8],snow,10,6);
+      for(const z of [-1,1])disc(b,[2.8,10.2,z*2.9],1.2,1.1,'ff7fa8');
+      hoop(b,[2.8,6.6,0],2.2,.55,'e0457b',[PI/2,0,0],10);
+    });
+    return root.add(paw).add(chute);
+  }
   function createCrate(kind) {
     return cached('crate:'+kind,()=>{
       const med=kind==='health', kit=kind==='utility';
-      const rare=kind==='epic', royal=kind==='gold',trap=kind==='fake';
-      const color=med?'15955d':kit?'2771dc':rare?'8035da':royal?'f69e18':'d82e41';
-      const trim=med?snow:kit?'73dfff':rare?'e0a6ff':royal?'ffeb76':'ffbbb0';
-      const root=part('crate:'+kind,[0,0,0],b=>{
+      const rare=kind==='epic', royal=kind==='gold',trap=kind==='fake',lucky=kind==='lucky';
+      const color=lucky?'ff7fa8':med?'15955d':kit?'2771dc':rare?'8035da':royal?'f69e18':'d82e41';
+      const trim=lucky?snow:med?snow:kit?'73dfff':rare?'e0a6ff':royal?'ffeb76':'ffbbb0';
+      const root=lucky?null:part('crate:'+kind,[0,0,0],b=>{
         box(b,[0,9.8,0],18.8,18.3,18.8,color);
         for(const y of [1.32,18.38]) box(b,[0,y,0],20.6,2.64,20.6,med?'064e40':royal?'93440f':navy);
         for(const x of [-7.65,7.65]) {
@@ -1796,7 +1829,7 @@
           poly(b,[9*s,29,1.74],[[-2,-1],[2,-1],[s*2.37,4]],.37,rose);
         }
       });
-      return root.add(chute);
+      return lucky?luckyCrate(chute):root.add(chute);
     });
   }
   function createGrave(teamColor) {

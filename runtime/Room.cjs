@@ -173,6 +173,7 @@ const localPerson = init => person({...init?.teams?.[0], sensitivity: init?.sens
 
 // The only way to build a match config. Host and guests run the same code on the same data.
 // tavernBill ("Die Zeche") is always a boolean here and only true on the map that has the rule.
+// rareCrates ("Seltene Kisten") is only named where the rule set has them and the host switched them off.
 function seal(raw) {
   const {level, scheme, players, catsPerTeam, seed, cratesPerRound: crates, teams, sensitivities} = raw ?? {};
   if (!known(level, scheme) || !within(players, 2, 4) || !within(catsPerTeam, 1, 4) ||
@@ -181,6 +182,7 @@ function seal(raw) {
   return {level, scheme, players, catsPerTeam, bots: 0, seed,
     tideRule: raw.tideRule === 'points' ? 'points' : 'draw',
     tavernBill: CT.Bill?.enabled({tavernBill: raw.tavernBill}, level) === true,
+    ...(CT.SCHEMES[scheme].rain && raw.rareCrates === false && {rareCrates: false}),
     ...(within(crates, 0, 4) && {cratesPerRound: crates}),
     ...(within(raw.startSeat, 0, players-1) && {startSeat:raw.startSeat}),
     teams: teams.map((t, i) => {
@@ -280,6 +282,7 @@ class Room {
   // Switch of the host for "Die Zeche", on a guest as last reported. It belongs to the room and not to
   // a match: a rematch on another map plays without the rule, the next one in the pub has it again.
   #bill = false;
+  #rare = true; // the host's switch for rare crates
   // Wish of the host for the last tide: points, draw, or auto for the default of the map. Like the bill it
   // belongs to the room, because a rematch may be on another map. start() turns it into the rule.
   #tide = 'auto';
@@ -318,6 +321,7 @@ class Room {
       ...(this.#update ? this.#update.status() : {}),
       code: this.host && state === 'lobby' ? this.#code : '', message: this.#update?.status().message ?? this.#text(state), ready: this.#ready, mine: false,
       version: STAMP, ...(this.config ? this.config.tideRule === 'points' && {tidePoints: true} : this.#tideNote), tavernBill: this.config ? this.config.tavernBill : this.#bill,
+      ...(this.config ? this.config.rareCrates === false && {rareCrates: false} : this.#rareNote),
       rounds: this.#rounds, kept: this.#keep, asked: this.#again, link: this.#link, left: this.#countdown, compact:this.#compactSize,
       agree: !this.host && state === 'lobby' && this.#online && !this.#agreed};
   }
@@ -327,10 +331,13 @@ class Room {
     return this.#tide === 'points' ? {tidePoints: true} : this.#tide === 'auto' ? {tideAuto: true} : {};
   }
 
+  // Only a switched off rule is worth a word, and only in a rule set that has it.
+  get #rareNote() { return this.#rare ? {} : {rareCrates: false}; }
+
   start() {
     if (!this.#ready || (this.#lobbyUntil && performance.now()>=this.#lobbyUntil)) return false;
     // The plan of a finished match only knows whether the rule applied there, so the switch goes in anew.
-    const config = seal({...this.#plan, tideRule: CT.tideRule(this.#tide, this.#plan.level), tavernBill: this.#bill, teams: this.#teams(),
+    const config = seal({...this.#plan, tideRule: CT.tideRule(this.#tide, this.#plan.level), tavernBill: this.#bill, ...this.#rareNote, teams: this.#teams(),
       sensitivities: this.#seats.map(p => p.who.sensitivity)});
     if (!config) { this.fail(TEXT.internal); return false; }
     this.config = config;
@@ -462,7 +469,7 @@ class Room {
     ++this.#epoch;
     for (const p of seats.slice(1)) this.#post(p.ws, {t:'welcome',seat:p.seat,players:n,
       names:this.#names,e:this.#epoch,config:null,held:false,who:-1,left:0,
-      r:this.#rounds,agreed:false,tavernBill:this.#bill,...this.#tideNote});
+      r:this.#rounds,agreed:false,tavernBill:this.#bill,...this.#tideNote,...this.#rareNote});
     this.#roster();
     return true;
   }
@@ -637,6 +644,7 @@ class Room {
     if (!known(level, scheme)) return this.fail(TEXT.setup);
     this.#wanted = wanted || 'random';
     this.#bill = init?.tavernBill === true;
+    this.#rare = !(CT.SCHEMES[scheme].rain && init?.rareCrates === false);
     this.#tide = ['points', 'draw'].includes(init?.tideRule) ? init.tideRule : 'auto';
     const players = this.#players = whole(init?.players, 2, 4, 4);
     this.#plan = {level, scheme, players, catsPerTeam: whole(init?.catsPerTeam, 1, 4, 4), seed,
@@ -725,7 +733,7 @@ class Room {
   #roster() {
     this.#active = this.#time;
     this.#names = this.#teams().map(t => t?.name ?? '');
-    this.#cast({t: 'lobby', players: this.#players, names: this.#names, tavernBill:this.#bill,...this.#tideNote,
+    this.#cast({t: 'lobby', players: this.#players, names: this.#names, tavernBill:this.#bill,...this.#tideNote,...this.#rareNote,
       left: this.#countdown, aborted: this.#aborted});
   }
 
@@ -819,7 +827,7 @@ class Room {
     peer.seen = this.#time;
     this.#post(ws, {t: 'welcome', seat: peer.seat, players: this.#players, names: this.#names, e: this.#epoch,
       config: this.config ? this.#plan : null, held: this.#phase === 'hold', who: this.#waiting,
-      left: this.#left, r: this.#rounds, agreed: peer.agreed, tavernBill:this.#bill,...this.#tideNote});
+      left: this.#left, r: this.#rounds, agreed: peer.agreed, tavernBill:this.#bill,...this.#tideNote,...this.#rareNote});
     for (const text of this.#log.slice(have - this.#base)) this.#post(ws, text);
     if (this.config) this.#review(); else this.#roster();
     return peer;
@@ -1034,6 +1042,7 @@ class Room {
       this.seat = m.seat;
       this.#players = m.players;
       this.#bill = m.tavernBill === true;
+      this.#rare = m.rareCrates !== false;
       this.#tide = m.tidePoints === true ? 'points' : m.tideAuto === true ? 'auto' : 'draw';
       if (!this.config) {
         this.#roll(m.names);
@@ -1053,6 +1062,7 @@ class Room {
     } else if (!this.#online) this.#ws.terminate();
     else if (m.t === 'lobby') {
       this.#bill = m.tavernBill === true;
+      this.#rare = m.rareCrates !== false;
       this.#tide = m.tidePoints === true ? 'points' : m.tideAuto === true ? 'auto' : 'draw';
       this.#aborted = m.aborted === true;
       // Clocks differ, so the time left is sent and counted down here. Only the host acts on it.

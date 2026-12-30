@@ -3052,7 +3052,7 @@
         for(const id of ['cucumber','pickleRain'])this.weapons.set(id,Art.createWeapon(id));
         this.templates.set('cucumber',Art.createProjectile('cucumber'));
       }
-      for(const kind of ['weapon','utility','health','epic','gold','fake']) this.templates.set(kind,Art.createCrate(kind));
+      for(const kind of ['weapon','utility','health','epic','gold','fake','lucky']) this.templates.set(kind,Art.createCrate(kind));
       state.teams.forEach((team,i)=>this.templates.set('grave'+i,Art.createGrave(team.color)));
       for(const n of [...this.weapons.values(),...this.templates.values()]) this.track(n);
       this.track(this.root);
@@ -3504,7 +3504,7 @@
         }
         case 'pickup': case 'crate': fx.glitter(p,gold); break;
         case 'crateLand': {
-          const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:[.96,.79,.53];
+          const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:e.kind==='lucky'?[1,.56,.76]:[.96,.79,.53];
           for(let j=0;j<8;j++){
             const a=j*Math.PI/4;
             fx.dot(V.add(p,[9*cos(a),3,9*sin(a)]),tint,2.1,.32,[25*cos(a),9,25*sin(a)],27,true,-4);
@@ -3653,9 +3653,11 @@
       if(o.kind==='mine'||CT.PROJ[o.type]?.bounce) this.restModel(rec,o);
       if(o.kind==='crate') {
         visible(nodes.parachute,!o.landed);
-        const royal=o.type==='gold',rare=royal||o.type==='epic',fake=o.type==='fake';
-        const smoke=royal?gold:o.type==='epic'?[.78,.31,1]:o.type==='utility'?[.25,.67,1]:o.type==='health'?[.24,.98,.46]:coral;
+        const royal=o.type==='gold',lucky=o.type==='lucky',rare=royal||lucky||o.type==='epic',fake=o.type==='fake';
+        const smoke=royal?gold:lucky?[1,.5,.74]:o.type==='epic'?[.78,.31,1]:o.type==='utility'?[.25,.67,1]:o.type==='health'?[.24,.98,.46]:coral;
         model.emissive=rare?.21+.11*sin(t*4):.055;
+        // The lucky cat glows and waves its paw.
+        if(lucky){model.emissive=.34+.14*sin(t*4);nodes.wave.rot[2]=.34*sin(t*5.2);}
         if(this.state.turn.phase!=='over' && t>=(rec.flare||0)){
           rec.flare=t+(rare?.09:.14);
           const origin=V.add(pos,[0,o.landed?19:52,0]);

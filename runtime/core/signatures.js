@@ -343,7 +343,7 @@
         }break;
         case 'crateBreak':
           burst(s,'plank',e.x,e.y,e.z,0,'hit',6);
-          if(e.kind==='gold'||e.kind==='epic')burst(s,e.kind==='gold'?'royalClaw':'nova',e.x,e.y,e.z,0,'fire');
+          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst(s,e.kind==='gold'?'royalClaw':'nova',e.x,e.y,e.z,0,'fire');
           break;
         case 'rope':burst(s,'yarnSwing',e.x,e.y,e.z,0,'hit');break;
         case 'teleport':burst(s,'teleport',e.x1,e.y1,e.z1,0,'hit',11);break;

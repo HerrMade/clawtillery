@@ -165,7 +165,7 @@ const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike}})=>{
   };
 })(CT);
 
-const GOLD_SCHEMES=['standard','mayhem','builders']; // see _crateKind in core/sim.js
+const GOLD_SCHEMES=['standard','mayhem','builders','cratecraze']; // see _crateKind in core/sim.js
 // Why the crew on turn cannot use a weapon: [word for its slot, line for the card], or null if it can.
 // Supplies are only promised where crates of this match may really hold the weapon, see contents() in core/sim.js.
 function lockReason(sim,id) {
@@ -173,11 +173,11 @@ function lockReason(sim,id) {
   if(!crew||sim._canUse(team,id))return null;
   if(crew.ammo[id]!==0)return round<opens?[`Runde ${opens}`,`Ab Runde ${opens} einsatzbereit`]
     :['1 pro Zug','Nur eine Minzwolke pro Zug'];
-  const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([,{items}])=>items.includes(id))||[];
+  const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([key,{items}])=>items&&CT.supplyItems(sim,key).includes(id))||[];
   const allowed=type==='gold'?!cfg.ammo&&!cfg.teams.some(t=>t.ammo)&&GOLD_SCHEMES.includes(cfg.scheme)
     :crew.scavenge||crew.finds||start!==0;
   if(crate&&allowed&&sim.crateRate>0&&sim.cratesPerRound!==0){
-    const from=Math.max(type==='gold'?3:2,opens); // no crate falls in the first round
+    const from=Math.max(type==='gold'?3:sim.rain?1:2,opens); // only a crate rain drops crates in the first round
     return ['Kiste',`Nachschub: ${crate.name}${round<from?` ab Runde ${from}`:''}`];
   }
   return start>0?['leer','Aufgebraucht, kein Nachschub']:['fehlt','In diesem Match nicht verfügbar'];

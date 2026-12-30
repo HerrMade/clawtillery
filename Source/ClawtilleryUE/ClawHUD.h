@@ -104,23 +104,25 @@ struct FClawBillView
 
 struct FClawSetup
 {
-	enum ERow : int32 { Map, Rules, Bill, Players, Cats, Bots, Skill, Crates, Start, RowCount };
+	enum ERow : int32 { Map, Rules, Bill, Players, Cats, Bots, Skill, Crates, Rare, Start, RowCount };
 
 	// Price of a mug in "Die Zeche", keep in step with AMOUNT of CT.Bill in rules.js.
 	static constexpr int32 BillHp = 20;
 
-	int32 Value[Start] = {0, 0, 0, 4, 4, 0, 2, -1};
+	int32 Value[Start] = {0, 0, 0, 4, 4, 0, 2, -1, 1};
 	int32 Row = Map;
 	bool bFresh = false, bTideHelp = false;
 	EClawTide Tide = EClawTide::Map;
 	int32 RulesBefore = 0; // where ToggleQuick() returns to, Standard unless something else was chosen
 
-	void Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill = false);
+	void Load(const FString& InLevel, const FString& InScheme, int32 InPlayers, int32 InCats, int32 InBots, int32 InSkill, int32 InCrates, bool bInTavernBill = false, bool bInRareCrates = true);
 	void Move(int32 Step);
 	void Change(int32 Step);
 	bool IsEnabled(int32 Id) const;
 	/** "Die Zeche" as the match gets it. Another map keeps the wish in the draft, but never plays by it. */
 	bool HasTavernBill() const { return Value[Bill] > 0 && IsEnabled(Bill); }
+	/** Whether the host has to be told that "Seltene Kisten" are off. They are part of "Kistenwahn", see CT.rareCrates in sim.js. */
+	bool SkipsRareCrates() const { return Value[Rare] == 0 && IsEnabled(Rare); }
 	/** Whether the last tide is scored with this draft, otherwise it is a draw. Keep in step with CT.tideRule in sim.js. */
 	bool ScoresTide() const;
 	/** The random map is drawn later, so the rule is still open. */

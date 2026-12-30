@@ -6,5 +6,9 @@
   {
     "find": "      puffs:low?null:Array.from({length:18},blank), sparks:low?null:Array.from({length:26},blank),\n",
     "replace": "      puffs:null, sparks:null,\n"
+  },
+  {
+    "find": "          if(e.kind==='gold'||e.kind==='epic')burst(",
+    "replace": "          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst("
   }
 ]
