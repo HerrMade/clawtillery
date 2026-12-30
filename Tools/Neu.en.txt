@@ -13,6 +13,15 @@ cat. Select All in the weapon menu to see all seven.
 On the B54, three bridges cross the brook. The opening camera flies over
 roofs and takes a shallower approach to cats under low ceilings.
 
+When a wall blocks the way to a crate, bots keep going in the same
+direction or give up the chase. In Crate Craze they remember which
+crates they failed to reach until their next turn.
+
+The Catnip Cloud now looks like mist. Leaves shrink near the camera.
+On Medium and Ultra, trees on B54, at the gas station, on Casa and in
+Hirnsdorf have more foliage. A blast that tears away the crown
+also takes the leaves with it.
+
 Press O to open Settings and press L or click English. Your choice stays in
 your profile. Voices, names and online players remain as before.
 

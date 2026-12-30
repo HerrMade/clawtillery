@@ -13,6 +13,15 @@ mit einer anderen Katze. Alle sieben findest du im Waffenmenü unter „Alle“.
 Auf der B54 führen drei Brücken über den Bach. Die Kamera fliegt beim
 Start über Dächer und nähert sich Katzen unter niedrigen Decken flacher.
 
+Auf dem Weg zu Kisten behalten Bots an Mauern die Richtung bei oder
+geben den Weg auf. Im Kistenwahn merken sie sich bis zum nächsten
+Zug, welche Kisten sie schon vergeblich angesteuert haben.
+
+Die Katzenminzwolke bildet einen weichen Nebel. Blätter werden dicht
+vor der Kamera kleiner. Auf Mittel und Ultra tragen die Bäume auf B54,
+an der Tankstelle, auf Casa und in Hirnsdorf mehr Laub und Zweige. Treffer
+reißen das Laub mit der Baumkrone weg.
+
 English UI · Open Settings with O and press L or click English.
 Die Menüsprache kannst du mit O und dann L wechseln. Sie bleibt im
 Profil gespeichert. Stimmen, Namen und Online-Mitspieler bleiben wie bisher.
