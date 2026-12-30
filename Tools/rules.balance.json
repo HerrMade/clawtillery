@@ -226,5 +226,13 @@
   {
     "find": "s.damage(v,frozen?24:48,c.id)",
     "replace": "s.damage(v,frozen?24:35,c.id)"
+  },
+  {
+    "find": "p.y=c.y-10;p.start=s.time+3.55;p.counter=true;",
+    "replace": "const wait=s.dropWait();\n    p.y=c.y-10;p.start=s.time+3.55+wait;p.until+=wait;p.counter=true;"
+  },
+  {
+    "find": "          landed:true,rest:true,team:-1,round:s.turn.round});\n        s.drops++;",
+    "replace": "          landed:true,rest:true,team:-1,round:s.turn.round,at:s.time});\n        s.drops++;"
   }
 ]

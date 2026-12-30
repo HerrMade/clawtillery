@@ -775,5 +775,29 @@
   {
     "find": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor",
     "replace": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      if(T.phase==='aim')CT.sway.step(this,c,held,dt);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor"
+  },
+  {
+    "find": "          if(this.lootRng()<this.crateRate || regular&&this.gapTurns>=(this.drops?4:3))this._dropCrate();\n        }\n      }\n",
+    "replace": "          if(this.lootRng()<this.crateRate || regular&&this.gapTurns>=(this.drops?4:3))this._dropCrate();\n        }\n      }\n      this._stageDrops();\n"
+  },
+  {
+    "find": "f.pending=false; f.start=this.time+3.55; f.until=f.start+1.15;",
+    "replace": "f.pending=false; f.start=this.time+3.55+this.dropWait(); f.until=f.start+1.15;"
+  },
+  {
+    "find": "    // Kinds by weight. What cannot fall right now leaves its share to the others.\n",
+    "replace": "    // The crates of this turn come down in one or two pictures before its clock runs, see CrateShow.cjs. Every\n    // copy of the match gets the same times from here. Crates close together share a picture, a rare one is last.\n    _stageDrops(){\n      const T=this.turn,rare=o=>['epic','gold','lucky'].includes(o.type),shots=[];\n      delete T.show;\n      for(const o of this.objs){\n        if(o.kind!=='crate'||o.dead||o.landed||o.at!==this.time)continue;\n        const far=s=>Math.max(...s.map(b=>Math.hypot(b.x-o.x,b.z-o.z)+Math.abs(b.y-o.y)));\n        const near=shots.slice().sort((a,b)=>far(a)-far(b))[0];\n        if(near&&(far(near)<210||shots.length>1))near.push(o);\n        else shots.push([o]);\n      }\n      if(!shots.length)return;\n      shots.sort((a,b)=>a.some(rare)-b.some(rare));\n      const plan=shots.length>1?[[0,1.2,.85],[1.2,2.5,1.95]]:[[0,shots[0].some(rare)?2.3:2,1.15]];\n      T.show={at:this.time,until:this.time+plan[plan.length-1][1],shots:shots.map((list,i)=>{\n        const [from,to,land]=plan[i];\n        for(const o of list){\n          // They start 200 above their landing place, see _dropCrate. Lower down they arrive in time.\n          const y=o.y-200-o.vy*land,e=this.events.find(e=>e.e==='crate'&&e.x===o.x&&e.y===o.y&&e.z===o.z);\n          if(e)e.y=y;\n          o.y=y;\n        }\n        return {ids:list.map(o=>o.id),from,to,land};\n      })};\n      T.phaseT+=this.dropWait();\n    }\n    // Seconds the crates still have the picture. Whatever threatens the cat on turn waits as long.\n    dropWait(){const {show}=this.turn;return show?Math.max(0,show.until-this.time):0;}\n    // Kinds by weight. What cannot fall right now leaves its share to the others.\n"
+  },
+  {
+    "find": "        landed:false,rest:false,team:-1,round:this.turn.round};\n      if(retire)",
+    "replace": "        landed:false,rest:false,team:-1,round:this.turn.round,at:this.time};\n      if(retire)"
+  },
+  {
+    "find": "      switch (T.phase) {\n        case 'start': T.phaseT -= dt;",
+    "replace": "      // Whoever is on turn may cut the crates short. The usual beat before the clock stays.\n      if(T.show && (T.phase!=='start' || this.time>=T.show.until || inp.actions.some(a=>a.a==='skipShow'))){\n        if(T.phase==='start')T.phaseT-=this.dropWait();\n        delete T.show;\n      }\n      switch (T.phase) {\n        case 'start': T.phaseT -= dt;"
+  },
+  {
+    "find": "      this.emit({e:'msg',text:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n",
+    "replace": "      // The content is for the finder's own crew, see newsLine in Host.cjs. Whoever does not know the difference shows text.\n      this.emit({e:'msg',text:c.name+' sammelt eine Kiste ein.',team:c.team,\n        own:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n"
   }
 ]

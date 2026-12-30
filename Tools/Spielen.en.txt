@@ -244,6 +244,10 @@ Without a mouse, arrow left and right or Z and X turn the cat, R and F
 raise and lower the aim. C puts the camera back behind the cat.
 The minimap at the bottom right shows terrain, crates and the cats in their
 team colors. The golden ring marks the active cat.
+When crates drop after a turn, the camera briefly shows them. The turn clock
+does not run meanwhile. Space, Enter or Backspace skips this. New crates
+stand out on both maps for a few seconds. Only the team that picks up a
+crate gets to read what was in it.
 E shows the overview. For targeted weapons, mark with the mouse and click.
 Tab or the right mouse button opens and closes the arsenal.
 On a new turn, "Ready" shows the weapons you can use. F or the switch at the

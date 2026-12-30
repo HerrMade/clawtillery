@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {createView}=require('./Visuals.cjs');
 const {Acting}=require('./Acting.cjs');
+const {CrateShow}=require('./CrateShow.cjs');
 const {M4,Renderer}=CT3D;
 const RECORD=80;
 // Every record is drafted here and only kept in a buffer of its own if it differs from the last picture.
@@ -1341,6 +1342,7 @@ class Scene {
    stage.calm=ui.calmCamera;
    stage.spectating=ui.myTurn===false&&!ui.calmCamera&&!ui.aimMode&&!ui.targetMode&&!ui.releaseLens;
    let camera=stage.update(v,this.closeFollow(ui,steps/60,calm),events,steps/60);
+   camera=(this.crateShow??=new CrateShow()).update(v,camera,events,ui,steps/60);
    // The way back to the shooter starts at the lens on screen, see the director.
    v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another

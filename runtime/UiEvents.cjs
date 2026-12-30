@@ -55,6 +55,10 @@ const NOTICES=new Map(Object.entries({
   'Bereits aktiv.':'Already active.',
   'Frische Beute · +1 s Rückzug':'Fresh loot · +1 s retreat',
   'Goldkiste zerstört!':'Gold crate destroyed!',
+  'Kiste im Anflug · Leertaste überspringt':'Crate incoming · Space skips',
+  'Kisten im Anflug · Leertaste überspringt':'Crates incoming · Space skips',
+  'Kiste im Anflug':'Crate incoming',
+  'Kisten im Anflug':'Crates incoming',
   'Falle! Schnell weg von der Kiste!':'It’s a trap! Get away from the crate!',
   'Schaden abgefangen!':'Damage blocked!',
   'Zwei Runden ohne Treffer. Teleporter nachgefüllt!':'Two rounds without a hit. Teleporters restocked!',
@@ -113,6 +117,7 @@ const NOTICE_RULES=[
   [/^(.+) findet (Doppel|Dreifach)schaden$/s,(_,who,much)=>`${who} finds ${much==='Doppel'?'double':'triple'} damage`],
   [/^(.+) findet (?:\+(\d+) LP|(.+?))( · Goldwaffe im Arsenal!)?$/s,({weapon},who,heal,item,gold)=>
     `${who} finds ${heal?`+${heal} HP`:weapon(item)}${gold?' · Gold weapon in your arsenal!':''}`],
+  [/^(.+) sammelt eine Kiste ein\.$/s,(_,who)=>`${who} picks up a crate.`],
   [/^(.+) gibt es ab Runde (\d+)\.$/s,({weapon},item,round)=>`${weapon(item)} unlocks in round ${round}.`],
   [/^(.+) steht im Weg\.$/s,({cat},who)=>`${cat(who)} is in the way.`],
   [/^(.+) gewinnt!(?: · Flutwertung nach (Katzen|LP))?$/s,(_,who,by)=>

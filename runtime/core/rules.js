@@ -307,7 +307,8 @@
     const duchess=s.cats.find(q=>q.boss&&q.alive);
     if(!duchess || gap(duchess,c)<130)return;
     const p=effect(s,'bigPaw',c,4.7,78,boss);
-    p.y=c.y-10;p.start=s.time+3.55;p.counter=true;p.sourceId=duchess.id;
+    const wait=s.dropWait();
+    p.y=c.y-10;p.start=s.time+3.55+wait;p.until+=wait;p.counter=true;p.sourceId=duchess.id;
     a.counterRound=t.round;
     say(s,'Die Duchess kontert! Raus aus dem Ring.');
   }
@@ -1517,7 +1518,7 @@
         if(strict&&(taken.includes(crew)||crews>2&&crew===first)||!landing(s,p,94))continue;
         const type='weapon',{x,z}=p,y=s.terrain.topAt(x,z)+1;
         s.objs.push({id:s.nextId++,kind:'crate',type,x,y,z,vx:0,vy:0,vz:0,yaw:rng()*6.28,spin:0,
-          landed:true,rest:true,team:-1,round:s.turn.round});
+          landed:true,rest:true,team:-1,round:s.turn.round,at:s.time});
         s.drops++;taken.push(crew);
         s.emit({e:'crate',x,y,z,kind:type});
       }

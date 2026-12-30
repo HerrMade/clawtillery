@@ -42,10 +42,13 @@ test('a pause holds the line',t=>{
   for(let i=0;i<60;i++)go(8);
   assert.equal(go(0,{pause:false}).notice,'Keine Munition!');
 });
-test('refusals belong to the player, a find is news for everybody',t=>{
+test('refusals belong to the player, a collected crate is news for everybody, its content is not',t=>{
   const {host}=open(t);
-  const find=[{e:'pickup',catId:1,what:'Thunfisch-TNT'},{e:'msg',text:'Mochi findet Thunfisch-TNT'}];
+  const find=[{e:'pickup',catId:1,what:'Thunfisch-TNT'},{e:'msg',text:'Mochi sammelt eine Kiste ein.',own:'Mochi findet Thunfisch-TNT',team:1}];
   assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,false),'');
+  host.seat=0;
+  assert.equal(host.newsLine(find,1,false),'Mochi sammelt eine Kiste ein.');
+  host.seat=1;
   assert.equal(host.newsLine(find,1,false),'Mochi findet Thunfisch-TNT');
   assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,true),'Keine Munition!');
 });

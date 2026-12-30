@@ -151,7 +151,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $GuardTests @()
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Laserkante82.test.cjs','Tools\WayBack.test.cjs')
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
-    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','Kistenwahn','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
+    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','Kistenwahn','Abwurf','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','EffectView','TurnPan','ContactFinal','SeatsFinal','StageFinal',
         'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })
@@ -250,7 +250,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
-    'Host.cjs','Drama.cjs','UiStory.cjs','UiArmory.cjs','UiEvents.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Trinkets.cjs','Facades.cjs','Showpieces.cjs','Props.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
+    'Host.cjs','Drama.cjs','CrateShow.cjs','UiStory.cjs','UiArmory.cjs','UiEvents.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Trinkets.cjs','Facades.cjs','Showpieces.cjs','Props.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',
     'core\aftermath.js',

@@ -1281,8 +1281,9 @@
           if(this.lootRng()<this.crateRate || regular&&this.gapTurns>=(this.drops?4:3))this._dropCrate();
         }
       }
+      this._stageDrops();
       for(const f of this.arena?.effects||[]) if(f.pending){
-        f.pending=false; f.start=this.time+3.55; f.until=f.start+1.15;
+        f.pending=false; f.start=this.time+3.55+this.dropWait(); f.until=f.start+1.15;
         this.emit({e:'msg',text:'Balkonpfote im Anflug! Raus aus dem Ring.'});
       }
       CT.Arcade?.counterPaw?.(this,cat);
@@ -1367,6 +1368,35 @@
       while(n-->0)this._dropCrate();
       return true;
     }
+    // The crates of this turn come down in one or two pictures before its clock runs, see CrateShow.cjs. Every
+    // copy of the match gets the same times from here. Crates close together share a picture, a rare one is last.
+    _stageDrops(){
+      const T=this.turn,rare=o=>['epic','gold','lucky'].includes(o.type),shots=[];
+      delete T.show;
+      for(const o of this.objs){
+        if(o.kind!=='crate'||o.dead||o.landed||o.at!==this.time)continue;
+        const far=s=>Math.max(...s.map(b=>Math.hypot(b.x-o.x,b.z-o.z)+Math.abs(b.y-o.y)));
+        const near=shots.slice().sort((a,b)=>far(a)-far(b))[0];
+        if(near&&(far(near)<210||shots.length>1))near.push(o);
+        else shots.push([o]);
+      }
+      if(!shots.length)return;
+      shots.sort((a,b)=>a.some(rare)-b.some(rare));
+      const plan=shots.length>1?[[0,1.2,.85],[1.2,2.5,1.95]]:[[0,shots[0].some(rare)?2.3:2,1.15]];
+      T.show={at:this.time,until:this.time+plan[plan.length-1][1],shots:shots.map((list,i)=>{
+        const [from,to,land]=plan[i];
+        for(const o of list){
+          // They start 200 above their landing place, see _dropCrate. Lower down they arrive in time.
+          const y=o.y-200-o.vy*land,e=this.events.find(e=>e.e==='crate'&&e.x===o.x&&e.y===o.y&&e.z===o.z);
+          if(e)e.y=y;
+          o.y=y;
+        }
+        return {ids:list.map(o=>o.id),from,to,land};
+      })};
+      T.phaseT+=this.dropWait();
+    }
+    // Seconds the crates still have the picture. Whatever threatens the cat on turn waits as long.
+    dropWait(){const {show}=this.turn;return show?Math.max(0,show.until-this.time):0;}
     // Kinds by weight. What cannot fall right now leaves its share to the others.
     _rainKind(live){
       const t=this.turn,w={...this.rain.loot},lies=type=>live.some(o=>o.type===type);
@@ -1486,7 +1516,7 @@
       if(!best)return;
       const {x,z,top}=best,y=top+200;
       const o={id:this.nextId++,kind:'crate',type,x,y,z,vx:0,vy:-86,vz:0,yaw:rng()*6.28,spin:0,
-        landed:false,rest:false,team:-1,round:this.turn.round};
+        landed:false,rest:false,team:-1,round:this.turn.round,at:this.time};
       if(retire)this.objs.splice(this.objs.indexOf(retire),1);
       this.objs.push(o);
       crew.lastSupply=type==='weapon'?'weapon':group;
@@ -1584,6 +1614,11 @@
           Number.isSafeInteger(a.v) && a.v===CT.activeVac(this)?.id))) {
         const vac = CT.activeVac(this);
         if (vac) { this._projBoom(vac, false); inp = Object.assign({}, inp, { actions: inp.actions.filter((a) => a.a !== 'fireDown') }); }
+      }
+      // Whoever is on turn may cut the crates short. The usual beat before the clock stays.
+      if(T.show && (T.phase!=='start' || this.time>=T.show.until || inp.actions.some(a=>a.a==='skipShow'))){
+        if(T.phase==='start')T.phaseT-=this.dropWait();
+        delete T.show;
       }
       switch (T.phase) {
         case 'start': T.phaseT -= dt; this._control(dt, inp, false, true); if (T.phaseT <= 0 && T.phase === 'start') {
@@ -2832,7 +2867,9 @@
         }
       }
       this.emit({e:'pickup',catId:c.id,kind:o.type,what,item,heckle,x:o.x,y:o.y,z:o.z,...(boost?{boost}:{})});
-      this.emit({e:'msg',text:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});
+      // The content is for the finder's own crew, see newsLine in Host.cjs. Whoever does not know the difference shows text.
+      this.emit({e:'msg',text:c.name+' sammelt eine Kiste ein.',team:c.team,
+        own:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});
     }
 
     _sunbeam(o) {
