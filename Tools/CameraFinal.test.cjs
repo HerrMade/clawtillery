@@ -776,3 +776,24 @@ test('the map glides to its new zoom and opens at it at once',t=>{
   assert.ok(Math.abs(high()-open)<.01,`${hz} Hz: a map opened again starts at its own zoom`);
  }
 });
+
+// The middle of the wave lies in the rock behind a near wall. The lens followed it into the fresh tunnel.
+test('the lens watches a purr wave drill through a wall from outside the tunnel',t=>{
+ for(const gap of [30,60,110])for(const hz of RATES) {
+  const {s,v,cat,frame}=world(t,terrain=>terrain.generate((x,y)=>Math.max(FLOOR-y,Math.min(x-800-gap,1000+gap-x,FLOOR+150-y))));
+  Object.assign(cat,{yaw:0,pitch:0});
+  s.turn.round=9;s.activeTeam().ammo.purrwave=1;s.turn.weapon='purrwave';
+  s._fire(cat,1);
+  const start=s.arena.effects.find(f=>f.type==='purrwave').start,mouth=[800+gap-6,cat.y+6,800];
+  let pictures=0,sight=0;
+  for(let done=0;done<130;)for(const steps of beat(hz)) {
+   const {pos}=frame(steps,[STILL]).camera,age=s.time-start;done+=steps;
+   if(age<1.45||age>1.9)continue;
+   pictures++;
+   assert.equal(v.director.mode,'impact');
+   assert.ok(pos[0]<800+gap,`${hz} Hz, wall ${gap} ahead: the lens is in or behind the wall at ${pos.map(Math.round)}`);
+   if(far(pos,mouth)>150&&v.director.openRay(pos,mouth,10)&&v.director.openRay(pos,[cat.x,cat.y+6,cat.z],10))sight++;
+  }
+  assert.ok(pictures>9&&sight===pictures,`${hz} Hz, wall ${gap} ahead: cat and tunnel in sight in ${sight} of ${pictures} pictures`);
+ }
+});
