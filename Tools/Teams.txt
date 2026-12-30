@@ -88,7 +88,7 @@ tipsy           true aktiviert den Kneipenmodus für erwachsene Stimmen
 match           Vorauswahl für das nächste Match
   map           random, backyard, kitchen, rooftops, harbor, lounge, market,
                 bath, aquarium, winter, orbit, pirates, tavern, abbey,
-                hirnsdorf, graz, schloss, weedshop
+                hirnsdorf, graz, schloss, weedshop, casa, hdorf, b54, tankstelle
   scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
   players       Teams, 2 bis 4
   cats          Katzen pro Team, 1 bis 4

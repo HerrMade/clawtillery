@@ -539,11 +539,11 @@
 
   // Four light-weight silhouettes for each new venue. They replace the
   // stock panorama, so also supply a continuous ground line at the water.
-  for(const id of ['hirnsdorf','graz','schloss','weedshop','casa','hdorf'])sets[id]=({m,g,h,i})=>{
+  for(const id of ['hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle'])sets[id]=({m,g,h,i})=>{
     const floor=h+33;
     const rect=(f,x,y,z,w,H,c)=>quad(f,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+H,z],[x-w/2,y+H,z],c);
     m.box(0,h-51,-412,2050,166,638,id==='hirnsdorf'?'887047':id==='weedshop'?night:slate);
-    if(id==='casa'||id==='hdorf'){
+    if(id==='casa'||id==='hdorf'||CT.region?.[id]?.country){
       for(let j=-4;j<=4;j++){
         const x=230*j,q=Math.sin(11*j+i);
         m.ball(x,floor-65,-610,296,260+q*93,220,id==='casa'?'66883e':'738454',6,3);

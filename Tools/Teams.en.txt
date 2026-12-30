@@ -90,7 +90,7 @@ tipsy           true enables pub mode for adult voices
 match           Preselection for the next match
   map           random, backyard, kitchen, rooftops, harbor, lounge, market,
                 bath, aquarium, winter, orbit, pirates, tavern, abbey,
-                hirnsdorf, graz, schloss, weedshop
+                hirnsdorf, graz, schloss, weedshop, casa, hdorf, b54, tankstelle
   scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
   players       Teams, 2 to 4
   cats          Cats per team, 1 to 4

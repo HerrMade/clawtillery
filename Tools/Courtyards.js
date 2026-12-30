@@ -1,13 +1,6 @@
-// Exterior joinery is a thin finish on real, destructible geometry. Keep a
-// separate set of supports for each piece so open holes stay open after a hit.
-// No random state, room data or inputs are used by the art pass.
-CT.installCourtyard=function(view){
-  const {level,terrain}=view.state,id=level.id;
-  if(id!=='casa'&&id!=='hdorf')return;
-  const detailed=view.ultra, casa=id==='casa', pieces=[], batches=new Map();
-  const cream='fff1ce',ivory='fff8e9',honey='ad612e',walnut='633421',brown='753b26',
-    glass='364f5a',sky='78969c',pine='25503f',iron='34424a',brass='d0a45f',clay='a5482c';
-  const zero=()=>{}, roofs=CT.region[id].build({deck:zero,oval:zero,prop:zero,layer:zero});
+// Batches of thin finish on solid ground. A piece disappears as soon as its support point is hit.
+function trimSet(view){
+  const {terrain}=view.state,pieces=[],batches=new Map();
   function piece(x,y,z,draw){
     const key=Math.floor(x/192)+':'+Math.floor(z/192)+':'+Math.floor(y/130);
     let batch=batches.get(key);
@@ -18,6 +11,53 @@ CT.installCourtyard=function(view){
     const mark={x,y,z,from,end:b.v.length,alive:true};
     batch.parts.push(mark);pieces.push(mark);
   }
+  function finish(){
+    const root=new CT3D.Node('courtyard');
+    view.root.add(root);
+    for(const batch of batches.values()){
+      const mesh=batch.b.build();
+      batch.original=mesh.data;
+      const node=new CT3D.Node('exterior trim',mesh);
+      root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
+    }
+    let seen=-1;
+    function refresh(){
+      if(terrain.version===seen)return;
+      seen=terrain.version;
+      for(const batch of batches.values()){
+        let size=0,changed=false;
+        for(const p of batch.parts){
+          const supported=terrain.solid(p.x,p.y,p.z);
+          changed||=p.alive!==supported;
+          p.alive=supported;
+          if(supported)size+=p.end-p.from;
+        }
+        if(!changed)continue;
+        const data=new Float32Array(size);
+        let offset=0;
+        for(const p of batch.parts)if(p.alive){
+          data.set(batch.original.subarray(p.from,p.end),offset);
+          offset+=p.end-p.from;
+        }
+        batch.mesh.setData(data);
+      }
+    }
+    refresh();
+    return {refresh,root,pieces};
+  }
+  return {piece,finish};
+}
+// Exterior joinery is a thin finish on real, destructible geometry. Keep a
+// separate set of supports for each piece so open holes stay open after a hit.
+// No random state, room data or inputs are used by the art pass.
+CT.installCourtyard=function(view){
+  const {id}=view.state.level;
+  if(CT.region[id]?.country)return CT.installCountry(view);
+  if(id!=='casa'&&id!=='hdorf')return;
+  const detailed=view.ultra, casa=id==='casa', {piece,finish}=trimSet(view);
+  const cream='fff1ce',ivory='fff8e9',honey='ad612e',walnut='633421',brown='753b26',
+    glass='364f5a',sky='78969c',pine='25503f',iron='34424a',brass='d0a45f',clay='a5482c';
+  const zero=()=>{}, roofs=CT.region[id].build({deck:zero,oval:zero,prop:zero,layer:zero});
   // Coordinates on a facade use a horizontal axis and an outward normal.
   function wall(x,z,nx=0,nz=1){
     const p=(u,y,v)=>[x+u*nz+v*nx,y,z-u*nx+v*nz];
@@ -597,36 +637,5 @@ CT.installCourtyard=function(view){
       if(casa&&w===12&&t===2)piece(x,y-36,z,m=>m.pot(x,157,z,13,12,y-149,'694830',9));
     }
   });
-  const root=new CT3D.Node('courtyard');
-  view.root.add(root);
-  for(const batch of batches.values()){
-    const mesh=batch.b.build();
-    batch.original=mesh.data;
-    const node=new CT3D.Node('exterior trim',mesh);
-    root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
-  }
-  let seen=-1;
-  function refresh(){
-    if(terrain.version===seen)return;
-    seen=terrain.version;
-    for(const batch of batches.values()){
-      let size=0,changed=false;
-      for(const p of batch.parts){
-        const supported=terrain.solid(p.x,p.y,p.z);
-        changed||=p.alive!==supported;
-        p.alive=supported;
-        if(supported)size+=p.end-p.from;
-      }
-      if(!changed)continue;
-      const data=new Float32Array(size);
-      let offset=0;
-      for(const p of batch.parts)if(p.alive){
-        data.set(batch.original.subarray(p.from,p.end),offset);
-        offset+=p.end-p.from;
-      }
-      batch.mesh.setData(data);
-    }
-  }
-  refresh();
-  return {refresh,root,pieces};
+  return finish();
 };

@@ -441,7 +441,9 @@ namespace ClawSetupData
 		{TEXT("schloss"), TEXT("Schloss")},
 		{TEXT("weedshop"), TEXT("Weed Shop")},
 		{TEXT("casa"), TEXT("Casa")},
-		{TEXT("hdorf"), TEXT("Hdorf")}
+		{TEXT("hdorf"), TEXT("Hdorf")},
+		{TEXT("b54"), TEXT("B54 Hirnsdorf")},
+		{TEXT("tankstelle"), TEXT("Tankstelle Feistritztal")}
 	};
 	// English names in the order of MapTable. The keys stay the same in both languages.
 	static const TCHAR* const MapEnglish[] = {
@@ -464,7 +466,9 @@ namespace ClawSetupData
 		TEXT("Castle"),
 		TEXT("Weed Shop"),
 		TEXT("Casa"),
-		TEXT("Hdorf")
+		TEXT("Hdorf"),
+		TEXT("B54 Hirnsdorf"),
+		TEXT("Feistritztal Gas Station")
 	};
 	static_assert(UE_ARRAY_COUNT(MapEnglish) == UE_ARRAY_COUNT(MapTable), "Every map needs an English name");
 	static const FChoice RuleTable[] = {
@@ -506,7 +510,9 @@ namespace ClawSetupData
 		TEXT("Spreng die Zugbr\u00FCcken und halte den inneren Burghof."),
 		TEXT("Von der Pflanzbank zur Kasse. Achtung, die T\u00F6pfe explodieren!"),
 		TEXT("Vom Holzbalkon durch die Garagenb\u00F6gen in den Obstgarten."),
-		TEXT("Vom Hoftor durch die Lauben bis zu den Solard\u00E4chern.")
+		TEXT("Vom Hoftor durch die Lauben bis zu den Solard\u00E4chern."),
+		TEXT("Quer durch Hirnsdorf: Stadel, R\u00FCsthaus und Kan\u00E4le unter der Stra\u00DFe."),
+		TEXT("Oben das gro\u00DFe Flugdach, unten der Tankkeller. Bitte nicht rauchen!")
 	};
 	static_assert(UE_ARRAY_COUNT(MapNotes) == UE_ARRAY_COUNT(MapTable), "Every map needs one note");
 	static const TCHAR* const MapNotesEnglish[] = {
@@ -529,7 +535,9 @@ namespace ClawSetupData
 		TEXT("Blow up the drawbridges and hold the inner courtyard."),
 		TEXT("From the potting bench to the till. Watch out, the pots explode!"),
 		TEXT("Flank the balcony through the carport or take cover in the orchard."),
-		TEXT("Cross the courtyard under the arches or take the solar roofs.")
+		TEXT("Cross the courtyard under the arches or take the solar roofs."),
+		TEXT("Right across Hirnsdorf: barns, fire station and drains under the road."),
+		TEXT("A huge canopy above, a tank cellar below. No smoking, please!")
 	};
 	static_assert(UE_ARRAY_COUNT(MapNotesEnglish) == UE_ARRAY_COUNT(MapTable), "Every map needs one English note");
 	// The same words as SCHEMES in sim.js, except for the crates: a number chosen here overrides that rule set.

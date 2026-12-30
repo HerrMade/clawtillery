@@ -8,6 +8,12 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 30. Dezember 2026
 
+### [v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722) · B54 Hirnsdorf und Tankstelle Feistritztal
+
+- **B54 Hirnsdorf** und **Tankstelle Feistritztal** erweitern die Auswahl unter **F2** auf 21 Karten. ([#151](https://github.com/demarc7/clawtillery/pull/151))
+- Auf der **B54** hast du vom runden Silo hinter dem Hof aus den Überblick. Durch zwei Kanäle unter der Straße gelangst du auf die andere Seite des Ortes.
+- An der **Tankstelle** führen zwei Rampen vom Shop und von der Waschstraße aufs Flugdach. Beide Übergänge sind ohne Sprung begehbar. Im Tankkeller kannst du unter den Zapfsäulen die Seite wechseln.
+
 ### [v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739) · Casa, Hdorf und fairere Startplätze
 
 - **Casa und Hdorf.** Über **F2** stehen jetzt 19 Karten zur Wahl. In Casa geht es vom Holzbalkon über die Terrasse und durch die Garagenbögen in den Obstgarten. In Hdorf führt die rechte Einfahrt zum großen Hof mit Traktor, Egge, Anhänger und Strohballen. Durch den Querbau unter dem Solardach geht es zurück in den Innenhof.

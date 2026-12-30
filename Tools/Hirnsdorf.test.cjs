@@ -1,0 +1,102 @@
+'use strict';
+// The two maps of Hirnsdorf: every level can be reached on foot, nobody starts in a wall, nothing floats.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {Host}=require('../runtime/Host.cjs');
+const {Match}=require('../runtime/Match.cjs');
+// Places as [x,z,height]. A cat has to get there from the middle of the street.
+const goals={
+  b54:{street:[800,1000],goal:{'west drain':[950,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'villa':[147,760,194],'villa back door':[147,650,166],
+    'pavilion':[140,530,164],'courtyard':[540,700,162],'balcony':[490,760,232],'barn loft':[720,640,234],'hay loft':[630,470,248],'grey barn':[520,300,164],'brick shed':[630,300,164],
+    'old barn':[770,300,164],'lean-to roof':[262,300,252],'silo':[335,270,334],'meadow':[560,205,164],'behind the houses':[1100,560,164],'brown house':[1130,700,164],'garages':[1104,320,162],
+    'fire station':[1300,480,164],'first floor':[1260,430,244],'shop':[1410,700,164],'shop roof':[1400,700,254],'canopy':[1420,830,320],'orchard':[860,1420,238]}},
+  tankstelle:{street:[800,1330],goal:{'tank cellar':[800,1000,68],'river outlet':[330,490,84],'shop':[760,650,161],'shop roof':[800,640,296],'canopy':[900,1000,346],
+    'fire station':[1120,300,161],'first floor':[850,240,262],'hose tower':[560,250,161],'car wash':[1325,850,161],'car wash roof':[1330,800,300],'north bank':[180,140,164],'wood':[1450,380,228]}}
+};
+// Flood fill over floors with room for a cat, steps of at most 45 degrees or a small hop.
+function walk(terrain,[x,z],step=10) {
+  const floors=new Map(),key=(i,j)=>i*1000+j;
+  const at=(i,j)=>{
+    const k=key(i,j);if(floors.has(k))return floors.get(k);
+    const list=[],X=i*step,Z=j*step;
+    if(X>20&&X<1580&&Z>20&&Z<1580)for(let y=550;y>52;y-=2)
+      if(terrain.solid(X,y,Z)&&!terrain.solid(X,y+2,Z)&&!terrain.sphereHit(X,y+17,Z,12))list.push({y,seen:false});
+    floors.set(k,list);return list;
+  };
+  const i=Math.round(x/step),j=Math.round(z/step),first=at(i,j)[0];
+  assert.ok(first,'no room on the street');
+  first.seen=true;
+  const queue=[[i,j,first.y]];
+  while(queue.length){
+    const [a,b,y]=queue.pop();
+    for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of at(a+p,b+q))
+      if(!f.seen&&f.y-y<=11&&y-f.y<=60){f.seen=true;queue.push([a+p,b+q,f.y]);}
+  }
+  return (X,Z,Y)=>{for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)if(at(Math.round(X/step)+a,Math.round(Z/step)+b).some(f=>f.seen&&Math.abs(f.y-Y)<=14))return true;return false;};
+}
+for(const [level,{street,goal}] of Object.entries(goals)){
+  test(level+': cellar, yards, lofts and roofs are linked by paths',()=>{
+    const {sim}=new Match({level,seed:476,players:4,catsPerTeam:4,bots:4,scheme:'standard'}),reach=walk(sim.terrain,street);
+    const missing=Object.entries(goal).filter(([,p])=>!reach(...p)).map(([name])=>name);
+    assert.deepEqual(missing,[]);
+  });
+  test(level+': cats start free and apart, barrels stand on ground',()=>{
+    for(const seed of [476,1,2,3,4,5]){
+      const {sim}=new Match({level,seed,players:4,catsPerTeam:4,bots:4,scheme:'standard'}),{terrain,cats}=sim;
+      assert.equal(cats.length,16);
+      for(const c of cats){
+        assert.ok(!terrain.solid(c.x,c.y+4,c.z)&&terrain.solid(c.x,c.y-24,c.z),seed+' start at '+[c.x,c.y,c.z]);
+        for(const o of cats)assert.ok(o===c||Math.hypot(o.x-c.x,o.z-c.z)>150,seed+' too close');
+      }
+      for(const p of sim.level.props)assert.ok(terrain.solid(p.x,p.y-6,p.z)&&!terrain.solid(p.x,p.y+p.h*.6,p.z),p.kind+' at '+[p.x,p.y,p.z]);
+    }
+  });
+  test(level+': trim hangs on real walls and falls with them',t=>{
+    const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-hirnsdorf-'));
+    t.after(()=>fs.rmSync(cache,{recursive:true,force:true,maxRetries:3}));
+    const h=new Host(cache);
+    for(const quality of ['ultra','low']){
+      h.frame({init:{level,seed:476,players:4,catsPerTeam:4,bots:4,voice:'off'},quality,width:1920,height:1080,steps:0});
+      const {view}=h.scene,{pieces,refresh}=view.courtyard,{terrain}=view.state;
+      const loose=pieces.filter(p=>!p.alive).map(p=>[p.x,p.y,p.z].map(Math.round).join());
+      assert.deepEqual(loose.slice(0,8),[],loose.length+' loose');
+      const [x,y,z]=level==='b54'?[699,268,871]:[800,340,1082];
+      assert.ok(pieces.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y,p.z-z)<20));
+      terrain.carve(x,y,z,44);refresh();
+      assert.ok(pieces.every(p=>!p.alive||Math.hypot(p.x-x,p.y-y,p.z-z)>40));
+      assert.ok(pieces.filter(p=>Math.hypot(p.x-x,p.y-y,p.z-z)>60).every(p=>p.alive));
+    }
+  });
+}
+
+// The coarse reachability grid above can cross lips that block a real walking cat.
+// Place the active cat once, then steer with the camera and W, without a jump.
+const walks=[
+  ['b54','silo lookout',334,[262,480,180],[262,362],[262,340],[214,330],[214,250],[300,250],[318,254],[335,270]],
+  ['b54','villa porch',194,[147,620,180],[147,700],[147,860]],
+  ['b54','west drain',160,[950,1182,101],[950,715],[950,555]],
+  ['b54','east drain',160,[1290,1182,101],[1290,895],[1256,808],[1264,745],[1264,550]],
+  ['b54','shop to canopy',320,[1527,540,181],[1527,684],[1480,694],[1345,706],[1345,668],[1470,668],[1470,770]],
+  ['tankstelle','through cellar',158,[190,1140,178],[390,1040],[610,984],[693,1008],[918,1008],[1020,991],[1210,1040],[1410,1130]],
+  ['tankstelle','shop to canopy',346,[1180,500,179],[977,500],[960,500],[925,545],[600,640],[635,686],[655,805]],
+  ['tankstelle','car wash to canopy',346,[1455,930,178],[1455,700],[1420,680],[1254,800],[1150,840]]
+];
+for(const [level,name,height,[x,z,y],...points] of walks)test(level+': walk '+name,()=>{
+  const m=new Match({level,seed:476,players:2,catsPerTeam:1,bots:0,crateRate:0,scheme:'standard'}),s=m.sim;
+  for(let i=0;i<800&&s.turn.phase!=='aim';i++)m.step();
+  assert.equal(s.turn.phase,'aim');
+  const c=s.activeCat();
+  Object.assign(c,{x,z,y,grounded:false,state:'air',vx:0,vy:0,vz:0});
+  for(let i=0;i<20;i++)m.step();
+  m.input({key:'W',down:true});
+  for(const [a,b] of points){
+    const distance=()=>Math.hypot(a-c.x,b-c.z);
+    for(let i=0;i<460&&distance()>3&&s.turn.phase==='aim'&&c.alive;i++){
+      m.ui.cameraYaw=Math.atan2(b-c.z,a-c.x);
+      m.step();
+    }
+    assert.ok(distance()<=3,'stuck at '+[c.x,c.z,c.y].map(Math.round)+' on the way to '+[a,b]);
+    if(name==='through cellar'&&a===693)assert.ok(c.y<90,'must pass below the pumps');
+  }
+  assert.ok(c.alive&&c.grounded&&Math.abs(c.y-height-10)<6,'wrong landing height '+c.y);
+});

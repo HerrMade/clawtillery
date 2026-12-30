@@ -127,8 +127,14 @@ const modules=files.map(name=>{
  const regional=file=>toLf(fs.readFileSync(path.join(__dirname,file))).trimEnd();
  const insert=(pairs)=>{source=Buffer.from(applyPatch(toLf(source),pairs.map(([find,replace],i)=>({no:i+1,find,replace}))));};
  if(name==='game/levels')insert([
-   ['  const stations = [',regional('Region.js')+"\n  const stations = ["],
+   ['  const stations = [',regional('Region.js')+"\n"+regional('Country.js')+"\n  const stations = ["],
    ['  for (const [id,name,blurb] of stations)',"  for(const [id,d] of Object.entries(region))stations.push([id,d.name,d.blurb,d.theme]);\n  for (const [id,name,blurb] of stations)"],
+   // lean turns a height above a steep slope into the distance to it. Round shapes get no steps that way.
+   ["    function layer(x,z,w,d,bottom,top,tone,edge) {\n      const part={bottom,top,tone,edge};","    function layer(x,z,w,d,bottom,top,tone,edge,lean) {\n      const part={bottom,top,tone,edge,lean};"],
+   ["        a.push({edge,top,bottom,tone:b.tone});","        a.push({edge,top,bottom,tone:b.tone,lean:b.lean?b.lean(x,z):1});"],
+   ["        d=Math.max(d,Math.min(e.edge,e.top-y,y-e.bottom));","        d=Math.max(d,Math.min(e.edge,(e.top-y)*e.lean,(y-e.bottom)*e.lean));"],
+   // A prop may stand on a lower floor, below a roof.
+   ["    function prop(kind,x,z,r,h) {\n      const col=column(x,z).filter(p=>p.edge>0);","    function prop(kind,x,z,r,h,highest=Infinity) {\n      const col=column(x,z).filter(p=>p.edge>0&&p.top<=highest);"],
    ['    // Palette indices belong',"    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop,layer});\n    // Palette indices belong"]
  ]);
  if(name==='game/sim')insert([["const levelStart=L.id==='abbey'&&!cfg.layout;","const levelStart=(L.id==='abbey'||Object.hasOwn(CT.region,L.id))&&!cfg.layout;"]]);
@@ -139,7 +145,7 @@ const modules=files.map(name=>{
    ["const b=new Builder(), alt=index%2===0, hue=alt?berry:aqua;\n    switch(p.kind)", "const b=new Builder(), alt=index%2===0, hue=alt?berry:aqua;\n    if(!CT.regionProp?.(id,p.kind,b,studio,alt))switch(p.kind)"]
  ]);
  if(name==='game/dioramas')insert([
-   ["  CT.diorama=function(id,u){",regional('RegionArt.js')+"\n"+regional('Courtyards.js')+"\n  CT.diorama=function(id,u){\n    if(Object.hasOwn(CT.region,id))return regionArt(id,u);"]
+   ["  CT.diorama=function(id,u){",regional('RegionArt.js')+"\n"+regional('Courtyards.js')+"\n"+regional('CountryArt.js')+"\n  CT.diorama=function(id,u){\n    if(Object.hasOwn(CT.region,id))return regionArt(id,u);"]
  ]);
  return {name,source,out:path.join(dest,path.basename(name)+'.js')};
 });

@@ -193,11 +193,12 @@ class NativeView extends CT.View {
 const {gardens}=CT;
 CT.gardens=function(view,id) {
   gardens(view,id);
-  if(id!=='hirnsdorf'&&id!=='casa'&&id!=='hdorf')return;
+  const lawn={hirnsdorf:4,casa:4,hdorf:4,b54:0,tankstelle:5}[id];
+  if(lawn==null)return;
   const {material}=view.state.level;
   const rim=[[0,0],[9,0],[-9,0],[0,9],[0,-9]];
   for(const cell of view.cells.values())for(const p of cell)
-    if(rim.every(([x,z])=>material(p.x+x,p.y-2,p.z+z)===4))p.diorama=true;
+    if(rim.every(([x,z])=>material(p.x+x,p.y-2,p.z+z)===lawn))p.diorama=true;
 };
 // The two landing stages of the pirate island are planks. Pebbles and litter end up there, plants do not grow.
 function sweep(view) {
