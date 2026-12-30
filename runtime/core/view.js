@@ -26,7 +26,7 @@
   const barrels={clawShotgun:[19,3,0],alleySMG:[17.2,3.9,0],yarnRocket:[18,3,0],
     laserMissile:[17.8,3,0],sniper:[21,3,0],iceCannon:[16,3,0],flamethrower:[17,3,0]};
   // Seconds the view stays with the last hit, and how far it still glides to the cat of the next turn.
-  const LINGER=.6, NEXT_DOOR=240;
+  const LINGER=.6, NEXT_DOOR=240, WATCH=1.15;
 
   class Effects {
     constructor(root,rng,high) {
@@ -2038,11 +2038,11 @@
         this.fitVolley(shot);
         return;
       }
-      if(shot && t<shot.until && (shot.portrait || shot.spread || shot.id!=null || shot.until>=t+.65))return;
+      if(shot && t<shot.until && (shot.portrait || shot.spread || shot.id!=null || shot.until>=t+.82))return;
       // Let the explosion register before following the launched cat.
       // Avoid interrupting an already visible hit or a manual camera.
       const hold=!storm && !this.inShot([e.x,e.y,e.z],e.r);
-      this.impact={p,until:t+(storm ? .93 : .69),r:max(105,e.r*2.7),pinUntil:hold?t+.27:0,
+      this.impact={p,born:t,until:t+(storm ? .93 : .86),r:max(105,e.r*2.7),pinUntil:hold?t+.27:0,
         yaw:Math.atan2(this.camera.pos[2]-e.z,this.camera.pos[0]-e.x)};
       if(storm){
         Object.assign(this.impact,{spread:135,elevation:.78,owner:e.sourceId,points:[p]});
@@ -2065,10 +2065,12 @@
       const victim=canWatch && cats.find(c=>c.id===this.knocked && c.alive && c.hurtT<3);
       if(!victim || this.impact?.portrait || this.impact?.dialogue || this.touchdown?.id!==victim.id)
         this.touchdown=null;
-      if(victim && !victim.grounded)
-        this.touchdown={id:victim.id,until:t+.24};
-      const landing=victim && this.mode==='knockback' && (!ui.myTurn || turn.phase==='settle') &&
-        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj');
+      // Stay with the cat after the hit and after the landing. Whoever walks takes the lens back at once.
+      if(victim && (!victim.grounded || victim.hurtT<.1))
+        this.touchdown={id:victim.id,until:t+WATCH};
+      const landing=victim && (this.mode==='knockback' || victim.hurtT<WATCH) &&
+        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj') &&
+        !(t<this.impact?.until && t-this.impact.born<victim.hurtT-.1); // a later blast goes first
       const cue=this.arrival;
       const settled=cue && canWatch && t<cue.until && turn.phase==='start' && !ui.releaseLens &&
         !ui.inMenu && !this.free && !this.impact && !this.knocked && !objs.some(o=>o.kind==='proj') &&
@@ -3427,7 +3429,7 @@
           this.scatter(e);
           if(e.shortFlight)this.shortFlight(e);
           const near=this.localControl && V.len(V.sub(p,this.camera.pos))<max(145,2.4*e.r);
-          fx.boom(p,e.r,palette,e.weapon,near); this.shake(min(near?2.3:6,e.r*.056));
+          fx.boom(p,e.r,palette,e.weapon,near); this.shake(min(near?3.4:9.5,e.r*.092));
           if(e.carve!==false) {
             this.scorches.unshift({p,r:e.r,t});
             if(this.scorches.length>8)this.scorches.pop();

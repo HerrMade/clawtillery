@@ -1026,17 +1026,17 @@ test('the mouse hovers weapon cells from the current choice and stays inside eve
  tap('Tab');shelfUnpointed(h);
  h.input({dx:0,dy:0});shelfUnpointed(h);
  const before=rest();
- h.input({dx:72,dy:0});
+ h.input({dx:50,dy:0});
  let f=play();
  assert.equal(now(),'clawShotgun');assert.deepEqual(f.menuPoint,[1.5,.5]);
- h.input({dx:0,dy:64});
+ h.input({dx:0,dy:44});
  assert.equal(now(),'catnipCluster');assert.deepEqual(play().menuPoint,[1.5,1.5]);
- f=h.frame({width:3840,height:2160,steps:0,inputs:[{dx:-72}]});
+ f=h.frame({width:3840,height:2160,steps:0,inputs:[{dx:-50}]});
  assert.equal(now(),'hairball');assert.deepEqual(f.menuPoint,[.5,1.5]);
- h.remote={width:2560,height:1080};h.match.sensitivity=2;h.input({dx:36,dy:0});
+ h.remote={width:2560,height:1080};h.match.sensitivity=2;h.input({dx:25,dy:0});
  assert.equal(now(),'catnipCluster');assert.deepEqual(play().menuPoint,[1.5,1.5]);
  h.remote=null;h.match.sensitivity=1;
- for(const [dx,dy,id] of [[1e5,0,'sardineSwarm'],[0,64,'luckyCat'],[-1e5,-1e5,'yarnRocket'],[1e5,1e5,'mamaHam']]){
+ for(const [dx,dy,id] of [[1e5,0,'sardineSwarm'],[0,44,'luckyCat'],[-1e5,-1e5,'yarnRocket'],[1e5,1e5,'mamaHam']]){
    h.input({dx,dy});f=play();
    const {row,col}=f.arsenal[f.choice];
    assert.equal(now(),id);assert.deepEqual(f.menuPoint.map(v=>Math.floor(v)),[col,row],id);
@@ -1055,7 +1055,7 @@ test('a click equips the hovered weapon and the held button never fires it',t=>{
  const {row,col}=free;
  for(const [id,way] of [[free.id,1],['yarnRocket',-1]]){
    if(!h.match.ui.menu)tap('Tab');
-   h.input({dx:way*col*72,dy:way*row*64});assert.equal(now(),id);
+   h.input({dx:way*col*50,dy:way*row*44});assert.equal(now(),id);
    f=play([down(SHELF_LMB)],1);
    assert.ok(!f.menu);shelfUnpointed(h);
    for(let i=0;i<10;i++)f=play([down(SHELF_LMB)],1);
@@ -1069,9 +1069,9 @@ test('a click equips the hovered weapon and the held button never fires it',t=>{
 test('arrows and the wheel take over from the pointer and a click then only closes',t=>{
  const {h,play,now,tap,spin}=shelfHost(t);
  tap('Tab');
- h.input({dx:72,dy:64});assert.equal(now(),'catnipCluster');
+ h.input({dx:50,dy:44});assert.equal(now(),'catnipCluster');
  assert.equal(tap('Right'),'saintBell');shelfUnpointed(h);
- h.input({dx:0,dy:64});
+ h.input({dx:0,dy:44});
  assert.equal(now(),'roboVac');assert.deepEqual(play().menuPoint,[2.5,2.5]);
  assert.equal(spin(-1),'hound');shelfUnpointed(h);
  const f=play([down(SHELF_LMB),up(SHELF_LMB)],1);
@@ -1081,7 +1081,7 @@ test('a click on a locked weapon is refused once per press and keeps the menu op
  const {h,play,tap}=shelfHost(t),{sim}=h.match;
  sim.teams[sim.turn.team].ammo.clawShotgun=0;
  tap('Tab');
- let f=play([{dx:72,dy:0},down(SHELF_LMB)],1);
+ let f=play([{dx:50,dy:0},down(SHELF_LMB)],1);
  assert.ok(f.menu);assert.equal(CT.WEAPON_ORDER[f.choice],'clawShotgun');
  assert.equal(f.arsenal[f.choice].enabled,false);assert.deepEqual(f.menuPoint,[1.5,.5]);
  h.input(down(SHELF_LMB));assert.deepEqual(h.match.queue,[]);
@@ -1095,14 +1095,14 @@ test('clear, pause, closing the menu and a new turn hide the weapon pointer',t=>
  const {h,play,tap}=shelfHost(t);
  for(const end of [
    ()=>h.input({clear:true}),
-   ()=>{h.input({pause:true});h.input({dx:72,dy:0});shelfUnpointed(h);h.input({pause:false});},
+   ()=>{h.input({pause:true});h.input({dx:50,dy:0});shelfUnpointed(h);h.input({pause:false});},
    ()=>tap('Escape'),
    ()=>tap('Tab'),
    ()=>{h.match.turnKey=null;play([],1);}
  ]){
    if(!h.match.ui.menu)tap('Tab');
    shelfUnpointed(h);
-   h.input({dx:72,dy:0});assert.ok(play().menuPoint);
+   h.input({dx:50,dy:0});assert.ok(play().menuPoint);
    end();shelfUnpointed(h);
  }
 });

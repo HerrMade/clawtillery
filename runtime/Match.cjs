@@ -95,6 +95,7 @@ class Match {
         cpu: i >= players - bots ? botLevel : 0, owner: null}))});
     this.sensitivity = sensitivity;
     this.recap=new Recap();
+    this.pace = 1; // share of a tick, see Drama.cjs. Always 1 online
     this.record = null; // online host only: sees every tick and returns the input the sim receives
     this.paused = false;
     this.ai = new Map();
@@ -129,9 +130,9 @@ class Match {
       const brain = this.ai.get(team);
       if (this.onPlan && sim.turn.phase === 'aim' && (brain.stage === 'think' || brain.stage === 'rescue')) {
         const began = process.hrtime.bigint();
-        inp = brain.input(DT);
+        inp = brain.input(DT * this.pace);
         this.onPlan(this.turnKey, brain, Number(process.hrtime.bigint() - began) / 1e6);
-      } else inp = brain.input(DT);
+      } else inp = brain.input(DT * this.pace);
       // Bots click and push in one tick. A jet that waits here was left behind by a player who dropped out.
       if (sim.turn.jetReady) inp = {...inp, actions: [{a: 'cancelCharge'}, ...(inp.actions ?? [])]};
     } else {
@@ -144,7 +145,7 @@ class Match {
       this._quicken(inp);
     }
     if (this.record) inp = this.record(inp);
-    sim.step(DT, inp);
+    sim.step(DT * this.pace, inp);
     this._afterTick();
     return this.recap.note(sim,sim.takeEvents());
   }

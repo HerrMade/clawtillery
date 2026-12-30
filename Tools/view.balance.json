@@ -415,5 +415,29 @@
   {
     "find": "if(e.weapon==='luckyCat')return;",
     "replace": "if(e.weapon==='luckyCat' || (this.impact?.stomp && t<this.impact.until))return;"
+  },
+  {
+    "find": "  const LINGER=.6, NEXT_DOOR=240;",
+    "replace": "  const LINGER=.6, NEXT_DOOR=240, WATCH=1.15;"
+  },
+  {
+    "find": "      if(victim && !victim.grounded)\n        this.touchdown={id:victim.id,until:t+.24};\n      const landing=victim && this.mode==='knockback' && (!ui.myTurn || turn.phase==='settle') &&",
+    "replace": "      // Stay with the cat after the hit and after the landing. Whoever walks takes the lens back at once.\n      if(victim && (!victim.grounded || victim.hurtT<.1))\n        this.touchdown={id:victim.id,until:t+WATCH};\n      const landing=victim && (this.mode==='knockback' || victim.hurtT<WATCH) &&"
+  },
+  {
+    "find": "      this.impact={p,until:t+(storm ? .93 : .69),",
+    "replace": "      this.impact={p,born:t,until:t+(storm ? .93 : .86),"
+  },
+  {
+    "find": "this.shake(min(near?2.3:6,e.r*.056));",
+    "replace": "this.shake(min(near?3.4:9.5,e.r*.092));"
+  },
+  {
+    "find": "        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj');",
+    "replace": "        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj') &&\n        !(t<this.impact?.until && t-this.impact.born<victim.hurtT-.1); // a later blast goes first"
+  },
+  {
+    "find": "shot.id!=null || shot.until>=t+.65))return;",
+    "replace": "shot.id!=null || shot.until>=t+.82))return;"
   }
 ]

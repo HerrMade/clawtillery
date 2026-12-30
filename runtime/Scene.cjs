@@ -1352,6 +1352,7 @@ class Scene {
    }
    if(this.share&&ui.lensPercent&&ui.lensPercent!==100)
      camera={...camera,fov:CT.clamp(camera.fov*(1+this.share*(ui.lensPercent/100-1)),.42,1.58)};
+   if(ui.lean<1&&!ui.aimMode&&!ui.targetMode)camera={...camera,fov:camera.fov*ui.lean};
    (this.wings??=new Wings()).update(v,camera);
    const keep=this.holdCats(steps,ui,camera.pos);
    const fluffy=new Set();
@@ -1368,7 +1369,7 @@ class Scene {
    // contains the same vertices as its joints, so never draw it twice.
    // Face acting is on the rigs only while their matrices are collected. See Acting.
    const nodes=[];
-   for(const d of (this.acting??=new Acting()).draw(v,events,steps,()=>Renderer.prototype._collect(v.roots))) {
+   for(const d of (this.acting??=new Acting()).draw(v,events,ui.beats??steps,()=>Renderer.prototype._collect(v.roots))) {
      if(!d.parts){nodes.push(d);continue;}
      if(!keep(d))continue;
      const soft=fluffy.has(d.n);

@@ -367,8 +367,8 @@ test('a target map opened from the weapon menu starts with a centred cursor', ()
   press('T'); run(m, 1);
   assert.ok(m.ui.targetMode, 'map is open');
   host.input({dx: 300, dy: -200});
-  near(host.px, .5+300/900, 1e-9, 'cursor x');
-  near(host.py, .5-200/900, 1e-9, 'cursor y');
+  near(host.px, .5+300/640, 1e-9, 'cursor x');
+  near(host.py, .5-200/640, 1e-9, 'cursor y');
   press('T'); run(m, 1);
   press('RightMouseButton'); run(m, 1);
   assert.ok(m.ui.menu, 'weapon menu is open');

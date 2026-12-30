@@ -639,5 +639,9 @@
   {
     "find": "      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId",
     "replace": "      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId"
+  },
+  {
+    "find": "CT.CHARGE_SECONDS = 1.15;",
+    "replace": "CT.CHARGE_SECONDS = 1.6;"
   }
 ]

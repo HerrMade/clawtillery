@@ -4,7 +4,7 @@
 'use strict';
 (function (global) {
   const CT = global.CT;
-  CT.CHARGE_SECONDS = 1.15;
+  CT.CHARGE_SECONDS = 1.6;
   CT.JET_SECONDS = 9;
   // A new shove replaces both the source and any delayed attack, even
   // when the same cat pushed twice. A safe landing clears both together.

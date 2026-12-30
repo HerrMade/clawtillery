@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
+const {Drama}=require('./Drama.cjs');
 const {Scene}=require('./Scene.cjs');
 const {Match}=require('./Match.cjs');
 require('./core/campaign.js');
@@ -137,7 +138,7 @@ const MENU_ROWS=[
 ].map(([name,ids])=>({name,ids:ids.split(' ')}));
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
-const MENU_TRAVEL={x:72,y:64},MENU_EDGE=.01;
+const MENU_TRAVEL={x:50,y:44},MENU_EDGE=.01;
 // The switch "Bereit / Alle" sits above the grid. The pointer has to push this far (in rows) beyond the upper
 // edge to reach it, so a small overshoot still ends on a weapon.
 const MENU_FILTER='f',MENU_LIFT={on:.35,most:.7};
@@ -337,7 +338,7 @@ class Host {
     // Only -ClawFaceTest=voice asks for this one fixed clip. An empty string reports it as missing.
     this.probeClip=faceProbe===true&&!familyOnly?loadVoices('at')?.get('v0_0')?.data||'':null;
     this.cast=new Cast(voice,{mixVoices,onlyMyLanguage,tipsy,...(familyOnly===true?{familyOnly:true}:{})},level,seed,match.sim.cats,index);
-    this.reply=null;this.lone=new Set();this.ending=null;
+    this.reply=null;this.lone=new Set();this.ending=null;this.drama=new Drama();
     this.clips=this.cast.base;this.spoken=new Map();this.lines=new Map();
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
@@ -398,7 +399,7 @@ class Host {
       const c=this.remote||v.renderer.canvas;
       // Raw deltas are independent of display resolution. Use a constant
       // vertical span, including on a guest's differently shaped screen.
-      const speed=m.sensitivity*(m.keys.has('SHIFT')?.28:1)/900;
+      const speed=m.sensitivity*(m.keys.has('SHIFT')?.28:1)/640;
       this.px=CT.clamp(this.px+(msg.dx||0)*speed*c.height/c.width,0,1);
       this.py=CT.clamp(this.py+(msg.dy||0)*speed,0,1);return;
     }
@@ -877,8 +878,16 @@ class Host {
     if(asking&&accept&&!m.paused){m.input({clear:true});this.passTo=null;}
     let count=played?played.count:m.paused||asking?0:Math.min(8,Math.max(0,request.steps|0));
     const events=played?played.events:[];
+    // Only a local match may stretch its ticks. The time that really passed drives the picture.
+    const alone=!played&&!this.remote&&!m.record;
+    let passed=played?count:0;
     if(!played)for(let i=0;i<count;i++){
-      events.push(...m.step());
+      m.pace=alone?this.drama.pace():1;
+      passed+=m.pace;
+      if(alone&&this.mission<0&&!m._isBot()&&this.drama.waits(m.sim,m.ui.followRetreat||m.down.size>0))m.queue.push({a:'endRetreat'});
+      const fresh=m.step();
+      events.push(...fresh);
+      if(alone)this.drama.note(m.sim,fresh,m.turnKey,!m._isBot()&&(m.ui.followRetreat||m.ui.aimMode||m.ui.targetMode||m.ui.menu),request.calmCamera===true);
       if(manual&&this.turnGate()){count=i+1;break;}
     }
     this.events=events;
@@ -893,7 +902,8 @@ class Host {
     ui.releaseLens=this.releaseLens||m.down.size>0;this.releaseLens=false;
     ui.noShake=request.noShake===true;ui.calmCamera=request.calmCamera===true;
     ui.lensPercent=Number.isFinite(request.lensPercent)?CT.clamp(request.lensPercent,85,115):100;
-    const sceneData=withSpeech(this.readSpeech(request.speech),()=>scene.frame(events,count,ui));
+    ui.lean=this.drama.lens(count);ui.beats=count; // a face reacts at the normal pace, also in slow motion
+    const sceneData=withSpeech(this.readSpeech(request.speech),()=>scene.frame(events,passed,ui));
     if(Number.isInteger(request.portrait))sceneData.camera=scene.portrait(request.portrait,m.sim.cats)||sceneData.camera;
     for(const t of frame.teams)t.color='#'+t.color.map(c=>Math.round(255*CT.clamp(c,0,1)).toString(16).padStart(2,'0')).join('');
     if(this.names)frame.teams.forEach((t,i)=>{t.name=this.names[i];});
