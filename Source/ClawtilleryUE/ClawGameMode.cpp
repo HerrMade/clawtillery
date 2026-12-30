@@ -108,6 +108,7 @@ namespace
             TEXT("r.Shadow.Virtual.Enable"),TEXT("r.Shadow.CSM.MaxCascades"),TEXT("r.AntiAliasingMethod"),
             TEXT("r.TemporalAA.Upsampling"),TEXT("r.RayTracing"),TEXT("r.RayTracing.Geometry.ProceduralMeshes"),
             TEXT("r.Lumen.HardwareRayTracing"),TEXT("r.Lumen.HardwareRayTracing.HitLighting.Allowed"),TEXT("r.Lumen.DiffuseIndirect.Allow"),TEXT("r.Lumen.Reflections.Allow"),
+            TEXT("r.Lumen.HardwareRayTracing.LightingMode"),TEXT("r.Lumen.Reflections.HardwareRayTracing"),
             TEXT("r.DynamicRes.OperationMode"),TEXT("r.DynamicRes.MinScreenPercentage"),TEXT("r.DynamicRes.FrameTimeBudget"),
             TEXT("r.ReflectionMethod"),TEXT("r.DynamicGlobalIlluminationMethod"),TEXT("r.MotionBlurQuality"),
             TEXT("r.Skinning.Buffers.AsyncUpdate"),TEXT("r.GTSyncType"),TEXT("t.MaxFPS")};
