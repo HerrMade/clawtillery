@@ -247,6 +247,16 @@ Esc pauses, F2 opens match setup, F5 restarts,
 F6 immediately starts a match on a random map,
 M turns the music off and on again, End returns to the menu.
 
+Killcam
+After an outstanding hit, the scene plays again in slow motion before the
+next cat's turn. Space, Enter or a left click skips it, S saves it, and X
+turns the killcam off completely.
+With the arsenal open (Tab), R shows the saved scenes and X turns the killcam
+off and on again. Arrow left and right browse, Space returns to the match.
+The files are in the game folder under Saved\Killcam, usually 10 to 25 MB
+per scene. You can delete scenes you no longer want there. There is no
+killcam in online matches.
+
 Returning to the menu and quitting with End
 In a match, in the pause menu, after a victory or defeat and in the campaign,
 End returns to match setup. The match stays paused, and Esc or F2 takes you

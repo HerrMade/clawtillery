@@ -99,7 +99,15 @@ const NOTICES=new Map(Object.entries({
   'Der Schuss ist ins Wasser gefallen.':'The shot landed in the water.',
   'Zu wenig Kraft. Halte Feuern länger gedrückt.':'Not enough power. Hold fire longer.',
   'Zu nah! Deine Katze war im Explosionsradius.':'Too close! Your cat was in the blast radius.',
-  'Der Wind hat den Schuss abgetrieben.':'The wind blew the shot off course.'
+  'Der Wind hat den Schuss abgetrieben.':'The wind blew the shot off course.',
+  // Killcam.cjs
+  'Killcam an.':'Killcam on.',
+  'Killcam aus. Wieder an: Tab, dann X.':'Killcam off. To turn it on again: Tab, then X.',
+  'Noch keine Killcam gespeichert.':'No killcam saved yet.',
+  'Diese Killcam lässt sich nicht öffnen.':'This killcam can’t be opened.',
+  'Killcam wird gespeichert …':'Saving killcam …',
+  'Killcam gespeichert! Ansehen: Tab, dann R.':'Killcam saved! To watch it: Tab, then R.',
+  'Killcam konnte nicht gespeichert werden.':'The killcam couldn’t be saved.'
 }));
 const CALLBACKS={
   'Heut gehst du baden, Schatzerl.':'You’re taking a dip today, sweetheart.',
@@ -123,6 +131,10 @@ const NOTICE_RULES=[
   [/^Fisch (\d+) von (\d+)! Fauch-Jet aufgetankt\.$/,({weapon},n,all)=>`Fish ${n} of ${all}! ${weapon('Fauch-Jet')} refueled.`],
   [/^Letzte Chance! 1 LP pro Katze · Flutpause bis Runde (\d+)$/,(_,round)=>
     `Last chance! 1 HP per cat · Tide paused until round ${round}`],
+  // Killcam.cjs
+  [/^Killcam: (?:(\d+) Schaden)?(?:, )?(?:(\d+) K\. o\.)?(?:, )?(weiter Flug|Fernschuss|Kettenreaktion)? · S speichern · X aus · Leertaste weiter$/,(_,damage,kos,what)=>
+    `Killcam: ${[damage&&damage+' damage',kos&&kos+' KO',{'weiter Flug':'long flight','Fernschuss':'long shot','Kettenreaktion':'chain reaction'}[what]].filter(Boolean).join(', ')} · S save · X off · Space continue`],
+  [/^Gespeicherte Killcam (\d+) von (\d+) · Pfeile blättern · Leertaste zurück$/,(_,n,all)=>`Saved killcam ${n} of ${all} · Arrows browse · Space back`],
   // Host.cjs filters these four today. They are here so that no message of the rules is missing.
   [/^(.+), du bist dran!$/s,(_,who)=>`${who}, you’re up!`],
   [/^(.+) an (.+) · (Heut gehst du baden, Schatzerl\.|Die Rechnung von vorher is no offen\.)$/s,(_,who,to,line)=>

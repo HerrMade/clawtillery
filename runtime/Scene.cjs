@@ -1289,6 +1289,7 @@ class Scene {
    if(this.tileWriters)for(const key of this.tileWriters.keys())this.releaseTile(key);
  }
  storeTile(key,bytes,edited) {
+   this.killTape?.keep(key); // see Killcam.cjs
    const file=path.join(this.cache,key+'.ctm'),writers=this.tileWriters;
    if(writers&&edited) {
      try {
@@ -1445,6 +1446,7 @@ class Scene {
              inline[key]=bytes.toString('base64');reusable.push(key);
              if(revealNow)reveal-=bytes.length;else entry-=bytes.length;
            }
+           this.killTape?.keep(key);
            fs.writeFileSync(path.join(this.cache,key+'.ctm'),bytes);
          }
          assets.push(key);
@@ -1513,7 +1515,7 @@ class Scene {
      if(geo.last.length<=spill){
        inline[geo.key]=geo.last.toString('base64');spill-=geo.last.length;geo.transient=true;
      }
-     else fs.writeFileSync(path.join(this.cache,geo.key+'.ctm'),geo.last);
+     else {this.killTape?.keep(geo.key);fs.writeFileSync(path.join(this.cache,geo.key+'.ctm'),geo.last);}
    }
    for(const [id,old] of this.last) {
      const now=next.get(id);

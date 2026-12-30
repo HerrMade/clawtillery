@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {Scene}=require('./Scene.cjs');
 const {Match}=require('./Match.cjs');
+const {Killcam}=require('./Killcam.cjs');
 require('./core/campaign.js');
 const readline=require('node:readline');
 
@@ -342,6 +343,7 @@ class Host {
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
     this.billNote=null;this.billTold=new Set();this.heardPier=false;this.news=null;this.jumpSeen=null;
+    this.killcam=new Killcam(this);
   }
   // Coach once per skill. Local presentation only, never advances the game or its random streams.
   coach() {
@@ -369,6 +371,7 @@ class Host {
     return tips.charged?'':'Linke Maustaste halten und zum Feuern loslassen.';
   }
   input(msg) {
+    if(this.killcam?.key(msg))return;
     if(msg.down||msg.wheel||msg.dx||msg.dy||msg.clear||msg.pause)this.releaseLens=true;
     const typed=String(msg.key).toLowerCase();
     const key=['Left','Right','Up','Down','Enter','LeftMouseButton'].find(k=>k.toLowerCase()===typed);
@@ -867,6 +870,9 @@ class Host {
     const speed=request.mouseSensitivity;
     if(!played&&!this.remote&&Number.isFinite(speed)&&speed>=.2&&speed<=6)m.sensitivity=speed;
     scene.resize(request.width,request.height);
+    // A replay holds the match without a single tick.
+    const replay=this.killcam?.frame(request,played);
+    if(replay)return replay;
     const manual=this.hotseat&&!played&&!this.remote&&!m.record;
     const asking=manual&&this.passTo!==null;
     let accept=false;
@@ -878,8 +884,10 @@ class Host {
     let count=played?played.count:m.paused||asking?0:Math.min(8,Math.max(0,request.steps|0));
     const events=played?played.events:[];
     if(!played)for(let i=0;i<count;i++){
-      events.push(...m.step());
-      if(manual&&this.turnGate()){count=i+1;break;}
+      const tick=m.step();
+      events.push(...tick);
+      const halt=this.killcam?.tick(tick);
+      if(manual&&this.turnGate()||halt){count=i+1;break;}
     }
     this.events=events;
     if(request.familyOnly===true&&this.cast&&!this.cast.opts.familyOnly){
@@ -919,7 +927,7 @@ class Host {
     const flight=m.sim.activeCat();
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
-    return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
+    const packet={cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
       ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),...this.onRope(),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
@@ -934,6 +942,7 @@ class Host {
       ...(fitting?{fitting}:{}),
       ...(request.init&&this.probeClip!==null?{probeClip:this.probeClip}:{}),
       ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame,request.width/request.height||undefined),hint:this.coach()}}:{})};
+    return this.killcam?.take(packet,events,played)??packet;
   }
 }
 // Keep the portable text protocol for tools. The native client can also take
