@@ -28,7 +28,7 @@ const KEYS=new Set(['W','A','S','D','Q','E','T','C','B','U','H','R','F','Z','X',
   'LEFTMOUSEBUTTON','RIGHTMOUSEBUTTON']);
 const HELD=['left','right','up','down','precise','fwd','back','jumpHeld'];
 const ACTS=new Set(['jump','backflip','aim','select','target','fireDown','fireUp','cancelCharge','endRetreat',
-  'detonate','fuse','bounce']);
+  'detonate','fuse','bounce','skipShow']);
 const NUMBERS=['v','dyaw','dpitch','x','y','z'];
 
 // Ends the match with a message meant for the player.
@@ -231,6 +231,7 @@ class Online {
       init:{...config,bots:0,voice:this.init.voice,mixVoices:this.init.mixVoices,
         onlyMyLanguage:this.init.onlyMyLanguage,tipsy:this.init.tipsy,familyOnly:this.init.familyOnly}},{count:0,events:[]});
     this.sensitivities=Array.isArray(sensitivities)?sensitivities:[];
+    bridge.seat=this.room.seat; // whose finds this screen may name
     if(this.room.status().host)bridge.match.record=input=>{
       this.ticks.push(tickInput(input));
       return tickInput(input);

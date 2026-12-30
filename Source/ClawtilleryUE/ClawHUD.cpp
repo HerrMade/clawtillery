@@ -866,6 +866,7 @@ void AClawHUD::DrawHUD()
 	else if (bArsenal) { DrawArsenal(); }
 	else
 	{
+		if (bOverview) { DrawMapCrates(); }
 		DrawCatTags();
 		DrawGoal();
 		if (!bOverview) { DrawReticle(); }
@@ -1421,6 +1422,31 @@ void AClawHUD::TakeChart(const TSharedPtr<FJsonObject>& Next)
 		[Upload](uint8*,const FUpdateTextureRegion2D*){ (void)Upload; });
 }
 
+void AClawHUD::DrawMapCrates()
+{
+	using namespace ClawHudUtil;
+	const TArray<FVal>* Crates = GetList(Frame, TEXT("crates"));
+	if (!Crates) { return; }
+	for (int32 i = 0; i + 3 < Crates->Num(); i += 4)
+	{
+		// The middle of the box, in the units of Unreal like the tags of the cats.
+		const FVector Place((*Crates)[i]->AsNumber() * 2., (*Crates)[i + 2]->AsNumber() * 2., ((*Crates)[i + 1]->AsNumber() + 10.) * 2.);
+		const FVector Screen = Project(Place);
+		if (Screen.Z <= 0.) { continue; }
+		const float X = static_cast<float>(Screen.X) / Unit, Y = static_cast<float>(Screen.Y) / Unit;
+		if (X < 20.f || X > ViewW - 20.f || Y < 20.f || Y > ViewH - 20.f) { continue; }
+		const float New = FMath::Clamp(static_cast<float>((*Crates)[i + 3]->AsNumber()), 0.f, 1.f);
+		Disc(X, Y, 22.f, Solid);
+		Ring(X, Y, 22.f, New > 0.f ? Gold : Cream, New > 0.f ? 4.f : 2.f);
+		if (New > 0.f)
+		{
+			const float Beat = FMath::Frac(SimTime * 1.1f);
+			Ring(X, Y, 24.f + 22.f * Beat, Gold.CopyWithNewOpacity(FMath::Min(1.f, New * 3.f) * (1.f - Beat)), 4.f);
+		}
+		Badge(EClawIcon::Crate, X, Y, 38.f);
+	}
+}
+
 void AClawHUD::DrawMinimap()
 {
 	using namespace ClawHudUtil;
@@ -1440,6 +1466,17 @@ void AClawHUD::DrawMinimap()
 	}
 	auto MapX = [=](double Value) { return Left + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
 	auto MapY = [=](double Value) { return Top + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
+	// x, y, z and how new it is, see chart() in Host.cjs. The rings lie below all crate symbols.
+	if (const TArray<FVal>* Crates=GetList(Frame,TEXT("crates")))
+	{
+		for (int32 i=0;i+3<Crates->Num();i+=4)
+		{
+			const float New=FMath::Clamp(static_cast<float>((*Crates)[i+3]->AsNumber()),0.f,1.f);
+			if (New<=0.f) { continue; }
+			const float Beat=FMath::Frac(SimTime*1.1f);
+			Ring(MapX((*Crates)[i]->AsNumber()),MapY((*Crates)[i+2]->AsNumber()),12.f+9.f*Beat,Gold.CopyWithNewOpacity(FMath::Min(1.f,New*3.f)*(1.f-Beat)),3.f);
+		}
+	}
 	if (const TArray<FVal>* Supplies=GetList(Frame,TEXT("supplies")))
 	{
 		for (int32 i=0;i+1<Supplies->Num();i+=2)

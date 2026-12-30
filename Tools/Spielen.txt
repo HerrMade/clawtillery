@@ -237,6 +237,10 @@ Ohne Maus drehen Pfeil links und rechts oder Z und X die Katze, R und F
 heben und senken das Ziel. C stellt die Kamera wieder hinter die Katze.
 Die Minikarte unten rechts zeigt Gelände, Kisten und die Katzen in ihren
 Teamfarben. Der goldene Ring markiert die aktive Katze.
+Fallen nach einem Zug Kisten, zeigt die Kamera sie kurz. Die Zugzeit läuft
+dabei nicht. Leertaste, Enter oder Rücktaste überspringt das. Auf beiden
+Karten sind neue Kisten ein paar Sekunden hervorgehoben. Was in einer Kiste
+war, liest nur das Team, das sie einsammelt.
 E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
 Tab oder die rechte Maustaste öffnet und schließt das Arsenal.
 Im neuen Zug zeigt „Bereit“ die einsetzbaren Waffen. F oder der Schalter

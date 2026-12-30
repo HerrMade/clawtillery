@@ -121,6 +121,7 @@ function cueOf(e) {
     case 'pickup':return ['pickup',.6];
     case 'jump':return ['jump',.3];
     case 'land':return ['land',e.hard?.7:.35];
+    case 'crateLand':return ['land',['epic','gold','lucky'].includes(e.kind)?1:.8];
     case 'build':return ['crack',.5];
     default:return null;
   }
@@ -247,6 +248,7 @@ function pawMeets(match,hidden) {
 const NEWS=168; // ticks a message of the rules stays, as long as the coach of mission 1 repeats a refusal
 // H changes how high a grenade jumps, see restitution in core/sim.js. No other part of the screen shows it.
 const JUMPS=['flach','normal','hoch'];
+const CRATE_NEWS=9; // seconds a fallen crate stands out on the maps
 const BILL_NOTE=300,BILL_LEAST=120; // ticks a line stays, and the least that is worth starting it for
 // What a step of the bill means and what the landlord says to it. The fact comes first, so a
 // narrow screen can only ever cut off the quote. '' ends the line on screen.
@@ -288,6 +290,7 @@ function billView(sim,bill,cats) {
 class Host {
   static menuWidth(row) {return MENU_ROWS[row]?.ids.length||0;}
   constructor(cache){
+    this.seat=null; // online: the only team this screen plays, see mayRead
     this.cache=cache;this.remote=null; // remote: screen size of the online player in control
     // The arsenal opens with the usable weapons only. menuAll shows all of them until the turn ends,
     // lift is how far the pointer has left the grid towards the switch.
@@ -484,9 +487,14 @@ class Host {
   chart(){
     const {terrain:t,turn,objs,time}=this.match.sim,water=Math.round(turn.waterLevel);
     const supplies=[];
-    for(const o of objs)if(o.kind==='crate'&&!o.dead&&!o.trig)supplies.push(o.x,o.z);
+    // crates is the same for the big map: x, y, z and how new it is, from 1 down to 0. Never what is inside.
+    const crates=[];
+    for(const o of objs)if(o.kind==='crate'&&!o.dead&&!o.trig){
+      supplies.push(o.x,o.z);
+      crates.push(o.x,o.y,o.z,o.at===undefined?0:CT.clamp(1-(time-o.at)/CRATE_NEWS,0,1));
+    }
     const rev=t.version+'/'+water;
-    if(this.lastChart===rev||time<this.nextChart)return {supplies};
+    if(this.lastChart===rev||time<this.nextChart)return {supplies,crates};
     this.lastChart=rev;this.nextChart=time+.30;
     const N=112,heights=new Int16Array(N*N),chart=Buffer.alloc(N*N*4);
     for(let z=0,k=0;z<N;z++){
@@ -509,7 +517,7 @@ class Host {
       chart[4*k+2]=h?(shore?105:45+light):22+foam;
       chart[4*k+3]=255;
     }
-    return {supplies,chart:chart.toString('base64')};
+    return {supplies,crates,chart:chart.toString('base64')};
   }
   // row and col of an entry are its fixed place in the full view and never change. arsenalView goes with them,
   // in the order of the entries: slots is the column in the packed view (-1: not on screen), why the word on a slot.
@@ -748,8 +756,10 @@ class Host {
   }
   // The last message of the rules, or ''. The HUD draws it as frame.notice. Without it a refused click, an empty
   // weapon or a crate says nothing at all. mine: this screen controls the cat. Refusals and hints are only
-  // for that player. What a cat finds and what a new turn brings (tide, balcony paw) is news for everybody.
-  newsLine(events,passed,mine) {
+  // for that player. What a new turn brings (tide, balcony paw) is news for everybody. So is a collected crate,
+  // but only the crew of the finder reads what was in it, see mayRead.
+  // skips: a key of this screen can cut the falling crates short.
+  newsLine(events,passed,mine,skips=mine) {
     const {match:{sim},mission}=this,{turn}=sim;
     if(this.news&&(this.news.left-=passed)<=0)this.news=null;
     // On the result screen the HUD would take the message for the verdict.
@@ -771,12 +781,24 @@ class Host {
         if(callback&&/ an .+ · /.test(e.text)){callback=false;continue;}
         // The coach of mission 1 shows its refusals in its own panel.
         if(!mine&&!crate&&!opens||mission===0&&e.text===turn.fail?.text)continue;
-        this.news={text:e.text,left:NEWS};
+        this.news={text:e.own&&this.mayRead(e.team)?e.own:e.text,left:NEWS};
       }
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.aceLine(mine)||(this.news?.text??'');
+    return this.aceLine(mine)||(this.news?.text??this.dropLine(skips));
+  }
+  // Whether this screen may name what a crew has found. Online that is its own crew. At one computer a single
+  // player always reads along with the own cats, several only during the turn of that crew. Bots say nothing.
+  mayRead(team) {
+    const {teams,turn}=this.match.sim,human=t=>!!t&&(!t.cpu||!!t.owner);
+    if(this.seat!==null)return team===this.seat;
+    return human(teams[team])&&(turn.team===team||teams.filter(human).length===1);
+  }
+  dropLine(skips) {
+    const {show}=this.match.sim.turn;
+    if(!show)return '';
+    return (show.shots.flatMap(s=>s.ids).length>1?'Kisten':'Kiste')+' im Anflug'+(skips?' · Leertaste überspringt':'');
   }
   // The arsenal tells the pilot to click at SCHARF. The word stays for as long as a click sets off the plane.
   aceLine(mine) {
@@ -907,7 +929,7 @@ class Host {
     // Neither field exists without the house rule. bill is the state of this frame, billNote only news.
     const note='bill' in frame?this.billLine(events,played?.passed??count):null;
     // Both use the same row of the HUD. The bill is rarer and comes first.
-    const news=this.newsLine(events,played?.passed??count,!m._isBot()&&!request.spectating);
+    const news=this.newsLine(events,played?.passed??count,!m._isBot()&&!request.spectating,!request.spectating);
     // Keep heavyweight snapshots inside the simulation process.
     const {cats,teams,turn,active,time,wind,arsenal,paused}=frame;
     const blast=events.find(e=>e.e==='boom');
