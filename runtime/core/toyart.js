@@ -1673,14 +1673,25 @@
       d.impact={p:xyz(v,50),r:225,yaw:Math.atan2(f.dz,f.dx)+PI/2+.25,elevation:.3,until:view.clock+dt+.12};
     }else if(f.type==='midnight'){
       // The whole boss behind its mark.
-      const near=f.strikeAt!==undefined;
-      d.impact={p:[f.x+f.dx*(near?40:120),f.y+(near?62:78),f.z+f.dz*(near?40:120)],r:near?400:ranges[f.type],
-        yaw:Math.atan2(f.dz,f.dx)+PI-.42,elevation:.34,until:view.clock+dt+.12};
+      const near=f.strikeAt!==undefined,over=[f.x,f.y+(near?62:78),f.z],mark={p:[f.x,f.y+12,f.z],r:0};
+      // In a house or right in front of a wall the point between mark and boss lies in the rock, and the lens
+      // got stuck there. Look above the mark then, or at the mark itself below a low roof.
+      const deep=near?40:120,open=(from,dir,far)=>!state.terrain.rayCast(from,dir,far+20);
+      const low=!open(mark.p,[0,1,0],over[1]-mark.p[1]),free=!low && open(over,[f.dx,0,f.dz],deep);
+      d.impact={p:low?[f.x,f.y+30,f.z]:[over[0]+f.dx*(free?deep:0),over[1],over[2]+f.dz*(free?deep:0)],
+        r:near?400:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.42,elevation:.34,until:view.clock+dt+.12,...!free&&{sees:[mark]}};
     }else if(f.type==='purrwave'){
       // A portrait while the cat warms up, then a side view of the whole wave.
       const load=state.time-f.start<CT.Arsenal.purr.charge-.12, aim=Math.atan2(f.dz,f.dx);
-      d.impact={p:load?xyz(f,5):[f.x+f.dx*130,f.y+f.dy*130+8,f.z+f.dz*130],r:load?92:ranges[f.type],
-        yaw:aim+(load?.95:1.2),elevation:load?.3:.62,until:view.clock+dt+.12};
+      // Straight into a wall the middle of the wave lies in the rock, and the lens would end up in the fresh
+      // tunnel. Look at the place in front of the wall then, from the side the cat stands on.
+      if(load||d.song?.start!==f.start){
+        const wall=state.terrain.rayCast(xyz(f),[f.dx,f.dy,f.dz],160);
+        d.song={start:f.start,ahead:wall?CT.clamp(wall.dist-24,0,130):130};
+      }
+      const ahead=d.song.ahead;
+      d.impact={p:load?xyz(f,5):[f.x+f.dx*ahead,f.y+f.dy*ahead+8,f.z+f.dz*ahead],r:load?92:ranges[f.type],
+        yaw:aim+(load?.95:ahead<130?1.95:1.2),elevation:load?.3:.62,until:view.clock+dt+.12};
     }else if(f.type==='tsunami'){
       // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
       const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
