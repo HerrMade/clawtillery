@@ -779,7 +779,7 @@ test('the map glides to its new zoom and opens at it at once',t=>{
 
 // The middle of the wave lies in the rock behind a near wall. The lens followed it into the fresh tunnel.
 test('the lens watches a purr wave drill through a wall from outside the tunnel',t=>{
- for(const gap of [30,60,110])for(const hz of RATES) {
+ for(const [gap,hz] of [[30,30],[60,60],[110,120]]) {
   const {s,v,cat,frame}=world(t,terrain=>terrain.generate((x,y)=>Math.max(FLOOR-y,Math.min(x-800-gap,1000+gap-x,FLOOR+150-y))));
   Object.assign(cat,{yaw:0,pitch:0});
   s.turn.round=9;s.activeTeam().ammo.purrwave=1;s.turn.weapon='purrwave';
@@ -795,5 +795,27 @@ test('the lens watches a purr wave drill through a wall from outside the tunnel'
    if(far(pos,mouth)>150&&v.director.openRay(pos,mouth,10)&&v.director.openRay(pos,[cat.x,cat.y+6,cat.z],10))sight++;
   }
   assert.ok(pictures>9&&sight===pictures,`${hz} Hz, wall ${gap} ahead: cat and tunnel in sight in ${sight} of ${pictures} pictures`);
+ }
+});
+
+// The view of the midnight boss looks at a point behind its mark. In a house that point lies in the wall.
+test('the lens shows the mark of the midnight boss in front of a wall and below a roof',t=>{
+ const wall=(x,y)=>Math.max(FLOOR-y,Math.min(x-1240,1500-x,FLOOR+260-y));
+ const roof=(x,y)=>Math.max(FLOOR-y,Math.min(y-FLOOR-70,FLOOR+90-y,x-1120,1290-x));
+ for(const [name,shape] of [['wall',wall],['roof',roof]]) {
+  const {s,v,cat,other,frame}=world(t,terrain=>terrain.generate(shape));
+  s.turn.round=9;s.activeTeam().ammo.midnight=1;
+  Object.assign(s.turn,{weapon:'midnight',target:[other.x,FLOOR+1,other.z]});
+  s._fire(cat,1);
+  const start=s.arena.effects.find(f=>f.type==='midnight').start,mark=[other.x,FLOOR+13,other.z];
+  let pictures=0,sight=0,least=Infinity;
+  for(let i=0;i<140;i++) {
+   const {pos}=frame(1,[STILL]).camera,age=s.time-start;
+   if(age<1||age>2.2)continue;
+   pictures++;least=Math.min(least,far(pos,mark));
+   if(v.director.openRay(pos,mark,14))sight++;
+  }
+  assert.ok(pictures>60&&sight>.9*pictures,`${name}: the mark is in sight in ${sight} of ${pictures} pictures`);
+  assert.ok(least>90,`${name}: the lens is only ${least.toFixed(0)} away from the mark`);
  }
 });

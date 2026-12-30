@@ -1673,9 +1673,13 @@
       d.impact={p:xyz(v,50),r:225,yaw:Math.atan2(f.dz,f.dx)+PI/2+.25,elevation:.3,until:view.clock+dt+.12};
     }else if(f.type==='midnight'){
       // The whole boss behind its mark.
-      const near=f.strikeAt!==undefined;
-      d.impact={p:[f.x+f.dx*(near?40:120),f.y+(near?62:78),f.z+f.dz*(near?40:120)],r:near?400:ranges[f.type],
-        yaw:Math.atan2(f.dz,f.dx)+PI-.42,elevation:.34,until:view.clock+dt+.12};
+      const near=f.strikeAt!==undefined,over=[f.x,f.y+(near?62:78),f.z],mark={p:[f.x,f.y+12,f.z],r:0};
+      // In a house or right in front of a wall the point between mark and boss lies in the rock, and the lens
+      // got stuck there. Look above the mark then, or at the mark itself below a low roof.
+      const deep=near?40:120,open=(from,dir,far)=>!state.terrain.rayCast(from,dir,far+20);
+      const low=!open(mark.p,[0,1,0],over[1]-mark.p[1]),free=!low && open(over,[f.dx,0,f.dz],deep);
+      d.impact={p:low?[f.x,f.y+30,f.z]:[over[0]+f.dx*(free?deep:0),over[1],over[2]+f.dz*(free?deep:0)],
+        r:near?400:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.42,elevation:.34,until:view.clock+dt+.12,...!free&&{sees:[mark]}};
     }else if(f.type==='purrwave'){
       // A portrait while the cat warms up, then a side view of the whole wave.
       const load=state.time-f.start<CT.Arsenal.purr.charge-.12, aim=Math.atan2(f.dz,f.dx);
