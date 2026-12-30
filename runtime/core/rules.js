@@ -1421,13 +1421,13 @@
     const starts=(s,cats=s.cats.filter(c=>c.alive&&c.hp>0&&!c.diving))=>
       cats.map(c=>({x:c.x,z:c.z,h:c.y-10,d:0,cat:c.id,from:null})).sort((a,b)=>a.x-b.x||a.z-b.z);
     // All grid points these cats can walk to in the area around a point.
-    function field(s,at,from){
+    function field(s,at,from,area=AREA){
       const cells=new Map(),open=[...from];
       for(let k=0;k<open.length;k++){
         const p=open[k],i=Math.round(p.x/CELL),j=Math.round(p.z/CELL);
         for(let n=0;n<9;n++){
           const x=CELL*(i+n%3-1),z=CELL*(j+Math.floor(n/3)-1),d=p.d+Math.hypot(x-p.x,z-p.z);
-          if(d>FAR||Math.hypot(x-at.x,z-at.z)>AREA)continue;
+          if(d>FAR||Math.hypot(x-at.x,z-at.z)>area)continue;
           const key=x*4096+z,known=cells.get(key)||[];
           if(known.some(q=>Math.abs(q.h-p.h)<32))continue;
           const h=trail(s,p,x,z);
@@ -1485,7 +1485,7 @@
       if(leg(s,box,top,close(cells,box)))return;
       // Near the first spot, but scattered. The heading of the box is already
       // random and shared by host and guests.
-      const room=box.type==='gold'||box.type==='epic'?94:82,roll=CT.rng(Math.round(box.yaw*1e6));
+      const room=['gold','epic','lucky'].includes(box.type)?94:82,roll=CT.rng(Math.round(box.yaw*1e6));
       const found=[...cells.values()].flat()
         .map(p=>({p,far:Math.hypot(p.x-box.x,p.z-box.z)+SCATTER*roll()}))
         .sort((a,b)=>a.far-b.far).find(({p})=>landing(s,p,room,box));
@@ -1499,7 +1499,30 @@
       if(box)settle(this,box);
       return box;
     }
-    return {route,drop};
+    // The crates that lie there before the first turn. A cat can walk to each of them, but no crew has both
+    // on its doorstep, and with three or more crews neither lies closest to the one that begins.
+    function opening(s,count){
+      const {width,depth}=s.level,rng=s.lootRng,first=s.turn.team,crews=s.teams.length;
+      const cells=[...field(s,{x:width/2,z:depth/2},starts(s),width+depth).values()].flat();
+      const gaps=p=>s.teams.map(t=>Math.min(...t.catIds.map(id=>s.catById(id))
+        .map(c=>Math.hypot(p.x-c.x,p.z-c.z,p.h+10-c.y))));
+      const spots=cells.map(p=>{
+        const gap=gaps(p),[a,b]=gap.map((d,team)=>({d,team})).sort((q,r)=>q.d-r.d||q.team-r.team);
+        // Contested ground: a fair run for the closest crew, and the next one not much further away.
+        return {p,crew:a.team,score:-Math.abs(a.d-230)-.6*(b.d-a.d)+(crews>2?Math.min(gap[first],520)*.7:0)+rng()*60};
+      }).sort((a,b)=>b.score-a.score);
+      const taken=[];
+      for(const strict of [true,false])for(const {p,crew} of spots){
+        if(taken.length>=count)break;
+        if(strict&&(taken.includes(crew)||crews>2&&crew===first)||!landing(s,p,94))continue;
+        const type='weapon',{x,z}=p,y=s.terrain.topAt(x,z)+1;
+        s.objs.push({id:s.nextId++,kind:'crate',type,x,y,z,vx:0,vy:0,vz:0,yaw:rng()*6.28,spin:0,
+          landed:true,rest:true,team:-1,round:s.turn.round});
+        s.drops++;taken.push(crew);
+        s.emit({e:'crate',x,y,z,kind:type});
+      }
+    }
+    return {route,drop,opening};
   })();
 
   CT.Arcade={toys,counterPaw,perch,reserved,protectedGoal,setup,beforeTurn,finishCoop,fire,rescue,respawn,blast,tick,snapshot};

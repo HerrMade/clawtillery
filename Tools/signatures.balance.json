@@ -38,5 +38,9 @@
   {
     "find": "case 'nova':case 'ufo':case 'disco':",
     "replace": "case 'nova':case 'ufo':case 'disco':case 'midnight':"
+  },
+  {
+    "find": "          if(e.kind==='gold'||e.kind==='epic')burst(",
+    "replace": "          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst("
   }
 ]

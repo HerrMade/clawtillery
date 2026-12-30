@@ -1,5 +1,5 @@
 'use strict';
-// Optional rule sets "Schnelle Runde" (quick) and "Kistenchaos" (cratechaos).
+// Optional rule sets "Schnelle Runde" (quick), "Kistenchaos" (cratechaos) and "Kistenwahn" (cratecraze).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -7,7 +7,7 @@ const {Host} = require('../runtime/Host.cjs');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
 
-const KITS = CT.SCHEMES, OLD = ['standard', 'mayhem', 'artillery', 'brawl', 'builders'], EXTRA = ['quick', 'cratechaos'];
+const KITS = CT.SCHEMES, OLD = ['standard', 'mayhem', 'artillery', 'brawl', 'builders'], EXTRA = ['quick', 'cratechaos', 'cratecraze'];
 const items = type => CT.SUPPLIES[type].items.filter(w => CT.WEAPONS[w]);
 const sorted = list => [...list].sort();
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -125,7 +125,7 @@ test('crates hold gear outside the starter kit, but never before its round', () 
     s.turn.round = 20;
     assert.deepEqual(sorted([...early, ...drain(s, me, 'epic')]), sorted(items('epic')), id + ': every epic item once');
 
-    const special = items('weapon').filter(w => kit[w] === 0), found = drain(s, me, 'weapon');
+    const special = CT.supplyItems(s, 'weapon').filter(w => CT.WEAPONS[w]).filter(w => kit[w] === 0), found = drain(s, me, 'weapon');
     assert.ok(special.length > 0);
     assert.deepEqual(sorted(found.slice(0, special.length)), sorted(special), id + ': special weapons come first');
     assert.ok(s.teams[me.team].freshLoot.includes(special[0]), id + ': U selects the find');

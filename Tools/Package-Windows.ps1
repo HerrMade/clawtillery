@@ -151,7 +151,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $GuardTests @()
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Laserkante82.test.cjs','Tools\WayBack.test.cjs')
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
-    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
+    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','Kistenwahn','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','EffectView','TurnPan','ContactFinal','SeatsFinal','StageFinal',
         'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })

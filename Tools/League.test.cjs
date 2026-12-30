@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 const {Bout, fixture} = require('./League.cjs');
 
 // The first release run gave the aquarium bots two gold attacks and no gold opportunities.
+// It was played with the standard kit, which match 7 had while there were seven rule sets.
+const RULES = ['standard', 'mayhem', 'artillery', 'brawl', 'builders', 'quick', 'cratechaos'];
 function game() {
-  const b = new Bout(fixture(7, 42180));
+  const b = new Bout(fixture(7, 42180, undefined, RULES));
   b.sim.turn.phase = 'aim';
   return b;
 }
@@ -45,6 +47,14 @@ test('league: pickups and two shells do not offer the same weapon twice per turn
   assert.equal(b.weapons.clawShotgun.turns, 1);
   assert.equal(b.offered.clawShotgun, 1);
   assert.deepEqual(b.faults, []);
+});
+test('league: every map meets every rule set, bot level and play style', () => {
+  const maps = new Set(Array.from({length: 40}, (_, i) => fixture(i, 1).level)).size, seen = new Set();
+  for (let lap = 0; lap < 96; lap++) {
+    const {level, scheme, botLevel, shift} = fixture(lap * maps, 1);
+    seen.add([level, scheme, botLevel, shift].join());
+  }
+  assert.equal(seen.size, 96);
 });
 test('league: the last tide is judged as in a fresh local game', () => {
   const seen = {};

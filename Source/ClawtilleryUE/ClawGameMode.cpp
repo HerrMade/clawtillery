@@ -412,6 +412,12 @@ namespace
         return bWanted && Mission==0 && Map==TEXT("tavern");
     }
 
+    // "Seltene Kisten" only exist in the free match "Kistenwahn", every other packet stays as it was.
+    bool SkipsRareCrates(bool bWanted, const FString& Rules, int32 Mission)
+    {
+        return !bWanted && Mission==0 && Rules==TEXT("cratecraze");
+    }
+
     // House rule and "Schnelle Runde" in the setup, driven like the arrow keys, a click and the R key do it.
     bool ProbeSetupTest(FString& Problem)
     {
@@ -473,6 +479,25 @@ namespace
                 && Menu.HasTavernBill(),TEXT("Schnelle Runde waehlen"));
             Menu.ToggleQuick();
             Expect(Menu.SchemeKey()==Rules && Menu.HasTavernBill(),TEXT("zurueck zum vorherigen Regelwerk"));
+        }
+        // "Seltene Kisten" is on by default and locked wherever it means nothing.
+        {
+            FClawSetup Craze=Open(TEXT("tavern"),TEXT("cratecraze"),false);
+            Craze.Row=FClawSetup::Crates;
+            Craze.Move(1);
+            Expect(Craze.Row==FClawSetup::Rare && Craze.Text(FClawSetup::Rare)==TEXT("An") && !Craze.SkipsRareCrates(),
+                TEXT("Seltene Kisten in Kistenwahn voreingestellt"));
+            Craze.Change(1);
+            Expect(Craze.SkipsRareCrates() && Craze.Text(FClawSetup::Rare)==TEXT("Aus"),TEXT("Seltene Kisten ausschalten"));
+            Craze.Value[FClawSetup::Crates]=0;
+            Expect(!Craze.IsEnabled(FClawSetup::Rare),TEXT("ohne Kisten keine seltenen"));
+            FClawSetup Other=Open(TEXT("tavern"),TEXT("cratechaos"),false);
+            Other.Row=FClawSetup::Crates;
+            Other.Move(1);
+            Expect(Other.Row==FClawSetup::Start && !Other.IsEnabled(FClawSetup::Rare),TEXT("andere Regelwerke kennen keine seltenen Kisten"));
+            Expect(SkipsRareCrates(false,TEXT("cratecraze"),0) && !SkipsRareCrates(true,TEXT("cratecraze"),0)
+                && !SkipsRareCrates(false,TEXT("standard"),0) && !SkipsRareCrates(false,TEXT("cratecraze"),1),
+                TEXT("Seltene Kisten nur in Kistenwahn abwaehlen"));
         }
         // Without a choice the bath scores the last tide. A choice counts on every map until it is taken back.
         FClawSetup Bath=Open(TEXT("bath"),TEXT("standard"),false);
@@ -1004,6 +1029,7 @@ void AClawController::Send(int32 Steps, bool bInit)
         // Online the draft of the host decides, see WriteNet().
         if (!bOnline && !Story && Tide!=EClawTide::Map) Init->SetStringField(TEXT("tideRule"),ClawTideKey(Tide));
         if (!bOnline && PlaysTavernBill(bTavernBill,Level,Story)) Init->SetBoolField(TEXT("tavernBill"),true);
+        if (!bOnline && SkipsRareCrates(bRareCrates,Scheme,Story)) Init->SetBoolField(TEXT("rareCrates"),false);
         if (bOnline) WriteNet(*Packet,*Init);
         Packet->SetObjectField(TEXT("init"),Init);
         Packet->SetStringField(TEXT("quality"),Quality);
@@ -1889,6 +1915,7 @@ void AClawController::LoadProfile()
     Skill=Profile.Match.Skill;
     CrateRate=Profile.Match.Crates;
     bTavernBill=Profile.Match.bTavernBill;
+    bRareCrates=Profile.Match.bRareCrates;
     Tide=Profile.Match.Tide;
     bFromSetup=CrateRate>=0;
 }
@@ -2086,7 +2113,7 @@ void AClawController::ShowMouse()
 
 void AClawController::OpenSetup(bool bAtStart)
 {
-    Draft.Load(Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill);
+    Draft.Load(Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,bRareCrates);
     Draft.Row=FClawSetup::Map;
     Draft.bFresh=bAtStart;
     Draft.Tide=Tide;
@@ -2118,12 +2145,13 @@ void AClawController::StartFromSetup()
     Skill=Draft.Value[FClawSetup::Skill];
     CrateRate=Draft.Value[FClawSetup::Crates];
     bTavernBill=Draft.Value[FClawSetup::Bill]>0;
+    bRareCrates=Draft.Value[FClawSetup::Rare]>0;
     Tide=Draft.Tide;
     Seed=-1;
     bFromSetup=true;
     Story=0;
     NoticeUntil=0.;
-    Profile.Save({Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,Tide});
+    Profile.Save({Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,Tide,bRareCrates});
     bSetupOpen=false;
     StartGame();
 }

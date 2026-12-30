@@ -9,7 +9,7 @@ const {CT} = globalThis;
 
 const SEATS = 4, FLOOR = 200, STAND = 212, SKY = 5000;
 // Last dry round of each rule set, as promised in its description.
-const DRY = {standard: 12, mayhem: 12, artillery: 12, brawl: 12, builders: 12, quick: 6, cratechaos: 12};
+const DRY = {standard: 12, mayhem: 12, artillery: 12, brawl: 12, builders: 12, quick: 6, cratechaos: 12, cratecraze: 12};
 const RULES = {players: SEATS, catsPerTeam: 4, bots: 0, crateRate: 0, tideRule: 'draw', safeStart: false, funLoot: false};
 
 const named = (events, name) => events.filter(e => e.e === name);
@@ -63,6 +63,7 @@ function lastStand(m, heir) {
   play(m, () => T.phase === 'aim');
   s.teams.forEach(t => { t.played = true; }); // nobody is under the guard for the first turn any more
   Object.assign(me, {yaw: Math.atan2(800 - me.z, 800 - me.x), pitch: 1.2});
+  s.teams[me.team].ammo.hairball ||= 1; // "Kistenwahn" only finds it in crates
   m.input({weapon: 'hairball'});
   m.input({key: '1', down: true});
   const ticks = [...click(m), ...play(m, () => T.phase === 'over')], events = ticks.flat();
