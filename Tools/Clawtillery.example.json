@@ -24,6 +24,7 @@
   "subtitles": false,
   "calmCamera": false,
   "noShake": false,
+  "uiLanguage": "de",
   "graphics": "auto",
   "teams": [
     {

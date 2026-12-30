@@ -2,6 +2,12 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+English UI · Open Settings with O and press L or click English.
+Die Menüsprache kannst du mit O und dann L wechseln. Sie bleibt im
+Profil gespeichert. Stimmen, Namen und Online-Mitspieler bleiben wie bisher.
+
+Weitere Änderungen
+
 Die Kamera beschleunigt beim Zugwechsel sanfter und fährt ruhiger zu entfernten
 Einschlägen und an der Flutwelle entlang. Ist über der Katze kein Platz,
 kann ihr Name neben einer Anzeige oder unter den Pfoten stehen.

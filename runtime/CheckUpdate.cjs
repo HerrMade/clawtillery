@@ -92,7 +92,12 @@ if(require.main===module){
   async function run(line){
     let last=-1,reply;
     try{reply={ok:await answer(JSON.parse(line),percent=>{if(percent!==last)say({progress:last=percent})})}}
-    catch(e){reply={error:explain(e)}}
+    catch(e){
+      reply={error:explain(e)};
+      // Translations are local to the already installed game. The downloaded
+      // archive never supplies code or display strings for its own verification.
+      if(process.argv[2]==='--ui-en') reply=require('./UiEvents.cjs')(reply);
+    }
     say(reply,()=>process.exit(reply.error?1:0));
   }
   process.stdout.on('error',quit);

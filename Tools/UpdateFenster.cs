@@ -37,9 +37,12 @@ namespace Clawtillery
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            UiText.English = UiPreference.English(root);
             Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
             {
-                MessageBox.Show("Unerwarteter Fehler (" + e.Exception.GetType().Name + "). Bitte das Update-Fenster schließen und neu öffnen.",
+                string kind = e.Exception.GetType().Name;
+                MessageBox.Show(UiText.Of("Unerwarteter Fehler (" + kind + "). Bitte das Update-Fenster schließen und neu öffnen.",
+                    "Unexpected error (" + kind + "). Please close the update window and open it again."),
                     UpdateWindow.Caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             };
 
@@ -51,7 +54,7 @@ namespace Clawtillery
             {
                 if (!first)
                 {
-                    MessageBox.Show("Das Update-Fenster für diesen Spielordner ist schon geöffnet.",
+                    MessageBox.Show(UiText.Of("Das Update-Fenster für diesen Spielordner ist schon geöffnet.", "The update window for this game folder is already open."),
                         UpdateWindow.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
@@ -64,6 +67,27 @@ namespace Clawtillery
         {
             using (SHA256 sha = new SHA256Cng())
                 return GitHubReleases.Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(root.ToUpperInvariant()))).Substring(0, 32);
+        }
+    }
+
+    // The game keeps its menu language in Clawtillery.json next to the launcher. Only the top-level field
+    // counts. A missing, locked, oversized or damaged profile leaves the window German. Nothing is written.
+    internal static class UiPreference
+    {
+        internal const int MaxProfile = 2 * 1024 * 1024; // bytes, within the default limit of JavaScriptSerializer
+
+        internal static bool English(string root)
+        {
+            try
+            {
+                string text;
+                // Full sharing, so the game can save or replace its profile at any time.
+                using (FileStream file = new FileStream(Path.Combine(root, "Clawtillery.json"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    text = GitHubReleases.ReadText(file, MaxProfile, CancellationToken.None);
+                object profile = new JavaScriptSerializer().DeserializeObject(text.TrimStart((char)0xFEFF)); // byte order mark
+                return string.Equals(GitHubReleases.Field(profile, "uiLanguage") as string, "en", StringComparison.Ordinal);
+            }
+            catch (Exception) { return false; } // an optional preference never stops the update
         }
     }
 
@@ -103,12 +127,14 @@ namespace Clawtillery
 
         internal static GitHubRelease Newest(CancellationToken user)
         {
-            return Guard(user, TimeSpan.FromSeconds(75), "GitHub hat zu lange für die Antwort gebraucht. Bitte später erneut versuchen.", ReadList);
+            return Guard(user, TimeSpan.FromSeconds(75), UiText.Of("GitHub hat zu lange für die Antwort gebraucht. Bitte später erneut versuchen.",
+                "GitHub took too long to respond. Please try again later."), ReadList);
         }
 
         internal static void Download(GitHubRelease release, string path, Action<string, int> progress, CancellationToken user)
         {
-            Guard(user, TimeSpan.FromHours(4), "Der Download hat länger als vier Stunden gedauert und wurde beendet.",
+            Guard(user, TimeSpan.FromHours(4), UiText.Of("Der Download hat länger als vier Stunden gedauert und wurde beendet.",
+                "The download took longer than four hours and was stopped."),
                 token => Transfer(release, path, progress, token));
         }
 
@@ -143,7 +169,8 @@ namespace Clawtillery
             using (HttpWebResponse answer = Send(request))
             {
                 if (answer.StatusCode != HttpStatusCode.OK || answer.ContentLength > MaxList)
-                    throw new GitHubProblem("GitHub hat unerwartet geantwortet. Bitte später erneut versuchen.");
+                    throw new GitHubProblem(UiText.Of("GitHub hat unerwartet geantwortet. Bitte später erneut versuchen.",
+                        "GitHub sent an unexpected response. Please try again later."));
                 using (Stream body = answer.GetResponseStream()) return Pick(ReadText(body, MaxList, token));
             }
         }
@@ -161,13 +188,17 @@ namespace Clawtillery
                     int code = (int)answer.StatusCode;
                     if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308)
                     {
-                        if (hop >= MaxHops) throw new GitHubProblem("Der Download wurde zu oft weitergeleitet und deshalb beendet.");
+                        if (hop >= MaxHops)
+                            throw new GitHubProblem(UiText.Of("Der Download wurde zu oft weitergeleitet und deshalb beendet.", "The download was redirected too many times and was stopped."));
                         address = Follow(address, answer.Headers[HttpResponseHeader.Location]);
                         continue;
                     }
-                    if (code != 200) throw new GitHubProblem("GitHub hat den Download unerwartet beantwortet. Bitte später erneut versuchen.");
+                    if (code != 200)
+                        throw new GitHubProblem(UiText.Of("GitHub hat den Download unerwartet beantwortet. Bitte später erneut versuchen.",
+                            "GitHub sent an unexpected response to the download. Please try again later."));
                     if (answer.ContentLength >= 0 && answer.ContentLength != release.Size)
-                        throw new GitHubProblem("Die Größe der Datei passt nicht zur Veröffentlichung. Bitte neu nach Updates suchen.");
+                        throw new GitHubProblem(UiText.Of("Die Größe der Datei passt nicht zur Veröffentlichung. Bitte neu nach Updates suchen.",
+                            "The file size does not match the release. Please check for updates again."));
                     using (Stream body = answer.GetResponseStream())
                     {
                         try { Save(body, release, path, progress, token); }
@@ -201,7 +232,8 @@ namespace Clawtillery
         // Writes exactly the announced number of bytes, or fails.
         internal static void Copy(Stream source, Stream target, long size, string sha256, Action<long> moved, CancellationToken token)
         {
-            if (size <= 0 || size > MaxZip) throw new GitHubProblem("Die Datei ist größer als erlaubt und wird nicht geladen.");
+            if (size <= 0 || size > MaxZip)
+                throw new GitHubProblem(UiText.Of("Die Datei ist größer als erlaubt und wird nicht geladen.", "The file is larger than allowed and will not be downloaded."));
             byte[] buffer = new byte[128 * 1024];
             long total = 0;
             using (SHA256 sha = new SHA256Cng())
@@ -211,7 +243,9 @@ namespace Clawtillery
                     token.ThrowIfCancellationRequested();
                     int count = source.Read(buffer, 0, buffer.Length);
                     if (count <= 0) break;
-                    if (total + count > size) throw new GitHubProblem("GitHub hat mehr Daten geliefert als angekündigt. Der Download wurde verworfen.");
+                    if (total + count > size)
+                        throw new GitHubProblem(UiText.Of("GitHub hat mehr Daten geliefert als angekündigt. Der Download wurde verworfen.",
+                            "GitHub sent more data than announced. The download was discarded."));
                     sha.TransformBlock(buffer, 0, count, null, 0);
                     try { target.Write(buffer, 0, count); }
                     catch (IOException e) { throw Disk(e); }
@@ -220,10 +254,12 @@ namespace Clawtillery
                 }
                 try { target.Flush(); }
                 catch (IOException e) { throw Disk(e); }
-                if (total != size) throw new GitHubProblem("Der Download ist unvollständig angekommen. Bitte erneut versuchen.");
+                if (total != size)
+                    throw new GitHubProblem(UiText.Of("Der Download ist unvollständig angekommen. Bitte erneut versuchen.", "The download arrived incomplete. Please try again."));
                 sha.TransformFinalBlock(buffer, 0, 0);
                 if (sha256 != null && !string.Equals(Hex(sha.Hash), sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new GitHubProblem("Die Prüfsumme des Downloads stimmt nicht. Die Datei wurde verworfen.");
+                    throw new GitHubProblem(UiText.Of("Die Prüfsumme des Downloads stimmt nicht. Die Datei wurde verworfen.",
+                        "The checksum of the download does not match. The file was discarded."));
             }
         }
 
@@ -231,7 +267,8 @@ namespace Clawtillery
         {
             Uri next;
             if (string.IsNullOrEmpty(location) || location.Length > 8192 || !Uri.TryCreate(current, location, out next) || !Trusted(next))
-                throw new GitHubProblem("Der Download sollte an eine unbekannte Adresse gehen und wurde deshalb beendet.");
+                throw new GitHubProblem(UiText.Of("Der Download sollte an eine unbekannte Adresse gehen und wurde deshalb beendet.",
+                    "The download was redirected to an unknown address and was stopped."));
             return next;
         }
 
@@ -257,7 +294,9 @@ namespace Clawtillery
             }
             catch (ArgumentException) { }
             catch (InvalidOperationException) { }
-            if (list == null) throw new GitHubProblem("Die Antwort von GitHub ist nicht lesbar. Bitte später erneut versuchen.");
+            if (list == null)
+                throw new GitHubProblem(UiText.Of("Die Antwort von GitHub ist nicht lesbar. Bitte später erneut versuchen.",
+                    "The response from GitHub could not be read. Please try again later."));
             GitHubRelease best = null;
             foreach (object item in list)
             {
@@ -266,7 +305,8 @@ namespace Clawtillery
                 int order = best == null ? 1 : string.CompareOrdinal(next.Build, best.Build);
                 if (order > 0 || (order == 0 && next.Number > best.Number)) best = next;
             }
-            if (best == null) throw new GitHubProblem("Bei GitHub ist im Moment keine passende Version veröffentlicht.");
+            if (best == null)
+                throw new GitHubProblem(UiText.Of("Bei GitHub ist im Moment keine passende Version veröffentlicht.", "There is no suitable version on GitHub right now."));
             return best;
         }
 
@@ -303,7 +343,7 @@ namespace Clawtillery
             return new GitHubRelease(tag, shape.Groups[1].Value, shape.Groups[2].Value, size, sha256);
         }
 
-        private static object Field(object item, string name)
+        internal static object Field(object item, string name)
         {
             IDictionary<string, object> map = item as IDictionary<string, object>;
             object value;
@@ -318,23 +358,27 @@ namespace Clawtillery
         internal static string Spoken(string build)
         {
             DateTime when;
-            return ReadBuild(build, out when) ? when.ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture) + " Uhr" : build;
+            if (!ReadBuild(build, out when)) return build;
+            return UiText.Of(when.ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture) + " Uhr", when.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
         }
+
+        private static CultureInfo Numbers { get { return UiText.English ? CultureInfo.InvariantCulture : German; } }
 
         internal static string Megabytes(long bytes)
         {
-            return (bytes / 1048576.0).ToString("N0", German) + " MB";
+            return (bytes / 1048576.0).ToString("N0", Numbers) + " MB";
         }
 
         internal static string Pace(long done, long size, double seconds)
         {
-            string text = Megabytes(done) + " von " + Megabytes(size);
+            string text = Megabytes(done) + UiText.Of(" von ", " of ") + Megabytes(size);
             if (seconds < 3 || done <= 0) return text;
             double rate = done / seconds, left = (size - done) / rate;
-            text += "  ·  " + (rate / 1048576).ToString("N1", German) + " MB/s";
+            text += "  ·  " + (rate / 1048576).ToString("N1", Numbers) + " MB/s";
             if (left < 1) return text;
-            if (left < 60) return text + "  ·  noch unter einer Minute";
-            return text + "  ·  noch etwa " + Math.Ceiling(left / 60).ToString("N0", German) + " Minuten";
+            if (left < 60) return text + "  ·  " + UiText.Of("noch unter einer Minute", "less than a minute left");
+            string minutes = Math.Ceiling(left / 60).ToString("N0", Numbers);
+            return text + "  ·  " + UiText.Of("noch etwa " + minutes + " Minuten", "about " + minutes + " min left");
         }
 
         internal static string Hex(byte[] bytes)
@@ -354,7 +398,9 @@ namespace Clawtillery
                     token.ThrowIfCancellationRequested();
                     int count = source.Read(buffer, 0, buffer.Length);
                     if (count <= 0) break;
-                    if (all.Length + count > limit) throw new GitHubProblem("Die Antwort von GitHub ist ungewöhnlich groß und wurde verworfen.");
+                    if (all.Length + count > limit)
+                        throw new GitHubProblem(UiText.Of("Die Antwort von GitHub ist ungewöhnlich groß und wurde verworfen.",
+                            "The response from GitHub is unusually large and was discarded."));
                     all.Write(buffer, 0, count);
                 }
                 return Encoding.UTF8.GetString(all.ToArray());
@@ -391,19 +437,27 @@ namespace Clawtillery
         {
             if (code == 429 || (code == 403 && left == "0"))
             {
-                string wait = "später";
+                string wait = UiText.Of("später", "later");
                 long stamp;
                 if (long.TryParse(reset, NumberStyles.None, CultureInfo.InvariantCulture, out stamp))
                 {
                     int minutes = (int)Math.Max(1, Math.Min(60, Math.Ceiling((stamp - (now - Epoch).TotalSeconds) / 60)));
-                    wait = minutes == 1 ? "in etwa einer Minute" : "in etwa " + minutes + " Minuten";
+                    wait = minutes == 1 ? UiText.Of("in etwa einer Minute", "in about a minute")
+                        : UiText.Of("in etwa " + minutes + " Minuten", "in about " + minutes + " minutes");
                 }
-                return "GitHub nimmt aus deinem Netz gerade keine weiteren Anfragen an. Bitte " + wait + " erneut versuchen.";
+                return UiText.Of("GitHub nimmt aus deinem Netz gerade keine weiteren Anfragen an. Bitte " + wait + " erneut versuchen.",
+                    "GitHub is not accepting any more requests from your network right now. Please try again " + wait + ".");
             }
-            if (code == 404) return "Diese Veröffentlichung ist bei GitHub gerade nicht erreichbar. Bitte später erneut versuchen.";
-            if (code == 407) return "Der Proxy in deinem Netz verlangt eine Anmeldung. Dieses Fenster fragt keine Zugangsdaten ab. Nimm bitte die ZIP aus dem Browser.";
-            if (code >= 500) return "GitHub hat gerade eine Störung. Bitte später erneut versuchen.";
-            return "GitHub hat die Anfrage abgelehnt (" + code + "). Bitte später erneut versuchen.";
+            if (code == 404)
+                return UiText.Of("Diese Veröffentlichung ist bei GitHub gerade nicht erreichbar. Bitte später erneut versuchen.",
+                    "This release is not available on GitHub right now. Please try again later.");
+            if (code == 407)
+                return UiText.Of("Der Proxy in deinem Netz verlangt eine Anmeldung. Dieses Fenster fragt keine Zugangsdaten ab. Nimm bitte die ZIP aus dem Browser.",
+                    "The proxy on your network requires a sign-in. This window never asks for credentials. Please download the ZIP in your browser instead.");
+            if (code >= 500)
+                return UiText.Of("GitHub hat gerade eine Störung. Bitte später erneut versuchen.", "GitHub is having problems right now. Please try again later.");
+            return UiText.Of("GitHub hat die Anfrage abgelehnt (" + code + "). Bitte später erneut versuchen.",
+                "GitHub refused the request (" + code + "). Please try again later.");
         }
 
         // Tells a click on cancel, an elapsed time limit and a real fault apart.
@@ -433,23 +487,28 @@ namespace Clawtillery
                     case WebExceptionStatus.NameResolutionFailure:
                     case WebExceptionStatus.ProxyNameResolutionFailure:
                     case WebExceptionStatus.ConnectFailure:
-                        return "Keine Verbindung zu GitHub. Bitte Internetverbindung und Firewall prüfen.";
+                        return UiText.Of("Keine Verbindung zu GitHub. Bitte Internetverbindung und Firewall prüfen.",
+                            "Could not connect to GitHub. Please check your internet connection and firewall.");
                     case WebExceptionStatus.Timeout:
-                        return "GitHub hat zu lange für die Antwort gebraucht. Bitte erneut versuchen.";
+                        return UiText.Of("GitHub hat zu lange für die Antwort gebraucht. Bitte erneut versuchen.",
+                            "GitHub took too long to respond. Please try again.");
                     case WebExceptionStatus.TrustFailure:
                     case WebExceptionStatus.SecureChannelFailure:
-                        return "Windows konnte die sichere Verbindung zu GitHub nicht bestätigen. Bitte Datum und Uhrzeit prüfen.";
+                        return UiText.Of("Windows konnte die sichere Verbindung zu GitHub nicht bestätigen. Bitte Datum und Uhrzeit prüfen.",
+                            "Windows could not verify the secure connection to GitHub. Please check your date and time.");
                 }
             }
-            return "Die Verbindung zu GitHub wurde unterbrochen. Bitte erneut versuchen.";
+            return UiText.Of("Die Verbindung zu GitHub wurde unterbrochen. Bitte erneut versuchen.",
+                "The connection to GitHub was interrupted. Please try again.");
         }
 
         private static GitHubProblem Disk(Exception e)
         {
             int code = e.HResult & 0xFFFF; // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
             return new GitHubProblem(code == 112 || code == 39
-                ? "Das Laufwerk mit dem Windows-Ordner Temp ist voll."
-                : "Der Download ließ sich im Windows-Ordner Temp nicht speichern. Bitte Ordnerrechte und Virenschutz prüfen.");
+                ? UiText.Of("Das Laufwerk mit dem Windows-Ordner Temp ist voll.", "The drive with the Windows Temp folder is full.")
+                : UiText.Of("Der Download ließ sich im Windows-Ordner Temp nicht speichern. Bitte Ordnerrechte und Virenschutz prüfen.",
+                    "The download could not be saved in the Windows Temp folder. Please check folder permissions and antivirus software."));
         }
     }
 
@@ -467,7 +526,11 @@ namespace Clawtillery
             string temp = Path.GetTempPath();
             long free = Free(temp);
             if (free < size + Reserve)
-                throw new GitHubProblem("Im Windows-Ordner Temp ist zu wenig Platz. Nötig sind " + GitHubReleases.Megabytes(size + Reserve) + ", frei sind " + GitHubReleases.Megabytes(free) + ".");
+            {
+                string need = GitHubReleases.Megabytes(size + Reserve), rest = GitHubReleases.Megabytes(free);
+                throw new GitHubProblem(UiText.Of("Im Windows-Ordner Temp ist zu wenig Platz. Nötig sind " + need + ", frei sind " + rest + ".",
+                    "There is not enough space in the Windows Temp folder. " + need + " required, " + rest + " free."));
+            }
             folder = Path.Combine(temp, Prefix + Guid.NewGuid().ToString("N"));
             ZipPath = Path.Combine(folder, GitHubReleases.Asset);
             try { Directory.CreateDirectory(folder); }
@@ -479,7 +542,8 @@ namespace Clawtillery
 
         private static GitHubProblem Denied()
         {
-            return new GitHubProblem("Der Windows-Ordner Temp ist nicht beschreibbar. Bitte Ordnerrechte und Virenschutz prüfen.");
+            return new GitHubProblem(UiText.Of("Der Windows-Ordner Temp ist nicht beschreibbar. Bitte Ordnerrechte und Virenschutz prüfen.",
+                "The Windows Temp folder is not writable. Please check folder permissions and antivirus software."));
         }
 
         private static long Free(string temp)
@@ -528,9 +592,30 @@ namespace Clawtillery
     // Only looks. The player closes the game, this program never does.
     internal static class GameWatch
     {
-        internal const string Unknown = "Windows verrät gerade nicht, ob das Spiel geschlossen ist. Der nächste Versuch läuft.";
-        private const string Game = "Clawtillery läuft noch. Bitte beende es selbst, danach wird „Jetzt installieren“ frei.";
-        private const string Helper = "Aus dem Spielordner läuft noch ein Hilfsprogramm. Nach dem Ende des Spiels schließt es sich meist von selbst.";
+        internal static string Unknown
+        {
+            get
+            {
+                return UiText.Of("Windows verrät gerade nicht, ob das Spiel geschlossen ist. Der nächste Versuch läuft.",
+                    "Windows can't tell right now whether the game is closed. Trying again.");
+            }
+        }
+        private static string Game
+        {
+            get
+            {
+                return UiText.Of("Clawtillery läuft noch. Bitte beende es selbst, danach wird „Jetzt installieren“ frei.",
+                    "Clawtillery is still running. Please close it yourself to unlock “Install now”.");
+            }
+        }
+        private static string Helper
+        {
+            get
+            {
+                return UiText.Of("Aus dem Spielordner läuft noch ein Hilfsprogramm. Nach dem Ende des Spiels schließt es sich meist von selbst.",
+                    "A helper program is still running from the game folder. It usually closes by itself after the game ends.");
+            }
+        }
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int id);
@@ -988,7 +1073,7 @@ namespace Clawtillery
     // The three steps, so the player always knows what comes next.
     internal sealed class HarborSteps : Control
     {
-        private static readonly string[] Names = { "Suchen", "Laden und prüfen", "Installieren" };
+        private readonly string[] names = { UiText.Of("Suchen", "Check"), UiText.Of("Laden und prüfen", "Download and verify"), UiText.Of("Installieren", "Install") };
         internal float Factor = 1f;
         private int current = 1;
 
@@ -1003,7 +1088,7 @@ namespace Clawtillery
 
         internal int Current
         {
-            set { current = value; AccessibleName = "Schritt " + value + " von 3: " + Names[value - 1]; Invalidate(); }
+            set { current = value; AccessibleName = UiText.Of("Schritt " + value + " von 3: ", "Step " + value + " of 3: ") + names[value - 1]; Invalidate(); }
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -1025,8 +1110,8 @@ namespace Clawtillery
                     TextRenderer.DrawText(g, (i + 1).ToString(CultureInfo.InvariantCulture), Font, Rectangle.Round(new RectangleF(x, y, d, d)), now ? HarborPalette.Ink : HarborPalette.Soft,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
                 Rectangle label = new Rectangle((int)(x + d + 8 * Factor), 0, Math.Max(1, (int)(slot - d - 12 * Factor)), Height);
-                TextRenderer.DrawText(g, Names[i], Font, label, now ? HarborPalette.Text : HarborPalette.Soft, left);
-                float start = label.X + TextRenderer.MeasureText(g, Names[i], Font, label.Size, left).Width + 12 * Factor, end = (i + 1) * slot - 10 * Factor;
+                TextRenderer.DrawText(g, names[i], Font, label, now ? HarborPalette.Text : HarborPalette.Soft, left);
+                float start = label.X + TextRenderer.MeasureText(g, names[i], Font, label.Size, left).Width + 12 * Factor, end = (i + 1) * slot - 10 * Factor;
                 if (i < 2 && end > start)
                     using (Pen rope = new Pen(done ? HarborPalette.Mint : HarborPalette.Edge, Math.Max(1f, Factor))) g.DrawLine(rope, start, Height / 2f, end, Height / 2f);
             }
@@ -1045,7 +1130,7 @@ namespace Clawtillery
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             SetStyle(ControlStyles.Selectable, false);
             TabStop = false;
-            AccessibleName = "Fortschritt";
+            AccessibleName = UiText.Of("Fortschritt", "Progress");
             tide.Interval = 40;
             tide.Tick += delegate { phase += 0.045; Invalidate(); };
         }
@@ -1102,7 +1187,7 @@ namespace Clawtillery
             private readonly HarborBar bar;
             internal BarAccess(HarborBar bar) : base(bar) { this.bar = bar; }
             public override System.Windows.Forms.AccessibleRole Role { get { return System.Windows.Forms.AccessibleRole.ProgressBar; } }
-            public override string Value { get { return bar.Drifting ? "läuft" : bar.Percent + " %"; } set { } }
+            public override string Value { get { return bar.Drifting ? UiText.Of("läuft", "in progress") : bar.Percent + UiText.Of(" %", "%"); } set { } }
         }
     }
 
@@ -1120,8 +1205,9 @@ namespace Clawtillery
         }
 
         internal const string Caption = "Clawtillery Updates";
-        private const string SearchText = "&Nach Updates suchen";
-        private const string Safe = "Deine installierte Version ist unverändert.";
+        private static string SearchText { get { return UiText.Of("&Nach Updates suchen", "Check for &updates"); } }
+        private static string CopyText { get { return UiText.Of("Adresse &kopieren", "Copy &address"); } }
+        private static string Safe { get { return UiText.Of("Deine installierte Version ist unverändert.", "Your installed version is unchanged."); } }
 
         private readonly string root;
         private readonly HarborScene scene = new HarborScene();
@@ -1131,8 +1217,8 @@ namespace Clawtillery
         private readonly HarborText headline = new HarborText(), message = new HarborText(), note = new HarborText();
         private readonly HarborText zipHead = new HarborText(), zipText = new HarborText(), lobbyHead = new HarborText(), lobbyText = new HarborText(), pageText = new HarborText();
         private readonly HarborBar bar = new HarborBar();
-        private readonly HarborButton primary = new HarborButton(true, SearchText), secondary = new HarborButton(false, "&Abbrechen");
-        private readonly HarborButton zipButton = new HarborButton(false, "&ZIP auswählen …"), copyButton = new HarborButton(false, "Adresse &kopieren");
+        private readonly HarborButton primary = new HarborButton(true, SearchText), secondary = new HarborButton(false, UiText.Of("&Abbrechen", "&Cancel"));
+        private readonly HarborButton zipButton = new HarborButton(false, UiText.Of("&ZIP auswählen …", "Choose &ZIP…")), copyButton = new HarborButton(false, CopyText);
         private readonly TextBox address = new TextBox();
         private readonly System.Windows.Forms.Timer pulse = new System.Windows.Forms.Timer(), watch = new System.Windows.Forms.Timer(), copied = new System.Windows.Forms.Timer();
         private readonly bool built;
@@ -1167,11 +1253,13 @@ namespace Clawtillery
                 Icon = Icon.FromHandle(iconHandle);
             }
 
-            zipHead.Text = "Ohne Internet";
-            zipText.Text = "Du hast die ZIP schon? Wähle sie aus. Sie wird genauso geprüft und bleibt an ihrem Platz.";
-            lobbyHead.Text = "Mit Freunden";
-            lobbyText.Text = "In der Online-Lobby geht es wie bisher: Dort auf „Version laden“ klicken, wenn der Gastgeber eine neuere hat.";
-            pageText.Text = "Im Browser:";
+            zipHead.Text = UiText.Of("Ohne Internet", "Without internet");
+            zipText.Text = UiText.Of("Du hast die ZIP schon? Wähle sie aus. Sie wird genauso geprüft und bleibt an ihrem Platz.",
+                "Already have the ZIP? Choose it here. It goes through the same checks and stays where it is.");
+            lobbyHead.Text = UiText.Of("Mit Freunden", "With friends");
+            lobbyText.Text = UiText.Of("In der Online-Lobby geht es wie bisher: Dort auf „Version laden“ klicken, wenn der Gastgeber eine neuere hat.",
+                "The online lobby works as before: download the new version there if the host has a newer one.");
+            pageText.Text = UiText.Of("Im Browser:", "In your browser:");
             zipText.ForeColor = lobbyText.ForeColor = pageText.ForeColor = HarborPalette.Soft;
             zipButton.AccessibleDescription = zipText.Text;
             address.Text = GitHubReleases.Page;
@@ -1179,7 +1267,7 @@ namespace Clawtillery
             address.BorderStyle = BorderStyle.None;
             address.BackColor = HarborPalette.Night;
             address.ForeColor = HarborPalette.Link;
-            address.AccessibleName = "Adresse der Release-Seite";
+            address.AccessibleName = UiText.Of("Adresse der Release-Seite", "Address of the releases page");
 
             // Tab order follows the order on screen.
             main.Controls.AddRange(new Control[] { headline, message, bar, note, primary, secondary });
@@ -1199,7 +1287,7 @@ namespace Clawtillery
             watch.Interval = 1500;
             watch.Tick += delegate { LookForGame(); };
             copied.Interval = 2500;
-            copied.Tick += delegate { copied.Stop(); copyButton.Text = "Adresse &kopieren"; };
+            copied.Tick += delegate { copied.Stop(); copyButton.Text = CopyText; };
 
             built = true;
             ApplyScale(1f, Screen.FromPoint(Cursor.Position).WorkingArea);
@@ -1395,88 +1483,98 @@ namespace Clawtillery
             switch (next)
             {
                 case Stage.Opening:
-                    head = "Einen Moment …";
-                    say = "Deine installierte Version wird gelesen.";
+                    head = UiText.Of("Einen Moment …", "One moment…");
+                    say = UiText.Of("Deine installierte Version wird gelesen.", "Reading your installed version.");
                     break;
                 case Stage.Missing:
-                    head = "Hier fehlt ein vollständiges Spiel";
-                    say = detail + " Clawtillery-Update.exe gehört in den Spielordner, direkt neben ClawtilleryUE.exe.";
-                    act = "&Nochmals prüfen";
+                    head = UiText.Of("Hier fehlt ein vollständiges Spiel", "No complete game found here");
+                    say = detail + UiText.Of(" Clawtillery-Update.exe gehört in den Spielordner, direkt neben ClawtilleryUE.exe.",
+                        " Clawtillery-Update.exe belongs in the game folder, right next to ClawtilleryUE.exe.");
+                    act = UiText.Of("&Nochmals prüfen", "&Check again");
                     open = true;
                     tone = HarborPalette.Coral;
                     break;
                 case Stage.Start:
-                    head = "Gibt es eine neue Version?";
-                    say = (detail == null ? "" : detail + " ") + "Die Suche auf GitHub funktioniert ohne Konto. Du entscheidest, ob du die neue Version laden und installieren möchtest.";
+                    head = UiText.Of("Gibt es eine neue Version?", "Is there a new version?");
+                    say = (detail == null ? "" : detail + " ") + UiText.Of("Die Suche auf GitHub funktioniert ohne Konto. Du entscheidest, ob du die neue Version laden und installieren möchtest.",
+                        "Checking GitHub works without an account. You decide whether to download and install the new version.");
                     open = true;
                     break;
                 case Stage.Checking:
-                    head = "Suche nach einer neuen Version …";
-                    say = "GitHub wird nach den veröffentlichten Versionen gefragt. Das dauert meist nur wenige Sekunden.";
-                    act = "Suche läuft …";
-                    other = "&Abbrechen";
+                    head = UiText.Of("Suche nach einer neuen Version …", "Checking for a new version…");
+                    say = UiText.Of("GitHub wird nach den veröffentlichten Versionen gefragt. Das dauert meist nur wenige Sekunden.",
+                        "Asking GitHub for the published versions. This usually takes only a few seconds.");
+                    act = UiText.Of("Suche läuft …", "Checking…");
+                    other = UiText.Of("&Abbrechen", "&Cancel");
                     track = drift = true;
                     break;
                 case Stage.Current:
-                    head = "Alles aktuell";
+                    head = UiText.Of("Alles aktuell", "You're up to date");
                     say = detail;
                     open = true;
                     tone = HarborPalette.Mint;
                     break;
                 case Stage.Found:
-                    head = "Neue Version gefunden";
-                    say = "Version vom " + GitHubReleases.Spoken(found.Build) + ", " + GitHubReleases.Megabytes(found.Size) + ". Du kannst weiterspielen, während sie geladen und geprüft wird. Installiert wird noch nichts.";
-                    act = "&Herunterladen";
-                    other = "Ni&cht jetzt";
+                    head = UiText.Of("Neue Version gefunden", "New version found");
+                    say = UiText.Of("Version vom ", "Version from ") + GitHubReleases.Spoken(found.Build) + ", " + GitHubReleases.Megabytes(found.Size)
+                        + UiText.Of(". Du kannst weiterspielen, während sie geladen und geprüft wird. Installiert wird noch nichts.",
+                            ". You can keep playing while it is downloaded and verified. Nothing will be installed yet.");
+                    act = UiText.Of("&Herunterladen", "&Download");
+                    other = UiText.Of("Ni&cht jetzt", "&Not now");
                     open = true;
                     step = 2;
                     tone = HarborPalette.Link;
                     break;
                 case Stage.Loading:
-                    head = "Neue Version wird geladen";
-                    say = "Lass dieses Fenster offen. Du kannst weiterspielen, installiert wird noch nichts.";
-                    low = "Verbindung zu GitHub wird aufgebaut …";
-                    act = "Lädt …";
-                    other = "&Abbrechen";
+                    head = UiText.Of("Neue Version wird geladen", "Downloading new version");
+                    say = UiText.Of("Lass dieses Fenster offen. Du kannst weiterspielen, installiert wird noch nichts.",
+                        "Keep this window open. You can keep playing, nothing will be installed yet.");
+                    low = UiText.Of("Verbindung zu GitHub wird aufgebaut …", "Connecting to GitHub…");
+                    act = UiText.Of("Lädt …", "Downloading…");
+                    other = UiText.Of("&Abbrechen", "&Cancel");
                     track = true;
                     step = 2;
                     break;
                 case Stage.Verifying:
-                    head = "Version wird geprüft";
-                    say = "Signatur und Dateien werden geprüft und als Kopie neben dem Spiel vorbereitet. Dein Spiel bleibt dabei unverändert.";
-                    act = "Prüft …";
-                    other = "&Abbrechen";
+                    head = UiText.Of("Version wird geprüft", "Verifying version");
+                    say = UiText.Of("Signatur und Dateien werden geprüft und als Kopie neben dem Spiel vorbereitet. Dein Spiel bleibt dabei unverändert.",
+                        "The signature and files are being verified and prepared as a copy next to the game. Your game stays unchanged.");
+                    act = UiText.Of("Prüft …", "Verifying…");
+                    other = UiText.Of("&Abbrechen", "&Cancel");
                     track = true;
                     step = 2;
                     break;
                 case Stage.Stopping:
-                    head = "Wird beendet …";
-                    say = "Eigene temporäre Dateien werden entfernt. " + Safe;
-                    act = "Räumt auf …";
+                    head = UiText.Of("Wird beendet …", "Stopping…");
+                    say = UiText.Of("Eigene temporäre Dateien werden entfernt. ", "Removing the updater's own temporary files. ") + Safe;
+                    act = UiText.Of("Räumt auf …", "Cleaning up…");
                     track = drift = true;
                     step = before == Stage.Checking ? 1 : 2;
                     break;
                 case Stage.Ready:
-                    head = detail == null ? "Bereit zur Installation" : "Noch nicht installiert";
-                    say = (detail == null ? "" : detail + " ") + "Die Version vom " + (prepared == null ? "…" : GitHubReleases.Spoken(prepared.Version))
-                        + " ist geprüft. Mit „Jetzt installieren“ stimmst du dem Wechsel zu. Dieses Fenster schließt sich, danach startet Clawtillery neu. Teams und Einstellungen bleiben erhalten.";
-                    low = "Es wird nachgesehen, ob das Spiel geschlossen ist …";
-                    act = "&Jetzt installieren";
-                    other = "&Verwerfen";
+                    head = detail == null ? UiText.Of("Bereit zur Installation", "Ready to install") : UiText.Of("Noch nicht installiert", "Not installed yet");
+                    say = (detail == null ? "" : detail + " ") + UiText.Of("Die Version vom ", "The version from ") + (prepared == null ? "…" : GitHubReleases.Spoken(prepared.Version))
+                        + UiText.Of(" ist geprüft. Mit „Jetzt installieren“ stimmst du dem Wechsel zu. Dieses Fenster schließt sich, danach startet Clawtillery neu. Teams und Einstellungen bleiben erhalten.",
+                            " has been verified. Clicking “Install now” confirms the switch. This window closes, then Clawtillery restarts. Teams and settings are kept.");
+                    low = UiText.Of("Es wird nachgesehen, ob das Spiel geschlossen ist …", "Checking whether the game is closed…");
+                    act = UiText.Of("&Jetzt installieren", "&Install now");
+                    other = UiText.Of("&Verwerfen", "Di&scard"); // not D, which was Download a step earlier
                     step = 3;
                     tone = detail == null ? HarborPalette.Link : HarborPalette.Coral;
                     break;
                 case Stage.Installing:
-                    head = "Installation startet …";
-                    say = "Das Fenster schließt sich gleich von selbst. Bitte das Spiel jetzt nicht öffnen, es startet nach dem Wechsel automatisch.";
-                    act = "Startet …";
+                    head = UiText.Of("Installation startet …", "Starting installation…");
+                    say = UiText.Of("Das Fenster schließt sich gleich von selbst. Bitte das Spiel jetzt nicht öffnen, es startet nach dem Wechsel automatisch.",
+                        "This window will close by itself in a moment. Please don't open the game now, it starts automatically after the switch.");
+                    act = UiText.Of("Startet …", "Starting…");
                     track = drift = true;
                     step = 3;
                     break;
                 case Stage.Failed:
-                    head = "Das hat nicht geklappt";
+                    head = UiText.Of("Das hat nicht geklappt", "That didn't work");
                     say = detail + " " + Safe;
-                    low = "Du kannst die ZIP auch im Browser laden und hier mit „ZIP auswählen“ öffnen.";
+                    low = UiText.Of("Du kannst die ZIP auch im Browser laden und hier mit „ZIP auswählen“ öffnen.",
+                        "You can also download the ZIP in your browser and open it here with “Choose ZIP”.");
                     open = true;
                     tone = HarborPalette.Coral;
                     break;
@@ -1522,7 +1620,7 @@ namespace Clawtillery
             if (now.Verify && stage == Stage.Loading) Render(Stage.Verifying, null);
             bar.Percent = now.Percent;
             ShowNote(now.Text ?? "", HarborPalette.Soft);
-            Text = bar.Percent + " %  ·  " + Caption;
+            Text = bar.Percent + UiText.Of(" %", "%") + "  ·  " + Caption;
         }
 
         // ---- Actions ----
@@ -1549,14 +1647,15 @@ namespace Clawtillery
 
         private bool MayDrop()
         {
-            return MessageBox.Show(this, "Die geprüfte Version ist noch nicht installiert. Soll sie verworfen werden? Für einen neuen Versuch muss sie dann erneut vorbereitet werden.",
+            return MessageBox.Show(this, UiText.Of("Die geprüfte Version ist noch nicht installiert. Soll sie verworfen werden? Für einen neuen Versuch muss sie dann erneut vorbereitet werden.",
+                "The verified version has not been installed yet. Do you want to discard it? To try again, it will have to be prepared again."),
                 Caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
         private async void ReadInstalled()
         {
             Render(Stage.Opening, null);
-            scene.Installed = "Installierte Version wird gelesen …";
+            scene.Installed = UiText.Of("Installierte Version wird gelesen …", "Reading installed version…");
             string build = null;
             Exception fault = null;
             try
@@ -1570,8 +1669,9 @@ namespace Clawtillery
             catch (Exception e) { fault = e; }
             if (IsDisposed) return;
             installed = build;
-            scene.Installed = build == null ? "Keine Installation gefunden" : "Installiert: " + GitHubReleases.Spoken(build) + "  ·  " + build;
-            if (build == null) Render(Stage.Missing, fault == null ? "Die installierte Version ist nicht lesbar." : Explain(fault));
+            scene.Installed = build == null ? UiText.Of("Keine Installation gefunden", "No installation found")
+                : UiText.Of("Installiert: ", "Installed: ") + GitHubReleases.Spoken(build) + "  ·  " + build;
+            if (build == null) Render(Stage.Missing, fault == null ? UiText.Of("Die installierte Version ist nicht lesbar.", "The installed version could not be read.") : Explain(fault));
             else Render(Stage.Start, null);
         }
 
@@ -1586,13 +1686,13 @@ namespace Clawtillery
             bool stopped = stage == Stage.Stopping;
             Finish();
             if (CloseNow()) return;
-            if (stopped) { Render(Stage.Start, "Die Suche wurde abgebrochen."); return; }
+            if (stopped) { Render(Stage.Start, UiText.Of("Die Suche wurde abgebrochen.", "The check was canceled.")); return; }
             if (fault != null) { Render(Stage.Failed, Explain(fault)); return; }
             int order = string.CompareOrdinal(newest.Build, installed);
             if (order > 0) { found = newest; Render(Stage.Found, null); return; }
             Render(Stage.Current, order == 0
-                ? "Du spielst schon die neueste Version vom " + GitHubReleases.Spoken(installed) + ". Es gibt nichts zu tun."
-                : "Deine Version ist neuer als die neueste Veröffentlichung vom " + GitHubReleases.Spoken(newest.Build) + ". Es gibt nichts zu tun.");
+                ? UiText.Of("Du spielst schon die neueste Version vom ", "You already have the latest version from ") + GitHubReleases.Spoken(installed) + UiText.Of(". Es gibt nichts zu tun.", ". There is nothing to do.")
+                : UiText.Of("Deine Version ist neuer als die neueste Veröffentlichung vom ", "Your version is newer than the latest release from ") + GitHubReleases.Spoken(newest.Build) + UiText.Of(". Es gibt nichts zu tun.", ". There is nothing to do."));
         }
 
         private void ChooseZip()
@@ -1601,8 +1701,8 @@ namespace Clawtillery
             string zip = null;
             using (OpenFileDialog dialog = new OpenFileDialog())
             {
-                dialog.Title = "ZIP von Clawtillery auswählen";
-                dialog.Filter = "ZIP-Datei (*.zip)|*.zip";
+                dialog.Title = UiText.Of("ZIP von Clawtillery auswählen", "Choose the Clawtillery ZIP");
+                dialog.Filter = UiText.Of("ZIP-Datei (*.zip)|*.zip", "ZIP file (*.zip)|*.zip");
                 dialog.RestoreDirectory = true;
                 string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
                 if (Directory.Exists(downloads)) dialog.InitialDirectory = downloads;
@@ -1626,7 +1726,8 @@ namespace Clawtillery
             Finish();
             found = null;
             if (CloseNow()) return;
-            if (stopped) Render(Stage.Start, release == null ? "Abgebrochen. Deine ZIP bleibt an ihrem Platz." : "Der Download wurde abgebrochen.");
+            if (stopped) Render(Stage.Start, release == null ? UiText.Of("Abgebrochen. Deine ZIP bleibt an ihrem Platz.", "Canceled. Your ZIP stays where it is.")
+                : UiText.Of("Der Download wurde abgebrochen.", "The download was canceled."));
             else if (fault != null) Render(Stage.Failed, Explain(fault));
             else { prepared = update; AwaitConsent(null); }
         }
@@ -1645,11 +1746,12 @@ namespace Clawtillery
         private PreparedUpdate Check(string zip, string expected, CancellationToken stop)
         {
             stop.ThrowIfCancellationRequested();
-            latest = new Report(true, "ZIP wird geöffnet …", 0);
+            latest = new Report(true, UiText.Of("ZIP wird geöffnet …", "Opening ZIP…"), 0);
             PreparedUpdate update = UpdatePack.Prepare(root, zip, expected, (text, percent) => latest = new Report(true, text, percent), stop);
             if (expected != null ? update.Version == expected : string.CompareOrdinal(update.Version, installed) > 0) return update;
             Drop(update);
-            throw new GitHubProblem(expected != null ? "Der Download enthält eine andere Version als angekündigt." : "Diese ZIP enthält keine neuere Version.");
+            throw new GitHubProblem(expected != null ? UiText.Of("Der Download enthält eine andere Version als angekündigt.", "The download contains a different version than announced.")
+                : UiText.Of("Diese ZIP enthält keine neuere Version.", "This ZIP does not contain a newer version."));
         }
 
         private static void Drop(PreparedUpdate update)
@@ -1679,7 +1781,7 @@ namespace Clawtillery
             if (stage != Stage.Ready) return;
             gameClosed = blocker == null;
             primary.Enabled = gameClosed;
-            ShowNote(blocker ?? "Das Spiel ist geschlossen. Du kannst jetzt installieren.", gameClosed ? HarborPalette.Mint : HarborPalette.Link);
+            ShowNote(blocker ?? UiText.Of("Das Spiel ist geschlossen. Du kannst jetzt installieren.", "The game is closed. You can install now."), gameClosed ? HarborPalette.Mint : HarborPalette.Link);
         }
 
         // Only reached through the player's own click on "Jetzt installieren".
@@ -1722,7 +1824,7 @@ namespace Clawtillery
             Render(Stage.Stopping, null);
             await Task.Run(() => Drop(update));
             Finish();
-            if (!CloseNow()) Render(Stage.Start, "Die vorbereitete Version wurde verworfen.");
+            if (!CloseNow()) Render(Stage.Start, UiText.Of("Die vorbereitete Version wurde verworfen.", "The prepared version was discarded."));
         }
 
         private CancellationToken Begin(Stage next)
@@ -1795,9 +1897,9 @@ namespace Clawtillery
             try
             {
                 Clipboard.SetText(GitHubReleases.Page);
-                copyButton.Text = "Kopiert";
+                copyButton.Text = UiText.Of("Kopiert", "Copied");
             }
-            catch (ExternalException) { copyButton.Text = "Bitte markieren"; } // another program holds the clipboard
+            catch (ExternalException) { copyButton.Text = UiText.Of("Bitte markieren", "Select manually"); } // another program holds the clipboard
             copied.Stop();
             copied.Start();
         }
@@ -1806,7 +1908,7 @@ namespace Clawtillery
         private static string Explain(Exception e)
         {
             if (e is InvalidOperationException && !(e is WebException) && !(e is ObjectDisposedException)) return e.Message;
-            return "Unerwarteter Fehler (" + e.GetType().Name + ").";
+            return UiText.Of("Unerwarteter Fehler (", "Unexpected error (") + e.GetType().Name + ").";
         }
 
         // Offline layout check in UpdateFenster.test.cs. Shows nothing and starts nothing.

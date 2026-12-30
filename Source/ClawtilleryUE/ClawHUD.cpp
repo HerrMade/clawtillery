@@ -1,4 +1,5 @@
 #include "ClawHUD.h"
+#include "ClawUi.h"
 #include "Misc/ScopeExit.h"
 #include "Misc/ConfigCacheIni.h"
 #include "ClawLines.h"
@@ -224,9 +225,9 @@ namespace ClawHudUtil
 
 	static FString StockText(int32 Ammo, bool bEnabled)
 	{
-		if (Ammo == 0) { return FString(TEXT("Kein Vorrat")); }
-		if (!bEnabled) { return FString(TEXT("Noch gesperrt")); }
-		return Ammo < 0 ? FString(TEXT("Unbegrenzt")) : FString::Printf(TEXT("Vorrat %d"), Ammo);
+		if (Ammo == 0) { return FString(CT_UI("Kein Vorrat", "None left")); }
+		if (!bEnabled) { return FString(CT_UI("Noch gesperrt", "Still locked")); }
+		return Ammo < 0 ? FString(CT_UI("Unbegrenzt", "Unlimited")) : CT_FMT("Vorrat %d", "Stock %d", Ammo);
 	}
 
 	// Shots per turn as in sim.js. Weapons with a single attack return 0.
@@ -239,12 +240,13 @@ namespace ClawHudUtil
 	/** Mouse sensitivity as the team editor writes it. */
 	static FString SpeedText(double Speed)
 	{
-		return FString::Printf(TEXT("%.2f"), Speed).Replace(TEXT("."), TEXT(","));
+		const FString Number = FString::Printf(TEXT("%.2f"), Speed);
+		return ClawUi::English() ? Number : Number.Replace(TEXT("."), TEXT(","));
 	}
 
 	static FString PawText()
 	{
-		return FString::Printf(TEXT("Reichweite %d \u00B7 %d LP"), FMath::RoundToInt(PawReach), PawHurt);
+		return CT_FMT("Reichweite %d \u00B7 %d LP", "Range %d \u00B7 %d HP", FMath::RoundToInt(PawReach), PawHurt);
 	}
 
 	// Warning from the simulation, see muzzleWarning in Host.cjs. Cover is a prop kind of levels.js,
@@ -252,37 +254,38 @@ namespace ClawHudUtil
 	static FString WarnText(const FString& Warn, const FString& Cover)
 	{
 		if (Warn.IsEmpty()) { return FString(); }
-		if (Warn == TEXT("blocked")) { return FString(TEXT("M\u00FCndung blockiert")); }
+		if (Warn == TEXT("blocked")) { return FString(CT_UI("M\u00FCndung blockiert", "Muzzle blocked")); }
 		struct FProp { const TCHAR* Key; const TCHAR* Name; };
-		static const FProp Known[] = {{TEXT("stein"), TEXT("Krug")}, {TEXT("bottle"), TEXT("Flasche")}, {TEXT("barrel"), TEXT("Fass")},
-			{TEXT("shelf"), TEXT("Regal")}, {TEXT("glass"), TEXT("Glas")}, {TEXT("vase"), TEXT("Vase")}, {TEXT("ball"), TEXT("Ball")},
-			{TEXT("tree"), TEXT("Baum")}, {TEXT("duck"), TEXT("Ente")}};
-		const TCHAR* What = TEXT("Explosive Deckung");
+		const FProp Known[] = {{TEXT("stein"), CT_UI("Krug", "Mug")}, {TEXT("bottle"), CT_UI("Flasche", "Bottle")}, {TEXT("barrel"), CT_UI("Fass", "Barrel")},
+			{TEXT("shelf"), CT_UI("Regal", "Shelf")}, {TEXT("glass"), CT_UI("Glas", "Glass")}, {TEXT("vase"), TEXT("Vase")}, {TEXT("ball"), TEXT("Ball")},
+			{TEXT("tree"), CT_UI("Baum", "Tree")}, {TEXT("duck"), CT_UI("Ente", "Duck")}};
+		const TCHAR* What = CT_UI("Explosive Deckung", "Explosive cover");
 		for (const FProp& Prop : Known)
 		{
 			if (Cover == Prop.Key) { What = Prop.Name; }
 		}
-		const TCHAR* const Whom = Warn == TEXT("both") ? TEXT("dich und dein Team") : Warn == TEXT("team") ? TEXT("dein Team") : TEXT("dich");
-		return FString::Printf(TEXT("%s gef\u00E4hrdet %s"), What, Whom);
+		const TCHAR* const Whom = Warn == TEXT("both") ? CT_UI("dich und dein Team", "you and your team")
+			: Warn == TEXT("team") ? CT_UI("dein Team", "your team") : CT_UI("dich", "you");
+		return CT_FMT("%s gef\u00E4hrdet %s", "%s endangers %s", What, Whom);
 	}
 
 	// Negative seconds stand for a fuse the player can set.
 	static FString FuseText(int32 Seconds)
 	{
-		return Seconds < 0 ? FString(TEXT("Z\u00FCnder 1\u20135 s")) : FString::Printf(TEXT("Z\u00FCnder %d s"), Seconds);
+		return Seconds < 0 ? FString(CT_UI("Z\u00FCnder 1\u20135 s", "Fuse 1\u20135 s")) : CT_FMT("Z\u00FCnder %d s", "Fuse %d s", Seconds);
 	}
 
 	// Shots: what is left of a started magazine, otherwise 0.
 	static FString PhaseText(const FString& Id, bool bCharge, bool bMap, int32 Shots, const FObj& Mark)
 	{
-		if (bCharge) { return FString(TEXT("Schuss l\u00E4dt")); }
-		if (bMap) { return FString(TEXT("\u00DCbersicht")); }
-		if (Id == TEXT("aim") && Shots > 0) { return FString::Printf(TEXT("Noch %d Schuss"), Shots); }
-		if (Id == TEXT("aim") && Mark.IsValid()) { return FString(GetFlag(Mark, TEXT("aim"), false) ? TEXT("Zielen") : TEXT("Am Zug")); }
-		if (Id == TEXT("retreat")) { return FString(TEXT("R\u00FCckzug")); }
-		if (Id == TEXT("start")) { return FString(TEXT("Bereit machen")); }
-		if (Id == TEXT("settle")) { return FString(TEXT("Zugwechsel")); }
-		return FString(TEXT("Zug l\u00E4uft"));
+		if (bCharge) { return FString(CT_UI("Schuss l\u00E4dt", "Charging")); }
+		if (bMap) { return FString(CT_UI("\u00DCbersicht", "Overview")); }
+		if (Id == TEXT("aim") && Shots > 0) { return CT_FMT("Noch %d Schuss", "Shots left: %d", Shots); }
+		if (Id == TEXT("aim") && Mark.IsValid()) { return FString(GetFlag(Mark, TEXT("aim"), false) ? CT_UI("Zielen", "Aiming") : CT_UI("Am Zug", "Taking turn")); }
+		if (Id == TEXT("retreat")) { return FString(CT_UI("R\u00FCckzug", "Retreat")); }
+		if (Id == TEXT("start")) { return FString(CT_UI("Bereit machen", "Get ready")); }
+		if (Id == TEXT("settle")) { return FString(CT_UI("Zugwechsel", "Turn change")); }
+		return FString(CT_UI("Zug l\u00E4uft", "Turn underway"));
 	}
 
 	// Places for the cat tags, in layout units. Tools/TavernRead70.test.cjs runs these functions against the real host,
@@ -438,6 +441,28 @@ namespace ClawSetupData
 		{TEXT("schloss"), TEXT("Schloss")},
 		{TEXT("weedshop"), TEXT("Weed Shop")}
 	};
+	// English names in the order of MapTable. The keys stay the same in both languages.
+	static const TCHAR* const MapEnglish[] = {
+		TEXT("Random Map"),
+		TEXT("Backyard Brawl"),
+		TEXT("Kitchen Chaos"),
+		TEXT("Moonlit Rooftops"),
+		TEXT("Fishing Harbor"),
+		TEXT("Pillow Kingdom"),
+		TEXT("Midnight Market"),
+		TEXT("Bubble Battle"),
+		TEXT("Reef Rescue"),
+		TEXT("Silent Night Shift"),
+		TEXT("Space Outpost"),
+		TEXT("Paw Cove"),
+		TEXT("Harbor Pub"),
+		TEXT("Cat-hedral"),
+		TEXT("Hirnsdorf"),
+		TEXT("Graz"),
+		TEXT("Castle"),
+		TEXT("Weed Shop")
+	};
+	static_assert(UE_ARRAY_COUNT(MapEnglish) == UE_ARRAY_COUNT(MapTable), "Every map needs an English name");
 	static const FChoice RuleTable[] = {
 		{TEXT("standard"), TEXT("Standard")},
 		{TEXT("mayhem"), TEXT("Totales Chaos")},
@@ -447,6 +472,16 @@ namespace ClawSetupData
 		{TEXT("quick"), TEXT("Schnelle Runde")},
 		{TEXT("cratechaos"), TEXT("Kistenchaos")}
 	};
+	static const TCHAR* const RuleEnglish[] = {
+		TEXT("Standard"),
+		TEXT("Total Mayhem"),
+		TEXT("Artillery"),
+		TEXT("Alley Brawl"),
+		TEXT("Fort Builders"),
+		TEXT("Quick Round"),
+		TEXT("Crate Chaos")
+	};
+	static_assert(UE_ARRAY_COUNT(RuleEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs an English name");
 	static const TCHAR* const MapNotes[] = {
 		TEXT("Die Zufallskarte wird bei jedem Start neu ausgelost."),
 		TEXT("Revierkampf im Garten hinter dem Haus."),
@@ -468,6 +503,27 @@ namespace ClawSetupData
 		TEXT("Von der Pflanzbank zur Kasse. Achtung, die T\u00F6pfe explodieren!")
 	};
 	static_assert(UE_ARRAY_COUNT(MapNotes) == UE_ARRAY_COUNT(MapTable), "Every map needs one note");
+	static const TCHAR* const MapNotesEnglish[] = {
+		TEXT("The random map is drawn anew at every start."),
+		TEXT("A turf war in the garden behind the house."),
+		TEXT("Hot stoves and live fire."),
+		TEXT("At night, the rooftops belong to the cats."),
+		TEXT("Fresh fish and trouble brewing on the waterfront."),
+		TEXT("Soft pillows, sharp claws."),
+		TEXT("At midnight, the haggling is over."),
+		TEXT("Even cats that hate water have to get through this."),
+		TEXT("A mission on the reef, right among the fish."),
+		TEXT("Winter duty on quiet paws."),
+		TEXT("Velvet paws on an away mission, far from Earth."),
+		TEXT("The pirate cats' cove knows no mercy."),
+		TEXT("One more round among bottles and barrels."),
+		TEXT("Hallowed halls, unholy claws."),
+		TEXT("Pigsty and hayloft. The feed alley floods first."),
+		TEXT("From the Schlossberg to the Murinsel or up to the red rooftops."),
+		TEXT("Blow up the drawbridges and hold the inner courtyard."),
+		TEXT("From the potting bench to the till. Watch out, the pots explode!")
+	};
+	static_assert(UE_ARRAY_COUNT(MapNotesEnglish) == UE_ARRAY_COUNT(MapTable), "Every map needs one English note");
 	// The same words as SCHEMES in sim.js, except for the crates: a number chosen here overrides that rule set.
 	static const TCHAR* const RuleNotes[] = {
 		TEXT("7 Waffen und 4 Hilfsmittel zum Start. Spezialwaffen gibt’s in Kisten."),
@@ -479,7 +535,19 @@ namespace ClawSetupData
 		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor.")
 	};
 	static_assert(UE_ARRAY_COUNT(RuleNotes) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one note");
+	static const TCHAR* const RuleNotesEnglish[] = {
+		TEXT("Start with 7 weapons and 4 tools. Special weapons come in crates."),
+		TEXT("All weapons from round one, more crates and stock. Protection and rescue are limited."),
+		TEXT("Rockets, grenades and airstrikes for long-range duels."),
+		TEXT("Close combat. After two quiet rounds, nap teleporters are back."),
+		TEXT("More planks and tunnels for your fortress."),
+		TEXT("60 HP per cat and 30 seconds per turn. Flood from round 7."),
+		TEXT("Four special-weapon crates by default, your own number wins.")
+	};
+	static_assert(UE_ARRAY_COUNT(RuleNotesEnglish) == UE_ARRAY_COUNT(RuleTable), "Every rule set needs one English note");
 	static const TCHAR* const Grades[] = {TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer")};
+	static const TCHAR* const GradesEnglish[] = {TEXT("Easy"), TEXT("Medium"), TEXT("Hard")};
+	static_assert(UE_ARRAY_COUNT(GradesEnglish) == UE_ARRAY_COUNT(Grades), "Every grade needs an English name");
 	constexpr int32 MapCount = static_cast<int32>(UE_ARRAY_COUNT(MapTable));
 	constexpr int32 RuleCount = static_cast<int32>(UE_ARRAY_COUNT(RuleTable));
 	constexpr int32 QuickHp = 60, QuickSeconds = 30; // SCHEMES.quick in sim.js
@@ -591,16 +659,16 @@ FString FClawSetup::Text(int32 Id) const
 	const int32 Number = Value[Id];
 	switch (Id)
 	{
-	case Map: return FString(ClawSetupData::MapTable[Number].Name);
-	case Rules: return FString(ClawSetupData::RuleTable[Number].Name);
-	case Bill: return Number == 0 ? FString(TEXT("Aus")) : FString::Printf(TEXT("An · %d LP"), BillHp);
-	case Skill: return FString(ClawSetupData::Grades[Number - 1]);
+	case Map: return FString(ClawUi::English() ? ClawSetupData::MapEnglish[Number] : ClawSetupData::MapTable[Number].Name);
+	case Rules: return FString(ClawUi::English() ? ClawSetupData::RuleEnglish[Number] : ClawSetupData::RuleTable[Number].Name);
+	case Bill: return Number == 0 ? FString(CT_UI("Aus", "Off")) : CT_FMT("An · %d LP", "On · %d HP", BillHp);
+	case Skill: return FString(ClawUi::English() ? ClawSetupData::GradesEnglish[Number - 1] : ClawSetupData::Grades[Number - 1]);
 	case Bots:
-		if (Number == 0) { return FString(TEXT("Keine")); }
-		return Number == Value[Players] ? FString(TEXT("Alle Teams")) : FString::FromInt(Number);
+		if (Number == 0) { return FString(CT_UI("Keine", "None")); }
+		return Number == Value[Players] ? FString(CT_UI("Alle Teams", "All teams")) : FString::FromInt(Number);
 	case Crates:
-		if (Number < 0) { return FString(TEXT("Automatisch")); }
-		return Number == 0 ? FString(TEXT("Keine")) : FString::FromInt(Number);
+		if (Number < 0) { return FString(CT_UI("Automatisch", "Automatic")); }
+		return Number == 0 ? FString(CT_UI("Keine", "None")) : FString::FromInt(Number);
 	default: return FString::FromInt(Number);
 	}
 }
@@ -609,26 +677,30 @@ FString FClawSetup::Hint() const
 {
 	switch (Row)
 	{
-	case Map: return FString(ClawSetupData::MapNotes[Value[Map]]);
+	case Map: return FString(ClawUi::English() ? ClawSetupData::MapNotesEnglish[Value[Map]] : ClawSetupData::MapNotes[Value[Map]]);
 	case Rules:
-		if (bTideHelp && IsTideOpen()) return TEXT("Die Karte entscheidet: In der Schaumschlacht zählen Katzen und LP, auf allen anderen Karten bleibt es remis.");
-		if (bTideHelp) return ScoresTide() ? TEXT("Würde die Flut alle holen, zählen zuerst die Katzen, dann die LP. Bei Gleichstand bleibt es remis.") : TEXT("Klassisch. Holt die Flut alle Teams zugleich, endet die Partie unentschieden.");
-		return FString(ClawSetupData::RuleNotes[Value[Rules]]);
+		if (bTideHelp && IsTideOpen()) return CT_UI("Die Karte entscheidet: In der Schaumschlacht zählen Katzen und LP, auf allen anderen Karten bleibt es remis.",
+			"The map decides: in Bubble Battle, cats and HP count. On every other map it's a draw.");
+		if (bTideHelp) return ScoresTide() ? CT_UI("Würde die Flut alle holen, zählen zuerst die Katzen, dann die LP. Bei Gleichstand bleibt es remis.",
+				"If the flood would take everyone, cats count first, then HP. If those are tied, it's a draw.")
+			: CT_UI("Klassisch. Holt die Flut alle Teams zugleich, endet die Partie unentschieden.",
+				"Classic. If the flood takes all teams at once, the match ends in a draw.");
+		return FString(ClawUi::English() ? ClawSetupData::RuleNotesEnglish[Value[Rules]] : ClawSetupData::RuleNotes[Value[Rules]]);
 	case Bill:
-		return FString::Printf(TEXT("Wer ein Kr\u00FCgerl sprengt, zahlt %d LP am Ende seines n\u00E4chsten Zugs. ")
-			TEXT("Pfote und Bierdeckel reichen sie auch ans eigene Team weiter."), BillHp);
-	case Players: return FString(TEXT("Zwei bis vier Teams spielen reihum."));
-	case Cats: return FString(TEXT("Eine bis vier Katzen pro Team."));
+		return CT_FMT("Wer ein Kr\u00FCgerl sprengt, zahlt %d LP am Ende seines n\u00E4chsten Zugs. Pfote und Bierdeckel reichen sie auch ans eigene Team weiter.",
+			"Blow up a mug and you pay %d HP at the end of your next turn. Paw and coaster can pass the tab on, even to your own team.", BillHp);
+	case Players: return FString(CT_UI("Zwei bis vier Teams spielen reihum.", "Two to four teams take turns."));
+	case Cats: return FString(CT_UI("Eine bis vier Katzen pro Team.", "One to four cats per team."));
 	case Bots:
 		return Value[Bots] == Value[Players]
-			? FString(TEXT("Alle Teams spielen von selbst, du schaust zu."))
-			: FString(TEXT("Bots \u00FCbernehmen immer die letzten Pl\u00E4tze."));
-	case Skill: return FString(TEXT("Die St\u00E4rke gilt f\u00FCr alle Bots."));
-	case Crates: return FString(TEXT("Automatisch nutzt die Spielvorgabe, sonst null bis vier Kisten."));
+			? FString(CT_UI("Alle Teams spielen von selbst, du schaust zu.", "All teams play on their own while you watch."))
+			: FString(CT_UI("Bots \u00FCbernehmen immer die letzten Pl\u00E4tze.", "Bots always take the last slots."));
+	case Skill: return FString(CT_UI("Die St\u00E4rke gilt f\u00FCr alle Bots.", "This skill level applies to all bots."));
+	case Crates: return FString(CT_UI("Automatisch nutzt die Spielvorgabe, sonst null bis vier Kisten.", "Automatic follows the rule set, otherwise zero to four crates."));
 	default:
 		return bFresh
-			? FString(TEXT("Enter startet das Match mit diesen Einstellungen."))
-			: FString(TEXT("Enter ersetzt das aktuelle Match durch das neue."));
+			? FString(CT_UI("Enter startet das Match mit diesen Einstellungen.", "Press Enter to start the match with these settings."))
+			: FString(CT_UI("Enter ersetzt das aktuelle Match durch das neue.", "Press Enter to replace the current match with the new one."));
 	}
 }
 
@@ -703,7 +775,8 @@ void AClawHUD::DrawHUD()
 	bShieldInSetup = false;
 	ON_SCOPE_EXIT {
 		if (bShieldWarning && !bShieldInSetup)
-			Toast(TEXT("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen."),230.f,Alarm);
+			Toast(CT_UI("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen.",
+				"Shields Up not confirmed. If no room is open anymore, please check Tailscale."),230.f,Alarm);
 	};
 	// Lies on top of whatever screen is drawn below and takes over all of its buttons.
 	ON_SCOPE_EXIT { if (bMouse) { DrawMouse(); } };
@@ -739,7 +812,7 @@ void AClawHUD::DrawHUD()
 	if (!Frame.IsValid())
 	{
 		const bool bFailed = !Problem.IsEmpty();
-		Toast(bFailed ? Problem : FString(TEXT("Clawtillery wird geladen ...")), ViewH * .5f - 22.f, bFailed ? Alarm : Teal);
+		Toast(bFailed ? Problem : FString(CT_UI("Clawtillery wird geladen ...", "Loading Clawtillery ...")), ViewH * .5f - 22.f, bFailed ? Alarm : Teal);
 		return;
 	}
 
@@ -752,11 +825,11 @@ void AClawHUD::DrawHUD()
         Fill(FLinearColor(.006f,.014f,.024f,.72f),0.f,0.f,ViewW,ViewH);
         Panel(X,Y,W,308.f,Border);
         if (Cats.IsValidIndex(ActiveCat)) CatFace(Cats[ActiveCat].Portrait,Cats[ActiveCat].bLook,X+86.f,Y+90.f,116.f);
-        Label(Teams.IsValidIndex(ActiveTeam)?Teams[ActiveTeam].Name:TEXT("Wechsel"),X+166.f,Y+29.f,54.f,Border,0.f,W-192.f);
-        Label(Cats.IsValidIndex(ActiveCat)?Cats[ActiveCat].Name:TEXT("Nächste Katze"),X+168.f,Y+95.f,36.f,Cream,0.f,W-200.f);
-        Label(TEXT("Die Zugzeit wartet auf dich."),X+W*.5f,Y+157.f,28.f,Cream,.5f,W-60.f);
+        Label(Teams.IsValidIndex(ActiveTeam)?Teams[ActiveTeam].Name:FString(CT_UI("Wechsel","Next team")),X+166.f,Y+29.f,54.f,Border,0.f,W-192.f);
+        Label(Cats.IsValidIndex(ActiveCat)?Cats[ActiveCat].Name:FString(CT_UI("Nächste Katze","Next cat")),X+168.f,Y+95.f,36.f,Cream,0.f,W-200.f);
+        Label(CT_UI("Die Zugzeit wartet auf dich.","The turn clock is waiting for you."),X+W*.5f,Y+157.f,28.f,Cream,.5f,W-60.f);
         Fill(Gold,X+32.f,Y+207.f,W-64.f,75.f);
-        Label(TEXT("Team übernehmen    Enter"),X+W*.5f,Y+220.f,42.f,Solid,.5f,W-98.f);
+        Label(CT_UI("Team übernehmen    Enter","Take over team    Enter"),X+W*.5f,Y+220.f,42.f,Solid,.5f,W-98.f);
         Button(EKeys::Enter,X+32.f,Y+207.f,W-64.f,75.f);
         return;
     }
@@ -814,31 +887,31 @@ void AClawHUD::DrawHUD()
 		const float X=ViewW*.5f-498.f, Y=ViewH*.5f-295.f;
 		Panel(X,Y,996.f,590.f,Gold);
 		Badge(EClawIcon::Pause,X+68.f,Y+62.f,76.f);
-		Label(TEXT("Pause"),X+126.f,Y+24.f,64.f,Cream);
-		Label(FString::Printf(TEXT("Runde %d"),RoundNo),X+960.f,Y+43.f,32.f,Gold,1.f);
+		Label(CT_UI("Pause","Paused"),X+126.f,Y+24.f,64.f,Cream);
+		Label(CT_FMT("Runde %d","Round %d",RoundNo),X+960.f,Y+43.f,32.f,Gold,1.f);
 		Fill(Slot,X+30.f,Y+116.f,936.f,2.f);
 		if (bMusicAvailable)
 		{
 			Fill(Slot,X+390.f,Y+32.f,230.f,60.f);
 			Badge(EClawIcon::Music,X+426.f,Y+62.f,44.f);
-			Label(bMusicOn ? TEXT("Musik an") : TEXT("Musik aus"),X+458.f,Y+45.f,28.f,Cream);
+			Label(bMusicOn ? CT_UI("Musik an","Music on") : CT_UI("Musik aus","Music off"),X+458.f,Y+45.f,28.f,Cream);
 			Button(EKeys::M,X+390.f,Y+32.f,230.f,60.f);
 		}
 		struct FAction { EClawIcon Pic; const TCHAR* Key; const TCHAR* Words; };
-		static const FAction Keys[]={
-			{EClawIcon::Play,TEXT("Esc"),TEXT("Weiterspielen")},
-			{EClawIcon::Map,TEXT("F2"),TEXT("Spiel erstellen")},
-			{EClawIcon::Book,TEXT("F3"),TEXT("Kampagne")},
-			{EClawIcon::Cat,TEXT("F4"),TEXT("Portr\u00E4t")},
-			{EClawIcon::Restart,TEXT("F5"),TEXT("Neustart")},
-			{EClawIcon::Dice,TEXT("F6"),TEXT("Zufallskarte")},
-			{EClawIcon::Home,TEXT("Ende"),TEXT("Zum Men\u00FC")},
-			{EClawIcon::Mouse,TEXT("O"),TEXT("Maus, Ton und Kamera")}
+		const FAction Keys[]={
+			{EClawIcon::Play,TEXT("Esc"),CT_UI("Weiterspielen","Resume")},
+			{EClawIcon::Map,TEXT("F2"),CT_UI("Spiel erstellen","Create Game")},
+			{EClawIcon::Book,TEXT("F3"),CT_UI("Kampagne","Campaign")},
+			{EClawIcon::Cat,TEXT("F4"),CT_UI("Portr\u00E4t","Portrait")},
+			{EClawIcon::Restart,TEXT("F5"),CT_UI("Neustart","Restart")},
+			{EClawIcon::Dice,TEXT("F6"),CT_UI("Zufallskarte","Random Map")},
+			{EClawIcon::Home,CT_UI("Ende","End"),CT_UI("Zum Men\u00FC","To Menu")},
+			{EClawIcon::Mouse,TEXT("O"),CT_UI("Maus, Ton und Kamera","Mouse, Sound and Camera")}
 		};
 		constexpr int32 SpeedRow=static_cast<int32>(UE_ARRAY_COUNT(Keys))-1;
 		// Behind a won mission F5 leads on, exactly as on the result itself.
 		const bool bLeadsOn=bOver && MissionNo>0 && Winner==0;
-		const TCHAR* const NextWords=MissionNo==FClawMission::Count ? TEXT("Kapitelübersicht") : TEXT("Nächste Mission");
+		const TCHAR* const NextWords=MissionNo==FClawMission::Count ? CT_UI("Kapitelübersicht","Chapter Overview") : CT_UI("Nächste Mission","Next Mission");
 		for (int32 i=0;i<UE_ARRAY_COUNT(Keys);++i)
 		{
 			const int32 N=FMath::Max(0,i-1);
@@ -851,7 +924,7 @@ void AClawHUD::DrawHUD()
 			if (i==3)
 			{
 				Label(Keys[i].Words,L+86.f,T+3.f,31.f,Cream,0.f,Span-208.f);
-				Label(TEXT("Rechtsklick zur\u00FCck"),L+86.f,T+40.f,21.f,Muted,0.f,Span-208.f);
+				Label(CT_UI("Rechtsklick zur\u00FCck","Right-click to go back"),L+86.f,T+40.f,21.f,Muted,0.f,Span-208.f);
 			}
 			else Label(bLeadsOn && Actions[i]==EKeys::F5 ? NextWords : Keys[i].Words,L+86.f,T+16.f,34.f,Cream,0.f,Span-208.f);
 			if (i==SpeedRow) Label(SpeedText(MouseSpeed),L+Span-130.f,T+16.f,34.f,Gold,1.f);
@@ -1118,11 +1191,11 @@ void AClawHUD::ReadTide(const TSharedPtr<FJsonObject>& Turn)
 	bTideAlarm = !bOver && (bRising || Wet > 0);
 	TideNote.Reset();
 	if (bOver) { return; }
-	const FString Whom = Wet == 1 ? FString(TEXT("1 Katze am Wasser")) : FString::Printf(TEXT("%d Katzen am Wasser"), Wet);
-	if (bRising) { TideNote = Wet > 0 ? TEXT("Flut! ") + Whom : FString(TEXT("Das Wasser steigt!")); }
+	const FString Whom = Wet == 1 ? FString(CT_UI("1 Katze am Wasser", "1 cat near water")) : CT_FMT("%d Katzen am Wasser", "%d cats near water", Wet);
+	if (bRising) { TideNote = Wet > 0 ? FString(CT_UI("Flut! ", "Flood! ")) + Whom : FString(CT_UI("Das Wasser steigt!", "The water is rising!")); }
 	else if (Wet > 0) { TideNote = Whom; }
-	else if (Tide.First > 0 && RoundNo + 1 == Tide.First) { TideNote = TEXT("Flut ab nächster Runde"); }
-	else if (Tide.First > 0 && RoundNo + 2 == Tide.First) { TideNote = FString::Printf(TEXT("Flut ab Runde %d"), Tide.First); }
+	else if (Tide.First > 0 && RoundNo + 1 == Tide.First) { TideNote = CT_UI("Flut ab nächster Runde", "Flood from next round"); }
+	else if (Tide.First > 0 && RoundNo + 2 == Tide.First) { TideNote = CT_FMT("Flut ab Runde %d", "Flood from round %d", Tide.First); }
 }
 
 void AClawHUD::DrawTopBar()
@@ -1146,7 +1219,7 @@ void AClawHUD::DrawTopBar()
 	{
 		const FClawCatView& Cat = Cats[ActiveCat];
 		const bool bWeak = Cat.Hp <= 25.f;
-		const FString Health = FString::Printf(TEXT("%d LP"), FMath::RoundToInt(Cat.Hp));
+		const FString Health = CT_FMT("%d LP", "%d HP", FMath::RoundToInt(Cat.Hp));
 		const float HealthW = FMath::Min(TextWidth(Health, 30.f) + 2.f, 120.f);
 		const float ChipW = HealthW + 54.f, ChipX = ColR - ChipW;
 		Fill(Slot, ChipX, TopY + 8.f, ChipW, 36.f);
@@ -1158,7 +1231,7 @@ void AClawHUD::DrawTopBar()
 	else
 	{
 		Badge(EClawIcon::Cat, HeadX, MidY, 64.f, .55f);
-		Label(TEXT("Warten auf den n\u00E4chsten Zug"), ColL, TopY + 9.f, 34.f, Cream, 0.f, ColW);
+		Label(CT_UI("Warten auf den n\u00E4chsten Zug", "Waiting for the next turn"), ColL, TopY + 9.f, 34.f, Cream, 0.f, ColW);
 	}
 	if (bHasTeam) { TeamMark(ActiveTeam, HeadX + 30.f, MidY + 27.f, 14.f, Legible(Tint), Solid); }
 
@@ -1176,12 +1249,12 @@ void AClawHUD::DrawTopBar()
 	if (Phase == TEXT("aim") && !bCharging)
 	{
 		const FString Action = GetStr(Frame, TEXT("botAction"));
-		if (GetNum(Frame, TEXT("jetMax")) > 0.f) { Activity = TEXT("Im Flug"); }
-		else if (Action == TEXT("prep") || Action == TEXT("shot2")) { Activity = TEXT("Legt an"); }
-		else if (Action == TEXT("move")) { Activity = TEXT("In Bewegung"); }
-		else if (Action == TEXT("think") || Action == TEXT("rescue")) { Activity = TEXT("Plant den Zug"); }
+		if (GetNum(Frame, TEXT("jetMax")) > 0.f) { Activity = CT_UI("Im Flug", "In flight"); }
+		else if (Action == TEXT("prep") || Action == TEXT("shot2")) { Activity = CT_UI("Legt an", "Taking aim"); }
+		else if (Action == TEXT("move")) { Activity = CT_UI("In Bewegung", "Moving"); }
+		else if (Action == TEXT("think") || Action == TEXT("rescue")) { Activity = CT_UI("Plant den Zug", "Planning"); }
 	}
-	const FString Status = FString::Printf(TEXT("Runde %d \u00B7 %s"), RoundNo, *Activity);
+	const FString Status = CT_FMT("Runde %d \u00B7 %s", "Round %d \u00B7 %s", RoundNo, *Activity);
 	const float StatusW = FMath::Min(TextWidth(Status, 24.f) + 2.f, 250.f);
 	const float StripY = TopY + 49.f, StripH = 35.f;
 	if (!bCall)
@@ -1213,7 +1286,7 @@ void AClawHUD::DrawTopBar()
 void AClawHUD::DrawWind()
 {
 	using namespace ClawHudUtil;
-	static const TCHAR* const Names[8] = {TEXT("N"), TEXT("NO"), TEXT("O"), TEXT("SO"), TEXT("S"), TEXT("SW"), TEXT("W"), TEXT("NW")};
+	const TCHAR* const Names[8] = {TEXT("N"), CT_UI("NO", "NE"), CT_UI("O", "E"), CT_UI("SO", "SE"), TEXT("S"), TEXT("SW"), TEXT("W"), TEXT("NW")};
 	const float X = ViewW - EdgeX - 80.f, Y = 74.f;
 	const float Yaw = FMath::DegreesToRadians(static_cast<float>(ViewRot.Yaw));
 	const float C = FMath::Cos(Yaw), S = FMath::Sin(Yaw);
@@ -1237,7 +1310,7 @@ void AClawHUD::DrawWind()
 	Fill(Cream, X - 2.5f, Y - 53.f, 5.f, 7.f);
 	Label(TEXT("N"), X - C * 38.f, Y + S * 38.f - 10.5f, 21.f, Gold, .5f);
 
-	FString Caption(TEXT("Windstill"));
+	FString Caption(CT_UI("Windstill", "No wind"));
 	if (Percent > 0)
 	{
 		const float DX = (WindZ * C - WindX * S) / Length, DY = -(WindX * C + WindZ * S) / Length;
@@ -1249,7 +1322,7 @@ void AClawHUD::DrawWind()
 				X + DX * Along + DY * Half, Y + DY * Along - DX * Half, Accent, 2.6f);
 		}
 		const int32 Sector = (FMath::RoundToInt(FMath::Atan2(WindX, -WindZ) / Tau * 8.f) + 8) % 8;
-		Caption = FString::Printf(TEXT("%d %% nach %s"), Percent, Names[Sector]);
+		Caption = CT_FMT("%d %% nach %s", "%d%% to %s", Percent, Names[Sector]);
 	}
 	else { Disc(X, Y, 6.f, Muted); }
 
@@ -1297,7 +1370,7 @@ void AClawHUD::DrawTeams()
 		else { Badge(EClawIcon::Cat, CountX, Y + 18.f, 34.f, bStanding ? 1.f : .35f); }
 		Label(FString::FromInt(Team.Alive), CountX + 21.f, Y + 5.f, 25.f, bStanding ? Cream : Muted, 0.f, 32.f);
 		const FLinearColor HpTint = !bStanding ? Muted : HpShare <= .25f ? Alarm : Cream;
-		Label(FString::Printf(TEXT("%d LP"), FMath::RoundToInt(Team.Hp)), EdgeX + TeamPanelW - 12.f, Y + 5.f, 25.f, HpTint, 1.f, 78.f);
+		Label(CT_FMT("%d LP", "%d HP", FMath::RoundToInt(Team.Hp)), EdgeX + TeamPanelW - 12.f, Y + 5.f, 25.f, HpTint, 1.f, 78.f);
 	}
 }
 
@@ -1405,7 +1478,7 @@ void AClawHUD::DrawWeapon()
 	Fill(bCharging?Teal:bSpent?Muted:Gold,X+9.f,Y+9.f,4.f,77.f);
 	const bool bArt = Item.IsValid() && WeaponIcon(WeaponSlot, X + 54.f, Y + 47.f, 82.f, bSpent ? .45f : 1.f);
 	const float Left = bArt ? 108.f : 18.f;
-	Label(Item.IsValid() ? GetStr(Item, TEXT("name")) : FString(TEXT("Keine Waffe")), X + Left, Y + 10.f, 34.f, Cream, 0.f, CardW - Left - 15.f);
+	Label(Item.IsValid() ? GetStr(Item, TEXT("name")) : FString(CT_UI("Keine Waffe", "No weapon")), X + Left, Y + 10.f, 34.f, Cream, 0.f, CardW - Left - 15.f);
 	const float StockW = CardW - Left - 15.f - (bCharging ? 108.f : 0.f);
 	const float JetMax = GetNum(Frame, TEXT("jetMax"));
 	const float JetFuel = FMath::Clamp(GetNum(Frame, TEXT("jetFuel")), 0.f, JetMax);
@@ -1413,13 +1486,14 @@ void AClawHUD::DrawWeapon()
 	{
 		const float W = CardW - 36.f;
 		const FLinearColor FuelColor = JetFuel <= 2.f ? Alarm : Teal;
-		Label(FString::Printf(TEXT("Schub %.1f s"), JetFuel).Replace(TEXT("."), TEXT(",")), X + Left, Y + 50.f, 26.f, FuelColor, 0.f, StockW);
+		const FString Thrust = CT_FMT("Schub %.1f s", "Thrust %.1f s", JetFuel);
+		Label(ClawUi::English() ? Thrust : Thrust.Replace(TEXT("."), TEXT(",")), X + Left, Y + 50.f, 26.f, FuelColor, 0.f, StockW);
 		Fill(Slot, X + 18.f, Y + 98.f, W, 10.f);
 		Fill(FuelColor, X + 18.f, Y + 98.f, W * JetFuel / JetMax, 10.f);
 		return;
 	}
 	if (Item.IsValid()) { Label(StockText(FMath::RoundToInt(GetNum(Item, TEXT("ammo"))), true), X + Left, Y + 50.f, 26.f, Gold, 0.f, StockW); }
-	if (bCharging) { Label(FString::Printf(TEXT("Kraft %d %%"), FMath::RoundToInt(Power * 100.f)), X + CardW - 15.f, Y + 50.f, 26.f, Cream, 1.f, 102.f); }
+	if (bCharging) { Label(CT_FMT("Kraft %d %%", "Power %d%%", FMath::RoundToInt(Power * 100.f)), X + CardW - 15.f, Y + 50.f, 26.f, Cream, 1.f, 102.f); }
 
 	// The bottom strip answers the next question: what is left, how long, how far or how strong.
 	const float StripX = X + 18.f, StripR = X + CardW - 15.f, TextY = Y + 87.f;
@@ -1427,25 +1501,25 @@ void AClawHUD::DrawWeapon()
 	{
 		if (bSpent)
 		{
-			Label(bSettled ? TEXT("Zug beendet") : TEXT("Angriff beendet"), StripX, TextY, 24.f, Muted, 0.f, CardW - 36.f);
+			Label(bSettled ? CT_UI("Zug beendet", "Turn over") : CT_UI("Angriff beendet", "Attack over"), StripX, TextY, 24.f, Muted, 0.f, CardW - 36.f);
 			return;
 		}
 		if (ShotsMax > 0)
 		{
 			DrawShots(StripX, Y + 94.f, ShotsMax > 4 ? 150.f : 84.f, 13.f);
-			Label(FString::Printf(TEXT("Noch %d Schuss"), ShotsLeft), StripR, TextY, 24.f, ShotsLeft < ShotsMax ? Gold : Cream, 1.f, 145.f);
+			Label(CT_FMT("Noch %d Schuss", "Shots left: %d", ShotsLeft), StripR, TextY, 24.f, ShotsLeft < ShotsMax ? Gold : Cream, 1.f, 145.f);
 			return;
 		}
 		if (WeaponId == TEXT("hairball") || WeaponId == TEXT("catnipCluster"))
 		{
 			Badge(EClawIcon::Clock, StripX + 12.f, Y + 101.f, 28.f);
 			Label(FuseText(FuseSeconds), StripX + 32.f, TextY, 24.f, Cream, 0.f, 150.f);
-			if (IsMyTurn()) { Label(TEXT("Tasten 1 bis 5"), StripR, TextY + 2.f, 21.f, Muted, 1.f, 120.f); }
+			if (IsMyTurn()) { Label(CT_UI("Tasten 1 bis 5", "Keys 1 to 5"), StripR, TextY + 2.f, 21.f, Muted, 1.f, 120.f); }
 			return;
 		}
 		if (WeaponId == TEXT("jetpack") && IsMyTurn() && GetNum(Item, TEXT("ammo")) != 0.f)
 		{
-			Label(TEXT("Leertaste halten + WASD"), StripX, TextY, 24.f, Cream, 0.f, CardW - 36.f);
+			Label(CT_UI("Leertaste halten + WASD", "Hold Space + WASD"), StripX, TextY, 24.f, Cream, 0.f, CardW - 36.f);
 			return;
 		}
 		if (WeaponId == TEXT("pawSwipe"))
@@ -1533,7 +1607,7 @@ void AClawHUD::DrawReticle()
 			const float Left = X - PowerW * .5f, Top = Y + PowerTop;
 			Fill(Ink, Left, Top, PowerW, PowerH);
 			Fill(Power > .85f ? Alarm : Gold, Left, Top + PowerH - 3.f, PowerW, 3.f);
-			Label(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(Power * 100.f)), X, Top + 2.f, 26.f, Cream, .5f, PowerW - 8.f);
+			Label(CT_FMT("%d %%", "%d%%", FMath::RoundToInt(Power * 100.f)), X, Top + 2.f, 26.f, Cream, .5f, PowerW - 8.f);
 		}
 	}
 	if (bPitch) { DrawPitch(X, Y); }
@@ -1560,8 +1634,8 @@ void AClawHUD::DrawAimCue(float X, float Y, bool bAiming)
 		Label(AimWarn, WarnX + 46.f, WarnY + 3.f, 26.f, Cream);
 	}
 	if (WeaponId != TEXT("pawSwipe") || (!bAiming && PawCue == 0)) { return; }
-	const FString Words(PawCue == 1 ? TEXT("In Reichweite") : PawCue == 2 ? TEXT("Eigene Katze nah")
-		: PawCue == 3 ? TEXT("Bierdeckel") : TEXT("Zu weit weg"));
+	const FString Words(PawCue == 1 ? CT_UI("In Reichweite", "In range") : PawCue == 2 ? CT_UI("Eigene Katze nah", "Teammate close")
+		: PawCue == 3 ? CT_UI("Bierdeckel", "Coaster") : CT_UI("Zu weit weg", "Too far away"));
 	const FLinearColor Edge = PawCue == 1 ? Teal : PawCue == 2 ? Alarm : PawCue == 3 ? Gold : Muted;
 	const float W = TextWidth(Words, 26.f) + 28.f, Left = X - W * .5f, Top = Y + 46.f;
 	Fill(Ink, Left, Top, W, 36.f);
@@ -1592,7 +1666,7 @@ void AClawHUD::DrawDrift(float X, float Y)
 		}
 	}
 	Fill(Ink, X - DriftW * .5f, Y + DriftR + 5.f, DriftW, 22.f);
-	Label(FString::Printf(TEXT("%d %%"), Percent), X, Y + DriftR + 6.f, 20.f, Cream, .5f, DriftW - 6.f);
+	Label(CT_FMT("%d %%", "%d%%", Percent), X, Y + DriftR + 6.f, 20.f, Cream, .5f, DriftW - 6.f);
 }
 
 void AClawHUD::DrawShots(float X, float Y, float W, float H)
@@ -1694,7 +1768,8 @@ void AClawHUD::DrawCatTags()
 	if (Notice.IsEmpty()) { ReserveToast(BillNote, NewsY, BillNoteTeam); }
 	else { ReserveToast(Notice, NewsY); }
 	ReserveToast(Problem, 178.f);
-	if (bShieldWarning) ReserveToast(TEXT("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen."), 230.f);
+	if (bShieldWarning) ReserveToast(CT_UI("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen.",
+		"Shields Up not confirmed. If no room is open anymore, please check Tailscale."), 230.f);
 	if (!bOverview) { Reserve(ViewW * .5f - 46.f, ViewH * .5f - 46.f, 92.f, 92.f); }
 	else if (GetFlag(Frame, TEXT("mapMark"), false))
 	{
@@ -1716,7 +1791,7 @@ void AClawHUD::DrawCatTags()
 	{
 		const FClawCatView& Cat = Cats[Tag.Cat];
 		// The cardboard fort promises to hide name and health. Only the team stays visible.
-		const FString Health = Cat.bBoxed ? FString(TEXT("Karton")) : FString::FromInt(FMath::RoundToInt(Cat.Hp));
+		const FString Health = Cat.bBoxed ? FString(CT_UI("Karton", "Box")) : FString::FromInt(FMath::RoundToInt(Cat.Hp));
 		const int32 Delta = Cat.bBoxed ? 0 : FMath::RoundToInt(Cat.Change);
 		const TCHAR* const Sign = Delta > 0 ? TEXT("+") : TEXT("");
 		const FString Change = Delta != 0 ? FString::Printf(TEXT("%s%d"), Sign, Delta) : FString();
@@ -1817,7 +1892,7 @@ void AClawHUD::DrawBill()
 	Panel(X, Y, BillW, BillH, Bill.bDueNow ? Alarm : Gold);
 	BillMark(X + 36.f, Y + BillH * .5f, 62.f);
 
-	const FString Sum = FString::Printf(TEXT("%d LP"), Bill.Amount);
+	const FString Sum = CT_FMT("%d LP", "%d HP", Bill.Amount);
 	const float SumW = FMath::Min(TextWidth(Sum, 30.f) + 2.f, 110.f);
 	TeamMark(Debtor.Team, TextX + 11.f, Y + 22.f, 11.f, Legible(Tint), Cream);
 	Label(Debtor.Name, TextX + 30.f, Y + 6.f, 28.f, Cream, 0.f, TextW - 30.f - SumW - 12.f);
@@ -1882,7 +1957,7 @@ void AClawHUD::DrawArsenal()
 	Panel(X, Y, W, H, Gold);
 	Paw(X + 55.f, Y + 52.f, 24.f, Gold);
 	Label(TEXT("Arsenal"), X + 94.f, Y + 17.f, 62.f, Cream);
-	Label(FString::Printf(TEXT("Runde %d"),RoundNo), Right - 182.f, Y + 36.f, 29.f, Muted, 1.f);
+	Label(CT_FMT("Runde %d", "Round %d", RoundNo), Right - 182.f, Y + 36.f, 29.f, Muted, 1.f);
 	const FLinearColor Clock = TimeLeft <= 10.f ? Alarm : Gold;
 	Ring(Right - 134.f, Y + 52.f, 15.f, Clock, 3.f);
 	Stroke(Right - 134.f, Y + 43.f, Right - 134.f, Y + 52.f, Clock, 3.f);
@@ -1891,7 +1966,7 @@ void AClawHUD::DrawArsenal()
 	Fill(Slot, X + 24.f, Y + 89.f, W - 48.f, 2.f);
 	if (!Arsenal || !Arsenal->IsValidIndex(Choice) || !Groups || Groups->Num() != Rows)
 	{
-		Label(TEXT("Kein Arsenal verf\u00FCgbar"), ViewW * .5f, Y + H * .5f, 34.f, Muted, .5f);
+		Label(CT_UI("Kein Arsenal verf\u00FCgbar", "No arsenal available"), ViewW * .5f, Y + H * .5f, 34.f, Muted, .5f);
 		return;
 	}
 
@@ -1990,12 +2065,12 @@ void AClawHUD::DrawArsenal()
 		if (Packed && !Ready[Row])
 		{
 			Fill(Srgb(15,22,39), GridX, CY, StepX*Columns-8.f, CellH);
-			Label(TEXT("Noch keine Waffe bereit"),GridX+24.f,CY+34.f,26.f,Muted);
+			Label(CT_UI("Noch keine Waffe bereit", "No weapon ready yet"),GridX+24.f,CY+34.f,26.f,Muted);
 		}
 		if (bHere) { Fill(Slot, X+24.f, CY, 213.f, CellH); }
 		Fill(Tints[Row], X+24.f, CY + (bHere ? 0.f : 17.f), bHere ? 7.f : 4.f, bHere ? CellH : CellH-34.f);
 		Label((*Groups)[Row]->AsString(), X+46.f, CY+18.f, 31.f, Tints[Row], 0.f, 185.f);
-		Label(FString::Printf(TEXT("%d / %d bereit"),Ready[Row],Counts[Row]), X+46.f, CY+57.f, 22.f, Ready[Row] ? Cream : Muted);
+		Label(CT_FMT("%d / %d bereit", "%d / %d ready", Ready[Row], Counts[Row]), X+46.f, CY+57.f, 22.f, Ready[Row] ? Cream : Muted);
 	}
 	// The switch sits right above the grid, where the pointer leaves it upwards. See MENU_LIFT in Host.cjs.
 	constexpr float TabW = 128.f, TabH = 46.f;
@@ -2010,18 +2085,18 @@ void AClawHUD::DrawArsenal()
 			const float TX = TabX + TabW * k;
 			Fill(bOn ? DeepTeal : Slot, TX, TabY, TabW, TabH);
 			if (bOn) { Fill(Teal, TX, TabY + TabH - 4.f, TabW, 4.f); }
-			Label(FString::Printf(TEXT("%s %d"), k == 0 ? TEXT("Bereit") : TEXT("Alle"), k == 0 ? Total : Arsenal->Num()),
+			Label(FString::Printf(TEXT("%s %d"), k == 0 ? CT_UI("Bereit", "Ready") : CT_UI("Alle", "All"), k == 0 ? Total : Arsenal->Num()),
 				TX + TabW * .5f, TabY + 7.f, 26.f, bOn ? Cream : Muted, .5f, TabW - 12.f);
 		}
 		const float KeyW = FMath::Clamp(TextWidth(ArsenalFilterKey, 24.f) + 16.f, 30.f, 64.f), KeyX = TabX + TabW * 2.f + 10.f;
 		Fill(DeepTeal, KeyX, TabY + 8.f, KeyW, 30.f);
 		Label(ArsenalFilterKey, KeyX + KeyW * .5f, TabY + 9.f, 24.f, Gold, .5f, KeyW - 8.f);
 	}
-	else { Label(FString::Printf(TEXT("%d von %d bereit"),Total,Arsenal->Num()), X+355.f, Y+36.f, 30.f, Teal); }
+	else { Label(CT_FMT("%d von %d bereit", "%d of %d ready", Total, Arsenal->Num()), X+355.f, Y+36.f, 30.f, Teal); }
 	if (Arsenal->IsValidIndex(WeaponSlot))
 	{
 		const FObj Held = AsObject((*Arsenal)[WeaponSlot]);
-		Label(FString::Printf(TEXT("Ausger\u00FCstet   %s"),*GetStr(Held,TEXT("name"))),Card-36.f,Y+36.f,29.f,Cream,1.f,545.f);
+		Label(CT_FMT("Ausger\u00FCstet   %s", "Equipped   %s", *GetStr(Held,TEXT("name"))),Card-36.f,Y+36.f,29.f,Cream,1.f,545.f);
 	}
 
 	// Keep the virtual pointer in cell coordinates across local and remote resolutions.
@@ -2048,7 +2123,7 @@ void AClawHUD::DrawArsenal()
 	Fill(Srgb(18,28,51),Card,GridY,DetailsW,PitchY*Rows-8.f);
 	Fill(Accent,Card,GridY,DetailsW,4.f);
 	Label((*Groups)[SelectedRow]->AsString().ToUpper(),Inner,GridY+22.f,25.f,Accent,0.f,TextW-184.f);
-	if (Choice == WeaponSlot) { Label(TEXT("Ausger\u00FCstet"),Right-28.f,GridY+20.f,27.f,Teal,1.f,172.f); }
+	if (Choice == WeaponSlot) { Label(CT_UI("Ausger\u00FCstet", "Equipped"),Right-28.f,GridY+20.f,27.f,Teal,1.f,172.f); }
 	const float BadgeY = GridY+204.f;
 	Disc(Centre,BadgeY,128.f,Srgb(31,46,76));
 	Ring(Centre,BadgeY,132.f,Srgb(55,74,107),2.f);
@@ -2067,14 +2142,14 @@ void AClawHUD::DrawArsenal()
 	// With a reason right below it, this line only names the stock.
 	const FString Why = bUsable ? FString() : GetStr(Frame,TEXT("weaponWhy"));
 	FString State = StockText(Stock,bUsable || !Why.IsEmpty());
-	if (Why.IsEmpty() && Stock != 0 && !bUsable && RoundNo < Unlock) { State=FString::Printf(TEXT("Ab Runde %d"),Unlock); }
+	if (Why.IsEmpty() && Stock != 0 && !bUsable && RoundNo < Unlock) { State=CT_FMT("Ab Runde %d", "From round %d", Unlock); }
 	Label(State,Inner,GridY+438.f,30.f,bUsable ? Teal : Gold,0.f,TextW-188.f);
 	if (Fuse != 0) { Label(FuseText(Fuse),Right-28.f,GridY+438.f,28.f,Accent,1.f,180.f); }
 	else
 	{
 		const FString PickId = GetStr(Pick,TEXT("id"));
 		const int32 Rounds = Magazine(PickId);
-		if (Rounds > 0) { Label(FString::Printf(TEXT("%d Schuss"),Rounds),Right-28.f,GridY+438.f,28.f,Accent,1.f,180.f); }
+		if (Rounds > 0) { Label(CT_FMT("%d Schuss", "%d shots", Rounds),Right-28.f,GridY+438.f,28.f,Accent,1.f,180.f); }
 		else if (PickId == TEXT("pawSwipe")) { Label(PawText(),Right-28.f,GridY+439.f,26.f,Accent,1.f,250.f); }
 	}
 	Label(Why,Inner,GridY+476.f,25.f,Cream,0.f,TextW);
@@ -2088,7 +2163,7 @@ void AClawHUD::DrawArsenal()
 	if (!Hurt.IsEmpty())
 	{
 		Badge(EClawIcon::Bolt,StatX+17.f,Line+30.f,34.f);
-		Label(Hurt+TEXT(" LP"),StatX+42.f,Line+15.f,26.f,Gold,0.f,190.f);
+		Label(Hurt+CT_UI(" LP", " HP"),StatX+42.f,Line+15.f,26.f,Gold,0.f,190.f);
 		StatX += 245.f;
 	}
 	if (Radius > 0)
@@ -2108,10 +2183,10 @@ void AClawHUD::DrawHandoff(float X, float W)
 	const bool bHasTeam = Teams.IsValidIndex(ActiveTeam), bBot = bHasTeam && Teams[ActiveTeam].bBot;
 	const bool bMine = Room.State != FClawNet::Off && Room.bMine;
 	const FString TeamName = bHasTeam ? Teams[ActiveTeam].Name : FString();
-	FString Above = bTeamChanged ? FString::Printf(TEXT("\u00DCbergabe an %s"), *TeamName) : TeamName;
+	FString Above = bTeamChanged ? CT_FMT("\u00DCbergabe an %s", "Over to %s", *TeamName) : TeamName;
 	if (bMine) { Above = FString::Printf(TEXT("%s \u00B7 %s"), *TeamName, *Next.Name); }
 	else if (bBot) { Above += TEXT(" \u00B7 Bot"); }
-	const FString Shout = bMine ? FString(TEXT("Du bist dran!")) : FString::Printf(TEXT("%s ist dran!"), *Next.Name);
+	const FString Shout = bMine ? FString(CT_UI("Du bist dran!", "Your turn!")) : CT_FMT("%s ist dran!", "%s is up!", *Next.Name);
 	const FLinearColor Tint = Legible(TeamTint(ActiveTeam));
 
 	// The screen edge repeats the team colour for everyone who is not looking at the panel.
@@ -2137,7 +2212,7 @@ void AClawHUD::DrawRetreat()
 	const FLinearColor Edge = TimeLeft <= 2.f ? Alarm : Gold;
 	Panel(X, Y, FleeW, FleeH, Edge);
 	Badge(bFlight ? EClawIcon::Bolt : EClawIcon::Shield, X + 44.f, Y + 32.f, 52.f);
-	Label(bFlight ? TEXT("Kater-Ass im Flug") : TEXT("Ab in Deckung!"), X + 80.f, Y + 7.f, 44.f, Cream, 0.f, FleeW - 200.f);
+	Label(bFlight ? CT_UI("Kater-Ass im Flug", "Tomcat Ace flying") : CT_UI("Ab in Deckung!", "Take cover!"), X + 80.f, Y + 7.f, 44.f, Cream, 0.f, FleeW - 200.f);
 	Label(FString::Printf(TEXT("%d s"), FMath::CeilToInt(TimeLeft)), X + FleeW - 20.f, Y + 7.f, 44.f, Edge, 1.f, 96.f);
 	Fill(Slot, X + 20.f, BarY, FleeW - 40.f, 8.f);
 	Fill(Edge, X + 20.f, BarY, (FleeW - 40.f) * FMath::Clamp(TimeLeft / ClockSpan, 0.f, 1.f), 8.f);
@@ -2167,19 +2242,28 @@ void AClawHUD::DrawWinner()
 	if (Message.IsEmpty())
 	{
 		const int32 Rest = bWon ? Teams[Winner].Alive : Cats.Num(), Crew = bWon ? Teams[Winner].Size : 0;
-		Message = TEXT("Das Match ist vorbei.");
-		if (!bWon) { Message = Rest > 0 ? TEXT("Niemand konnte sich durchsetzen.") : TEXT("Keine Katze steht mehr. Das ruft nach Revanche."); }
-		else if (MissionNo > 0 && Winner != 0 && !MissionWhy.IsEmpty()) { Message = MissionWhy + TEXT(" Gleich noch einmal?"); }
-		else if (MissionNo > 0) { Message = Winner == 0 ? TEXT("Mission geschafft!") : TEXT("Mission gescheitert. Gleich noch einmal?"); }
+		Message = CT_UI("Das Match ist vorbei.", "The match is over.");
+		if (!bWon)
+		{
+			Message = Rest > 0 ? CT_UI("Niemand konnte sich durchsetzen.", "Nobody came out on top.")
+				: CT_UI("Keine Katze steht mehr. Das ruft nach Revanche.", "No cat left standing. That calls for a rematch.");
+		}
+		else if (MissionNo > 0 && Winner != 0 && !MissionWhy.IsEmpty()) { Message = MissionWhy + CT_UI(" Gleich noch einmal?", " Try again?"); }
+		else if (MissionNo > 0)
+		{
+			Message = Winner == 0 ? CT_UI("Mission geschafft!", "Mission complete!")
+				: CT_UI("Mission gescheitert. Gleich noch einmal?", "Mission failed. Try again?");
+		}
 		else if (Room.State != FClawNet::Off && Teams.IsValidIndex(Room.Seat))
 		{
-			Message = Room.Seat == Winner ? TEXT("Dein Team hat gewonnen!") : TEXT("Diesmal war ein anderes Team besser.");
+			Message = Room.Seat == Winner ? CT_UI("Dein Team hat gewonnen!", "Your team won!")
+				: CT_UI("Diesmal war ein anderes Team besser.", "Another team was better this time.");
 		}
-		else if (Crew > 1 && Rest == Crew) { Message = TEXT("Makellos! Keine einzige Katze verloren."); }
+		else if (Crew > 1 && Rest == Crew) { Message = CT_UI("Makellos! Keine einzige Katze verloren.", "Flawless! Not a single cat lost."); }
 		else if (Crew > 1 && Rest == 1)
 		{
 			const FClawCatView* Lone = Cats.FindByPredicate([this](const FClawCatView& Cat) { return Cat.Team == Winner; });
-			if (Lone) { Message = FString::Printf(TEXT("Nur %s hat durchgehalten."), *Lone->Name); }
+			if (Lone) { Message = CT_FMT("Nur %s hat durchgehalten.", "Only %s made it through.", *Lone->Name); }
 		}
 	}
 	if (MissionNo <= 0 && Frame.IsValid())
@@ -2279,7 +2363,7 @@ void AClawHUD::DrawWinner()
 	{
 		const FString& TeamName = Teams[Winner].Name;
 		// Team names can be plural ("Verandapfoten"), so no verb has to agree with them.
-		const FString Verb(TEXT("\u00B7 Sieg!"));
+		const FString Verb(CT_UI("\u00B7 Sieg!", "\u00B7 Victory!"));
 		const float TitleX = L + 56.f, TitleW = InW - 56.f;
 		TeamMark(Winner, L + 22.f, Y + 45.f, 21.f, Tint, Cream);
 		float TitleSize = TitleMax;
@@ -2291,7 +2375,7 @@ void AClawHUD::DrawWinner()
 		Label(TeamName, TitleX, TitleY, TitleSize, Tint, 0.f, NameMax);
 		Label(Verb, TitleX + NameW + 16.f, TitleY, TitleSize, Cream);
 	}
-	else { Label(TEXT("Unentschieden!"), L, Y + 12.f, TitleMax, Tint, 0.f, InW); }
+	else { Label(CT_UI("Unentschieden!", "Draw!"), L, Y + 12.f, TitleMax, Tint, 0.f, InW); }
 	Fill(Slot, L, Y + 80.f, InW, 3.f);
 	Fill(Tint, L, Y + 80.f, 132.f, 3.f);
 
@@ -2335,7 +2419,7 @@ void AClawHUD::DrawWinner()
 		Label(Hero.Name, HeroX, TileY + (bLife ? 46.f - NameSize : 17.f + (NameMost - NameSize) * .5f), NameSize, Cream, 0.f, HeroW);
 		if (bLife)
 		{
-			Label(FString::Printf(TEXT("%d LP"), FMath::Max(1, FMath::RoundToInt(Hero.Hp))), HeroX, TileY + 48.f, 22.f, Gold, 0.f, HeroW);
+			Label(CT_FMT("%d LP", "%d HP", FMath::Max(1, FMath::RoundToInt(Hero.Hp))), HeroX, TileY + 48.f, 22.f, Gold, 0.f, HeroW);
 		}
 		if (bTrail)
 		{
@@ -2350,12 +2434,12 @@ void AClawHUD::DrawWinner()
 	TArray<FStat, TInlineAllocator<3>> Stats;
 	const int32 Living = bWon ? Teams[Winner].Alive : Cats.Num();
 	if (bClock) { Stats.Add(FStat{EClawIcon::Flag, MissionStatus, FString()}); }
-	else { Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? TEXT("Katze \u00FCbrig") : TEXT("Katzen \u00FCbrig"))}); }
-	if (bWon && !bClock) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(TEXT("LP"))}); }
+	else { Stats.Add(FStat{EClawIcon::Cat, FString::FromInt(Living), FString(Living == 1 ? CT_UI("Katze \u00FCbrig", "cat left") : CT_UI("Katzen \u00FCbrig", "cats left"))}); }
+	if (bWon && !bClock) { Stats.Add(FStat{EClawIcon::Heart, FString::FromInt(FMath::RoundToInt(Teams[Winner].Hp)), FString(CT_UI("LP", "HP"))}); }
 	const FObj* TurnPtr = nullptr;
 	const int32 EndRound = Frame->TryGetObjectField(TEXT("turn"), TurnPtr) && TurnPtr
 		? FMath::RoundToInt(GetNum(*TurnPtr, TEXT("round"))) : 0;
-	if (EndRound > 0 && !bClock) { Stats.Add(FStat{EClawIcon::Clock, FString::Printf(TEXT("%d."), EndRound), FString(TEXT("Runde"))}); }
+	if (EndRound > 0 && !bClock) { Stats.Add(FStat{EClawIcon::Clock, CT_FMT("%d.", "%d", EndRound), FString(EndRound == 1 ? CT_UI("Runde", "round") : CT_UI("Runde", "rounds"))}); }
 
 	const float CellW = (InW - Gap * (Stats.Num() - 1)) / Stats.Num(), CellY = Y + CellTop;
 	for (int32 i = 0; i < Stats.Num(); ++i)
@@ -2373,8 +2457,8 @@ void AClawHUD::DrawWinner()
     if (MissionNo > 0 && Room.State == FClawNet::Off)
     {
         const bool bStoryWin = Winner == 0;
-        const TCHAR* Action = bStoryWin ? (MissionNo == FClawMission::Count ? TEXT("Kapitelübersicht") : TEXT("Nächste Mission")) :
-            bWon ? TEXT("Noch mal") : TEXT("Wiederholen");
+        const TCHAR* Action = bStoryWin ? (MissionNo == FClawMission::Count ? CT_UI("Kapitelübersicht", "Chapter Overview") : CT_UI("Nächste Mission", "Next Mission")) :
+            bWon ? CT_UI("Noch mal", "Try Again") : CT_UI("Wiederholen", "Retry");
         const float NextX = X + W - 374.f, NextY = Y - 78.f;
         Fill(Gold, NextX, NextY, 374.f, 64.f);
         Badge(EClawIcon::Play, NextX + 34.f, NextY + 32.f, 42.f);
@@ -2417,7 +2501,7 @@ void AClawHUD::DrawSetup()
 	}();
 	const FString Edition = LocalRelease.IsEmpty() ? Version : (Version.IsEmpty() ? LocalRelease : Version + TEXT("  ·  ") + LocalRelease);
 	Label(Edition, BrandEnd + 34.f, Base + 29.f, 26.f, Cream, 0.f, X + 588.f - BrandEnd - 34.f);
-	Label(TEXT("Spiel erstellen"), BrandX - 2.f, Base + 58.f, 72.f, Cream, 0.f, ColW - 140.f);
+	Label(CT_UI("Spiel erstellen", "Create Game"), BrandX - 2.f, Base + 58.f, 72.f, Cream, 0.f, ColW - 140.f);
 
 	bShieldInSetup = bShieldWarning;
 	// Give solo play one unambiguous entry without overwriting the free match underneath. It stays beside a warning.
@@ -2425,8 +2509,8 @@ void AClawHUD::DrawSetup()
 	Plate(Srgb(126, 74, 26), SoloX, Base + 24.f, 318.f, 92.f);
 	Plate(Gold, SoloX, Base + 22.f, 318.f, 88.f);
 	Badge(EClawIcon::Play, SoloX + 40.f, Base + 66.f, 54.f);
-	Label(ResumePage > 0 ? TEXT("Fortsetzen") : TEXT("Erste Partie"), SoloX + 75.f, Base + 30.f, 34.f, Solid, 0.f, 228.f);
-	Label(ResumePage > 0 ? FString::Printf(TEXT("Mission %d · P"), ResumePage) : FString(TEXT("Solo · 2 gegen 2 · P")), SoloX + 75.f, Base + 70.f, 23.f, Solid, 0.f, 228.f);
+	Label(ResumePage > 0 ? CT_UI("Fortsetzen", "Continue") : CT_UI("Erste Partie", "First Match"), SoloX + 75.f, Base + 30.f, 34.f, Solid, 0.f, 228.f);
+	Label(ResumePage > 0 ? FString::Printf(TEXT("Mission %d · P"), ResumePage) : FString(CT_UI("Solo · 2 gegen 2 · P", "Solo · 2 vs 2 · P")), SoloX + 75.f, Base + 70.f, 23.f, Solid, 0.f, 228.f);
 	Button(EKeys::P, SoloX, Base + 22.f, 318.f, 90.f);
 	if (Problem.IsEmpty() && !bShieldInSetup)
 	{
@@ -2438,16 +2522,16 @@ void AClawHUD::DrawSetup()
 			Label(Words, L + 66.f, Base + 54.f, 27.f, Cream, 0.f, Size - 82.f);
 			Button(Key, L, Base + 38.f, Size, 64.f);
 		};
-		Shortcut(EKeys::F3, EClawIcon::Book, TEXT("Kampagne"), X + 946.f, 215.f);
-		if (bMusicAvailable) Shortcut(EKeys::M, EClawIcon::Music, bMusicOn ? TEXT("Musik an") : TEXT("Musik aus"), X + 1392.f, 184.f);
-		Shortcut(EKeys::End, EClawIcon::Exit, TEXT("Beenden"), X + 1590.f, 186.f);
+		Shortcut(EKeys::F3, EClawIcon::Book, CT_UI("Kampagne", "Campaign"), X + 946.f, 215.f);
+		if (bMusicAvailable) Shortcut(EKeys::M, EClawIcon::Music, bMusicOn ? CT_UI("Musik an", "Music on") : CT_UI("Musik aus", "Music off"), X + 1392.f, 184.f);
+		Shortcut(EKeys::End, EClawIcon::Exit, CT_UI("Beenden", "Quit"), X + 1590.f, 186.f);
 		// A preset only. Confirmation and room creation remain separate actions.
-		Shortcut(EKeys::L, EClawIcon::Rules, TEXT("Lokalrunde"), X + 1174.f, 204.f);
+		Shortcut(EKeys::L, EClawIcon::Rules, CT_UI("Lokalrunde", "Pub Round"), X + 1174.f, 204.f);
 	}
 	else
 	{
 		const float AlertL = X + 946.f, AlertBox = RX + ColW - AlertL, AlertX = AlertL + 92.f, AlertW = AlertBox - 116.f;
-		FString LineA = bShieldInSetup ? FString(TEXT("Shields Up nicht best\u00E4tigt. Bitte Tailscale pr\u00FCfen.")) : Problem;
+		FString LineA = bShieldInSetup ? FString(CT_UI("Shields Up nicht best\u00E4tigt. Bitte Tailscale pr\u00FCfen.", "Shields Up not confirmed. Please check Tailscale.")) : Problem;
 		int32 Space = INDEX_NONE;
 		while (!bShieldInSetup && TextWidth(LineA, 26.f) > AlertW && LineA.FindLastChar(TEXT(' '), Space) && Space > 0)
 		{
@@ -2461,13 +2545,13 @@ void AClawHUD::DrawSetup()
 		Label(LineB, AlertX, LineY + 32.f, 26.f, Cream, 0.f, AlertW);
 	}
 
-	static const TCHAR* const RowNames[] = {TEXT("Karte"), TEXT("Regelwerk"), TEXT("Die Zeche"), TEXT("Teams"), TEXT("Katzen pro Team"),
-		TEXT("Bots"), TEXT("Bot-St\u00E4rke"), TEXT("Kisten pro Runde")};
+	const TCHAR* const RowNames[] = {CT_UI("Karte", "Map"), CT_UI("Regelwerk", "Rule Set"), CT_UI("Die Zeche", "The Tab"), TEXT("Teams"), CT_UI("Katzen pro Team", "Cats per Team"),
+		TEXT("Bots"), CT_UI("Bot-St\u00E4rke", "Bot Skill"), CT_UI("Kisten pro Runde", "Crates per Round")};
 	static const EClawIcon RowIcons[] = {EClawIcon::Map, EClawIcon::Rules, EClawIcon::Tag, EClawIcon::Teams, EClawIcon::Cat,
 		EClawIcon::Bot, EClawIcon::Skill, EClawIcon::Crate};
 	static_assert(static_cast<int32>(UE_ARRAY_COUNT(RowNames)) == static_cast<int32>(FClawSetup::Start)
 		&& static_cast<int32>(UE_ARRAY_COUNT(RowIcons)) == static_cast<int32>(FClawSetup::Start), "Every setup row needs a name and an icon");
-	static const TCHAR* const GroupNames[] = {TEXT("Schauplatz"), TEXT("Besetzung"), TEXT("Nachschub")};
+	const TCHAR* const GroupNames[] = {CT_UI("Schauplatz", "Location"), CT_UI("Besetzung", "Roster"), CT_UI("Nachschub", "Supplies")};
 	const int32 RowNum = FClawSetup::Start;
 	constexpr float ListH = 642.f, RowH = 64.f, GroupH = 35.f;
 	const float RowL = X + 14.f, RowW = ColW - 28.f;
@@ -2518,7 +2602,7 @@ void AClawHUD::DrawSetup()
 			}
 		}
 		else { Badge(EClawIcon::Lock, ValueL + 26.f, MidY, 32.f, .7f); }
-		const TCHAR* const Idle = i == FClawSetup::Bill ? TEXT("Nur in der Hafenkneipe") : TEXT("Ohne Bots");
+		const TCHAR* const Idle = i == FClawSetup::Bill ? CT_UI("Nur in der Hafenkneipe", "Harbor Pub only") : CT_UI("Ohne Bots", "No bots");
 		Label(bLive ? Setup.Text(i) : FString(Idle), ValueX, MidY - (bPick ? 22.f : 17.f), 34.f,
 			!bLive ? Muted : bPick ? Gold : Cream, .5f, ValueR - ValueL - 92.f);
 		RowY += RowH;
@@ -2534,8 +2618,9 @@ void AClawHUD::DrawSetup()
 	{
 		// The locked row cannot be selected, so the row that unlocks it explains the lock.
 		Label(Setup.Hint(), X + 96.f, HintMid - 32.f, 28.f, Cream, 0.f, ColW - 120.f);
-		Label(Setup.Value[FClawSetup::Bill] > 0 ? TEXT("„Die Zeche“ bleibt vorgemerkt, gilt aber nur auf der Karte Hafenkneipe.")
-			: TEXT("„Die Zeche“ lässt sich nur auf der Karte Hafenkneipe einschalten."),
+		Label(Setup.Value[FClawSetup::Bill] > 0 ? CT_UI("„Die Zeche“ bleibt vorgemerkt, gilt aber nur auf der Karte Hafenkneipe.",
+				"“The Tab” stays selected but only applies on the Harbor Pub map.")
+			: CT_UI("„Die Zeche“ lässt sich nur auf der Karte Hafenkneipe einschalten.", "“The Tab” can only be turned on for the Harbor Pub map."),
 			X + 96.f, HintMid + 4.f, 23.f, Muted, 0.f, ColW - 120.f);
 	}
 	else { Label(Setup.Hint(), X + 96.f, HintMid - 14.f, 28.f, Cream, 0.f, ColW - 120.f); }
@@ -2552,7 +2637,7 @@ void AClawHUD::DrawSetup()
 	}
 	else { Panel(X, GoY, GoW, GoH, Gold); }
 	Badge(EClawIcon::Play, X + 66.f, GoMid, 72.f);
-	Label(TEXT("Freies Spiel"), X + GoW * .5f - (bGo ? 14.f : 0.f), GoMid - 28.f, 56.f, bGo ? Solid : Gold, .5f, GoW - 316.f);
+	Label(CT_UI("Freies Spiel", "Free Play"), X + GoW * .5f - (bGo ? 14.f : 0.f), GoMid - 28.f, 56.f, bGo ? Solid : Gold, .5f, GoW - 316.f);
 	if (bGo)
 	{
 		Fill(Solid, X + GoW - 138.f, GoMid - 21.f, 114.f, 42.f);
@@ -2562,7 +2647,7 @@ void AClawHUD::DrawSetup()
 	const float SpeedX = X + ColW - SpeedW;
 	Fill(Srgb(17, 34, 58), SpeedX, GoY, SpeedW, GoH);
 	Fill(Gold, SpeedX, GoY, SpeedW, 4.f);
-	Label(TEXT("Mausempfindlichkeit"), SpeedX + 16.f, GoY + 15.f, 23.f, Muted, 0.f, SpeedW - 32.f);
+	Label(CT_UI("Maus · English", "Mouse · Deutsch"), SpeedX + 16.f, GoY + 15.f, 23.f, Muted, 0.f, SpeedW - 32.f);
 	Badge(EClawIcon::Mouse, SpeedX + 40.f, GoY + 70.f, 50.f);
 	Label(SpeedText(MouseSpeed), SpeedX + 74.f, GoY + 51.f, 38.f, Cream, 0.f, 88.f);
 	Fill(Gold, SpeedX + SpeedW - 52.f, GoY + 53.f, 36.f, 34.f);
@@ -2574,8 +2659,8 @@ void AClawHUD::DrawSetup()
 	const float InL = RX + 32.f, InW = ColW - 64.f, KickX = RX + 98.f;
 	const FString MapName = Setup.Text(FClawSetup::Map);
 	const FString Kicker = MapNo > 0
-		? FString::Printf(TEXT("Karte %d von %d"), MapNo, Setup.Highest(FClawSetup::Map))
-		: FString(TEXT("Karte wird ausgelost"));
+		? CT_FMT("Karte %d von %d", "Map %d of %d", MapNo, Setup.Highest(FClawSetup::Map))
+		: FString(CT_UI("Karte wird ausgelost", "Map drawn at random"));
 	FString NameTop, NameLow;
 	if (!MapName.Split(TEXT(" "), &NameTop, &NameLow)) { NameLow = MapName; }
 	const float NameW = FMath::Max(TextWidth(NameLow, 56.f), NameTop.IsEmpty() ? 0.f : TextWidth(NameTop, 56.f));
@@ -2630,11 +2715,12 @@ void AClawHUD::DrawSetup()
 		Label(Caption, FactX + 60.f, FactMid - 25.f, 20.f, Muted, 0.f, FactW);
 		Label(Words, FactX + 60.f, FactMid - 4.f, 28.f, Cream, 0.f, FactW);
 	};
-	Fact(EClawIcon::Rules, TEXT("Regelwerk"), Setup.Text(FClawSetup::Rules), RX + 22.f, 222.f);
+	Fact(EClawIcon::Rules, CT_UI("Regelwerk", "Rule Set"), Setup.Text(FClawSetup::Rules), RX + 22.f, 222.f);
 	Fill(Slot, RX + 312.f, FactMid - 20.f, 2.f, 40.f);
 	const bool bTideScored = Setup.ScoresTide();
 	Plate(bTideScored ? DeepTeal : Slot, RX + 318.f, FactMid - 26.f, 250.f, 52.f);
-	Fact(EClawIcon::FlagEnd, TEXT("T · Letzte Flut"), bTideScored ? TEXT("Katzen, LP") : Setup.IsTideOpen() ? TEXT("Je nach Karte") : TEXT("Remis"), RX + 322.f, 180.f);
+	Fact(EClawIcon::FlagEnd, CT_UI("T · Letzte Flut", "T · Final Flood"), bTideScored ? CT_UI("Katzen, LP", "Cats, HP")
+		: Setup.IsTideOpen() ? CT_UI("Je nach Karte", "Map decides") : CT_UI("Remis", "Draw"), RX + 322.f, 180.f);
 	Button(EKeys::T, RX + 318.f, FactMid - 26.f, 250.f, 52.f);
 	// The short match is always one key or click away, wherever it stands in the list of rule sets.
 	const bool bQuick = Setup.IsQuick();
@@ -2644,9 +2730,9 @@ void AClawHUD::DrawSetup()
 	Fill(bQuick ? Gold : Teal, QuickX + 12.f, FactMid - 15.f, 32.f, 30.f);
 	Label(TEXT("R"), QuickX + 28.f, FactMid - 13.f, 26.f, Solid, .5f);
 	// The second line names what the click does, the arrow marks a switch and not a fact like the two on the left.
-	Label(TEXT("Schnelle Runde"), QuickX + 56.f, FactMid - 23.f, 26.f, bQuick ? Gold : Cream, 0.f, QuickW - 90.f);
-	Label(bQuick ? FString(TEXT("Aktiv · zurück mit R"))
-		: FString::Printf(TEXT("Wählen · %d s · %d LP"), ClawSetupData::QuickSeconds, ClawSetupData::QuickHp),
+	Label(CT_UI("Schnelle Runde", "Quick Round"), QuickX + 56.f, FactMid - 23.f, 26.f, bQuick ? Gold : Cream, 0.f, QuickW - 90.f);
+	Label(bQuick ? FString(CT_UI("Aktiv · zurück mit R", "Active · R to undo"))
+		: CT_FMT("Wählen · %d s · %d LP", "Select · %d s · %d HP", ClawSetupData::QuickSeconds, ClawSetupData::QuickHp),
 		QuickX + 56.f, FactMid + 2.f, 21.f, Cream, 0.f, QuickW - 90.f);
 	const float TipX = QuickX + (bQuick ? QuickW - 28.f : QuickW - 16.f), TailX = QuickX + (bQuick ? QuickW - 18.f : QuickW - 26.f);
 	Stroke(TailX, FactMid - 10.f, TipX, FactMid, bQuick ? Gold : Teal, 4.f);
@@ -2654,7 +2740,10 @@ void AClawHUD::DrawSetup()
 	Button(EKeys::R, QuickX, QuickY, QuickW, QuickH);
 
 	static const FLinearColor SeatTint[] = {Srgb(237, 69, 64), Srgb(64, 133, 242), Srgb(77, 204, 107), Srgb(250, 204, 64)};
+	// Both languages stay at hand, because the running match may still carry the house names of the other one.
 	static const TCHAR* const SeatNames[] = {TEXT("Rot"), TEXT("Blau"), TEXT("Gr\u00FCn"), TEXT("Gelb")};
+	static const TCHAR* const SeatEnglish[] = {TEXT("Red"), TEXT("Blue"), TEXT("Green"), TEXT("Yellow")};
+	static_assert(UE_ARRAY_COUNT(SeatEnglish) == UE_ARRAY_COUNT(SeatNames), "Every seat needs an English name");
 	const int32 Seated = Setup.Value[FClawSetup::Players];
 	const int32 Robots = FMath::Min(Setup.Value[FClawSetup::Bots], Seated);
 	const int32 Humans = Seated - Robots;
@@ -2663,7 +2752,7 @@ void AClawHUD::DrawSetup()
 	const float RosterY = Top + MapPanelH + 14.f, HeadMid = RosterY + 32.f;
 	Panel(RX, RosterY, ColW, RosterH, Gold);
 	Badge(EClawIcon::Teams, RX + 40.f, HeadMid, 44.f);
-	Label(TEXT("Aufstellung"), RX + 72.f, HeadMid - 16.f, 32.f, Cream, 0.f, 220.f);
+	Label(CT_UI("Aufstellung", "Lineup"), RX + 72.f, HeadMid - 16.f, 32.f, Cream, 0.f, 220.f);
 	float TallyR = RX + ColW - 24.f;
 	auto Tally = [&](EClawIcon Icon, const FString& Words)
 	{
@@ -2673,9 +2762,9 @@ void AClawHUD::DrawSetup()
 		Badge(Icon, TallyR, HeadMid, 34.f);
 		TallyR -= 41.f;
 	};
-	Tally(EClawIcon::Cat, FString::Printf(TEXT("%d Katzen"), Seated * PerTeam));
-	if (Robots > 0) { Tally(EClawIcon::Bot, Robots == 1 ? FString(TEXT("1 Bot")) : FString::Printf(TEXT("%d Bots"), Robots)); }
-	if (Humans > 0) { Tally(EClawIcon::People, Humans == 1 ? FString(TEXT("1 Mensch")) : FString::Printf(TEXT("%d Menschen"), Humans)); }
+	Tally(EClawIcon::Cat, CT_FMT("%d Katzen", "%d cats", Seated * PerTeam));
+	if (Robots > 0) { Tally(EClawIcon::Bot, Robots == 1 ? FString(CT_UI("1 Bot", "1 bot")) : CT_FMT("%d Bots", "%d bots", Robots)); }
+	if (Humans > 0) { Tally(EClawIcon::People, Humans == 1 ? FString(CT_UI("1 Mensch", "1 human")) : CT_FMT("%d Menschen", "%d humans", Humans)); }
 
 	const TArray<FVal>* Known = GetList(Frame, TEXT("teams"));
 	const TArray<FVal>* Seen = SetupRoster.Num() < Seated ? GetList(Frame, TEXT("cats")) : nullptr;
@@ -2687,7 +2776,7 @@ void AClawHUD::DrawSetup()
 	for (int32 i = 0; i < Seated; ++i)
 	{
 		const bool bBot = i >= Humans;
-		FString SeatName(SeatNames[i]);
+		FString SeatName(ClawUi::English() ? SeatEnglish[i] : SeatNames[i]);
 		FLinearColor SeatColor = SeatTint[i];
 		int32 Look[4] = {};
 		bool bLook = false;
@@ -2704,7 +2793,7 @@ void AClawHUD::DrawSetup()
 			const FString Given = GetStr(Team, TEXT("name"));
 			if (!Given.IsEmpty())
 			{
-				bHouse = bHouse && Given == SeatName;
+				bHouse = bHouse && (Given == SeatNames[i] || Given == SeatEnglish[i]);
 				SeatName = Given;
 			}
 			if (Team.IsValid() && Team->HasField(TEXT("color"))) { SeatColor = Legible(ReadColor(Team)); }
@@ -2744,7 +2833,7 @@ void AClawHUD::DrawSetup()
 		const FString CountText = FString::FromInt(PerTeam);
 		const float CountX = TextR - TextWidth(CountText, 28.f) - 24.f, RoleX = TextL + 42.f;
 		Badge(bBot ? EClawIcon::Bot : EClawIcon::People, TextL + 17.f, SeatMid + 21.f, 34.f);
-		Label(bBot ? FString::Printf(TEXT("Bot \u00B7 %s"), *Setup.Text(FClawSetup::Skill)) : FString(TEXT("Mensch")),
+		Label(bBot ? FString::Printf(TEXT("Bot \u00B7 %s"), *Setup.Text(FClawSetup::Skill)) : FString(CT_UI("Mensch", "Human")),
 			RoleX, SeatMid + 9.f, 24.f, bBot ? Teal : Cream, 0.f, CountX - 25.f - RoleX);
 		Badge(EClawIcon::Cat, CountX, SeatMid + 21.f, 34.f);
 		Label(CountText, TextR, SeatMid + 7.f, 28.f, Cream, 1.f);
@@ -2759,7 +2848,7 @@ void AClawHUD::DrawSetup()
 	Fill(Teal, UpdateX, HintY, UpdateW, 4.f);
 	Badge(EClawIcon::Restart, UpdateX + 38.f, HintY + 40.f, 50.f);
 	Label(TEXT("Updates"), UpdateX + 72.f, HintY + 10.f, 32.f, Cream, 0.f, UpdateW - 136.f);
-	Label(bUpdaterOpen ? TEXT("Offen · Alt+Tab") : TEXT("Neue Version suchen"), UpdateX + 72.f, HintY + 46.f, 21.f,
+	Label(bUpdaterOpen ? CT_UI("Offen · Alt+Tab", "Open · Alt+Tab") : CT_UI("Neue Version suchen", "Check for updates"), UpdateX + 72.f, HintY + 46.f, 21.f,
 		bUpdaterOpen ? Teal : Muted, 0.f, UpdateW - 84.f);
 	Fill(Teal, UpdateX + UpdateW - 52.f, HintY + 10.f, 36.f, 32.f);
 	Label(TEXT("U"), UpdateX + UpdateW - 34.f, HintY + 13.f, 26.f, Solid, .5f);
@@ -2772,25 +2861,28 @@ void AClawHUD::DrawGuide()
 {
 	using namespace ClawHudUtil;
 	struct FHint { const TCHAR* Key; const TCHAR* Action; };
-	static const FHint Play[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Maus links halten"), TEXT("Feuern")}, {TEXT("Q"), TEXT("Zielen")},
-		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("Esc / M3"), TEXT("Pause")}, {TEXT("F2 / Ende"), TEXT("Men\u00FC")}};
+	const FHint Play[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")}, {TEXT("Q"), CT_UI("Zielen", "Aim")},
+		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("Esc / M3"), TEXT("Pause")}, {CT_UI("F2 / Ende", "F2 / End"), CT_UI("Men\u00FC", "Menu")}};
 	// The last hint only counts where the switch exists, see MenuCount.
-	const FHint Menu[] = {{TEXT("Hoch / Runter"), TEXT("Gruppe")}, {TEXT("Links / Rechts"), TEXT("Waffe")}, {TEXT("Mausrad"), TEXT("Bl\u00E4ttern")},
-		{TEXT("Enter / Klick"), TEXT("Ausr\u00FCsten")}, {TEXT("Tab"), TEXT("Schlie\u00DFen")}, {*ArsenalFilterKey, TEXT("Bereit / Alle")}};
+	const FHint Menu[] = {{CT_UI("Hoch / Runter", "Up / Down"), CT_UI("Gruppe", "Group")}, {CT_UI("Links / Rechts", "Left / Right"), CT_UI("Waffe", "Weapon")}, {CT_UI("Mausrad", "Mouse wheel"), CT_UI("Bl\u00E4ttern", "Browse")},
+		{CT_UI("Enter / Klick", "Enter / Click"), CT_UI("Ausr\u00FCsten", "Equip")}, {TEXT("Tab"), CT_UI("Schlie\u00DFen", "Close")}, {*ArsenalFilterKey, CT_UI("Bereit / Alle", "Ready / All")}};
 	const SIZE_T MenuCount = UE_ARRAY_COUNT(Menu) - (bArsenalFilter ? 0u : 1u);
-	const FHint Finish[] = {{TEXT("F2"), TEXT("Neues Match")}, {TEXT("F3"), TEXT("Kampagne")}, {TEXT("F5"), MissionNo > 0 ? (Winner == 0 ? (MissionNo == FClawMission::Count ? TEXT("Kapitel") : TEXT("Weiter")) : TEXT("Wiederholen")) : TEXT("Revanche")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("Ende"), TEXT("Men\u00FC")}};
-	const FHint Config[] = {{TEXT("Pfeiltasten"), TEXT("W\u00E4hlen und \u00E4ndern")},
-		{TEXT("Enter"), Setup.Row == FClawSetup::Start ? TEXT("Match starten") : TEXT("Zum Start")},
-		{TEXT("Esc"), Setup.bFresh ? TEXT("Geladenes Match spielen") : TEXT("Zur\u00FCck zum Match")}, {TEXT("F3"), TEXT("Kampagne")}, {TEXT("F1"), TEXT("Team anpassen")}, {TEXT("O"), TEXT("Maus")}, {TEXT("F7"), TEXT("Online hosten")},
-		{TEXT("F8"), TEXT("Online beitreten")}, {TEXT("Ende"), TEXT("Spiel beenden")}};
-	static const FHint NetPlay[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Maus links halten"), TEXT("Feuern")}, {TEXT("Q"), TEXT("Zielen")},
-		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("F10"), TEXT("Verlassen")}};
-	static const FHint NetWatch[] = {{TEXT("O"), TEXT("Maus, Ton und Kamera")}, {TEXT("F10"), TEXT("Raum verlassen")}};
+	const FHint Finish[] = {{TEXT("F2"), CT_UI("Neues Match", "New match")}, {TEXT("F3"), CT_UI("Kampagne", "Campaign")},
+		{TEXT("F5"), MissionNo > 0 ? (Winner == 0 ? (MissionNo == FClawMission::Count ? CT_UI("Kapitel", "Chapters") : CT_UI("Weiter", "Continue")) : CT_UI("Wiederholen", "Retry")) : CT_UI("Revanche", "Rematch")},
+		{TEXT("Esc"), TEXT("Pause")}, {CT_UI("Ende", "End"), CT_UI("Men\u00FC", "Menu")}};
+	const FHint Config[] = {{CT_UI("Pfeiltasten", "Arrow keys"), CT_UI("W\u00E4hlen und \u00E4ndern", "Select and change")},
+		{TEXT("Enter"), Setup.Row == FClawSetup::Start ? CT_UI("Match starten", "Start match") : CT_UI("Zum Start", "Go to start")},
+		{TEXT("Esc"), Setup.bFresh ? CT_UI("Geladenes Match spielen", "Play loaded match") : CT_UI("Zur\u00FCck zum Match", "Back to match")}, {TEXT("F3"), CT_UI("Kampagne", "Campaign")},
+		{TEXT("F1"), CT_UI("Team anpassen", "Customize team")}, {TEXT("O"), CT_UI("Optionen", "Settings")}, {TEXT("F7"), CT_UI("Online hosten", "Host online")},
+		{TEXT("F8"), CT_UI("Online beitreten", "Join online")}, {CT_UI("Ende", "End"), CT_UI("Spiel beenden", "Quit game")}};
+	const FHint NetPlay[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")}, {TEXT("Q"), CT_UI("Zielen", "Aim")},
+		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("F10"), CT_UI("Verlassen", "Leave")}};
+	const FHint NetWatch[] = {{TEXT("O"), CT_UI("Einstellungen", "Settings")}, {TEXT("F10"), CT_UI("Raum verlassen", "Leave room")}};
 	// After the attack only these keys still matter. Piloted weapons have rows of their own below.
-	static const FHint Flee[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, {TEXT("R\u00FCcktaste"), TEXT("Zug beenden")},
-		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Esc / M3"), TEXT("Pause")}};
-	static const FHint NetFlee[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, {TEXT("R\u00FCcktaste"), TEXT("Zug beenden")},
-		{TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("F10"), TEXT("Verlassen")}};
+	const FHint Flee[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Zug beenden", "End turn")},
+		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Esc / M3"), TEXT("Pause")}};
+	const FHint NetFlee[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Zug beenden", "End turn")},
+		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("F10"), CT_UI("Verlassen", "Leave")}};
 	static_assert(UE_ARRAY_COUNT(Flee) == UE_ARRAY_COUNT(NetFlee), "Both rows share one count");
 	const bool bNet = Room.State != FClawNet::Off, bWatch = bNet && (bOver || !Room.bMine);
 	// The plane takes every key. The vacuum drives by itself and can be set off until it is gone, see _back in Match.cjs.
@@ -2810,33 +2902,34 @@ void AClawHUD::DrawGuide()
 	const bool bSettle = !bWatch && !bSetup && !bOver && !bArsenal && !bVac && Phase == TEXT("settle");
 	const bool bSight = !AimPress.IsEmpty(), bLoad = bSight && bCharging;
 	const bool bHold = AimPress == TEXT("hold"), bMark = AimPress == TEXT("mark");
-	const FHint Leave = bNet ? FHint{TEXT("F10"), TEXT("Verlassen")} : FHint{TEXT("Esc / M3"), TEXT("Pause")};
-	const FHint Walk[] = {{TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, {TEXT("Maus links halten"), TEXT("Feuern")},
-		{TEXT("Q"), TEXT("Zielen")}, {TEXT("E"), TEXT("\u00DCbersicht")}, {TEXT("Tab"), TEXT("Arsenal")}, Leave};
-	const FHint Sight[] = {{TEXT("Maus"), TEXT("Zielen")}, {TEXT("Umschalt"), TEXT("Fein zielen")},
-		{bHold ? TEXT("Maus links halten") : TEXT("Maus links"), bHold ? TEXT("Kraft aufbauen") : bMark ? TEXT("Ziel setzen") : TEXT("Ausl\u00F6sen")},
-		{TEXT("Leertaste"), TEXT("Springen")}, {TEXT("Q loslassen"), TEXT("Umsehen")}, Leave};
+	const FHint Leave = bNet ? FHint{TEXT("F10"), CT_UI("Verlassen", "Leave")} : FHint{TEXT("Esc / M3"), TEXT("Pause")};
+	const FHint Walk[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")},
+		{TEXT("Q"), CT_UI("Zielen", "Aim")}, {TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, Leave};
+	const FHint Sight[] = {{CT_UI("Maus", "Mouse"), CT_UI("Zielen", "Aim")}, {CT_UI("Umschalt", "Shift"), CT_UI("Fein zielen", "Fine aim")},
+		{bHold ? CT_UI("Maus links halten", "Hold left mouse") : CT_UI("Maus links", "Left mouse"),
+			bHold ? CT_UI("Kraft aufbauen", "Build power") : bMark ? CT_UI("Ziel setzen", "Set target") : CT_UI("Ausl\u00F6sen", "Use")},
+		{CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("Q loslassen", "Release Q"), CT_UI("Umsehen", "Look around")}, Leave};
 	// A full charge goes off by itself, see _control in sim.js.
-	const FHint Load[] = {{TEXT("Maus links loslassen"), TEXT("Feuern")}, {TEXT("Volle Kraft"), TEXT("Feuert von selbst")},
-		{TEXT("R\u00FCcktaste"), TEXT("Abbrechen")}, Leave};
-	const FHint Fly[] = {{TEXT("W / S"), TEXT("Schub")}, {TEXT("A / D"), TEXT("Drehen")}, {TEXT("Leertaste"), TEXT("Steigen")}, Leave};
+	const FHint Load[] = {{CT_UI("Maus links loslassen", "Release left mouse"), CT_UI("Feuern", "Fire")}, {CT_UI("Volle Kraft", "Full power"), CT_UI("Feuert von selbst", "Fires by itself")},
+		{CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Abbrechen", "Cancel")}, Leave};
+	const FHint Fly[] = {{TEXT("W / S"), CT_UI("Schub", "Thrust")}, {TEXT("A / D"), CT_UI("Drehen", "Turn")}, {CT_UI("Leertaste", "Space"), CT_UI("Steigen", "Ascend")}, Leave};
 	// On the yarn the same keys climb, swing and let go. The hook only moves on while free throws are left.
-	const FHint Rope[] = {{TEXT("W / S"), TEXT("Klettern")}, {TEXT("A / D"), TEXT("Schwingen")}, {TEXT("Leertaste"), TEXT("Loslassen")}, Leave,
-		{TEXT("Maus links"), TEXT("Umh\u00E4ngen")}};
+	const FHint Rope[] = {{TEXT("W / S"), CT_UI("Klettern", "Climb")}, {TEXT("A / D"), CT_UI("Schwingen", "Swing")}, {CT_UI("Leertaste", "Space"), CT_UI("Loslassen", "Let go")}, Leave,
+		{CT_UI("Maus links", "Left mouse"), CT_UI("Umh\u00E4ngen", "Re-hook")}};
 	const bool bRope = bPlay && !bLoad && GetFlag(Frame, TEXT("roped"), false);
 	const SIZE_T RopeCount = UE_ARRAY_COUNT(Rope) - (GetNum(Frame, TEXT("hooks")) > 0.f ? 0u : 1u);
 	const FHint* const Own = bJet ? Fly : bLoad ? Load : bSight ? Sight : Walk;
 	const SIZE_T OwnCount = bJet ? UE_ARRAY_COUNT(Fly) : bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
 	// Without a target weapon the first hint is left out.
-	const FHint Survey[] = {{TEXT("Maus links"), TEXT("Ziel setzen")}, {TEXT("WASD"), TEXT("Karte verschieben")},
-		{TEXT("Mausrad"), TEXT("Zoomen")}, {TEXT("T"), TEXT("Karte schlie\u00DFen")}};
+	const FHint Survey[] = {{CT_UI("Maus links", "Left mouse"), CT_UI("Ziel setzen", "Set target")}, {TEXT("WASD"), CT_UI("Karte verschieben", "Pan map")},
+		{CT_UI("Mausrad", "Mouse wheel"), CT_UI("Zoomen", "Zoom")}, {TEXT("T"), CT_UI("Karte schlie\u00DFen", "Close map")}};
 	const SIZE_T SurveySkip = GetFlag(Frame, TEXT("mapMark"), false) ? 0u : 1u;
 	const FHint Pass[] = {Leave};
-	const FHint Pilot[] = {{TEXT("WASD"), TEXT("Lenken")}, {TEXT("Maus links"), TEXT("Abheben / Z\u00FCnden")}, Leave};
+	const FHint Pilot[] = {{TEXT("WASD"), CT_UI("Lenken", "Steer")}, {CT_UI("Maus links", "Left mouse"), CT_UI("Abheben / Z\u00FCnden", "Take off / Detonate")}, Leave};
 	// Once the control has ended, only the trigger in front is left.
-	const FHint Remote[] = {{TEXT("R\u00FCcktaste"), TEXT("Saugroboter z\u00FCnden")}, {TEXT("WASD"), TEXT("Bewegen")}, {TEXT("Leertaste"), TEXT("Springen")}, Leave};
+	const FHint Remote[] = {{CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Saugroboter z\u00FCnden", "Detonate robot vacuum")}, {TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, Leave};
 	const bool bBotTurn = !bNet && !bSetup && !bOver && !bArsenal && Teams.IsValidIndex(ActiveTeam) && Teams[ActiveTeam].bBot;
-	const FHint Spectate[] = {{TEXT("Bot am Zug"), TEXT("Zuschauen")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("F2"), TEXT("Menü")}};
+	const FHint Spectate[] = {{CT_UI("Bot am Zug", "Bot's turn"), CT_UI("Zuschauen", "Watch")}, {TEXT("Esc"), TEXT("Pause")}, {TEXT("F2"), CT_UI("Menü", "Menu")}};
 	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRope ? Rope : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
 	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRope ? RopeCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
@@ -2867,7 +2960,7 @@ void AClawHUD::DrawGuide()
 		Total -= KeyW[Skipped] + ActionW[Skipped] + 24.f;
 	}
 	// The key for the mouse sensitivity only takes spare room. It never shrinks the row or pushes another key out.
-	static const FHint Speed = {TEXT("O"), TEXT("Maus")};
+	const FHint Speed = {TEXT("O"), CT_UI("Optionen", "Settings")};
 	const float SpeedKeyW = TextWidth(Speed.Key, Size) + 14.f, SpeedW = SpeedKeyW + TextWidth(Speed.Action, Size) + 24.f;
 	const bool bSpeed = bDocked && !bOver && !bWatch && !bRun && !bSight && Last - First == Count && Total + SpeedW <= Right - Left;
 	if (bSpeed) { Total += SpeedW; }
@@ -2915,13 +3008,21 @@ void AClawHUD::DrawMouse()
 	Disc(X + 92.f, Y + 64.f, 46.f, Solid);
 	Ring(X + 92.f, Y + 64.f, 46.f, Gold, 4.f);
 	Badge(EClawIcon::Mouse, X + 92.f, Y + 64.f, 68.f);
-	Label(TEXT("Mausempfindlichkeit"), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 208.f);
+	Label(CT_UI("Einstellungen", "Settings"), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 550.f);
+	// The next language is always readable, even when the current UI is unfamiliar.
+	const float LangX=X+W-366.f, LangY=Y+25.f;
+	Fill(Gold, LangX, LangY, 326.f, 78.f);
+	Fill(Slot, LangX+3.f, LangY+3.f, 320.f, 72.f);
+	Badge(EClawIcon::Globe, LangX+40.f, LangY+39.f, 49.f);
+	Label(CT_UI("L   English", "L   Deutsch"), LangX+80.f, LangY+18.f, 34.f, Cream, 0.f, 232.f);
+	Hot(EClawTap::Mouse, LangX, LangY, 326.f, 78.f, 106, 1);
 
 	// Minus, value and plus. A button at its limit stays in place, but turns pale.
 	const float RowY = Y + 144.f, RowMid = RowY + ButtonH * .5f;
 	Fill(Slot, L + ButtonW + 12.f, RowY, InW - (ButtonW + 12.f) * 2.f, ButtonH);
+	Label(CT_UI("Maustempo", "Mouse speed"), Mid - 187.f, RowY+28.f, 30.f, Cream, .5f, 190.f);
 	Label(SpeedText(MouseSpeed), Mid, RowY + 3.f, 66.f, Gold, .5f);
-	Label(FMath::IsNearlyEqual(MouseSpeed, Usual * .1, 1.e-6) ? TEXT("Standard") : TEXT("Standard ist 1,00"), Mid, RowY + 69.f, 23.f, Muted, .5f);
+	Label(FMath::IsNearlyEqual(MouseSpeed, Usual * .1, 1.e-6) ? CT_UI("Standard", "Default") : CT_UI("Standard ist 1,00", "Default is 1.00"), Mid, RowY + 69.f, 23.f, Muted, .5f);
 	for (int32 Side = -1; Side <= 1; Side += 2)
 	{
 		const bool bLimit = Side < 0 ? MouseSpeed <= Lowest * .1 + 1.e-6 : MouseSpeed >= Highest * .1 - 1.e-6;
@@ -2944,11 +3045,12 @@ void AClawHUD::DrawMouse()
 	Disc(TrackL + TrackW * Share, TrackMid, 19.f, Solid);
 	Disc(TrackL + TrackW * Share, TrackMid, 16.f, Gold);
 	for (int32 i = 0; i < Stops; ++i) { Hot(EClawTap::Mouse, L + StopW * i, TrackY, StopW, TrackH, Lowest + i); }
-	Label(TEXT("0,20 langsam"), L, TrackY + 61.f, 23.f, Muted);
-	Label(TEXT("Klicken, ziehen, Mausrad oder Pfeiltasten"), Mid, TrackY + 61.f, 23.f, Cream, .5f);
-	Label(TEXT("6,00 schnell"), L + InW, TrackY + 61.f, 23.f, Muted, 1.f);
+	Label(CT_UI("0,20 langsam", "0.20 slow"), L, TrackY + 61.f, 23.f, Muted);
+	Label(CT_UI("Klicken, ziehen, Mausrad oder Pfeiltasten", "Click, drag, mouse wheel or arrow keys"), Mid, TrackY + 61.f, 23.f, Cream, .5f);
+	Label(CT_UI("6,00 schnell", "6.00 fast"), L + InW, TrackY + 61.f, 23.f, Muted, 1.f);
 
-	const TCHAR* const Options[]={TEXT("K  Ruhige Kamera"),TEXT("U  Untertitel"),TEXT("Stimmen"),TEXT("Effekte"),TEXT("Musik"),TEXT("Umgebung")};
+	const TCHAR* const Options[]={CT_UI("K  Ruhige Kamera","K  Calm camera"),CT_UI("U  Untertitel","U  Subtitles"),CT_UI("Stimmen","Voices"),
+		CT_UI("Effekte","Effects"),CT_UI("Musik","Music"),CT_UI("Umgebung","Ambience")};
 	const float Half=(InW-16.f)*.5f;
 	for (int32 I=0;I<6;++I)
 	{
@@ -2958,12 +3060,12 @@ void AClawHUD::DrawMouse()
 		if (I<2)
 		{
 			Fill(QuickValues[I]?DeepTeal:Solid,QX+Half-114.f,QY+6.f,108.f,56.f);
-			Label(QuickValues[I]?TEXT("An"):TEXT("Aus"),QX+Half-60.f,QY+16.f,30.f,Gold,.5f);
+			Label(QuickValues[I]?CT_UI("An","On"):CT_UI("Aus","Off"),QX+Half-60.f,QY+16.f,30.f,Gold,.5f);
 			Hot(EClawTap::Mouse,QX,QY,Half,68.f,100+I,1);
 		}
 		else
 		{
-			Label(FString::Printf(TEXT("%d %%"),QuickValues[I]),QX+Half-114.f,QY+17.f,27.f,Gold,.5f);
+			Label(CT_FMT("%d %%","%d%%",QuickValues[I]),QX+Half-114.f,QY+17.f,27.f,Gold,.5f);
 			for (int32 Side=-1;Side<=1;Side+=2)
 			{
 				const float SX=QX+Half-144.f+Side*78.f;
@@ -2979,16 +3081,18 @@ void AClawHUD::DrawMouse()
 	Badge(bMouseFailed ? EClawIcon::Warning : MouseNote.IsEmpty() ? EClawIcon::Mouse : EClawIcon::Save, L + 50.f, NoteY + 50.f, 58.f);
 	if (bMouseFailed)
 	{
-		Label(TEXT("Gilt nur bis zum Beenden, Speichern ging nicht"), L + 92.f, NoteY + 8.f, 27.f, Alarm, 0.f, InW - 112.f);
+		Label(CT_UI("Gilt nur bis zum Beenden, Speichern ging nicht", "Only lasts until you quit, saving failed"), L + 92.f, NoteY + 8.f, 27.f, Alarm, 0.f, InW - 112.f);
 		Paragraph(MouseNote, L + 92.f, NoteY + 40.f, InW - 112.f, 22.f, Cream);
 	}
 	else
 	{
 		const bool bRoom = Room.State != FClawNet::Off;
-		Label(MouseNote.IsEmpty() ? FString(TEXT("Jede Änderung gilt sofort und wird gespeichert.")) : MouseNote + TEXT(" Die Änderung gilt schon."),
+		Label(MouseNote.IsEmpty() ? FString(CT_UI("Jede Änderung gilt sofort und wird gespeichert.", "Every change applies at once and is saved."))
+				: MouseNote + CT_UI(" Die Änderung gilt schon.", " The change is already active."),
 			L + 92.f, NoteY + 16.f, 29.f, Cream, 0.f, InW - 112.f);
-		Label(bRoom ? TEXT("Online läuft das Spiel währenddessen weiter.") : bSetup ? TEXT("Zielen und Umsehen, in jedem Match.")
-			: TEXT("Das Match wartet so lange."), L + 92.f, NoteY + 54.f, 25.f, Muted, 0.f, InW - 112.f);
+		Label(bRoom ? CT_UI("Online läuft das Spiel währenddessen weiter.", "Online, the match keeps running meanwhile.")
+			: bSetup ? CT_UI("Zielen und Umsehen, in jedem Match.", "For aiming and looking around, in every match.")
+			: CT_UI("Das Match wartet so lange.", "The match waits for you."), L + 92.f, NoteY + 54.f, 25.f, Muted, 0.f, InW - 112.f);
 	}
 
 	const auto Plate = [this, Y](EClawIcon Icon, const FKey& Trigger, const TCHAR* Key, const TCHAR* Words, float PX, const FLinearColor& Rim)
@@ -3001,8 +3105,8 @@ void AClawHUD::DrawMouse()
 		Button(Trigger, PX, PY, PlateW, 60.f);
 		return PX + PlateW + 20.f;
 	};
-	const float NextX = Plate(EClawIcon::Back, EKeys::Enter, TEXT("Enter"), TEXT("Fertig"), L, Gold);
-	Plate(EClawIcon::Restart, EKeys::X, TEXT("X"), TEXT("Maustempo zurücksetzen"), NextX, Teal);
+	const float NextX = Plate(EClawIcon::Back, EKeys::Enter, TEXT("Enter"), CT_UI("Fertig", "Done"), L, Gold);
+	Plate(EClawIcon::Restart, EKeys::X, TEXT("X"), CT_UI("Maustempo zurücksetzen", "Reset mouse speed"), NextX, Teal);
 }
 
 void AClawHUD::Fill(const FLinearColor& Color, float X, float Y, float W, float H)

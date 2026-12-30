@@ -28,7 +28,12 @@ test('the setup says what every rule set changes, in the words of the simulation
     if (key === 'cratechaos') assert.match(note, /vier Kisten.*eigene Zahl/);
     else assert.equal(note, scheme.desc, key);
   });
-  assert.match(hud, /case Rules:[^]{0,600}return FString\(ClawSetupData::RuleNotes\[Value\[Rules\]\]\);/);
+  const en = table(hud, 'RuleNotesEnglish');
+  assert.equal(en.length, notes.length);
+  notes.forEach((german, i) => { assert.ok(en[i] && en[i] !== german); });
+  assert.match(en[rules.indexOf('cratechaos')/2], /four.*crates/i);
+  const hint = hud.split('FString FClawSetup::Hint() const')[1].split('case Bill:')[0];
+  assert.match(hint, /case Rules:[^]*return FString\(ClawUi::English\(\) \? ClawSetupData::RuleNotesEnglish\[Value\[Rules\]\] : ClawSetupData::RuleNotes\[Value\[Rules\]\]\);/);
 });
 
 // A link in the manual has to lead to a file of the repository, and a jump within a page to one of its headings.

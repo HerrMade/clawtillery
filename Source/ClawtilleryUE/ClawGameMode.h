@@ -131,6 +131,7 @@ private:
     bool bMouseOpen=false, bMouseKeys=false, bMouseHeld=false, bMouseUnsaved=false, bMouseFailed=false;
     double MouseSaveAt=0;
     // What the simulation knows. Send() passes on every difference, wherever it was changed.
+    bool bUiEnglishSent=false;
     double MouseSent=-1;
     FString MouseNote;
     bool CanOpenMouse() const;

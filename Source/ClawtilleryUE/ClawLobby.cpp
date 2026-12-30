@@ -1,4 +1,5 @@
 #include "ClawGameMode.h"
+#include "ClawUi.h"
 #include "ClawStage.h"
 #include "Async/Async.h"
 #include "Misc/Paths.h"
@@ -74,12 +75,17 @@ namespace ClawLobbyUi
 
 	static FString CatsText(int32 PerTeam)
 	{
-		return PerTeam == 1 ? FString(TEXT("1 Katze pro Team")) : FString::Printf(TEXT("%d Katzen pro Team"), PerTeam);
+		return PerTeam == 1 ? FString(CT_UI("1 Katze pro Team", "1 cat per team")) : CT_FMT("%d Katzen pro Team", "%d cats per team", PerTeam);
 	}
 
 	// Colour and name of a seat are fixed, see SEATS in runtime/Room.cjs.
 	static const FLinearColor SeatTint[MostSeats] = {Srgb(237, 69, 64), Srgb(64, 133, 242), Srgb(77, 204, 107), Srgb(250, 204, 64)};
-	static const TCHAR* const SeatColour[MostSeats] = {TEXT("Rot"), TEXT("Blau"), TEXT("Gr\u00FCn"), TEXT("Gelb")};
+	static const TCHAR* SeatColour(int32 Id)
+	{
+		// Not static, the words follow the live language.
+		const TCHAR* const Colours[MostSeats] = {CT_UI("Rot", "Red"), CT_UI("Blau", "Blue"), CT_UI("Gr\u00FCn", "Green"), CT_UI("Gelb", "Yellow")};
+		return Colours[Id];
+	}
 
 	// Deadlines in seconds: JOIN, SETUP and REJOIN in runtime/Room.cjs. The first two only count until the room reports its own.
 	constexpr int32 JoinLimit = 45, OpenLimit = 120, RejoinLimit = 45;
@@ -100,10 +106,16 @@ namespace ClawLobbyUi
 	};
 	static FRoomMemo Memo;
 
+	// Messages of the room may arrive in German or already localized, whatever the menu shows. Both count.
+	static bool Opens(const FString& Message, const TCHAR* German, const TCHAR* Translated)
+	{
+		return Message.StartsWith(German, ESearchCase::CaseSensitive) || Message.StartsWith(Translated, ESearchCase::CaseSensitive);
+	}
+
 	// A guest without a line keeps its last room data. Only the message tells the difference.
 	static bool LineCut(const FClawNet& Now)
 	{
-		return !Now.bHost && Now.Message.StartsWith(TEXT("Verbindung unterbrochen"), ESearchCase::CaseSensitive);
+		return !Now.bHost && Opens(Now.Message, TEXT("Verbindung unterbrochen"), TEXT("Connection interrupted"));
 	}
 
 	static void Observe(const FClawNet& Now)
@@ -135,32 +147,33 @@ namespace ClawLobbyUi
 	// Between two matches every seat can be taken while a consent is still missing.
 	static bool MissesConsent(const FClawNet& Now)
 	{
-		return Now.Message.StartsWith(TEXT("Warte auf die Zusage"), ESearchCase::CaseSensitive);
+		return Opens(Now.Message, TEXT("Warte auf die Zusage"), TEXT("Waiting for confirmation"));
 	}
 
 	// Why the host cannot start yet. A full room never claims to have free seats.
 	static FString StartLock(const FClawNet& Now)
 	{
 		const int32 Free = FreeSeats(Now);
-		if (Free > 0) { return FString::Printf(TEXT("Noch %d frei. Der Start geht erst mit vollem Raum."), Free); }
-		return MissesConsent(Now) ? FString(TEXT("Es fehlt noch die Zusage deiner Mitspieler."))
-			: FString(TEXT("Ein Mitspieler antwortet gerade nicht. Der Start geht erst danach."));
+		if (Free > 0) { return CT_FMT("Noch %d frei. Der Start geht erst mit vollem Raum.", "%d still free. You can only start with a full room.", Free); }
+		return MissesConsent(Now) ? FString(CT_UI("Es fehlt noch die Zusage deiner Mitspieler.", "The other players haven't all confirmed yet."))
+			: FString(CT_UI("Ein Mitspieler antwortet gerade nicht. Der Start geht erst danach.", "A player isn't responding right now. You can start once they're back."));
 	}
 
 	// The own Funnel check only proves the setup of this computer. The first guest proves that the invitation works.
 	static FString HostLink(const FClawNet& Now)
 	{
-		if (Now.Link == TEXT("shared")) { return TEXT("Freigabe gestartet"); }
-		if (Now.Link == TEXT("lost")) { return TEXT("Verbindung verloren"); }
-		if (Now.Link != TEXT("guest")) { return TEXT("Raum offen"); }
+		if (Now.Link == TEXT("shared")) { return CT_UI("Freigabe gestartet", "Sharing started"); }
+		if (Now.Link == TEXT("lost")) { return CT_UI("Verbindung verloren", "Connection lost"); }
+		if (Now.Link != TEXT("guest")) { return CT_UI("Raum offen", "Room open"); }
 		const int32 Guests = FMath::Clamp(Now.Players, 0, MostSeats) - FreeSeats(Now) - 1;
-		return Guests > 1 ? FString::Printf(TEXT("%d Gäste verbunden"), Guests) : FString(TEXT("Erster Gast verbunden"));
+		return Guests > 1 ? CT_FMT("%d Gäste verbunden", "%d guests connected", Guests) : FString(CT_UI("Erster Gast verbunden", "First guest connected"));
 	}
 
 	// The room names only the first player it waits for, so nothing is claimed about the others.
 	static bool IsAwaited(const FClawNet& Now, int32 Id)
 	{
-		return IsTaken(Now, Id) && Now.Message.StartsWith(FString::Printf(TEXT("Warte auf %s \u2026"), *Now.Names[Id]));
+		return IsTaken(Now, Id) && (Now.Message.StartsWith(FString::Printf(TEXT("Warte auf %s \u2026"), *Now.Names[Id]))
+			|| Now.Message.StartsWith(FString::Printf(TEXT("Waiting for %s \u2026"), *Now.Names[Id])));
 	}
 
 	static FString SeatNews(const TArray<FString>& Earlier, const FClawNet& Now)
@@ -169,7 +182,7 @@ namespace ClawLobbyUi
 		{
 			// A smaller room moves whole teams to other seats. Nobody has arrived or left.
 			for (FString& Name : Memo.Gone) { Name.Empty(); }
-			return FString::Printf(TEXT("Der Raum hat jetzt %d Plätze. Du hast Platz %d · %s."), Now.Names.Num(), Now.Seat + 1, SeatColour[Now.Seat]);
+			return CT_FMT("Der Raum hat jetzt %d Plätze. Du hast Platz %d · %s.", "The room now has %d seats. You're in seat %d · %s.", Now.Names.Num(), Now.Seat + 1, SeatColour(Now.Seat));
 		}
 		FString Arrived, Lost;
 		const int32 Count = FMath::Min(FMath::Min(Earlier.Num(), Now.Names.Num()), MostSeats), Free = FreeSeats(Now);
@@ -181,43 +194,57 @@ namespace ClawLobbyUi
 			if (bIs) { Arrived = Now.Names[i]; }
 			else { Lost = Memo.Gone[i] = Earlier[i]; }
 		}
-		if (!Lost.IsEmpty()) { return FString::Printf(TEXT("%s ist nicht mehr verbunden. Noch %d frei."), *Lost, Free); }
+		if (!Lost.IsEmpty()) { return CT_FMT("%s ist nicht mehr verbunden. Noch %d frei.", "%s is no longer connected. %d still free.", *Lost, Free); }
 		if (Arrived.IsEmpty()) { return FString(); }
-		return Free > 0 ? FString::Printf(TEXT("%s ist da. Noch %d frei."), *Arrived, Free)
-			: FString::Printf(TEXT("%s ist da. Alle Pl\u00E4tze sind besetzt."), *Arrived);
+		return Free > 0 ? CT_FMT("%s ist da. Noch %d frei.", "%s has joined. %d still free.", *Arrived, Free)
+			: CT_FMT("%s ist da. Alle Pl\u00E4tze sind besetzt.", "%s has joined. All seats are taken.", *Arrived);
 	}
 
 	struct FAdvice
 	{
 		const TCHAR* Answer;
+		const TCHAR* AnswerEn; // the same answer once the host process has localized it
 		const TCHAR* Step;
 	};
 
 	// Adds the next step to a known answer of runtime/Room.cjs. Any other text stays as it is.
 	static FString WithAdvice(const FString& Text, bool bStarted)
 	{
-		static const FAdvice Known[] = {
-			{TEXT("Der Raum ist bereits voll."), TEXT("Bitte den Gastgeber um einen freien Platz oder einen neuen Raum.")},
-			{TEXT("Die Einladung ist ung\u00FCltig oder abgelaufen."), TEXT("Kopiere den aktuellen Code vom Gastgeber und dr\u00FCcke F8.")},
-			{TEXT("Die Partie l\u00E4uft bereits."), TEXT("Beitreten kannst du erst, wenn der Gastgeber einen neuen Raum \u00F6ffnet.")},
-			{TEXT("Die Spielversionen passen nicht zusammen."), TEXT("Gastgeber und G\u00E4ste brauchen dasselbe Spielpaket.")},
-			{TEXT("Der Raum ist nicht erreichbar."), TEXT("Pr\u00FCfe dein Internet und ob der Raum noch offen ist, dann F8.")},
-			{TEXT("DNS findet den Raum noch nicht. Bitte sp\u00E4ter erneut beitreten."), TEXT("Ist er beim Gastgeber noch offen, hilft F8 mit demselben Code.")},
-			{TEXT("Schutz nicht best\u00E4tigt. Bitte Shields Up in Tailscale pr\u00FCfen."), TEXT("Clawtillery pr\u00FCft ihn bei jedem Spielstart erneut.")},
-			{TEXT("Der Gastgeber hat das Spiel beendet."), TEXT("F\u00FCr einen neuen Raum brauchst du eine neue Einladung.")},
-			{TEXT("Ein Mitspieler hat die Partie verlassen."), TEXT("Sie ist damit f\u00FCr alle beendet.")},
-			{TEXT(" hat das Spiel verlassen."), TEXT("Die Partie ist damit f\u00FCr alle beendet.")},
-			{TEXT(" ist nicht zur\u00FCckgekehrt."), TEXT("Mit F7 kannst du einen neuen Raum \u00F6ffnen.")},
-			{TEXT("Die Lobby war zu lange offen und wurde geschlossen."), TEXT("Mit F7 kannst du einen neuen Raum \u00F6ffnen.")}
+		// Not static, the steps follow the live language.
+		const FAdvice Known[] = {
+			{TEXT("Der Raum ist bereits voll."), TEXT("The room is already full."),
+				CT_UI("Bitte den Gastgeber um einen freien Platz oder einen neuen Raum.", "Ask the host for a free seat or a new room.")},
+			{TEXT("Die Einladung ist ung\u00FCltig oder abgelaufen."), TEXT("The invitation is invalid or has expired."),
+				CT_UI("Kopiere den aktuellen Code vom Gastgeber und dr\u00FCcke F8.", "Copy the current code from the host and press F8.")},
+			{TEXT("Die Partie l\u00E4uft bereits."), TEXT("The match is already running."),
+				CT_UI("Beitreten kannst du erst, wenn der Gastgeber einen neuen Raum \u00F6ffnet.", "You can't join until the host opens a new room.")},
+			{TEXT("Die Spielversionen passen nicht zusammen."), TEXT("The game versions don't match."),
+				CT_UI("Gastgeber und G\u00E4ste brauchen dasselbe Spielpaket.", "Host and guests need the same game package.")},
+			{TEXT("Der Raum ist nicht erreichbar."), TEXT("The room can't be reached."),
+				CT_UI("Pr\u00FCfe dein Internet und ob der Raum noch offen ist, dann F8.", "Check your internet and whether the room is still open, then press F8.")},
+			{TEXT("DNS findet den Raum noch nicht. Bitte sp\u00E4ter erneut beitreten."), TEXT("DNS can't find the room yet. Please try joining again later."),
+				CT_UI("Ist er beim Gastgeber noch offen, hilft F8 mit demselben Code.", "If the host still has it open, press F8 with the same code.")},
+			{TEXT("Schutz nicht best\u00E4tigt. Bitte Shields Up in Tailscale pr\u00FCfen."), TEXT("Protection not confirmed. Please check Shields Up in Tailscale."),
+				CT_UI("Clawtillery pr\u00FCft ihn bei jedem Spielstart erneut.", "Clawtillery checks it again every time the game starts.")},
+			{TEXT("Der Gastgeber hat das Spiel beendet."), TEXT("The host has quit the game."),
+				CT_UI("F\u00FCr einen neuen Raum brauchst du eine neue Einladung.", "You need a new invitation for a new room.")},
+			{TEXT("Ein Mitspieler hat die Partie verlassen."), TEXT("A player has left the match."),
+				CT_UI("Sie ist damit f\u00FCr alle beendet.", "That ends it for everyone.")},
+			{TEXT(" hat das Spiel verlassen."), TEXT(" has left the game."),
+				CT_UI("Die Partie ist damit f\u00FCr alle beendet.", "That ends the match for everyone.")},
+			{TEXT(" ist nicht zur\u00FCckgekehrt."), TEXT(" did not return."),
+				CT_UI("Mit F7 kannst du einen neuen Raum \u00F6ffnen.", "Press F7 to open a new room.")},
+			{TEXT("Die Lobby war zu lange offen und wurde geschlossen."), TEXT("The lobby was open too long and has been closed."),
+				CT_UI("Mit F7 kannst du einen neuen Raum \u00F6ffnen.", "Press F7 to open a new room.")}
 		};
 		for (const FAdvice& Entry : Known)
 		{
-			if (Text.EndsWith(Entry.Answer, ESearchCase::CaseSensitive)) { return Text + TEXT(" ") + Entry.Step; }
+			if (Text.EndsWith(Entry.Answer, ESearchCase::CaseSensitive) || Text.EndsWith(Entry.AnswerEn, ESearchCase::CaseSensitive)) { return Text + TEXT(" ") + Entry.Step; }
 		}
-		if (Text == TEXT("Die Verbindung zum Gastgeber ist abgebrochen."))
+		if (Text == TEXT("Die Verbindung zum Gastgeber ist abgebrochen.") || Text == TEXT("The connection to the host was lost."))
 		{
-			return Text + (bStarted ? TEXT(" Eine laufende Partie l\u00E4sst sich danach nicht fortsetzen.")
-				: TEXT(" Ist der Raum noch offen, hilft F8 mit demselben Code."));
+			return Text + (bStarted ? CT_UI(" Eine laufende Partie l\u00E4sst sich danach nicht fortsetzen.", " A match in progress can't be resumed after that.")
+				: CT_UI(" Ist der Raum noch offen, hilft F8 mit demselben Code.", " If the room is still open, press F8 with the same code."));
 		}
 		return Text;
 	}
@@ -295,12 +322,14 @@ namespace ClawLobbyUi
 	{
 		const double Size = Bytes / (1024. * 1024.);
 		if (Size >= 10. || Size <= 0.) { return FString::Printf(TEXT("%d MB"), FMath::RoundToInt32(Size)); }
-		return Size < 1. ? FString(TEXT("unter 1 MB")) : FString::Printf(TEXT("%.1f MB"), Size).Replace(TEXT("."), TEXT(","));
+		if (Size < 1.) { return CT_UI("unter 1 MB", "under 1 MB"); }
+		const FString Exact = FString::Printf(TEXT("%.1f MB"), Size);
+		return ClawUi::English() ? Exact : Exact.Replace(TEXT("."), TEXT(","));
 	}
 
 	static FString AboutMegabytes(double Bytes)
 	{
-		return Bytes < 1024. * 1024. ? Megabytes(Bytes) : TEXT("rund ") + Megabytes(Bytes);
+		return Bytes < 1024. * 1024. ? Megabytes(Bytes) : FString(CT_UI("rund ", "about ")) + Megabytes(Bytes);
 	}
 }
 
@@ -552,18 +581,23 @@ void AClawController::BeginHostCheck()
 	if (!HUD) return;
 	HUD->bHostReady=HUD->bHostPending=false;
 	HUD->bHostChecking=true;
-	HUD->HostStatus=TEXT("Tailscale, HTTPS und Funnel werden gepr\u00FCft ...");
+	HUD->HostStatus=CT_UI("Tailscale, HTTPS und Funnel werden gepr\u00FCft ...","Checking Tailscale, HTTPS and Funnel ...");
 	if (HostCheck.IsValid() && !HostCheck.IsReady()) return;
 	const FString Guard=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("runtime/ClawGuard.exe"));
+	// The language is read here on the game thread, the worker only gets the finished texts.
+	const TCHAR* const PipeText=CT_UI("Prüfkanal nicht verfügbar.","Check channel unavailable.");
+	const TCHAR* const StartText=CT_UI("ClawGuard.exe konnte nicht gestartet werden.","ClawGuard.exe could not be started.");
+	const TCHAR* const StopText=CT_UI("Prüfung abgebrochen. Tailscale prüfen und erneut versuchen.","Check aborted. Please check Tailscale and try again.");
+	const TCHAR* const FailText=CT_UI("Prüfung fehlgeschlagen. Bitte Spielordner und ClawGuard.exe prüfen.","Check failed. Please check the game folder and ClawGuard.exe.");
 	// No UObject access in the worker. Only --check can run before explicit confirmation.
-	HostCheck=Async(EAsyncExecution::ThreadPool,[Guard]() -> FString
+	HostCheck=Async(EAsyncExecution::ThreadPool,[Guard,PipeText,StartText,StopText,FailText]() -> FString
 	{
 		void* ReadEnd=nullptr;
 		void* WriteEnd=nullptr;
-		if (!FPlatformProcess::CreatePipe(ReadEnd,WriteEnd)) return FString(TEXT("Pr\u00FCfkanal nicht verf\u00FCgbar."));
+		if (!FPlatformProcess::CreatePipe(ReadEnd,WriteEnd)) return FString(PipeText);
 		ON_SCOPE_EXIT { FPlatformProcess::ClosePipe(ReadEnd,WriteEnd); };
 		FProcHandle CheckProcess=FPlatformProcess::CreateProc(*Guard,TEXT("--check"),false,true,true,nullptr,0,nullptr,WriteEnd);
-		if (!CheckProcess.IsValid()) return FString(TEXT("ClawGuard.exe konnte nicht gestartet werden."));
+		if (!CheckProcess.IsValid()) return FString(StartText);
 		ON_SCOPE_EXIT { FPlatformProcess::CloseProc(CheckProcess); };
 		const double Limit=FPlatformTime::Seconds()+20.;
 		FString Message;
@@ -573,7 +607,7 @@ void AClawController::BeginHostCheck()
 			if (Message.Len()>4096 || FPlatformTime::Seconds()>=Limit)
 			{
 				FPlatformProcess::TerminateProc(CheckProcess);
-				return FString(TEXT("Pr\u00FCfung abgebrochen. Tailscale pr\u00FCfen und erneut versuchen."));
+				return FString(StopText);
 			}
 			FPlatformProcess::Sleep(.025f);
 		}
@@ -585,8 +619,36 @@ void AClawController::BeginHostCheck()
 			if (ExitCode==0 && Message==TEXT("OK")) return FString();
 			if (Message.RemoveFromStart(TEXT("FAIL "))) return Message.Left(160);
 		}
-		return FString(TEXT("Pr\u00FCfung fehlgeschlagen. Bitte Spielordner und ClawGuard.exe pr\u00FCfen."));
+		return FString(FailText);
 	});
+}
+
+// The protection helper has a fixed German protocol. Keep it intact and
+// translate its diagnostic only after checking the result on the game thread.
+static FString ClawHostDiagnostic(const FString& Error)
+{
+	if (!ClawUi::English() || Error.IsEmpty()) return Error;
+	static const struct { const TCHAR* Source; const TCHAR* English; } Messages[] = {
+		{TEXT("Das Internetspiel konnte nicht sicher gestartet werden."),TEXT("Could not safely start online play.")},
+		{TEXT("Schutzhelfer nicht unabhängig. Spiel direkt im Windows-Explorer starten."),TEXT("The protection helper needs to run independently. Launch the game directly in Windows Explorer.")},
+		{TEXT("Shields Up konnte nicht wiederhergestellt werden. Bitte Tailscale prüfen."),TEXT("Could not restore Shields Up. Check Tailscale.")},
+		{TEXT("Tailscale fehlt. Bitte auf dem Host installieren und anmelden."),TEXT("Install Tailscale on the host and sign in.")},
+		{TEXT("Tailscale antwortet nicht."),TEXT("Tailscale is not responding.")},
+		{TEXT("Tailscale in der Taskleiste verbinden und erneut versuchen."),TEXT("Connect Tailscale from the system tray and try again.")},
+		{TEXT("Tailscale ist getrennt. In der Taskleiste verbinden und erneut prüfen."),TEXT("Tailscale is disconnected. Connect from the system tray and check again.")},
+		{TEXT("Tailscale ist offline. Bitte Verbindung und Anmeldung prüfen."),TEXT("Tailscale is offline. Check your connection and sign-in.")},
+		{TEXT("Tailscale hat keinen gültigen DNS-Namen. Bitte MagicDNS prüfen."),TEXT("Tailscale has no valid DNS name. Check MagicDNS.")},
+		{TEXT("HTTPS ist in Tailscale nicht aktiviert."),TEXT("HTTPS is disabled in Tailscale.")},
+		{TEXT("Funnel ist für dieses Gerät nicht freigegeben."),TEXT("Funnel is not enabled for this device.")},
+		{TEXT("Der Funnel-Port ist für dieses Gerät nicht freigegeben."),TEXT("This device does not have permission to use this Funnel port.")},
+		{TEXT("Eine bestehende Tailscale-Freigabe ist aktiv. Sie bleibt unverändert."),TEXT("An existing Tailscale share is active. It will be left unchanged.")},
+		{TEXT("Schutzprüfung hat zu lange gedauert."),TEXT("The protection check timed out.")},
+		{TEXT("Es läuft bereits ein Internetspiel."),TEXT("An online match is already running.")},
+		{TEXT("Der Tailscale-Schutzhelfer kann hier nicht unabhängig laufen."),TEXT("The Tailscale protection helper cannot run independently here.")},
+		{TEXT("Tailscale-Schutz konnte nicht sicher umgeschaltet werden."),TEXT("Could not safely change Tailscale protection.")},
+	};
+	for (const auto& Entry : Messages) if (Error==Entry.Source) return Entry.English;
+	return Error;
 }
 
 bool AClawController::TickInvite()
@@ -604,8 +666,8 @@ bool AClawController::TickInvite()
 			HUD->bHostReady=Error.IsEmpty();
 			// Answer of ClawGuard --check while the marker of an earlier room is still there.
 			HUD->bHostPending=Error.StartsWith(TEXT("Schutz wird noch verwaltet"),ESearchCase::CaseSensitive);
-			HUD->HostStatus=HUD->bHostReady?TEXT("Tailscale verbunden. HTTPS und Funnel f\u00FCr 8443 erlaubt. Noch keine Freigabe.")
-				:HUD->bHostPending?TEXT("Shields Up ist nach dem letzten Raum noch nicht best\u00E4tigt."):Error;
+			HUD->HostStatus=HUD->bHostReady?FString(CT_UI("Tailscale verbunden. HTTPS und Funnel f\u00FCr 8443 erlaubt. Noch keine Freigabe.","Tailscale connected. HTTPS and Funnel allowed for 8443. Nothing shared yet."))
+				:HUD->bHostPending?FString(CT_UI("Shields Up ist nach dem letzten Raum noch nicht best\u00E4tigt.","Shields Up isn't confirmed yet after the last room.")):ClawHostDiagnostic(Error);
 		}
 		else if (Pressed(EKeys::F7)) BeginHostCheck();
 		else if (HUD && HUD->bHostReady && Pressed(EKeys::Enter)) StartOnline(true,FString());
@@ -639,16 +701,16 @@ void AClawController::JoinFromClipboard()
 		StartOnline(false, Code);
 		return;
 	case ClawLobbyUi::EClip::Blank:
-		NetNotice = TEXT("In der Zwischenablage liegt kein Text. Kopiere zuerst den Code vom Gastgeber und dr\u00FCcke dann F8.");
+		NetNotice = CT_UI("In der Zwischenablage liegt kein Text. Kopiere zuerst den Code vom Gastgeber und dr\u00FCcke dann F8.", "There is no text on the clipboard. Copy the code from the host first, then press F8.");
 		break;
 	case ClawLobbyUi::EClip::Broken:
-		NetNotice = TEXT("Der Einladungscode ist unvollst\u00E4ndig. Kopiere den ganzen Code und dr\u00FCcke noch einmal F8.");
+		NetNotice = CT_UI("Der Einladungscode ist unvollst\u00E4ndig. Kopiere den ganzen Code und dr\u00FCcke noch einmal F8.", "The invitation code is incomplete. Copy the whole code and press F8 again.");
 		break;
 	case ClawLobbyUi::EClip::Several:
-		NetNotice = TEXT("In der Zwischenablage liegen mehrere Einladungen. Kopiere nur die aktuelle und dr\u00FCcke dann F8.");
+		NetNotice = CT_UI("In der Zwischenablage liegen mehrere Einladungen. Kopiere nur die aktuelle und dr\u00FCcke dann F8.", "There are several invitations on the clipboard. Copy only the current one, then press F8.");
 		break;
 	default:
-		NetNotice = TEXT("In der Zwischenablage liegt keine g\u00FCltige Einladung. Kopiere den Code vom Gastgeber und dr\u00FCcke dann F8.");
+		NetNotice = CT_UI("In der Zwischenablage liegt keine g\u00FCltige Einladung. Kopiere den Code vom Gastgeber und dr\u00FCcke dann F8.", "There is no valid invitation on the clipboard. Copy the code from the host, then press F8.");
 		break;
 	}
 	if (auto* HUD = Cast<AClawHUD>(GetHUD())) { HUD->Problem = NetNotice; }
@@ -733,18 +795,22 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	// The HUD keeps the frame, so the invitation must not stay in it.
 	Frame->RemoveField(TEXT("net"));
 
-	FString Key, Text;
+	FString Key, Text, Display;
 	if (Net.IsValid())
 	{
 		Net->TryGetStringField(TEXT("state"), Key);
 		Net->TryGetStringField(TEXT("message"), Text);
-		Text = Text.Contains(TEXT("CLAW1.")) ? FString(TEXT("Online-Meldung ausgeblendet.")) : Text.Left(ClawLobbyUi::LongestMessage);
+		if (ClawUi::English()) Net->TryGetStringField(TEXT("messageText"), Display);
+		if (Text.Contains(TEXT("CLAW1.")) || Display.Contains(TEXT("CLAW1."))) Display.Reset();
+		Display = Display.Left(ClawLobbyUi::LongestMessage);
+		Text = Text.Contains(TEXT("CLAW1.")) ? FString(CT_UI("Online-Meldung ausgeblendet.", "Online message hidden.")) : Text.Left(ClawLobbyUi::LongestMessage);
 	}
+	if (Display.IsEmpty()) Display=Text;
 	if (Key == TEXT("error"))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Clawtillery: the online session ended with an error"));
 		const bool bStarted = Room.State == FClawNet::Play || Room.State == FClawNet::Hold;
-		LeaveOnline(Text.IsEmpty() ? FString(TEXT("Die Online-Verbindung wurde beendet.")) : ClawLobbyUi::WithAdvice(Text, bStarted));
+		LeaveOnline(Text.IsEmpty() ? FString(CT_UI("Die Online-Verbindung wurde beendet.", "The online connection has ended.")) : Display + ClawLobbyUi::WithAdvice(Text, bStarted).Mid(Text.Len()));
 		return false;
 	}
 	FClawNet::EState Next = FClawNet::Off;
@@ -754,14 +820,14 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	else if (Key == TEXT("hold")) { Next = FClawNet::Hold; }
 	if (Next == FClawNet::Off)
 	{
-		Fail(TEXT("Der Online-Dienst liefert keine g\u00FCltigen Daten."));
+		Fail(CT_UI("Der Online-Dienst liefert keine g\u00FCltigen Daten.", "The online service isn't sending valid data."));
 		return false;
 	}
 	// Only a guest that is still joining can be offered another version.
 	if (bHosting || Next != FClawNet::Opening) { Room.Update = FClawUpdate(); }
 	else if (!Room.Update.Read(*Net, FPlatformTime::Seconds()))
 	{
-		LeaveOnline(TEXT("Die Angaben zum Update waren ungültig. Der Beitritt wurde abgebrochen."));
+		LeaveOnline(CT_UI("Die Angaben zum Update waren ungültig. Der Beitritt wurde abgebrochen.", "The update details were invalid. Joining was canceled."));
 		return false;
 	}
 	else if (Room.Update.Step == FClawUpdate::Restart)
@@ -792,6 +858,7 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	Net->TryGetBoolField(TEXT("tavernBill"), ClawLobbyUi::Memo.bTavernBill);
 	Room.State = Next;
 	Room.Message = Text;
+	Room.MessageText = Display;
 	Room.Link.Reset();
 	Net->TryGetStringField(TEXT("link"), Room.Link);
 	Room.Left = 0;
@@ -828,12 +895,12 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	{
 		// After an interruption the room may have changed at several seats, so the own seat comes first.
 		const FString News = bWasCut && !ClawLobbyUi::LineCut(Room)
-			? FString::Printf(TEXT("Verbindung wieder da. Du hast Platz %d."), Room.Seat + 1)
+			? CT_FMT("Verbindung wieder da. Du hast Platz %d.", "Connection restored. You're in seat %d.", Room.Seat + 1)
 			: ClawLobbyUi::SeatNews(Earlier, Room);
 		if (!News.IsEmpty()) { Flash(*News); }
 	}
 	else if (Before == FClawNet::Lobby) { Room.Flash.Empty(); }
-	else if (Before == FClawNet::Hold && Next == FClawNet::Play) { Flash(TEXT("Weiter geht es. Gehaltene Tasten bitte neu dr\u00FCcken.")); }
+	else if (Before == FClawNet::Hold && Next == FClawNet::Play) { Flash(CT_UI("Weiter geht es. Gehaltene Tasten bitte neu dr\u00FCcken.", "The match continues. Please press any held keys again.")); }
 	Invitation.Empty();
 	if (bHosting && Next == FClawNet::Lobby) { Net->TryGetStringField(TEXT("code"), Invitation); }
 	// A start that was not sent yet is void once the room has changed.
@@ -884,7 +951,7 @@ bool AClawController::TickRoomKeys()
 			// The answer on its way may already have started the installation, so it decides: see TickUpdateExit().
 			Room.bAskLeave = false;
 			LeaveBy = FPlatformTime::Seconds() + ClawLobbyUi::LeaveLimit;
-			Flash(TEXT("Der Beitritt wird beendet ..."));
+			Flash(CT_UI("Der Beitritt wird beendet ...", "Canceling the join ..."));
 		}
 		else if (bEnter) { LeaveOnline(FString()); }
 		return true;
@@ -896,7 +963,7 @@ bool AClawController::TickRoomKeys()
 		if (bEnter && TrimAsk == Room.CompactSeats)
 		{
 			NetWish = TrimAsk == 2 ? TEXT("trim2") : TEXT("trim3");
-			Flash(TEXT("Plätze werden neu verteilt ..."));
+			Flash(CT_UI("Plätze werden neu verteilt ...", "Reassigning seats ..."));
 		}
 		if (bEnter || bEscape) { TrimAsk = 0; }
 		return true;
@@ -925,22 +992,22 @@ bool AClawController::TickRoomKeys()
 	if (Room.State != FClawNet::Lobby) { return false; }
 	if (!bHosting)
 	{
-		if (bEnter) { Flash(TEXT("Nur der Gastgeber kann das Match starten.")); }
-		else if (Pressed(EKeys::F9)) { Flash(TEXT("Nur der Gastgeber kann die Einladung kopieren.")); }
+		if (bEnter) { Flash(CT_UI("Nur der Gastgeber kann das Match starten.", "Only the host can start the match.")); }
+		else if (Pressed(EKeys::F9)) { Flash(CT_UI("Nur der Gastgeber kann die Einladung kopieren.", "Only the host can copy the invitation.")); }
 		return false;
 	}
 	if (Pressed(EKeys::F9))
 	{
-		if (Invitation.IsEmpty()) { Flash(TEXT("Die Einladung ist noch nicht bereit.")); }
+		if (Invitation.IsEmpty()) { Flash(CT_UI("Die Einladung ist noch nicht bereit.", "The invitation isn't ready yet.")); }
 		else
 		{
 			if (ClawLobbyUi::CopyInvitation(Invitation))
 			{
 				ClawLobbyUi::Memo.bCopied = true;
-				Flash(TEXT("Einladung kopiert. Gib sie nur an deine Mitspieler weiter."));
+				Flash(CT_UI("Einladung kopiert. Gib sie nur an deine Mitspieler weiter.", "Invitation copied. Share it only with your fellow players."));
 			}
 			else
-				Flash(TEXT("Kopieren fehlgeschlagen. Bitte erneut versuchen, bevor du etwas einf\u00FCgst."));
+				Flash(CT_UI("Kopieren fehlgeschlagen. Bitte erneut versuchen, bevor du etwas einf\u00FCgst.", "Copy failed. Please try again before you paste anything."));
 		}
 	}
 	else if (Pressed(EKeys::R) && (Room.CompactSeats == 2 || Room.CompactSeats == 3))
@@ -950,7 +1017,7 @@ bool AClawController::TickRoomKeys()
 	else if (bEnter)
 	{
 		bNetStart = Room.bReady;
-		if (Room.bReady) { Flash(TEXT("Das Match wird gestartet ...")); }
+		if (Room.bReady) { Flash(CT_UI("Das Match wird gestartet ...", "Starting the match ...")); }
 		else { Flash(*ClawLobbyUi::StartLock(Room)); }
 	}
 	return false;
@@ -1013,8 +1080,8 @@ void AClawHUD::DrawInvite(float X, float Y, float W)
 		Fill(Srgb(17,34,58),L,Y,Width,104.f);
 		Fill(Highlight,L,Y,Width,4.f);
 		Badge(i ? EClawIcon::Invite : EClawIcon::Globe,L+48.f,Y+54.f,60.f);
-		Label(i ? TEXT("Beitreten") : TEXT("Raum hosten"),L+88.f,Y+16.f,34.f,Cream,0.f,Width-176.f);
-		Label(i ? FString(TEXT("Code aus Zwischenablage")) : FString::Printf(TEXT("Online f\u00FCr %d Spieler"),Setup.Value[FClawSetup::Players]),L+88.f,Y+59.f,26.f,Highlight,0.f,Width-104.f);
+		Label(i ? CT_UI("Beitreten", "Join") : CT_UI("Raum hosten", "Host a room"),L+88.f,Y+16.f,34.f,Cream,0.f,Width-176.f);
+		Label(i ? FString(CT_UI("Code aus Zwischenablage", "Code from clipboard")) : CT_FMT("Online f\u00FCr %d Spieler", "Online for %d players", Setup.Value[FClawSetup::Players]),L+88.f,Y+59.f,26.f,Highlight,0.f,Width-104.f);
 		Fill(Highlight,L+Width-73.f,Y+17.f,56.f,34.f);
 		Label(i ? TEXT("F8") : TEXT("F7"),L+Width-45.f,Y+21.f,26.f,Solid,.5f);
 		Button(i ? EKeys::F8 : EKeys::F7,L,Y,Width,104.f);
@@ -1055,12 +1122,12 @@ void AClawHUD::DrawAskHost()
 	Disc(X + 96.f, Y + 70.f, 50.f, Solid);
 	Ring(X + 96.f, Y + 70.f, 50.f, Gold, 4.f);
 	Badge(EClawIcon::Globe, X + 96.f, Y + 70.f, 72.f);
-	Label(TEXT("Online hosten?"), X + 168.f, Y + 38.f, 62.f, Gold, 0.f, W - 328.f);
+	Label(CT_UI("Online hosten?", "Host online?"), X + 168.f, Y + 38.f, 62.f, Gold, 0.f, W - 328.f);
 	Kitty(0, 0, 0, 0, X + W - 88.f, Y + 70.f, 104.f);
 
 	Tile(EClawIcon::Map, Setup.Text(FClawSetup::Map), L, 330.f);
 	Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules), L + 344.f, 330.f);
-	Tile(EClawIcon::People, FString::Printf(TEXT("%d Spieler"), Seats), L + 688.f, 232.f);
+	Tile(EClawIcon::People, CT_FMT("%d Spieler", "%d players", Seats), L + 688.f, 232.f);
 	Tile(EClawIcon::Cat, CatsText(Setup.Value[FClawSetup::Cats]), L + 934.f, 290.f);
 
 	const FLinearColor StateColor = bHostChecking ? Gold : bHostReady ? Teal : Alarm;
@@ -1070,24 +1137,24 @@ void AClawHUD::DrawAskHost()
 	Label(HostStatus,BodyX,Y+260.f,30.f,StateColor,0.f,BodyW);
 	// The guard repairs the protection at every start of the simulation, see recoverShields in Host.cjs.
 	Paragraph(bHostPending
-		? TEXT("Kurz nach dem Schlie\u00DFen ist das normal. Sonst Tailscale verbinden und ein Match oder das Spiel neu starten, ")
-			TEXT("dann pr\u00FCft Clawtillery den Schutz erneut.")
-		: TEXT("Nur der Host braucht Tailscale. Anmelden, HTTPS und Funnel f\u00FCr diesen PC freigeben. ")
-			TEXT("Danach Raum \u00F6ffnen und den Code privat teilen. G\u00E4ste kopieren ihn und klicken auf Beitreten."),
+		? CT_UI("Kurz nach dem Schlie\u00DFen ist das normal. Sonst Tailscale verbinden und ein Match oder das Spiel neu starten, dann pr\u00FCft Clawtillery den Schutz erneut.",
+			"This is normal shortly after closing a room. Otherwise connect Tailscale and restart a match or the game, then Clawtillery checks the protection again.")
+		: CT_UI("Nur der Host braucht Tailscale. Anmelden, HTTPS und Funnel f\u00FCr diesen PC freigeben. Danach Raum \u00F6ffnen und den Code privat teilen. G\u00E4ste kopieren ihn und klicken auf Beitreten.",
+			"Only the host needs Tailscale. Sign in and allow HTTPS and Funnel for this PC. Then open the room and share the code privately. Guests copy it and click Join."),
 		BodyX,Y+301.f,BodyW,25.f,Cream);
 
 	Fill(Danger,L,Y+390.f,InW,136.f);
 	Fill(Alarm,L,Y+390.f,8.f,136.f);
 	Badge(EClawIcon::Shield,L+52.f,Y+457.f,64.f);
-	Paragraph(TEXT("Solange der Raum offen ist, wird Shields Up in Tailscale f\u00FCr den ganzen Computer ausgeschaltet. ")
-		TEXT("Ger\u00E4te in deinem Tailnet k\u00F6nnen dann auch andere Dienste dieses Computers erreichen."),
+	Paragraph(CT_UI("Solange der Raum offen ist, wird Shields Up in Tailscale f\u00FCr den ganzen Computer ausgeschaltet. Ger\u00E4te in deinem Tailnet k\u00F6nnen dann auch andere Dienste dieses Computers erreichen.",
+		"While the room is open, Shields Up in Tailscale is turned off for the whole computer. Devices in your tailnet can then reach other services on this computer too."),
 		BodyX,Y+403.f,BodyW,27.f,Cream);
 
 	Fill(Danger,L,Y+540.f,InW,136.f);
 	Fill(Alarm,L,Y+540.f,8.f,136.f);
 	Badge(EClawIcon::Warning,L+52.f,Y+608.f,64.f);
-	Paragraph(TEXT("Funnel ver\u00F6ffentlicht den Raum im Internet auf Port 8443. Zum Mitspielen ist der private Code n\u00F6tig. ")
-		TEXT("Beim Schlie\u00DFen beendet das Spiel die Freigabe und schaltet Shields Up wieder ein."),
+	Paragraph(CT_UI("Funnel ver\u00F6ffentlicht den Raum im Internet auf Port 8443. Zum Mitspielen ist der private Code n\u00F6tig. Beim Schlie\u00DFen beendet das Spiel die Freigabe und schaltet Shields Up wieder ein.",
+		"Funnel publishes the room on the internet on port 8443. Joining requires the private code. When the room closes, the game stops sharing and turns Shields Up back on."),
 		BodyX,Y+553.f,BodyW,27.f,Cream);
 
 	// Off by default. Two minutes are KEEP in runtime/Room.cjs.
@@ -1097,24 +1164,24 @@ void AClawHUD::DrawAskHost()
 	Fill(KeepTint,L+32.f,Y+712.f,40.f,40.f);
 	Fill(Solid,L+35.f,Y+715.f,34.f,34.f);
 	if (bHostKeep) { Fill(Gold,L+42.f,Y+722.f,20.f,20.f); }
-	KeyChip(TEXT("R"),TEXT("Nach dem Match bis zu zwei Minuten f\u00FCr Revanche offen halten"),BodyX,Y+697.f);
-	Label(TEXT("Nur f\u00FCr diesen Raum. So lange bleibt er \u00F6ffentlich erreichbar und Shields Up ausgeschaltet."),BodyX,Y+738.f,23.f,Muted,0.f,BodyW-96.f);
-	Label(bHostKeep ? TEXT("An") : TEXT("Aus"),L+InW-28.f,Y+712.f,34.f,KeepTint,1.f);
+	KeyChip(TEXT("R"),CT_UI("Nach dem Match bis zu zwei Minuten f\u00FCr Revanche offen halten","Keep open up to two minutes after the match for a rematch"),BodyX,Y+697.f);
+	Label(CT_UI("Nur f\u00FCr diesen Raum. So lange bleibt er \u00F6ffentlich erreichbar und Shields Up ausgeschaltet.","This room only. It stays publicly reachable that long, and Shields Up stays off."),BodyX,Y+738.f,23.f,Muted,0.f,BodyW-96.f);
+	Label(bHostKeep ? CT_UI("An", "On") : CT_UI("Aus", "Off"),L+InW-28.f,Y+712.f,34.f,KeepTint,1.f);
 	Button(EKeys::R,L,Y+690.f,InW,84.f);
 
 	float NextX=L;
 	if (bHostReady)
-		NextX=Plate(EClawIcon::Play,EKeys::Enter,TEXT("Enter"),TEXT("Raum \u00F6ffnen"),NextX,KeyY,Gold);
+		NextX=Plate(EClawIcon::Play,EKeys::Enter,TEXT("Enter"),CT_UI("Raum \u00F6ffnen","Open room"),NextX,KeyY,Gold);
 	else
 	{
 		Fill(Slot,L,KeyY,320.f,60.f);
 		Badge(EClawIcon::Lock,L+36.f,KeyY+30.f,46.f);
-		Label(TEXT("Raum \u00F6ffnen"),L+70.f,KeyY+15.f,27.f,Muted);
+		Label(CT_UI("Raum \u00F6ffnen","Open room"),L+70.f,KeyY+15.f,27.f,Muted);
 		NextX=L+340.f;
 	}
 	if (!bHostChecking)
-		NextX=Plate(EClawIcon::Restart,EKeys::F7,TEXT("F7"),TEXT("Erneut pr\u00FCfen"),NextX,KeyY,Teal);
-	Plate(EClawIcon::Back,EKeys::Escape,TEXT("Esc"),TEXT("Abbrechen"),L+InW-300.f,KeyY,Muted);
+		NextX=Plate(EClawIcon::Restart,EKeys::F7,TEXT("F7"),CT_UI("Erneut pr\u00FCfen","Check again"),NextX,KeyY,Teal);
+	Plate(EClawIcon::Back,EKeys::Escape,TEXT("Esc"),CT_UI("Abbrechen","Cancel"),L+InW-300.f,KeyY,Muted);
 }
 
 void AClawHUD::DrawAskLeave()
@@ -1129,20 +1196,20 @@ void AClawHUD::DrawAskLeave()
 	// Any player who leaves a running match ends it for the whole room.
 	const bool bEndsAll = Trim == 0 && !bDone && (Room.bHost || bMatch);
 	FString Outcome;
-	if (Trim > 0 && bTrimFits) { Outcome = TEXT("Freie Plätze entfallen, Platz und Farbe können wechseln. Danach sagen alle Gäste mit F5 neu zu."); }
-	else if (Trim > 0) { Outcome = TEXT("Die Besetzung hat sich gerade geändert. Es wird nichts verkleinert."); }
-	else if (bDone && RematchOf(*this).bKept) { Outcome = TEXT("Der Raum schließt dann sofort für alle. Eine Revanche mit diesem Code ist nicht mehr möglich."); }
-	else if (bDone && Room.bSending) { Outcome = TEXT("Das Ergebnis wird noch an deine Mitspieler \u00FCbertragen. Warte am besten einen Moment."); }
-	else if (bDone) { Outcome = TEXT("Das Match ist vorbei. Du kommst zur\u00FCck ins Men\u00FC."); }
-	else if (bMatch) { Outcome = TEXT("Die laufende Partie endet dann f\u00FCr alle. Ein erneuter Beitritt ist nicht m\u00F6glich."); }
-	else if (Room.bHost) { Outcome = TEXT("Du bist Gastgeber. Der Raum schlie\u00DFt dann f\u00FCr alle Mitspieler."); }
-	else if (Room.State == FClawNet::Lobby) { Outcome = TEXT("Dein Platz wird frei. Mit derselben Einladung kannst du zur\u00FCckkommen, solange der Raum offen ist und ein Platz frei bleibt."); }
+	if (Trim > 0 && bTrimFits) { Outcome = CT_UI("Freie Plätze entfallen, Platz und Farbe können wechseln. Danach sagen alle Gäste mit F5 neu zu.", "Free seats are removed, seats and colors may change. All guests then confirm again with F5."); }
+	else if (Trim > 0) { Outcome = CT_UI("Die Besetzung hat sich gerade geändert. Es wird nichts verkleinert.", "The players in the room have just changed. Nothing will be shrunk."); }
+	else if (bDone && RematchOf(*this).bKept) { Outcome = CT_UI("Der Raum schließt dann sofort für alle. Eine Revanche mit diesem Code ist nicht mehr möglich.", "The room will close for everyone right away. A rematch with this code won't be possible anymore."); }
+	else if (bDone && Room.bSending) { Outcome = CT_UI("Das Ergebnis wird noch an deine Mitspieler \u00FCbertragen. Warte am besten einen Moment.", "The result is still being sent to the other players. It's best to wait a moment."); }
+	else if (bDone) { Outcome = CT_UI("Das Match ist vorbei. Du kommst zur\u00FCck ins Men\u00FC.", "The match is over. You'll return to the menu."); }
+	else if (bMatch) { Outcome = CT_UI("Die laufende Partie endet dann f\u00FCr alle. Ein erneuter Beitritt ist nicht m\u00F6glich.", "The current match will end for everyone. You won't be able to rejoin."); }
+	else if (Room.bHost) { Outcome = CT_UI("Du bist Gastgeber. Der Raum schlie\u00DFt dann f\u00FCr alle Mitspieler.", "You're the host. The room will close for all players."); }
+	else if (Room.State == FClawNet::Lobby) { Outcome = CT_UI("Dein Platz wird frei. Mit derselben Einladung kannst du zur\u00FCckkommen, solange der Raum offen ist und ein Platz frei bleibt.", "Your seat will be freed. You can come back with the same invitation while the room is open and a seat is free."); }
 	else if (Room.Update.Step == FClawUpdate::Ready && Room.Update.Ask == FClawUpdate::Sent)
 	{
-		Outcome = TEXT("Die Installation ist schon angefordert. Hat sie bereits begonnen, schlie\u00DFt sich das Spiel trotzdem.");
+		Outcome = CT_UI("Die Installation ist schon angefordert. Hat sie bereits begonnen, schlie\u00DFt sich das Spiel trotzdem.", "The installation has already been requested. If it has started, the game will close anyway.");
 	}
-	else if (Room.Update.Step != FClawUpdate::None) { Outcome = TEXT("Beitritt und Update werden abgebrochen. Du beh\u00E4ltst deine bisherige Version und kommst zur\u00FCck ins Men\u00FC."); }
-	else { Outcome = TEXT("Der Beitritt wird abgebrochen. Du kommst zur\u00FCck ins Men\u00FC."); }
+	else if (Room.Update.Step != FClawUpdate::None) { Outcome = CT_UI("Beitritt und Update werden abgebrochen. Du beh\u00E4ltst deine bisherige Version und kommst zur\u00FCck ins Men\u00FC.", "Joining and the update will be canceled. You keep your current version and return to the menu."); }
+	else { Outcome = CT_UI("Der Beitritt wird abgebrochen. Du kommst zur\u00FCck ins Men\u00FC.", "Joining will be canceled. You'll return to the menu."); }
 	const FLinearColor Accent = bEndsAll ? Alarm : Gold;
 	const FLinearColor Banner = bEndsAll ? Srgb(104, 24, 40) : DeepTeal;
 	const float W = 1080.f, H = 334.f, X = (ViewW - W) * .5f, Y = (ViewH - H) * .5f;
@@ -1166,7 +1233,7 @@ void AClawHUD::DrawAskLeave()
 	Disc(X + 92.f, Y + 64.f, 46.f, Solid);
 	Ring(X + 92.f, Y + 64.f, 46.f, Accent, 4.f);
 	Badge(Trim > 0 ? EClawIcon::People : EClawIcon::Exit, X + 92.f, Y + 64.f, 68.f);
-	Label(Trim > 0 ? FString::Printf(TEXT("Auf %d Plätze verkleinern?"), Trim) : FString(TEXT("Raum verlassen?")), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 312.f);
+	Label(Trim > 0 ? CT_FMT("Auf %d Plätze verkleinern?", "Shrink to %d seats?", Trim) : FString(CT_UI("Raum verlassen?", "Leave room?")), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 312.f);
 	Kitty(0, 0, 0, 0, X + W - 84.f, Y + 64.f, 94.f);
 
 	Fill(bEndsAll ? Srgb(70, 20, 34) : Slot, L, Y + 144.f, InW, 80.f);
@@ -1176,9 +1243,9 @@ void AClawHUD::DrawAskLeave()
 	Paragraph(Outcome, L + 88.f, Y + (TextWidth(Outcome, 28.f) <= OutcomeW ? 170.f : 151.f), OutcomeW, 28.f, Cream);
 
 	float NextX = L;
-	if (Trim == 0) { NextX = Plate(EClawIcon::Exit, EKeys::Enter, TEXT("Enter"), TEXT("Verlassen"), L, Y + 248.f, Accent); }
-	else if (bTrimFits) { NextX = Plate(EClawIcon::People, EKeys::Enter, TEXT("Enter"), TEXT("Verkleinern"), L, Y + 248.f, Accent); }
-	Plate(EClawIcon::Back, EKeys::Escape, TEXT("Esc"), Trim > 0 ? TEXT("Abbrechen") : TEXT("Hierbleiben"), NextX, Y + 248.f, Teal);
+	if (Trim == 0) { NextX = Plate(EClawIcon::Exit, EKeys::Enter, TEXT("Enter"), CT_UI("Verlassen", "Leave"), L, Y + 248.f, Accent); }
+	else if (bTrimFits) { NextX = Plate(EClawIcon::People, EKeys::Enter, TEXT("Enter"), CT_UI("Verkleinern", "Shrink"), L, Y + 248.f, Accent); }
+	Plate(EClawIcon::Back, EKeys::Escape, TEXT("Esc"), Trim > 0 ? CT_UI("Abbrechen", "Cancel") : CT_UI("Hierbleiben", "Stay here"), NextX, Y + 248.f, Teal);
 }
 
 void AClawHUD::DrawAskQuit()
@@ -1206,16 +1273,16 @@ void AClawHUD::DrawAskQuit()
 	Disc(X + 92.f, Y + 64.f, 46.f, Solid);
 	Ring(X + 92.f, Y + 64.f, 46.f, Gold, 4.f);
 	Badge(EClawIcon::Exit, X + 92.f, Y + 64.f, 68.f);
-	Label(TEXT("Spiel beenden?"), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 312.f);
+	Label(CT_UI("Spiel beenden?", "Quit game?"), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 312.f);
 	Kitty(0, 0, 0, 0, X + W - 84.f, Y + 64.f, 94.f);
 
 	Fill(Slot, L, Y + 144.f, InW, 80.f);
 	Fill(Gold, L, Y + 144.f, 8.f, 80.f);
 	Badge(EClawIcon::Warning, L + 48.f, Y + 184.f, 58.f);
-	Label(TEXT("Clawtillery wird geschlossen. Ein angehaltenes Match geht verloren."), L + 88.f, Y + 170.f, 28.f, Cream, 0.f, InW - 112.f);
+	Label(CT_UI("Clawtillery wird geschlossen. Ein angehaltenes Match geht verloren.", "Clawtillery will close. A paused match will be lost."), L + 88.f, Y + 170.f, 28.f, Cream, 0.f, InW - 112.f);
 
-	const float NextX = Plate(EClawIcon::Exit, EKeys::Enter, TEXT("Enter"), TEXT("Spiel beenden"), L, Y + 248.f, Gold);
-	Plate(EClawIcon::Back, EKeys::Escape, TEXT("Esc"), TEXT("Abbrechen"), NextX, Y + 248.f, Teal);
+	const float NextX = Plate(EClawIcon::Exit, EKeys::Enter, TEXT("Enter"), CT_UI("Spiel beenden", "Quit game"), L, Y + 248.f, Gold);
+	Plate(EClawIcon::Back, EKeys::Escape, TEXT("Esc"), CT_UI("Abbrechen", "Cancel"), NextX, Y + 248.f, Teal);
 }
 
 // Replaces the room card while the versions differ. The backdrop comes from DrawLobby().
@@ -1229,13 +1296,18 @@ void AClawHUD::DrawUpdate()
 		const TCHAR* News; // only while the room sends no message
 		EClawIcon Icon;
 	};
-	static const FStepText Texts[] = { // in the order of FClawUpdate::EStep
+	const FStepText Texts[] = { // in the order of FClawUpdate::EStep, not static because of the live language
 		{TEXT(""), TEXT(""), EClawIcon::Globe},
-		{TEXT("Version wird geprüft"), TEXT("Die passende Version wird gesucht ..."), EClawIcon::Globe},
-		{TEXT("Passende Version nötig"), TEXT("Der Gastgeber spielt mit einer anderen Version. Zum Mitspielen brauchst du dieselbe."), EClawIcon::Globe},
-		{TEXT("Version wird geladen"), TEXT("Du kannst jederzeit abbrechen. An deinem Spiel ändert sich dabei nichts."), EClawIcon::Clock},
-		{TEXT("Bereit zur Installation"), TEXT("Installiert wird erst, wenn du es bestätigst. Clawtillery schließt sich dann."), EClawIcon::Save},
-		{TEXT("Clawtillery wird geschlossen"), TEXT("Die Installation läuft danach von selbst weiter. Bitte den Spielordner nicht verschieben."), EClawIcon::Restart}
+		{CT_UI("Version wird geprüft", "Checking version"),
+			CT_UI("Die passende Version wird gesucht ...", "Looking for the matching version ..."), EClawIcon::Globe},
+		{CT_UI("Passende Version nötig", "Matching version needed"),
+			CT_UI("Der Gastgeber spielt mit einer anderen Version. Zum Mitspielen brauchst du dieselbe.", "The host is playing a different version. You need the same one to join."), EClawIcon::Globe},
+		{CT_UI("Version wird geladen", "Downloading version"),
+			CT_UI("Du kannst jederzeit abbrechen. An deinem Spiel ändert sich dabei nichts.", "You can cancel at any time. Your game won't be changed."), EClawIcon::Clock},
+		{CT_UI("Bereit zur Installation", "Ready to install"),
+			CT_UI("Installiert wird erst, wenn du es bestätigst. Clawtillery schließt sich dann.", "Nothing is installed until you confirm. Clawtillery will then close."), EClawIcon::Save},
+		{CT_UI("Clawtillery wird geschlossen", "Closing Clawtillery"),
+			CT_UI("Die Installation läuft danach von selbst weiter. Bitte den Spielordner nicht verschieben.", "The installation then continues on its own. Please don't move the game folder."), EClawIcon::Restart}
 	};
 	static_assert(UE_ARRAY_COUNT(Texts) == FClawUpdate::Restart + 1, "One text per step");
 	struct FPromise
@@ -1243,10 +1315,10 @@ void AClawHUD::DrawUpdate()
 		EClawIcon Icon;
 		const TCHAR* Words;
 	};
-	static const FPromise Promises[] = {
-		{EClawIcon::Shield, TEXT("Dein Profil mit Teams und Einstellungen bleibt erhalten.")},
-		{EClawIcon::Save, TEXT("Die bisherige Version wird vorher gesichert.")},
-		{EClawIcon::Invite, TEXT("Nach dem Neustart mit derselben Einladung wieder beitreten: Code kopieren, dann F8.")}
+	const FPromise Promises[] = {
+		{EClawIcon::Shield, CT_UI("Dein Profil mit Teams und Einstellungen bleibt erhalten.", "Your profile with teams and settings is kept.")},
+		{EClawIcon::Save, CT_UI("Die bisherige Version wird vorher gesichert.", "Your current version is backed up first.")},
+		{EClawIcon::Invite, CT_UI("Nach dem Neustart mit derselben Einladung wieder beitreten: Code kopieren, dann F8.", "After the restart, rejoin with the same invitation: copy the code, then press F8.")}
 	};
 
 	const FClawUpdate& Offer = Room.Update;
@@ -1269,9 +1341,12 @@ void AClawHUD::DrawUpdate()
 		Fill(Slot, PX, Y + 156.f, CardW, 112.f);
 		Fill(Rim, PX, Y + 156.f, CardW, 4.f);
 		Label(Whose, PX + 24.f, Y + 170.f, 24.f, Rim, 0.f, CardW - 48.f);
-		Label(Release.IsEmpty() ? FString(TEXT("Noch unbekannt")) : Release, PX + 24.f, Y + 196.f, 36.f, Cream, 0.f, CardW - 48.f);
+		Label(Release.IsEmpty() ? FString(CT_UI("Noch unbekannt", "Not known yet")) : Release, PX + 24.f, Y + 196.f, 36.f, Cream, 0.f, CardW - 48.f);
 		if (Release.IsEmpty()) { return; }
-		Label(FString::Printf(TEXT("Stand %s.%s.%s%s"), *Release.Mid(6, 2), *Release.Mid(4, 2), *Release.Left(4), Note),
+		// Day first in German, year first in English, where 03.04. could be read either way.
+		const FString Day = Release.Mid(6, 2), Month = Release.Mid(4, 2), Year = Release.Left(4);
+		const bool bEnglish = ClawUi::English();
+		Label(CT_FMT("Stand %s.%s.%s%s", "Build %s-%s-%s%s", bEnglish ? *Year : *Day, *Month, bEnglish ? *Day : *Year, Note),
 			PX + 24.f, Y + 236.f, 22.f, Muted, 0.f, CardW - 48.f);
 	};
 
@@ -1287,14 +1362,14 @@ void AClawHUD::DrawUpdate()
 
 	const float CardW = (InW - 88.f) * .5f;
 	const bool bOlder = !Offer.Local.IsEmpty() && !Offer.Target.IsEmpty() && Offer.Target < Offer.Local;
-	Version(TEXT("Deine Version"), Offer.Local, TEXT(""), L, CardW, Muted);
+	Version(CT_UI("Deine Version", "Your version"), Offer.Local, TEXT(""), L, CardW, Muted);
 	Badge(EClawIcon::Play, L + InW * .5f, Y + 212.f, 56.f);
-	Version(TEXT("Version vom Gastgeber"), Offer.Target, bOlder ? TEXT(" · älter als deine") : TEXT(""), L + InW - CardW, CardW, Gold);
+	Version(CT_UI("Version vom Gastgeber", "Host's version"), Offer.Target, bOlder ? CT_UI(" · älter als deine", " · older than yours") : TEXT(""), L + InW - CardW, CardW, Gold);
 
 	FString Amount;
-	if (bWhole) { Amount = Offer.Total > 0. ? TEXT("Vollständig geladen, ") + AboutMegabytes(Offer.Total) : FString(TEXT("Vollständig geladen")); }
-	else if (Offer.Total <= 0.) { Amount = bLoading ? TEXT("Wird geladen ...") : TEXT("Die Größe wird ermittelt ..."); }
-	else if (bLoading) { Amount = FString::Printf(TEXT("%s von %s geladen"), *Megabytes(Offer.Got), *AboutMegabytes(Offer.Total)); }
+	if (bWhole) { Amount = Offer.Total > 0. ? FString(CT_UI("Vollständig geladen, ", "Fully downloaded, ")) + AboutMegabytes(Offer.Total) : FString(CT_UI("Vollständig geladen", "Fully downloaded")); }
+	else if (Offer.Total <= 0.) { Amount = bLoading ? CT_UI("Wird geladen ...", "Downloading ...") : CT_UI("Die Größe wird ermittelt ...", "Checking the size ..."); }
+	else if (bLoading) { Amount = CT_FMT("%s von %s geladen", "%s of %s downloaded", *Megabytes(Offer.Got), *AboutMegabytes(Offer.Total)); }
 	else { Amount = TEXT("Download: ") + AboutMegabytes(Offer.Total); }
 	const float Share = bWhole ? 1.f : Offer.Total > 0. ? static_cast<float>(Offer.Got / Offer.Total) : 0.f;
 	Fill(Slot, L, Y + 284.f, InW, 108.f);
@@ -1311,7 +1386,7 @@ void AClawHUD::DrawUpdate()
 	}
 	else { Fill(Teal, BodyX, Y + 350.f, BodyW * Share, 20.f); }
 
-	const FString News = !Room.Flash.IsEmpty() ? Room.Flash : !Room.Message.IsEmpty() ? Room.Message : FString(Shown.News);
+	const FString News = !Room.Flash.IsEmpty() ? Room.Flash : !Room.MessageText.IsEmpty() ? Room.MessageText : FString(Shown.News);
 	Fill(Slot, L, Y + 408.f, InW, 92.f);
 	Fill(Gold, L, Y + 408.f, 6.f, 92.f);
 	Badge(EClawIcon::Book, L + 48.f, Y + 454.f, 60.f);
@@ -1329,12 +1404,12 @@ void AClawHUD::DrawUpdate()
 	const bool bChoice = Offer.Step == FClawUpdate::Offer || Offer.Step == FClawUpdate::Ready;
 	if (bChoice && Offer.Ask == FClawUpdate::Idle)
 	{
-		if (bWhole) { Plate(EClawIcon::Restart, EKeys::U, TEXT("U"), TEXT("Installieren und schließen"), L, KeyY, Gold); }
-		else { Plate(EClawIcon::Crate, EKeys::U, TEXT("U"), TEXT("Version laden"), L, KeyY, Gold); }
+		if (bWhole) { Plate(EClawIcon::Restart, EKeys::U, TEXT("U"), CT_UI("Installieren und schließen", "Install and close"), L, KeyY, Gold); }
+		else { Plate(EClawIcon::Crate, EKeys::U, TEXT("U"), CT_UI("Version laden", "Download version"), L, KeyY, Gold); }
 	}
 	else if (bChoice)
 	{
-		const FString Wait(TEXT("Wird angefordert ..."));
+		const FString Wait(CT_UI("Wird angefordert ...", "Requesting ..."));
 		Fill(Slot, L, KeyY, TextWidth(Wait, 26.f) + 92.f, 60.f);
 		Badge(EClawIcon::Clock, L + 36.f, KeyY + 30.f, 46.f);
 		Label(Wait, L + 68.f, KeyY + 17.f, 26.f, Muted);
@@ -1342,7 +1417,7 @@ void AClawHUD::DrawUpdate()
 	if (!bClosing)
 	{
 		// Always in the same place, so a click never lands on a button that has just moved there.
-		const FString Key(TEXT("Esc")), Words(TEXT("Abbrechen"));
+		const FString Key(TEXT("Esc")), Words(CT_UI("Abbrechen", "Cancel"));
 		Plate(EClawIcon::Back, EKeys::Escape, Key, Words, L + InW - TextWidth(Key, 26.f) - TextWidth(Words, 26.f) - 120.f, KeyY, Muted);
 	}
 	if (Room.bAskLeave) { DrawAskLeave(); }
@@ -1418,10 +1493,10 @@ void AClawHUD::DrawLobby()
 	}
 	Crest(X + 100.f, Y + 76.f, 44.f);
 
-	FString Link(TEXT("Match l\u00E4dt ..."));
-	if (bCut) { Link = TEXT("Verbindung verloren"); }
-	else if (bLobby) { Link = Room.bHost ? HostLink(Room) : FString(TEXT("Verbunden")); }
-	else if (bOpening) { Link = FString::Printf(TEXT("%s %d s"), Room.bHost ? TEXT("\u00D6ffnet ...") : bNoName ? TEXT("Sucht Adresse ...") : TEXT("Verbindet ..."), Elapsed()); }
+	FString Link(CT_UI("Match l\u00E4dt ...", "Loading match ..."));
+	if (bCut) { Link = CT_UI("Verbindung verloren", "Connection lost"); }
+	else if (bLobby) { Link = Room.bHost ? HostLink(Room) : FString(CT_UI("Verbunden", "Connected")); }
+	else if (bOpening) { Link = FString::Printf(TEXT("%s %d s"), Room.bHost ? CT_UI("\u00D6ffnet ...", "Opening ...") : bNoName ? CT_UI("Sucht Adresse ...", "Finding address ...") : CT_UI("Verbindet ...", "Connecting ..."), Elapsed()); }
 	const FLinearColor LinkTint = bCut || (bLobby && Room.Link == TEXT("lost")) ? Alarm : bLobby && !bUnproven ? Teal : Gold;
 	const float PillW = TextWidth(Link, 26.f) + 104.f, PillX = EdgeR - PillW;
 	Fill(LinkTint, PillX, Y + 46.f, PillW, 56.f);
@@ -1429,13 +1504,13 @@ void AClawHUD::DrawLobby()
 	Badge(EClawIcon::Globe, PillX + 34.f, Y + 74.f, 44.f);
 	Label(Link, PillX + 66.f, Y + 61.f, 26.f, Cream);
 	Disc(EdgeR - 20.f, Y + 74.f, 6.f, LinkTint);
-	Label(Room.bHost ? TEXT("Dein Online-Raum") : TEXT("Online-Raum"), X + 184.f, Y + 43.f, 62.f, Cream, 0.f, PillX - X - 208.f);
+	Label(Room.bHost ? CT_UI("Dein Online-Raum", "Your online room") : CT_UI("Online-Raum", "Online room"), X + 184.f, Y + 43.f, 62.f, Cream, 0.f, PillX - X - 208.f);
 
 	const float TileW = (InW - 48.f) / 4.f, WideW = InW - TileW - 16.f;
 	if (Room.bHost)
 	{
 		Tile(EClawIcon::Map, Setup.Text(FClawSetup::Map), L, TileW);
-		Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules) + (Memo.bTidePoints || (Memo.bTideByMap && Setup.ScoresTide()) ? TEXT(" · Flutpunkte") : TEXT("")), L + TileW + 16.f, TileW);
+		Tile(EClawIcon::Rules, Setup.Text(FClawSetup::Rules) + (Memo.bTidePoints || (Memo.bTideByMap && Setup.ScoresTide()) ? CT_UI(" · Flutpunkte", " · tide points") : TEXT("")), L + TileW + 16.f, TileW);
 		Tile(EClawIcon::Cat, CatsText(Setup.Value[FClawSetup::Cats]), L + 2.f * (TileW + 16.f), TileW);
 		if (bNextMap)
 		{
@@ -1451,22 +1526,22 @@ void AClawHUD::DrawLobby()
 	{
 		// The map of a rematch is still open while everybody waits here, so the text names the condition.
 		const float RuleW = Memo.bTavernBill ? WideW * .44f : 0.f;
-		Tile(EClawIcon::Lock, Memo.bTidePoints ? TEXT("Letzte Flut entscheidet nach Katzen, dann LP.") : Memo.bTideByMap ? TEXT("Flutwertung nur in der Schaumschlacht.") : TEXT("Letzte Flut für alle ergibt Remis."), L, RuleW > 0.f ? WideW - RuleW - 16.f : WideW);
-		if (RuleW > 0.f) { Tile(EClawIcon::Rules, TEXT("Die Zeche ist an, nur Hafenkneipe"), L + WideW - RuleW, RuleW); }
+		Tile(EClawIcon::Lock, Memo.bTidePoints ? CT_UI("Letzte Flut entscheidet nach Katzen, dann LP.", "Final tide: most cats wins, then most HP.") : Memo.bTideByMap ? CT_UI("Flutwertung nur in der Schaumschlacht.", "Tide points only in Foam Fight.") : CT_UI("Letzte Flut für alle ergibt Remis.", "If the final tide takes all, it's a draw."), L, RuleW > 0.f ? WideW - RuleW - 16.f : WideW);
+		if (RuleW > 0.f) { Tile(EClawIcon::Rules, CT_UI("Die Zeche ist an, nur Hafenkneipe", "The Tab is on, Harbor Pub only"), L + WideW - RuleW, RuleW); }
 	}
-	else { Tile(EClawIcon::Lock, TEXT("Beim Beitritt werden Einladung, Spielversion und freie Pl\u00E4tze gepr\u00FCft."), L, InW); }
-	if (Seats > 0) { Tile(EClawIcon::People, FString::Printf(TEXT("%d von %d da"), Seats - Free, Seats), L + WideW + 16.f, TileW); }
+	else { Tile(EClawIcon::Lock, CT_UI("Beim Beitritt werden Einladung, Spielversion und freie Pl\u00E4tze gepr\u00FCft.", "Joining checks the invitation, game version and free seats."), L, InW); }
+	if (Seats > 0) { Tile(EClawIcon::People, CT_FMT("%d von %d da", "%d of %d here", Seats - Free, Seats), L + WideW + 16.f, TileW); }
 
-	FString News = Room.Message;
+	FString News = Room.MessageText;
 	if (News.IsEmpty())
 	{
-		if (bLobby) { News = TEXT("Willkommen im Warteraum."); }
-		else if (Room.State != FClawNet::Opening) { News = TEXT("Das Match wird vorbereitet ..."); }
-		else if (Room.bHost) { News = TEXT("Der Raum wird ge\u00F6ffnet ..."); }
-		else { News = TEXT("Die Verbindung zum Raum wird aufgebaut ..."); }
+		if (bLobby) { News = CT_UI("Willkommen im Warteraum.", "Welcome to the waiting room."); }
+		else if (Room.State != FClawNet::Opening) { News = CT_UI("Das Match wird vorbereitet ...", "Preparing the match ..."); }
+		else if (Room.bHost) { News = CT_UI("Der Raum wird ge\u00F6ffnet ...", "Opening the room ..."); }
+		else { News = CT_UI("Die Verbindung zum Raum wird aufgebaut ...", "Connecting to the room ..."); }
 	}
-	if (bUnproven) { News += TEXT(" Die Freigabe ist gestartet. Ob sie von außen erreichbar ist, zeigt erst der erste Gast."); }
-	if (!Room.bHost && Memo.bTavernBill && !bCut) { News += TEXT(" Die Zeche: Wer ein Kr\u00FCgerl sprengt, zahlt danach mit LP."); }
+	if (bUnproven) { News += CT_UI(" Die Freigabe ist gestartet. Ob sie von außen erreichbar ist, zeigt erst der erste Gast.", " Sharing has started. Only the first guest will prove that it can be reached from outside."); }
+	if (!Room.bHost && Memo.bTavernBill && !bCut) { News += CT_UI(" Die Zeche: Wer ein Kr\u00FCgerl sprengt, zahlt danach mit LP.", " The Tab: blow up a mug and you'll pay for it in HP."); }
 	const float NewsW = InW - 116.f;
 	const bool bOneLine = TextWidth(News, 28.f) <= NewsW;
 	Fill(Slot, L, Y + 240.f, InW, 92.f);
@@ -1485,30 +1560,30 @@ void AClawHUD::DrawLobby()
 		EClawIcon DetailIcon = EClawIcon::Flag;
 		FLinearColor DetailTint = Muted;
 		if (bTaken) { Title = Room.Names[i]; }
-		else { Title = bOpen ? TEXT("Wartet auf Mitspieler ...") : TEXT("Nicht im Spiel"); }
+		else { Title = bOpen ? CT_UI("Wartet auf Mitspieler ...", "Waiting for a player ...") : CT_UI("Nicht im Spiel", "Not in play"); }
 		if (!bOpen)
 		{
-			Detail = FString::Printf(TEXT("Raum f\u00FCr %d Spieler"), Seats);
+			Detail = CT_FMT("Raum f\u00FCr %d Spieler", "Room for %d players", Seats);
 			DetailIcon = EClawIcon::Lock;
 		}
 		else if (bSelf)
 		{
 			// The host refuses another simulation version before it assigns a seat.
-			if (bCut) { Detail = TEXT("Du \u00B7 Verbindung unterbrochen"); }
-			else { Detail = i == 0 ? TEXT("Du \u00B7 Gastgeber") : TEXT("Du \u00B7 gleiche Spielversion"); }
+			if (bCut) { Detail = CT_UI("Du \u00B7 Verbindung unterbrochen", "You \u00B7 connection interrupted"); }
+			else { Detail = i == 0 ? CT_UI("Du \u00B7 Gastgeber", "You \u00B7 host") : CT_UI("Du \u00B7 gleiche Spielversion", "You \u00B7 same game version"); }
 			DetailIcon = bCut ? EClawIcon::Warning : EClawIcon::Star;
 			DetailTint = bCut ? Alarm : Gold;
 		}
 		else if (!bTaken)
 		{
-			Detail = Memo.Gone[i].IsEmpty() ? FString(TEXT("Frei")) : FString::Printf(TEXT("Frei \u00B7 zuletzt %s"), *Memo.Gone[i]);
+			Detail = Memo.Gone[i].IsEmpty() ? FString(CT_UI("Frei", "Free")) : CT_FMT("Frei \u00B7 zuletzt %s", "Free \u00B7 previously %s", *Memo.Gone[i]);
 			DetailIcon = EClawIcon::Clock;
 		}
-		else if (bCut) { Detail = TEXT("Zuletzt dabei"); }
+		else if (bCut) { Detail = CT_UI("Zuletzt dabei", "Last seen here"); }
 		else
 		{
-			if (!bLobby) { Detail = TEXT("Dabei"); }
-			else { Detail = i == 0 ? TEXT("Gastgeber \u00B7 verbunden") : TEXT("Verbunden \u00B7 gleiche Spielversion"); }
+			if (!bLobby) { Detail = CT_UI("Dabei", "Joined"); }
+			else { Detail = i == 0 ? CT_UI("Gastgeber \u00B7 verbunden", "Host \u00B7 connected") : CT_UI("Verbunden \u00B7 gleiche Spielversion", "Connected \u00B7 same game version"); }
 			DetailTint = Teal;
 		}
 
@@ -1519,7 +1594,7 @@ void AClawHUD::DrawLobby()
 		Ring(CX + 74.f, CY + 74.f, 63.f, bTaken ? Cream : bOpen ? Muted : Slot, bTaken ? 5.f : 3.f);
 		if (bTaken) { Badge(EClawIcon::Teams, CX + 74.f, CY + 74.f, 104.f); }
 		else { Badge(bOpen ? EClawIcon::People : EClawIcon::Lock, CX + 74.f, CY + 74.f, 66.f, .45f); }
-		Label(FString::Printf(TEXT("Platz %d \u00B7 %s"), i + 1, SeatColour[i]), TextX, CY + 10.f, 22.f, bTaken ? Cream : Muted, 0.f, TextW);
+		Label(CT_FMT("Platz %d \u00B7 %s", "Seat %d \u00B7 %s", i + 1, SeatColour(i)), TextX, CY + 10.f, 22.f, bTaken ? Cream : Muted, 0.f, TextW);
 		Label(Title, TextX, CY + 35.f, 36.f, bTaken ? Cream : Muted, 0.f, TextW);
 		Fill(bTaken ? SeatTint[i] : Slot, TextX, CY + 80.f, TextW, 4.f);
 		Badge(DetailIcon, TextX + 21.f, CY + 114.f, 42.f, bTaken ? 1.f : .6f);
@@ -1530,7 +1605,7 @@ void AClawHUD::DrawLobby()
 	EClawIcon StatusIcon = EClawIcon::Bolt;
 	if (bCut)
 	{
-		Status = FString::Printf(TEXT("Bitte das Spiel offen lassen, die R\u00FCckkehr l\u00E4uft automatisch. Noch etwa %d Sekunden."), FMath::Max(0, RejoinLimit - Elapsed()));
+		Status = CT_FMT("Bitte das Spiel offen lassen, die R\u00FCckkehr l\u00E4uft automatisch. Noch etwa %d Sekunden.", "Please keep the game open, rejoining is automatic. About %d seconds left.", FMath::Max(0, RejoinLimit - Elapsed()));
 		StatusIcon = EClawIcon::Warning;
 	}
 	else if (Status.IsEmpty())
@@ -1540,14 +1615,14 @@ void AClawHUD::DrawLobby()
 		{
 			const int32 Rest = Room.Left > 0 ? Room.Left : Room.bHost ? OpenLimit : JoinLimit;
 			Status = Room.bHost
-				? FString::Printf(TEXT("Das kann noch bis zu %d Sekunden dauern. Danach bekommst du die Einladung."), Rest)
-				: bNoName ? FString::Printf(TEXT("Neue Räume brauchen im DNS manchmal etwas länger. Gesucht wird noch bis zu %d Sekunden."), Rest)
-				: FString::Printf(TEXT("Der Raum wird noch bis zu %d Sekunden lang gesucht."), Rest);
+				? CT_FMT("Das kann noch bis zu %d Sekunden dauern. Danach bekommst du die Einladung.", "This can take up to %d more seconds. Then you'll get the invitation.", Rest)
+				: bNoName ? CT_FMT("Neue Räume brauchen im DNS manchmal etwas länger. Gesucht wird noch bis zu %d Sekunden.", "New rooms sometimes take a little longer to appear in DNS. Searching for up to %d more seconds.", Rest)
+				: CT_FMT("Der Raum wird noch bis zu %d Sekunden lang gesucht.", "Searching for the room for up to %d more seconds.", Rest);
 		}
-		else if (!bLobby) { Status = TEXT("Das kann einen Moment dauern."); }
+		else if (!bLobby) { Status = CT_UI("Das kann einen Moment dauern.", "This may take a moment."); }
 		else if (Revenge.bAgree)
 		{
-			Status = TEXT("Mit F5 oder einem Klick bist du dabei.");
+			Status = CT_UI("Mit F5 oder einem Klick bist du dabei.", "Press F5 or click to join the rematch.");
 			StatusIcon = EClawIcon::Restart;
 		}
 		else if (Room.bHost && !Room.bReady && Free == 0)
@@ -1558,20 +1633,20 @@ void AClawHUD::DrawLobby()
 		else if (!Room.bHost)
 		{
 			// A guest does not learn who else has agreed, so a rematch promises nothing about the start.
-			if (Free > 0) { Status = FString::Printf(TEXT("Noch %d frei. Der Gastgeber kann einladen oder den Raum verkleinern."), Free); }
-			else if (Revenge.Rounds > 0) { Status = TEXT("Du bist dabei. Gestartet wird, sobald alle zugesagt haben."); }
-			else { Status = TEXT("Alle Pl\u00E4tze sind besetzt. Der Gastgeber startet, sobald alle bereit sind."); }
+			if (Free > 0) { Status = CT_FMT("Noch %d frei. Der Gastgeber kann einladen oder den Raum verkleinern.", "%d still free. The host can invite players or shrink the room.", Free); }
+			else if (Revenge.Rounds > 0) { Status = CT_UI("Du bist dabei. Gestartet wird, sobald alle zugesagt haben.", "You're in. The match can start once everyone has confirmed."); }
+			else { Status = CT_UI("Alle Pl\u00E4tze sind besetzt. Der Gastgeber startet, sobald alle bereit sind.", "All seats are taken. The host starts once everyone is ready."); }
 		}
 		else if (Room.bReady)
 		{
-			Status = TEXT("Alle Pl\u00E4tze sind besetzt. Klicke auf \u201EMatch starten\u201C oder dr\u00FCcke Enter.");
+			Status = CT_UI("Alle Pl\u00E4tze sind besetzt. Klicke auf \u201EMatch starten\u201C oder dr\u00FCcke Enter.", "All seats are taken. Click \u201CStart match\u201D or press Enter.");
 			StatusIcon = EClawIcon::Play;
 		}
 		else
 		{
 			Status = Memo.bCopied
-				? FString::Printf(TEXT("Noch %d frei. Dieselbe Einladung gilt f\u00FCr alle G\u00E4ste, F9 kopiert sie noch einmal."), Free)
-				: FString::Printf(TEXT("Noch %d frei. Einladung kopieren und den Code privat teilen. G\u00E4ste brauchen kein Tailscale."), Free);
+				? CT_FMT("Noch %d frei. Dieselbe Einladung gilt f\u00FCr alle G\u00E4ste, F9 kopiert sie noch einmal.", "%d still free. The same invitation works for all guests, F9 copies it again.", Free)
+				: CT_FMT("Noch %d frei. Einladung kopieren und den Code privat teilen. G\u00E4ste brauchen kein Tailscale.", "%d still free. Copy the invitation and share the code privately. Guests don't need Tailscale.", Free);
 			StatusIcon = EClawIcon::Invite;
 		}
 	}
@@ -1580,23 +1655,23 @@ void AClawHUD::DrawLobby()
 	Fill(Slot, L, StatusY, InW, 56.f);
 	Fill(StatusTint, L, StatusY, 6.f, 56.f);
 	Badge(StatusIcon, L + 40.f, StatusY + 28.f, 44.f);
-	if (bLobby && !bCut && Room.Left > 0) { Status = FString::Printf(TEXT("Noch %d s · %s"), Room.Left, *Status); }
+	if (bLobby && !bCut && Room.Left > 0) { Status = CT_FMT("Noch %d s · %s", "%d s left · %s", Room.Left, *Status); }
 	Label(Status, L + 76.f, StatusY + 14.f, 28.f, StatusTint, 0.f, InW - 100.f);
 
 	float NextX = L;
 	if (bLobby && Room.bHost)
 	{
-		NextX = Plate(EClawIcon::Invite, EKeys::F9, TEXT("F9"), TEXT("Einladung kopieren"), NextX, KeyY, Room.bReady ? Teal : Gold);
-		if (Room.bReady) { NextX = Plate(EClawIcon::Play, EKeys::Enter, TEXT("Enter"), TEXT("Match starten"), NextX, KeyY, Gold); }
+		NextX = Plate(EClawIcon::Invite, EKeys::F9, TEXT("F9"), CT_UI("Einladung kopieren", "Copy invitation"), NextX, KeyY, Room.bReady ? Teal : Gold);
+		if (Room.bReady) { NextX = Plate(EClawIcon::Play, EKeys::Enter, TEXT("Enter"), CT_UI("Match starten", "Start match"), NextX, KeyY, Gold); }
 		else if (Room.CompactSeats == 2 || Room.CompactSeats == 3)
 		{
-			NextX = Plate(EClawIcon::People, EKeys::R, TEXT("R"), Room.CompactSeats == 2 ? TEXT("Auf 2 verkleinern") : TEXT("Auf 3 verkleinern"), NextX, KeyY, Gold);
+			NextX = Plate(EClawIcon::People, EKeys::R, TEXT("R"), Room.CompactSeats == 2 ? CT_UI("Auf 2 verkleinern", "Shrink to 2") : CT_UI("Auf 3 verkleinern", "Shrink to 3"), NextX, KeyY, Gold);
 		}
 		else
 		{
 			// A click explains the lock, exactly like Enter does.
-			const FString Locked = Free > 0 ? FString::Printf(TEXT("Match starten \u00B7 noch %d frei"), Free)
-				: FString(MissesConsent(Room) ? TEXT("Match starten \u00B7 Zusage fehlt") : TEXT("Match starten \u00B7 bitte warten"));
+			const FString Locked = Free > 0 ? CT_FMT("Match starten \u00B7 noch %d frei", "Start match \u00B7 %d still free", Free)
+				: FString(MissesConsent(Room) ? CT_UI("Match starten \u00B7 Zusage fehlt", "Start match \u00B7 not all confirmed") : CT_UI("Match starten \u00B7 bitte warten", "Start match \u00B7 please wait"));
 			const float LockedW = TextWidth(Locked, 26.f) + 92.f;
 			Fill(Slot, NextX, KeyY, LockedW, 60.f);
 			Badge(EClawIcon::Lock, NextX + 36.f, KeyY + 30.f, 46.f);
@@ -1605,9 +1680,9 @@ void AClawHUD::DrawLobby()
 			NextX += LockedW + 20.f;
 		}
 	}
-	if (bNextMap) { NextX = Plate(EClawIcon::Map, EKeys::Right, TEXT("Pfeile"), TEXT("Karte"), NextX, KeyY, Teal); }
-	if (bLobby && Revenge.bAgree) { NextX = Plate(EClawIcon::Restart, EKeys::F5, TEXT("F5"), TEXT("Bin dabei"), NextX, KeyY, Gold); }
-	Plate(EClawIcon::Exit, EKeys::F10, TEXT("F10"), bOpening ? TEXT("Abbrechen") : TEXT("Verlassen"), NextX, KeyY, Muted);
+	if (bNextMap) { NextX = Plate(EClawIcon::Map, EKeys::Right, CT_UI("Pfeile", "Arrows"), CT_UI("Karte", "Map"), NextX, KeyY, Teal); }
+	if (bLobby && Revenge.bAgree) { NextX = Plate(EClawIcon::Restart, EKeys::F5, TEXT("F5"), CT_UI("Bin dabei", "I'm in"), NextX, KeyY, Gold); }
+	Plate(EClawIcon::Exit, EKeys::F10, TEXT("F10"), bOpening ? CT_UI("Abbrechen", "Cancel") : CT_UI("Verlassen", "Leave"), NextX, KeyY, Muted);
 	if (Room.bAskLeave || Memo.TrimAsk > 0) { DrawAskLeave(); }
 }
 
@@ -1620,13 +1695,13 @@ void AClawHUD::DrawOnline()
 		const bool bTurn = Room.bMine && !bOver;
 		Panel(X, Y, W, 68.f, bTurn ? Gold : Teal);
 		Badge(bOver ? EClawIcon::FlagEnd : bTurn ? EClawIcon::Target : EClawIcon::Eye, X + 38.f, Y + 34.f, 48.f);
-		Label(bOver ? TEXT("Online \u00B7 Match beendet") : bTurn ? TEXT("Online \u00B7 Du bist am Zug") : TEXT("Online \u00B7 Du schaust zu"),
+		Label(bOver ? CT_UI("Online \u00B7 Match beendet", "Online \u00B7 Match over") : bTurn ? CT_UI("Online \u00B7 Du bist am Zug", "Online \u00B7 Your turn") : CT_UI("Online \u00B7 Du schaust zu", "Online \u00B7 You're watching"),
 			X + 70.f, Y + 8.f, 26.f, bTurn ? Gold : Cream, 0.f, W - 84.f);
 		if (Teams.IsValidIndex(Room.Seat))
 		{
 			Fill(Teams[Room.Seat].Color, X + 5.f, Y + 12.f, 6.f, 44.f);
 			const bool bSending = bOver && Room.bSending;
-			Label(bSending ? FString(TEXT("Ergebnis wird noch \u00FCbertragen ...")) : FString::Printf(TEXT("Dein Team: %s"), *Teams[Room.Seat].Name),
+			Label(bSending ? FString(CT_UI("Ergebnis wird noch \u00FCbertragen ...", "Still sending the result ...")) : CT_FMT("Dein Team: %s", "Your team: %s", *Teams[Room.Seat].Name),
 				X + 70.f, Y + 38.f, 22.f, bSending ? Gold : Muted, 0.f, W - 84.f);
 		}
 		if (Problem.IsEmpty() && !Room.Flash.IsEmpty()) { Toast(Room.Flash, 178.f, Teal); }
@@ -1634,10 +1709,10 @@ void AClawHUD::DrawOnline()
 		const FClawRematch Revenge = RematchOf(*this);
 		const bool bKey = Room.bHost && (!bOver || (Revenge.bOpen && !Revenge.bAsked));
 		const TCHAR* Offer = nullptr;
-		if (bKey && !Revenge.bKept) { Offer = TEXT("Revanche? Raum offen halten"); }
-		else if (bKey) { Offer = bOver ? TEXT("Revanche: alle in die Lobby holen") : TEXT("Revanche geplant, Raum bleibt offen"); }
-		else if (Room.bHost) { Offer = Revenge.bOpen ? TEXT("Revanche wird vorbereitet ...") : TEXT("Raum geschlossen. Keine Revanche mehr."); }
-		else if (bOver) { Offer = Revenge.bOpen ? TEXT("Eine Revanche startet der Gastgeber.") : TEXT("Der Raum ist geschlossen."); }
+		if (bKey && !Revenge.bKept) { Offer = CT_UI("Revanche? Raum offen halten", "Rematch? Keep room open"); }
+		else if (bKey) { Offer = bOver ? CT_UI("Revanche: alle in die Lobby holen", "Rematch: bring all to the lobby") : CT_UI("Revanche geplant, Raum bleibt offen", "Rematch planned, room stays open"); }
+		else if (Room.bHost) { Offer = Revenge.bOpen ? CT_UI("Revanche wird vorbereitet ...", "Preparing the rematch ...") : CT_UI("Raum geschlossen. Keine Revanche mehr.", "Room closed. No more rematches."); }
+		else if (bOver) { Offer = Revenge.bOpen ? CT_UI("Eine Revanche startet der Gastgeber.", "The host can start a rematch.") : CT_UI("Der Raum ist geschlossen.", "The room is closed."); }
 		if (Offer)
 		{
 			const float LineY = Y + 70.f, LineH = bOver ? 48.f : 34.f, TextX = bKey ? X + 56.f : X + 14.f;
@@ -1651,12 +1726,12 @@ void AClawHUD::DrawOnline()
 				if (!bTurn) { Button(EKeys::F5, X, LineY, W, LineH); }
 			}
 			const bool bCanClose = bOver && bKey && Revenge.bKept;
-			const FString Action = bCanClose ? FString::Printf(TEXT("Zur Lobby · noch %d s"), Room.Left) : FString(Offer);
+			const FString Action = bCanClose ? CT_FMT("Zur Lobby · noch %d s", "To the lobby · %d s left", Room.Left) : FString(Offer);
 			Label(Action, TextX, LineY + LineH * .5f - 12.f, 22.f, bKey ? Cream : Muted, 0.f, X + W - TextX - 12.f);
 			if (bCanClose)
 			{
 				Fill(Night, X, LineY + LineH + 2.f, W, 40.f);
-				Label(TEXT("Entf · Raum schließen"), TextX, LineY + LineH + 10.f, 22.f, Muted);
+				Label(CT_UI("Entf · Raum schließen", "Del · Close room"), TextX, LineY + LineH + 10.f, 22.f, Muted);
 				Button(EKeys::Delete, X, LineY + LineH + 2.f, W, 40.f);
 			}
 		}
@@ -1680,13 +1755,13 @@ void AClawHUD::DrawOnline()
 	Disc(HoldX + 92.f, HoldY + 64.f, 46.f, Solid);
 	Ring(HoldX + 92.f, HoldY + 64.f, 46.f, Accent, 4.f);
 	Badge(bCut ? EClawIcon::Warning : EClawIcon::Pause, HoldX + 92.f, HoldY + 64.f, 68.f);
-	Label(bCut ? TEXT("Verbindung unterbrochen") : TEXT("Match angehalten"), HoldX + 160.f, HoldY + 35.f, 56.f, Cream, 0.f, HoldW - 312.f);
+	Label(bCut ? CT_UI("Verbindung unterbrochen", "Connection interrupted") : CT_UI("Match angehalten", "Match paused"), HoldX + 160.f, HoldY + 35.f, 56.f, Cream, 0.f, HoldW - 312.f);
 	Kitty(0, 0, 0, 0, HoldX + HoldW - 84.f, HoldY + 64.f, 94.f);
 
 	// The room does not say whether the other side is still loading, slow or gone.
-	FString Reason = Room.Message.IsEmpty() ? FString(TEXT("Das Match geht weiter, sobald die Verbindung wieder steht.")) : Room.Message;
-	if (bCut) { Reason += TEXT(" Bitte das Spiel offen lassen. Dein Platz in dieser Partie wird nicht neu vergeben."); }
-	else { Reason += FString::Printf(TEXT(" Das kann am Laden oder an der Verbindung liegen. Nach einem Abbruch bleiben %d Sekunden f\u00FCr die R\u00FCckkehr, sonst endet die Partie."), RejoinLimit); }
+	FString Reason = Room.MessageText.IsEmpty() ? FString(CT_UI("Das Match geht weiter, sobald die Verbindung wieder steht.", "The match continues as soon as the connection is back.")) : Room.MessageText;
+	if (bCut) { Reason += CT_UI(" Bitte das Spiel offen lassen. Dein Platz in dieser Partie wird nicht neu vergeben.", " Please keep the game open. Your seat in this match won't be given away."); }
+	else { Reason += CT_FMT(" Das kann am Laden oder an der Verbindung liegen. Nach einem Abbruch bleiben %d Sekunden f\u00FCr die R\u00FCckkehr, sonst endet die Partie.", " Loading or the connection may be the cause. After a disconnect there are %d seconds to return, otherwise the match ends.", RejoinLimit); }
 	Fill(Slot, HoldL, HoldY + 144.f, HoldIn, 124.f);
 	Fill(Accent, HoldL, HoldY + 144.f, 8.f, 124.f);
 	Badge(EClawIcon::Clock, HoldL + 48.f, HoldY + 206.f, 58.f);
@@ -1698,10 +1773,10 @@ void AClawHUD::DrawOnline()
 	{
 		const float ChipX = HoldL + (ChipW + 12.f) * i;
 		const bool bSelf = i == Room.Seat, bMissing = bCut ? bSelf : IsAwaited(Room, i);
-		FString Detail = FString::Printf(TEXT("Platz %d"), i + 1);
-		if (bMissing) { Detail = bSelf ? TEXT("Du \u00B7 getrennt") : TEXT("Wird erwartet"); }
-		else if (bSelf) { Detail = TEXT("Du"); }
-		else if (i == 0) { Detail = TEXT("Gastgeber"); }
+		FString Detail = CT_FMT("Platz %d", "Seat %d", i + 1);
+		if (bMissing) { Detail = bSelf ? CT_UI("Du \u00B7 getrennt", "You \u00B7 disconnected") : CT_UI("Wird erwartet", "Waiting for them"); }
+		else if (bSelf) { Detail = CT_UI("Du", "You"); }
+		else if (i == 0) { Detail = CT_UI("Gastgeber", "Host"); }
 		if (bMissing) { Fill(Accent, ChipX - 3.f, ChipY - 3.f, ChipW + 6.f, 70.f); }
 		Fill(Slot, ChipX, ChipY, ChipW, 64.f);
 		Fill(SeatTint[i], ChipX, ChipY, 8.f, 64.f);
@@ -1710,11 +1785,11 @@ void AClawHUD::DrawOnline()
 	}
 
 	const int32 Waited = Elapsed();
-	const FString Timer = bCut ? FString::Printf(TEXT("Noch etwa %d s"), FMath::Max(0, RejoinLimit - Waited))
-		: FString::Printf(TEXT("Angehalten seit %d:%02d"), Waited / 60, Waited % 60);
+	const FString Timer = bCut ? CT_FMT("Noch etwa %d s", "About %d s left", FMath::Max(0, RejoinLimit - Waited))
+		: CT_FMT("Angehalten seit %d:%02d", "Paused for %d:%02d", Waited / 60, Waited % 60);
 	Label(Timer, HoldL + HoldIn, LeaveY + 14.f, 30.f, Accent, 1.f);
 
-	const FString LeaveKey(TEXT("F10")), LeaveText(TEXT("Verlassen"));
+	const FString LeaveKey(TEXT("F10")), LeaveText(CT_UI("Verlassen", "Leave"));
 	const float LeaveW = TextWidth(LeaveKey, 26.f) + TextWidth(LeaveText, 26.f) + 120.f;
 	Fill(Muted, HoldL, LeaveY, LeaveW, 60.f);
 	Fill(Slot, HoldL + 3.f, LeaveY + 3.f, LeaveW - 6.f, 54.f);

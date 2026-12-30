@@ -1,4 +1,5 @@
 #include "ClawTeamEditor.h"
+#include "ClawUi.h"
 #include "ClawCast.h"
 
 #include "ClawGameMode.h"
@@ -27,61 +28,108 @@ namespace ClawTeamUi
         static constexpr int32 Natural[]={1,3,6,7,0,4,0,0};
         return Pet.Look[1]!=0 ? Pet.Look[1] : Natural[FMath::Clamp(int32(Pet.Look[0]),0,7)];
     }
-    struct FPaint { const TCHAR* Name; FColor Color; };
+    // Both wordings of a fixed label. Show() asks for the language on every call, so a switch takes effect at once.
+    struct FPhrase
+    {
+        const TCHAR* De;
+        const TCHAR* En;
+        const TCHAR* Show() const { return ClawUi::English()?En:De; }
+    };
+    struct FPaint { FPhrase Name; FColor Color; };
     static const FPaint Paints[]={
-        {TEXT("Rot"),FColor(232,72,63)},{TEXT("Orange"),FColor(240,138,50)},{TEXT("Gelb"),FColor(250,204,64)},
-        {TEXT("Limette"),FColor(165,214,60)},{TEXT("Gr\u00FCn"),FColor(77,204,107)},{TEXT("T\u00FCrkis"),FColor(46,205,196)},
-        {TEXT("Himmelblau"),FColor(70,180,240)},{TEXT("Blau"),FColor(63,134,238)},{TEXT("Violett"),FColor(138,108,240)},
-        {TEXT("Magenta"),FColor(211,95,224)},{TEXT("Rosa"),FColor(242,122,176)},{TEXT("Creme"),FColor(232,226,208)}};
+        {{TEXT("Rot"),TEXT("Red")},FColor(232,72,63)},{{TEXT("Orange"),TEXT("Orange")},FColor(240,138,50)},{{TEXT("Gelb"),TEXT("Yellow")},FColor(250,204,64)},
+        {{TEXT("Limette"),TEXT("Lime")},FColor(165,214,60)},{{TEXT("Gr\u00FCn"),TEXT("Green")},FColor(77,204,107)},{{TEXT("T\u00FCrkis"),TEXT("Turquoise")},FColor(46,205,196)},
+        {{TEXT("Himmelblau"),TEXT("Sky Blue")},FColor(70,180,240)},{{TEXT("Blau"),TEXT("Blue")},FColor(63,134,238)},{{TEXT("Violett"),TEXT("Violet")},FColor(138,108,240)},
+        {{TEXT("Magenta"),TEXT("Magenta")},FColor(211,95,224)},{{TEXT("Rosa"),TEXT("Pink")},FColor(242,122,176)},{{TEXT("Creme"),TEXT("Cream")},FColor(232,226,208)}};
     constexpr int32 PaintCount=UE_ARRAY_COUNT(Paints);
 
     using ClawCast::Banks;
     constexpr int32 BankCount=ClawCast::PerLanguage;
+    // ClawCast.h is generated and names each role in its own language. Keys missing here read the same in English.
+    static const TCHAR* BankName(int32 Index)
+    {
+        struct FEnglishName { const TCHAR* Key; const TCHAR* Name; };
+        static const FEnglishName EnglishNames[]={
+            {TEXT("defamily"),TEXT("Family")},
+            {TEXT("decartoon"),TEXT("Cartoon Command")},
+            {TEXT("dedry"),TEXT("Deadpan")},
+            {TEXT("at"),TEXT("Rude Austrian")},
+            {TEXT("deundertaker"),TEXT("Viennese Undertaker")},
+            {TEXT("deblock"),TEXT("Vienna Housing Block")},
+            {TEXT("derescue"),TEXT("Tyrolean Mountain Rescue")},
+            {TEXT("deberlin"),TEXT("Berlin Loudmouth")},
+            {TEXT("dedrill"),TEXT("German Army")},
+            {TEXT("deoffice"),TEXT("German Bureaucracy")},
+            {TEXT("defarm"),TEXT("Styrian Farmers' Table")},
+            {TEXT("defairy"),TEXT("Fairy Tale Narrator")},
+            {TEXT("esfamily"),TEXT("Family")},
+            {TEXT("escartoon"),TEXT("Mustache Command")},
+            {TEXT("esdry"),TEXT("Deadpan")},
+            {TEXT("esrough"),TEXT("No Filter")},
+            {TEXT("esmadrid"),TEXT("Madrid Barrio")},
+            {TEXT("esandaluz"),TEXT("Andalusia")},
+            {TEXT("esmexico"),TEXT("Mexican Streets")},
+            {TEXT("esargentina"),TEXT("Buenos Aires")},
+            {TEXT("esgol"),TEXT("Latin Soccer")},
+            {TEXT("espirate"),TEXT("Caribbean Corsairs")},
+            {TEXT("estoon"),TEXT("Cartoons")},
+            {TEXT("off"),TEXT("Off")}};
+        if (ClawUi::English())
+        {
+            for (const FEnglishName& Entry:EnglishNames) if (FCString::Strcmp(Entry.Key,Banks[Index].Key)==0) return Entry.Name;
+        }
+        return Banks[Index].Name;
+    }
     static FString BankLabel(int32 Index)
     {
-        if (Index==ClawCast::Count) return TEXT("Aus");
-        return FString(Banks[Index].Name)+(Banks[Index].bSafe?TEXT("  SFW"):TEXT("  18+"));
+        if (Index==ClawCast::Count) return CT_UI("Aus","Off");
+        return FString(BankName(Index))+(Banks[Index].bSafe?TEXT("  SFW"):TEXT("  18+"));
     }
 
-    static const TCHAR* const Breeds[]={TEXT("Hauskatze"),TEXT("Maine Coon"),TEXT("Siamkatze"),TEXT("Perser"),TEXT("Bengal"),TEXT("Japan-Bobtail"),TEXT("Britisch Kurzhaar"),TEXT("Sphynx")};
-    static const TCHAR* const Furs[]={TEXT("Original"),TEXT("Getigert"),TEXT("Smoking"),TEXT("Rot"),TEXT("Gl\u00FCckskatze"),TEXT("Schwarz"),TEXT("Siam"),TEXT("Schneewei\u00DF")};
-    static const TCHAR* const Eyes[]={TEXT("Nat\u00FCrlich"),TEXT("Minze"),TEXT("Bernstein"),TEXT("Limette"),TEXT("Himmelblau"),TEXT("Violett")};
-    static const TCHAR* const Hats[]={TEXT("Ohne Hut"),TEXT("Baskenm\u00FCtze"),TEXT("Krone"),TEXT("Strickm\u00FCtze"),TEXT("Zylinder"),TEXT("Piratenhut"),TEXT("Kochm\u00FCtze"),TEXT("Keimling"),TEXT("Nachtschl\u00FCssel"),TEXT("Express"),TEXT("Kochtopf"),TEXT("Showtime")};
-    static const TCHAR* const Bodies[]={TEXT("Klassisch"),TEXT("Pl\u00FCschig"),TEXT("Schlaksig"),TEXT("Taschenformat")};
-    static const TCHAR* const Outfits[]={TEXT("Teamschal"),TEXT("College-Jacke"),TEXT("Regenmantel"),TEXT("Admiral"),TEXT("Sternenlicht")};
-    static const TCHAR* const Moods[]={TEXT("Neugierig"),TEXT("Gelassen"),TEXT("Nerv\u00F6s"),TEXT("Mutig")};
-    static const TCHAR* const Voices[]={TEXT("Klassisch"),TEXT("Quietschig"),TEXT("Rauchig"),TEXT("K\u00F6niglich")};
-    struct FOptions { const TCHAR* const* Names; int32 Count; };
+    static const FPhrase Breeds[]={{TEXT("Hauskatze"),TEXT("House Cat")},{TEXT("Maine Coon"),TEXT("Maine Coon")},{TEXT("Siamkatze"),TEXT("Siamese")},{TEXT("Perser"),TEXT("Persian")},
+        {TEXT("Bengal"),TEXT("Bengal")},{TEXT("Japan-Bobtail"),TEXT("Japanese Bobtail")},{TEXT("Britisch Kurzhaar"),TEXT("British Shorthair")},{TEXT("Sphynx"),TEXT("Sphynx")}};
+    static const FPhrase Furs[]={{TEXT("Original"),TEXT("Original")},{TEXT("Getigert"),TEXT("Tabby")},{TEXT("Smoking"),TEXT("Tuxedo")},{TEXT("Rot"),TEXT("Ginger")},
+        {TEXT("Gl\u00FCckskatze"),TEXT("Calico")},{TEXT("Schwarz"),TEXT("Black")},{TEXT("Siam"),TEXT("Siamese")},{TEXT("Schneewei\u00DF"),TEXT("Snow White")}};
+    static const FPhrase Eyes[]={{TEXT("Nat\u00FCrlich"),TEXT("Natural")},{TEXT("Minze"),TEXT("Mint")},{TEXT("Bernstein"),TEXT("Amber")},{TEXT("Limette"),TEXT("Lime")},
+        {TEXT("Himmelblau"),TEXT("Sky Blue")},{TEXT("Violett"),TEXT("Violet")}};
+    static const FPhrase Hats[]={{TEXT("Ohne Hut"),TEXT("No Hat")},{TEXT("Baskenm\u00FCtze"),TEXT("Beret")},{TEXT("Krone"),TEXT("Crown")},{TEXT("Strickm\u00FCtze"),TEXT("Beanie")},
+        {TEXT("Zylinder"),TEXT("Top Hat")},{TEXT("Piratenhut"),TEXT("Pirate Hat")},{TEXT("Kochm\u00FCtze"),TEXT("Chef's Hat")},{TEXT("Keimling"),TEXT("Sprout")},
+        {TEXT("Nachtschl\u00FCssel"),TEXT("Night Key")},{TEXT("Express"),TEXT("Express")},{TEXT("Kochtopf"),TEXT("Cooking Pot")},{TEXT("Showtime"),TEXT("Showtime")}};
+    static const FPhrase Bodies[]={{TEXT("Klassisch"),TEXT("Classic")},{TEXT("Pl\u00FCschig"),TEXT("Fluffy")},{TEXT("Schlaksig"),TEXT("Lanky")},{TEXT("Taschenformat"),TEXT("Pocket-Sized")}};
+    static const FPhrase Outfits[]={{TEXT("Teamschal"),TEXT("Team Scarf")},{TEXT("College-Jacke"),TEXT("Varsity Jacket")},{TEXT("Regenmantel"),TEXT("Raincoat")},{TEXT("Admiral"),TEXT("Admiral")},{TEXT("Sternenlicht"),TEXT("Starlight")}};
+    static const FPhrase Moods[]={{TEXT("Neugierig"),TEXT("Curious")},{TEXT("Gelassen"),TEXT("Laid-Back")},{TEXT("Nerv\u00F6s"),TEXT("Nervous")},{TEXT("Mutig"),TEXT("Brave")}};
+    static const FPhrase Voices[]={{TEXT("Klassisch"),TEXT("Classic")},{TEXT("Quietschig"),TEXT("Squeaky")},{TEXT("Rauchig"),TEXT("Raspy")},{TEXT("K\u00F6niglich"),TEXT("Regal")}};
+    struct FOptions { const FPhrase* Names; int32 Count; };
     static const FOptions Options[8]={{Breeds,8},{Furs,8},{Eyes,6},{Hats,12},{Bodies,4},{Outfits,5},{Moods,4},{Voices,4}};
 
-    static const TCHAR* const RowNames[]={TEXT("Team"),TEXT("Teamname"),TEXT("Teamfarbe"),TEXT("Katze"),TEXT("Katzenname"),
-        TEXT("Rasse"),TEXT("Fell"),TEXT("Augen"),TEXT("Hut"),TEXT("K\u00F6rperbau"),TEXT("Kleidung"),TEXT("Charakter"),TEXT("Stimme"),
-        TEXT("Sprechrolle"),TEXT("Stimmensprache"),TEXT("Sprachpaket"),TEXT("Stimmen mischen"),TEXT("Nur diese Sprache"),TEXT("Kneipenmodus"),TEXT("Maustempo")};
+    static const FPhrase RowNames[]={{TEXT("Team"),TEXT("Team")},{TEXT("Teamname"),TEXT("Team Name")},{TEXT("Teamfarbe"),TEXT("Team Color")},{TEXT("Katze"),TEXT("Cat")},{TEXT("Katzenname"),TEXT("Cat Name")},
+        {TEXT("Rasse"),TEXT("Breed")},{TEXT("Fell"),TEXT("Coat")},{TEXT("Augen"),TEXT("Eyes")},{TEXT("Hut"),TEXT("Hat")},{TEXT("K\u00F6rperbau"),TEXT("Build")},{TEXT("Kleidung"),TEXT("Outfit")},{TEXT("Charakter"),TEXT("Personality")},{TEXT("Stimme"),TEXT("Voice")},
+        {TEXT("Sprechrolle"),TEXT("Voice Role")},{TEXT("Stimmensprache"),TEXT("Voice Language")},{TEXT("Sprachpaket"),TEXT("Voice Pack")},{TEXT("Stimmen mischen"),TEXT("Mix Voices")},{TEXT("Nur diese Sprache"),TEXT("This Language Only")},{TEXT("Kneipenmodus"),TEXT("Pub Mode")},{TEXT("Maustempo"),TEXT("Mouse Speed")}};
     static_assert(UE_ARRAY_COUNT(RowNames)==int32(FClawTeamEditor::Save));
 
     // Rows of the sound and camera page. Each one is either a level or a switch.
     struct FKnob
     {
-        const TCHAR* Name;
-        const TCHAR* Hint;
+        FPhrase Name;
+        FPhrase Hint;
         EClawIcon Icon;
         int32 Lowest, Highest, Step;
         int32 FClawProfile::* Level;
         bool FClawProfile::* Switch;
     };
     static const FKnob Knobs[]={
-        {TEXT("Stimmen"),TEXT("Lautstärke der Katzenstimmen."),EClawIcon::Mic,0,100,10,&FClawProfile::SpeechVolume,nullptr},
-        {TEXT("Effekte"),TEXT("Lautstärke von Waffen, Treffern und Explosionen."),EClawIcon::Bolt,0,100,10,&FClawProfile::EffectsVolume,nullptr},
-        {TEXT("Musik"),TEXT("Lautstärke der Musik. Außerhalb dieses Menüs schaltet M sie ganz aus."),EClawIcon::Music,0,100,10,&FClawProfile::MusicVolume,nullptr},
-        {TEXT("Umgebung"),TEXT("Lautstärke der Umgebungsgeräusche."),EClawIcon::Wind,0,100,10,&FClawProfile::AmbienceVolume,nullptr},
-        {TEXT("Untertitel"),TEXT("Zeigt Sprüche der Katzen auch als Text."),EClawIcon::Language,0,1,1,nullptr,&FClawProfile::bSubtitles},
-        {TEXT("Nur Familienstimmen"),TEXT("Nur familienfreundliche Stimmen und Untertitel, auch für Rollen, Vorschau und Online-Partien."),EClawIcon::Shield,0,1,1,nullptr,&FClawProfile::bFamilyOnly},
-		{TEXT("Sichtfeld"),TEXT("Mehr zeigt einen größeren Ausschnitt, weniger rückt näher heran. 100 % ist der normale Blick."),EClawIcon::Eye,85,115,5,&FClawProfile::FieldOfView,nullptr},
-        {TEXT("Ruhige Kamera"),TEXT("Verringert Kamerafahrten und schnelle Schwenks."),EClawIcon::Mood,0,1,1,nullptr,&FClawProfile::bCalmCamera},
-        {TEXT("Ohne Wackeln"),TEXT("An schaltet das Wackeln der Kamera ab."),EClawIcon::Shield,0,1,1,nullptr,&FClawProfile::bNoShake},
-        {TEXT("Grafik"),TEXT("Low: 1080p, etwa ab RX 6600 XT. Mittel: ab RTX 3070 oder 4060. Ultra: ab RTX 5070 Ti. Gilt nach einem Neustart."),EClawIcon::Palette,0,FClawProfile::GraphicsCount-1,1,&FClawProfile::Graphics,nullptr}};
+        {{TEXT("Stimmen"),TEXT("Voices")},{TEXT("Lautstärke der Katzenstimmen."),TEXT("Volume of the cats' voices.")},EClawIcon::Mic,0,100,10,&FClawProfile::SpeechVolume,nullptr},
+        {{TEXT("Effekte"),TEXT("Effects")},{TEXT("Lautstärke von Waffen, Treffern und Explosionen."),TEXT("Volume of weapons, hits and explosions.")},EClawIcon::Bolt,0,100,10,&FClawProfile::EffectsVolume,nullptr},
+        {{TEXT("Musik"),TEXT("Music")},{TEXT("Lautstärke der Musik. Außerhalb dieses Menüs schaltet M sie ganz aus."),TEXT("Music volume. Outside this menu, M turns it off completely.")},EClawIcon::Music,0,100,10,&FClawProfile::MusicVolume,nullptr},
+        {{TEXT("Umgebung"),TEXT("Ambience")},{TEXT("Lautstärke der Umgebungsgeräusche."),TEXT("Volume of ambient sounds.")},EClawIcon::Wind,0,100,10,&FClawProfile::AmbienceVolume,nullptr},
+        {{TEXT("Untertitel"),TEXT("Subtitles")},{TEXT("Zeigt Sprüche der Katzen auch als Text."),TEXT("Also shows the cats' lines as text.")},EClawIcon::Language,0,1,1,nullptr,&FClawProfile::bSubtitles},
+        {{TEXT("Nur Familienstimmen"),TEXT("Family Voices Only")},{TEXT("Nur familienfreundliche Stimmen und Untertitel, auch für Rollen, Vorschau und Online-Partien."),TEXT("Only family-friendly voices and subtitles, also for roles, previews and online matches.")},EClawIcon::Shield,0,1,1,nullptr,&FClawProfile::bFamilyOnly},
+		{{TEXT("Sichtfeld"),TEXT("Field of View")},{TEXT("Mehr zeigt einen größeren Ausschnitt, weniger rückt näher heran. 100 % ist der normale Blick."),TEXT("Higher shows more of the scene, lower moves in closer. 100% is the normal view.")},EClawIcon::Eye,85,115,5,&FClawProfile::FieldOfView,nullptr},
+        {{TEXT("Ruhige Kamera"),TEXT("Calm Camera")},{TEXT("Verringert Kamerafahrten und schnelle Schwenks."),TEXT("Reduces camera travel and fast pans.")},EClawIcon::Mood,0,1,1,nullptr,&FClawProfile::bCalmCamera},
+        {{TEXT("Ohne Wackeln"),TEXT("No Camera Shake")},{TEXT("An schaltet das Wackeln der Kamera ab."),TEXT("On disables camera shake.")},EClawIcon::Shield,0,1,1,nullptr,&FClawProfile::bNoShake},
+        {{TEXT("Grafik"),TEXT("Graphics")},{TEXT("Low: 1080p, etwa ab RX 6600 XT. Mittel: ab RTX 3070 oder 4060. Ultra: ab RTX 5070 Ti. Gilt nach einem Neustart."),TEXT("Low: 1080p, from about RX 6600 XT. Medium: from RTX 3070 or 4060. Ultra: from RTX 5070 Ti. Applies after a restart.")},EClawIcon::Palette,0,FClawProfile::GraphicsCount-1,1,&FClawProfile::Graphics,nullptr}};
     static_assert(UE_ARRAY_COUNT(Knobs)==int32(FClawTeamEditor::KnobSave));
-    static const TCHAR* const GraphicsNames[]={TEXT("Automatisch"),TEXT("Low · 1080p"),TEXT("Mittel"),TEXT("Ultra")};
+    static const FPhrase GraphicsNames[]={{TEXT("Automatisch"),TEXT("Automatic")},{TEXT("Low · 1080p"),TEXT("Low · 1080p")},{TEXT("Mittel"),TEXT("Medium")},{TEXT("Ultra"),TEXT("Ultra")}};
     static_assert(UE_ARRAY_COUNT(GraphicsNames)==int32(FClawProfile::GraphicsCount));
 
     static FLinearColor Raw(const FColor& Color)
@@ -137,13 +185,13 @@ namespace ClawTeamUi
     static int32 BankIndex(const FString& Key) {return ClawCast::Index(Key);}
     static FString LookText(int32 Kind,int32 Value)
     {
-        return Options[Kind].Names[FMath::Clamp(Value,0,Options[Kind].Count-1)];
+        return Options[Kind].Names[FMath::Clamp(Value,0,Options[Kind].Count-1)].Show();
     }
     static FString RoleName(int32 Actor)
     {
         static const TCHAR* const Codes[]={TEXT("DE"),TEXT("EN"),TEXT("ES")};
-        if (Actor<0 || Actor>=ClawCast::Count) return TEXT("Stumm");
-        return FString(Codes[Actor/BankCount])+TEXT("  ")+Banks[Actor].Name;
+        if (Actor<0 || Actor>=ClawCast::Count) return CT_UI("Stumm","Silent");
+        return FString(Codes[Actor/BankCount])+TEXT("  ")+BankName(Actor);
     }
     static bool SameCat(const FClawProfile::FCat& A,const FClawProfile::FCat& B)
     {
@@ -183,9 +231,9 @@ namespace ClawTeamUi
     static const float Restless[]={1.f,.6f,1.5f,.8f};
     static_assert(UE_ARRAY_COUNT(Restless)==UE_ARRAY_COUNT(Moods));
     // Play style of a bot with this character, see BY_LOOK in core/ai.js.
-    static const TCHAR* const BotStyles[]={TEXT("Trickser"),TEXT("Scharfsch\u00FCtze"),TEXT("Bombenwerfer"),TEXT("Raufbold")};
+    static const FPhrase BotStyles[]={{TEXT("Trickser"),TEXT("Trickster")},{TEXT("Scharfsch\u00FCtze"),TEXT("Sharpshooter")},{TEXT("Bombenwerfer"),TEXT("Bomber")},{TEXT("Raufbold"),TEXT("Brawler")}};
     static_assert(UE_ARRAY_COUNT(BotStyles)==UE_ARRAY_COUNT(Moods));
-    static const TCHAR* const GaitNames[]={TEXT("Schrittweite"),TEXT("Gewicht"),TEXT("Unruhe")};
+    static const FPhrase GaitNames[]={{TEXT("Schrittweite"),TEXT("Stride")},{TEXT("Gewicht"),TEXT("Weight")},{TEXT("Unruhe"),TEXT("Restlessness")}};
     constexpr int32 GaitCount=UE_ARRAY_COUNT(GaitNames);
 
     static const FShape& ShapeOf(const FClawProfile::FCat& Pet) { return Shapes[FMath::Clamp(Pet.Look[0],0,7)]; }
@@ -638,31 +686,35 @@ FString FClawTeamEditor::Text(int32 Id) const
     if (Id==TeamColor)
     {
         const int32 Index=PaintIndex(Side.Color);
-        return Index>=0?FString(Paints[Index].Name):FString(TEXT("#"))+Side.Color.ToHex().Left(6);
+        return Index>=0?FString(Paints[Index].Name.Show()):FString(TEXT("#"))+Side.Color.ToHex().Left(6);
     }
-    if (Id==CatPick) return FString::Printf(TEXT("%d von 4"),Cat+1);
+    if (Id==CatPick) return CT_FMT("%d von 4","%d of 4",Cat+1);
     if (Id==CatName) return Pet.Name;
     if (Id>=LookFirst && Id<Dub) return LookText(Id-LookFirst,Pet.Look[Id-LookFirst]);
     const int32 Current=BankIndex(Edited.VoiceBank);
     if (Id==Language)
     {
-        const TCHAR* const Languages[]={TEXT("Deutsch"),TEXT("English"),TEXT("Espa\u00F1ol"),TEXT("Aus")};
+        const TCHAR* const Languages[]={CT_UI("Deutsch","German"),TEXT("English"),CT_UI("Espa\u00F1ol","Spanish"),CT_UI("Aus","Off")};
         return Languages[Current/BankCount];
     }
     if (Id==Bank) return BankLabel(Current);
     if (Id==Dub)
     {
         const int32 Pick=Pet.Look[8];
-        if (Pick==0) return TEXT("Wie im Sprachpaket");
+        if (Pick==0) return CT_UI("Wie im Sprachpaket","Same as Voice Pack");
         if (Pick==1) return TEXT("International");
         const int32 Actor=ClawCast::Role(Pick);
         const TCHAR* const Codes[]={TEXT("DE"),TEXT("EN"),TEXT("ES")};
         return FString(Codes[Actor/BankCount])+TEXT("  ")+BankLabel(Actor);
     }
-    if (Id==Mix) return Edited.bMixVoices?TEXT("An"):TEXT("Aus");
-    if (Id==LocalOnly) return Edited.bOnlyMyLanguage?TEXT("An"):TEXT("Aus");
-    if (Id==Tipsy) return !Edited.bTipsy?TEXT("Aus"):Banks[Current].bSafe?TEXT("Pausiert (nur 18+)"):TEXT("An");
-    if (Id==Mouse) return FString::Printf(TEXT("%.2f"),Edited.Sensitivity).Replace(TEXT("."),TEXT(","));
+    if (Id==Mix) return Edited.bMixVoices?CT_UI("An","On"):CT_UI("Aus","Off");
+    if (Id==LocalOnly) return Edited.bOnlyMyLanguage?CT_UI("An","On"):CT_UI("Aus","Off");
+    if (Id==Tipsy) return !Edited.bTipsy?CT_UI("Aus","Off"):Banks[Current].bSafe?CT_UI("Pausiert (nur 18+)","Paused (18+ only)"):CT_UI("An","On");
+    if (Id==Mouse)
+    {
+        const FString Speed=FString::Printf(TEXT("%.2f"),Edited.Sensitivity);
+        return ClawUi::English()?Speed:Speed.Replace(TEXT("."),TEXT(","));
+    }
     return FString();
 }
 
@@ -693,15 +745,15 @@ FString FClawTeamEditor::VoiceNote(const FVoice& Heard) const
 {
     switch (Heard.Why)
     {
-    case EVoice::Off: return Heard.IsHeld()?TEXT("Sprachpaket aus: Die feste Rolle bleibt stumm."):TEXT("Sprachpaket aus: Die Katze bleibt stumm.");
-    case EVoice::Safe: return TEXT("SFW ist an: Eine sichere Rolle springt ein.");
-    case EVoice::Language: return TEXT("Nur diese Sprache: Dein Sprachpaket spricht.");
-    case EVoice::Fixed: return TEXT("Feste Rolle dieser Katze.");
+    case EVoice::Off: return Heard.IsHeld()?CT_UI("Sprachpaket aus: Die feste Rolle bleibt stumm.","Voice pack off: the fixed role stays silent."):CT_UI("Sprachpaket aus: Die Katze bleibt stumm.","Voice pack off: this cat stays silent.");
+    case EVoice::Safe: return CT_UI("SFW ist an: Eine sichere Rolle springt ein.","SFW is on: a safe role fills in.");
+    case EVoice::Language: return CT_UI("Nur diese Sprache: Dein Sprachpaket spricht.","This language only: your voice pack speaks.");
+    case EVoice::Fixed: return CT_UI("Feste Rolle dieser Katze.","Fixed role for this cat.");
     case EVoice::Mixed:
-        if (!Heard.bVaries) return TEXT("SFW l\u00E4sst hier nur diese Rolle zu.");
+        if (!Heard.bVaries) return CT_UI("SFW l\u00E4sst hier nur diese Rolle zu.","SFW allows only this role here.");
         return ClawCast::Banks[ClawCast::Index(Edited.VoiceBank)].bSafe
-            ?TEXT("Beispiel, SFW mischt nur sichere Rollen."):TEXT("Beispiel, die Mischung wechselt je Partie.");
-    default: return TEXT("Folgt deinem Sprachpaket.");
+            ?CT_UI("Beispiel, SFW mischt nur sichere Rollen.","Example: SFW mixes safe roles only."):CT_UI("Beispiel, die Mischung wechselt je Partie.","Example: the mix changes every match.");
+    default: return CT_UI("Folgt deinem Sprachpaket.","Follows your voice pack.");
     }
 }
 
@@ -713,27 +765,27 @@ int32 FClawTeamEditor::VoicePreview() const
 
 FString FClawTeamEditor::Hint() const
 {
-    if (bTyping) return TEXT("Tippen oder Tasten anklicken. Aa wechselt zwischen Gro\u00DF und Klein.");
+    if (bTyping) return CT_UI("Tippen oder Tasten anklicken. Aa wechselt zwischen Gro\u00DF und Klein.","Type or click the keys. Aa switches between upper and lower case.");
     switch (Row)
     {
-    case TeamPick: return TEXT("Klicke oben ein Team an oder wechsle mit den Pfeiltasten. Online spielst du immer mit Team 1.");
-    case TeamName: return TEXT("Anklicken oder mit Enter umbenennen, bis 20 Zeichen.");
-    case TeamColor: return TEXT("Farbe anklicken oder mit den Pfeiltasten w\u00E4hlen. Durchgestrichene Farben geh\u00F6ren anderen Teams.");
-    case CatPick: return TEXT("Bei weniger Katzen pro Team spielen die ersten der Liste.");
-    case CatName: return TEXT("Anklicken oder mit Enter umbenennen, bis 16 Zeichen.");
+    case TeamPick: return CT_UI("Klicke oben ein Team an oder wechsle mit den Pfeiltasten. Online spielst du immer mit Team 1.","Click a team above or switch with the arrow keys. Online you always play as Team 1.");
+    case TeamName: return CT_UI("Anklicken oder mit Enter umbenennen, bis 20 Zeichen.","Click or press Enter to rename, up to 20 characters.");
+    case TeamColor: return CT_UI("Farbe anklicken oder mit den Pfeiltasten w\u00E4hlen. Durchgestrichene Farben geh\u00F6ren anderen Teams.","Click a color or choose with the arrow keys. Crossed-out colors belong to other teams.");
+    case CatPick: return CT_UI("Bei weniger Katzen pro Team spielen die ersten der Liste.","With fewer cats per team, the first ones in the list play.");
+    case CatName: return CT_UI("Anklicken oder mit Enter umbenennen, bis 16 Zeichen.","Click or press Enter to rename, up to 16 characters.");
     case LookFirst:
-    case LookFirst+4: return TEXT("Pr\u00E4gt Silhouette und Gang. Treffer, Tempo und Reichweite bleiben f\u00FCr alle Katzen gleich.");
-    case LookFirst+6: return FString::Printf(TEXT("Pr\u00E4gt Mimik und Gesten. Vom Computer gesteuert spielt die Katze als %s."),ClawTeamUi::BotStyles[PreviewLook(6)]);
-    case Dub-1: return TEXT("Klang der Katze. V spielt eine Probe mit ihrer Sprechrolle.");
-    case Dub: return TEXT("Feste Rollen haben Vorrang. Bei SFW ersetzt eine sichere Rolle den Erwachsenenhumor.");
-    case Language: return TEXT("Sprache oder Aus. Ein Sprachwechsel startet mit dem Familienpaket.");
-    case Bank: return Edited.bFamilyOnly?TEXT("Nur Familienstimmen. Filter unter Ton mit F1. Vorschau mit V."):TEXT("V zum Anhören. Österreich derb enthält Kraftausdrücke. SFW gilt auch online.");
-    case Mix: return TEXT("Freie Pl\u00E4tze erhalten verschiedene Rollen. Die Mischung wechselt je Partie.");
-    case LocalOnly: return TEXT("An ersetzt fremdsprachige Rollen durch dein Paket und begrenzt die Mischung.");
-    case Tipsy: return TEXT("Nur Hafenkneipe und 18+. Ab Runde 2 zunehmend beschwipst. V spielt die letzte Stufe.");
-    case Mouse: return TEXT("Gilt f\u00FCr alle Spieler an diesem PC, von 0,20 bis 6,00.");
-    case Save: return TEXT("Ein Klick oder Enter speichert alle Teams in Clawtillery.json.");
-    default: return TEXT("Mit Mausrad, Pfeilfl\u00E4chen oder Pfeiltasten \u00E4nderst du den Wert f\u00FCr diese Katze.");
+    case LookFirst+4: return CT_UI("Pr\u00E4gt Silhouette und Gang. Treffer, Tempo und Reichweite bleiben f\u00FCr alle Katzen gleich.","Shapes silhouette and gait. Hits, speed and range stay the same for all cats.");
+    case LookFirst+6: return CT_FMT("Pr\u00E4gt Mimik und Gesten. Vom Computer gesteuert spielt die Katze als %s.","Shapes expressions and gestures. Under computer control, the cat plays as a %s.",ClawTeamUi::BotStyles[PreviewLook(6)].Show());
+    case Dub-1: return CT_UI("Klang der Katze. V spielt eine Probe mit ihrer Sprechrolle.","How the cat sounds. V plays a sample with its voice role.");
+    case Dub: return CT_UI("Feste Rollen haben Vorrang. Bei SFW ersetzt eine sichere Rolle den Erwachsenenhumor.","Fixed roles take priority. With SFW, a safe role replaces adult humor.");
+    case Language: return CT_UI("Sprache oder Aus. Ein Sprachwechsel startet mit dem Familienpaket.","Language or Off. Changing the language starts with the family pack.");
+    case Bank: return Edited.bFamilyOnly?CT_UI("Nur Familienstimmen. Filter unter Ton mit F1. Vorschau mit V.","Family voices only. Filter under Sound with F1. Preview with V."):CT_UI("V zum Anhören. Österreich derb enthält Kraftausdrücke. SFW gilt auch online.","Press V to listen. Rude Austrian contains strong language. SFW also applies online.");
+    case Mix: return CT_UI("Freie Pl\u00E4tze erhalten verschiedene Rollen. Die Mischung wechselt je Partie.","Open slots get different roles. The mix changes every match.");
+    case LocalOnly: return CT_UI("An ersetzt fremdsprachige Rollen durch dein Paket und begrenzt die Mischung.","On replaces roles in other languages with your pack and limits the mix.");
+    case Tipsy: return CT_UI("Nur Hafenkneipe und 18+. Ab Runde 2 zunehmend beschwipst. V spielt die letzte Stufe.","Harbor Pub and 18+ only. Increasingly tipsy from round 2. V plays the final stage.");
+    case Mouse: return CT_UI("Gilt f\u00FCr alle Spieler an diesem PC, von 0,20 bis 6,00.","Applies to all players on this PC, from 0.20 to 6.00.");
+    case Save: return CT_UI("Ein Klick oder Enter speichert alle Teams in Clawtillery.json.","One click or Enter saves all teams in Clawtillery.json.");
+    default: return CT_UI("Mit Mausrad, Pfeilfl\u00E4chen oder Pfeiltasten \u00E4nderst du den Wert f\u00FCr diese Katze.","Use the mouse wheel, arrow buttons or arrow keys to change this cat's value.");
     }
 }
 
@@ -820,11 +872,12 @@ FString FClawTeamEditor::KnobText(int32 Id) const
     if (Dial.Switch)
     {
         const bool bOn=Edited.*Dial.Switch;
-        return bOn?TEXT("An"):TEXT("Aus");
+        return bOn?CT_UI("An","On"):CT_UI("Aus","Off");
     }
-    if (Id==GraphicsKnob) return ClawTeamUi::GraphicsNames[Edited.Graphics];
+    if (Id==GraphicsKnob) return ClawTeamUi::GraphicsNames[Edited.Graphics].Show();
     const int32 Percent=Edited.*Dial.Level;
-    return Percent==0?FString(TEXT("Stumm")):FString::Printf(TEXT("%d %%"),Percent);
+    if (Percent==0) return CT_UI("Stumm","Muted");
+    return CT_FMT("%d %%","%d%%",Percent);
 }
 
 bool FClawTeamEditor::SelfTest(FString& Problem)
@@ -1146,7 +1199,7 @@ void AClawController::OpenTeams()
     if (auto* HUD=Cast<AClawHUD>(GetHUD())) HUD->TeamEditor=TeamEditor;
     if (!Profile.bActive)
     {
-        TeamEditor->Tell(TEXT("Clawtillery.json ist nicht nutzbar, siehe Teams.txt."));
+        TeamEditor->Tell(CT_UI("Clawtillery.json ist nicht nutzbar, siehe Teams.txt.","Clawtillery.json cannot be used, see Teams.txt."));
         return;
     }
     *TeamEditor=FClawTeamEditor();
@@ -1182,7 +1235,7 @@ void AClawController::SaveTeams()
 {
     FClawTeamEditor& Ed=*TeamEditor;
     Ed.bAskDiscard=false;
-    if (!Ed.bDirty) {CloseTeams(TEXT("Keine \u00C4nderungen."));return;}
+    if (!Ed.bDirty) {CloseTeams(CT_UI("Keine \u00C4nderungen.","No changes."));return;}
     FString Why;
     const FString OldNotice=Profile.Notice;
     const bool bNewGraphics=Profile.Graphics!=Ed.Edited.Graphics;
@@ -1195,9 +1248,9 @@ void AClawController::SaveTeams()
         if (!OldNotice.IsEmpty() && HUD->Problem==OldNotice) HUD->Problem.Empty();
     }
     if (bSaved) NoticeUntil=0.;
-    if (bSaved && bNewGraphics) CloseTeams(TEXT("Gespeichert. Neue Grafik nach einem Neustart."));
-    else if (bSaved) CloseTeams(Ed.bOptions?TEXT("Gespeichert. Teams gelten ab dem n\u00E4chsten Match."):TEXT("Gespeichert. Gilt ab dem n\u00E4chsten Match."));
-    else Ed.Error=Why.IsEmpty()?FString(TEXT("Speichern fehlgeschlagen.")):Why;
+    if (bSaved && bNewGraphics) CloseTeams(CT_UI("Gespeichert. Neue Grafik nach einem Neustart.","Saved. New graphics apply after a restart."));
+    else if (bSaved) CloseTeams(Ed.bOptions?CT_UI("Gespeichert. Teams gelten ab dem n\u00E4chsten Match.","Saved. Teams apply from the next match."):CT_UI("Gespeichert. Gilt ab dem n\u00E4chsten Match.","Saved. Applies from the next match."));
+    else Ed.Error=Why.IsEmpty()?FString(CT_UI("Speichern fehlgeschlagen.","Saving failed.")):Why;
 }
 
 void AClawController::BeginTeamText()
@@ -1226,7 +1279,7 @@ void AClawController::EndTeamText(bool bKeep)
     {
         const FString Clean=Ed.Typed.TrimStartAndEnd();
         FString& Target=Ed.EditName();
-        if (Clean.IsEmpty()) Ed.Error=TEXT("Der Name darf nicht leer sein.");
+        if (Clean.IsEmpty()) Ed.Error=CT_UI("Der Name darf nicht leer sein.","The name cannot be empty.");
         else if (!Clean.Equals(Target,ESearchCase::CaseSensitive))
         {
             const FClawTeamEditor::FState Before=Ed.Now();
@@ -1258,7 +1311,7 @@ bool AClawController::TickTeams()
         if (ReviewHold==0 && PreviewUntil>0. && FPlatformTime::Seconds()>PreviewUntil)
         {
             PreviewUntil=0.;
-            Fail(TEXT("Die Katzenvorschau kam nicht rechtzeitig."));
+            Fail(CT_UI("Die Katzenvorschau kam nicht rechtzeitig.","The cat preview did not arrive in time."));
         }
         return true;
     }
@@ -1297,7 +1350,7 @@ bool AClawController::TickTeams()
     {
         if (bEnter) SaveTeams();
         else if (bEscape) Ed.bAskDiscard=false;
-        else if (Pressed(EKeys::Delete)) CloseTeams(TEXT("\u00C4nderungen verworfen."));
+        else if (Pressed(EKeys::Delete)) CloseTeams(CT_UI("\u00C4nderungen verworfen.","Changes discarded."));
         return true;
     }
     if (bEscape)
@@ -1314,7 +1367,7 @@ bool AClawController::TickTeams()
     }
     if (Pressed(EKeys::Z))
     {
-        if (!Ed.Undo()) Ed.Tell(TEXT("Es gibt nichts r\u00FCckg\u00E4ngig zu machen."));
+        if (!Ed.Undo()) Ed.Tell(CT_UI("Es gibt nichts r\u00FCckg\u00E4ngig zu machen.","There is nothing to undo."));
         else if (Ed.Edited.VoiceBank==TEXT("off"))
         {
             if (auto* Talker=FindComponentByClass<UClawLines>()) Talker->Silence();
@@ -1397,7 +1450,7 @@ bool AClawController::TickTeams()
         const int32 Holder=ClawTeamUi::PaintHolder(Ed.Edited,Ed.Team,Tap.Index);
         const FColor Wanted=ClawTeamUi::Paints[Tap.Index].Color;
         FColor& Shade=Ed.Edited.Teams[Ed.Team].Color;
-        if (Holder>=0) Ed.Tell(FString::Printf(TEXT("%s geh\u00F6rt schon Team %d."),ClawTeamUi::Paints[Tap.Index].Name,Holder+1));
+        if (Holder>=0) Ed.Tell(CT_FMT("%s geh\u00F6rt schon Team %d.","%s already belongs to Team %d.",ClawTeamUi::Paints[Tap.Index].Name.Show(),Holder+1));
         else if (!ClawTeamUi::SameRgb(Shade,Wanted))
         {
             const FClawTeamEditor::FState Before=Ed.Now();
@@ -1430,8 +1483,8 @@ bool AClawController::TickTeams()
     }
     if (Tap.Type==EClawTap::Listen || Pressed(EKeys::V))
     {
-        if (Ed.Edited.VoiceBank==TEXT("off")) Ed.Tell(TEXT("Das Sprachpaket ist ausgeschaltet."));
-        else if (Ed.Edited.SpeechVolume<=0) Ed.Tell(TEXT("Die Stimmen stehen auf stumm. Der Regler liegt unter Ton, Kamera, Grafik (F1)."));
+        if (Ed.Edited.VoiceBank==TEXT("off")) Ed.Tell(CT_UI("Das Sprachpaket ist ausgeschaltet.","The voice pack is turned off."));
+        else if (Ed.Edited.SpeechVolume<=0) Ed.Tell(CT_UI("Die Stimmen stehen auf stumm. Der Regler liegt unter Ton, Kamera, Grafik (F1).","Voices are muted. The slider is under Sound & Graphics (F1)."));
         else if (auto* Talker=UClawLines::For(this))
         {
             Talker->SetVolume(Ed.Edited.SpeechVolume*.01f);
@@ -1445,12 +1498,12 @@ bool AClawController::TickTeams()
     {
         const FRandomStream Dice(static_cast<int32>(FPlatformTime::Cycles()));
         Ed.Roll(Dice);
-        Ed.Tell(FString::Printf(TEXT("Nur %s neu gew\u00FCrfelt. Name, Sprache und Sprechrolle bleiben. Z nimmt es zur\u00FCck."),*Ed.Edited.Teams[Ed.Team].Cats[Ed.Cat].Name));
+        Ed.Tell(CT_FMT("Nur %s neu gew\u00FCrfelt. Name, Sprache und Sprechrolle bleiben. Z nimmt es zur\u00FCck.","Only %s was rerolled. Name, language and voice role stay. Z undoes it.",*Ed.Edited.Teams[Ed.Team].Cats[Ed.Cat].Name));
         return true;
     }
     if (Pressed(EKeys::X))
     {
-        const TCHAR* const Outcome=Ed.Restore()?TEXT(" ist wieder wie zuletzt gespeichert."):TEXT(" ist unver\u00E4ndert.");
+        const TCHAR* const Outcome=Ed.Restore()?CT_UI(" ist wieder wie zuletzt gespeichert."," is back to the last saved version."):CT_UI(" ist unver\u00E4ndert."," is unchanged.");
         Ed.Tell(Ed.Edited.Teams[Ed.Team].Cats[Ed.Cat].Name+Outcome);
         return true;
     }
@@ -1515,11 +1568,13 @@ void AClawHUD::DrawTeamHint(float X,float Y,float W)
     }
     else
     {
-        Label(TEXT("Team anpassen"),TextX,Y+7.f,36.f,Cream,0.f,TextW);
+        Label(CT_UI("Team anpassen","Customize Team"),TextX,Y+7.f,36.f,Cream,0.f,TextW);
         // Names the level of this session, so nobody has to look for the reason behind a simpler picture.
-        static const FString Grade=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"))?TEXT("Low"):
-            FParse::Param(FCommandLine::Get(),TEXT("ClawMedium"))?TEXT("Mittel"):TEXT("Ultra");
-        Label(TEXT("Ton, Kamera, Grafik: ")+Grade,TextX,Y+46.f,22.f,Muted,0.f,TextW);
+        // Only the level is kept, its name follows the language.
+        static const int32 Tier=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"))?0:
+            FParse::Param(FCommandLine::Get(),TEXT("ClawMedium"))?1:2;
+        const FString Grade=Tier==0?TEXT("Low"):Tier==1?CT_UI("Mittel","Medium"):TEXT("Ultra");
+        Label(FString(CT_UI("Ton, Kamera, Grafik: ","Sound & Graphics: "))+Grade,TextX,Y+46.f,22.f,Muted,0.f,TextW);
     }
     Fill(Gold,X+W-88.f,Y+18.f,68.f,40.f);
     Label(TEXT("F1"),X+W-54.f,Y+22.f,30.f,Solid,.5f);
@@ -1570,24 +1625,24 @@ bool AClawHUD::DrawTeamEditor()
     Fill(Srgb(4,6,16,.94f),0.f,0.f,ViewW,ViewH);
     Fill(Tint,0.f,0.f,ViewW,6.f);
     Crest(X+44.f,Base+64.f,38.f);
-    Label(TEXT("Team anpassen"),X+108.f,Base+14.f,58.f,Cream,0.f,700.f);
+    Label(CT_UI("Team anpassen","Customize Team"),X+108.f,Base+14.f,58.f,Cream,0.f,ClawUi::English()?448.f:700.f);
     // The heading takes the network warning. Its toast would cover the first rows and the portrait.
     bShieldInSetup=bShieldWarning;
-    if (bShieldWarning) Label(TEXT("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen."),X+110.f,Base+79.f,26.f,Alarm,0.f,W-110.f);
-    else Label(Ed.bOptions?TEXT("Ton, Kamera und Grafik gelten nur auf diesem PC. Gespeichert wird zusammen mit den Teams.")
-        :TEXT("Online spielst du mit Team 1. \u00C4nderungen gelten ab dem n\u00E4chsten Match."),X+110.f,Base+79.f,26.f,Muted,0.f,W-110.f);
+    if (bShieldWarning) Label(CT_UI("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen.","Shields Up not confirmed. If no room is open anymore, please check Tailscale."),X+110.f,Base+79.f,26.f,Alarm,0.f,W-110.f);
+    else Label(Ed.bOptions?CT_UI("Ton, Kamera und Grafik gelten nur auf diesem PC. Gespeichert wird zusammen mit den Teams.","Sound, camera and graphics apply to this PC only. They are saved together with the teams.")
+        :CT_UI("Online spielst du mit Team 1. \u00C4nderungen gelten ab dem n\u00E4chsten Match.","Online you play as Team 1. Changes apply from the next match."),X+110.f,Base+79.f,26.f,Muted,0.f,W-110.f);
     if (!Ed.bTyping)
     {
         const float BackX=X+W-212.f;
         Fill(Plate,BackX,Base+28.f,212.f,62.f);
         Outline(BackX,Base+28.f,212.f,62.f,Muted,2.f);
         Badge(EClawIcon::Back,BackX+37.f,Base+59.f,46.f);
-        Label(TEXT("Zur\u00FCck"),BackX+72.f,Base+41.f,30.f,Cream);
+        Label(CT_UI("Zur\u00FCck","Back"),BackX+72.f,Base+41.f,30.f,Cream);
         Button(EKeys::Escape,BackX,Base+28.f,212.f,62.f);
         if (Ed.bDirty)
         {
             Badge(EClawIcon::Save,BackX-54.f,Base+59.f,48.f);
-            Label(TEXT("Noch nicht gespeichert"),BackX-88.f,Base+42.f,28.f,Gold,1.f,420.f);
+            Label(CT_UI("Noch nicht gespeichert","Not saved yet"),BackX-88.f,Base+42.f,28.f,Gold,1.f,420.f);
         }
     }
 
@@ -1628,7 +1683,7 @@ bool AClawHUD::DrawTeamEditor()
             Fill(Gold,X,RowY,7.f,RowH);
         }
         Badge(RowIcons[i],X+37.f,RowY+RowH*.5f,bPick?36.f:32.f);
-        Label(RowNames[i],X+72.f,RowY+2.f,26.f,bPick?Cream:Muted,0.f,246.f);
+        Label(RowNames[i].Show(),X+72.f,RowY+2.f,26.f,bPick?Cream:Muted,0.f,246.f);
         Hot(EClawTap::Detail,X,RowY,ValueL-14.f-X,RowH,i,PickOnly);
         Fill(bPick?Solid:Slot,ValueL-14.f,RowY+5.f,ValueR-ValueL+28.f,RowH-10.f);
         if (i==FEd::TeamName || i==FEd::CatName)
@@ -1697,13 +1752,13 @@ bool AClawHUD::DrawTeamEditor()
     }
     const bool bSave=Ed.Row==FEd::Save;
     const float UndoW=252.f, StoreW=LW-UndoW-12.f;
-    const float SaveY=RowY+16.f, SaveMid=X+StoreW*.5f, SaveW=TextWidth(TEXT("Speichern"),34.f);
+    const float SaveY=RowY+16.f, SaveMid=X+StoreW*.5f, SaveW=TextWidth(CT_UI("Speichern","Save"),34.f);
     Fill(bSave?Gold:Plate,X,SaveY,StoreW,60.f);
     Outline(X,SaveY,StoreW,60.f,bSave?Cream:Gold,bSave?4.f:2.f);
     Badge(EClawIcon::Save,SaveMid-SaveW*.5f-14.f,SaveY+30.f,48.f);
-    Label(TEXT("Speichern"),SaveMid+20.f,SaveY+9.f,34.f,bSave?Solid:Gold,.5f,StoreW-140.f);
+    Label(CT_UI("Speichern","Save"),SaveMid+20.f,SaveY+9.f,34.f,bSave?Solid:Gold,.5f,StoreW-140.f);
     Hot(EClawTap::Save,X,SaveY,StoreW,60.f);
-    Act(EKeys::Z,TEXT("Z"),TEXT("R\u00FCckg\u00E4ngig"),X+LW-UndoW,SaveY,UndoW,60.f,!Ed.Past.IsEmpty());
+    Act(EKeys::Z,TEXT("Z"),CT_UI("R\u00FCckg\u00E4ngig","Undo"),X+LW-UndoW,SaveY,UndoW,60.f,!Ed.Past.IsEmpty());
 
     const float RX=X+LW+28.f, RW=X+W-RX, RY=Top, HeroH=420.f;
     const float FX=RX+206.f, FY=RY+194.f;
@@ -1742,7 +1797,7 @@ bool AClawHUD::DrawTeamEditor()
     {
         Kitty(Pet.Look[0],Pet.Look[1],Pet.Look[2],Pet.Look[3],FX,FY,320.f);
         Fill(Solid,RX+14.f,RY+14.f,92.f,32.f);
-        Label(TEXT("Skizze"),RX+60.f,RY+17.f,22.f,Cream,.5f,80.f);
+        Label(CT_UI("Skizze","Sketch"),RX+60.f,RY+17.f,22.f,Cream,.5f,80.f);
     }
     // The left and right halves rotate the actual rendered model. Wheel works across the disc.
     for (const int32 Dir:{-1,1})
@@ -1844,29 +1899,29 @@ bool AClawHUD::DrawTeamEditor()
             Label(LookText(0,Pet.Look[0]),FactX,RY+98.f,26.f,Cream,0.f,FactW);
         Label(LookText(1,Pet.Look[1]),FactX,RY+128.f,23.f,Muted,0.f,FactW);
         Label(LookText(6,Pet.Look[6]),FactX,RY+160.f,26.f,Teal,0.f,FactW);
-        Label(FString(TEXT("Bot: "))+BotStyles[Ed.PreviewLook(6)],FactX,RY+190.f,23.f,Muted,0.f,FactW);
+        Label(FString(TEXT("Bot: "))+BotStyles[Ed.PreviewLook(6)].Show(),FactX,RY+190.f,23.f,Muted,0.f,FactW);
         }
-        Label(TEXT("Auftritt"),TX,RY+231.f,24.f,Cream,0.f,180.f);
-        Label(TEXT("nur Optik"),TX+TW,RY+231.f,23.f,Muted,1.f,180.f);
+        Label(CT_UI("Auftritt","Movement"),TX,RY+231.f,24.f,Cream,0.f,180.f);
+        Label(CT_UI("nur Optik","visual only"),TX+TW,RY+231.f,23.f,Muted,1.f,180.f);
         constexpr int32 Pips=12;
         for (int32 i=0;i<GaitCount;++i)
         {
             const float BarY=RY+262.f+29.f*i;
             const int32 Lit=FMath::Clamp(FMath::RoundToInt(GaitShare(Pet,i)*float(Pips)),1,Pips);
-            Label(GaitNames[i],TX,BarY,23.f,Muted,0.f,142.f);
+            Label(GaitNames[i].Show(),TX,BarY,23.f,Muted,0.f,142.f);
             for (int32 k=0;k<Pips;++k) Fill(k<Lit?Tint:Slot,TX+152.f+21.f*k,BarY+7.f,17.f,14.f);
         }
     }
     const float ActH=bSmall?80.f:54.f, ActEnd=RY+408.f, ActY=ActEnd-(bSmall?170.f:54.f);
     if (bSmall)
     {
-        Act(EKeys::R,TEXT("R"),TEXT("Katze w\u00FCrfeln"),TX,ActY,TW,ActH,true);
-        Act(EKeys::X,TEXT("X"),TEXT("Zur\u00FCcksetzen"),TX,ActY+90.f,TW,ActH,Ed.CanRestore());
+        Act(EKeys::R,TEXT("R"),CT_UI("Katze w\u00FCrfeln","Reroll Cat"),TX,ActY,TW,ActH,true);
+        Act(EKeys::X,TEXT("X"),CT_UI("Zur\u00FCcksetzen","Reset"),TX,ActY+90.f,TW,ActH,Ed.CanRestore());
     }
     else
     {
-        Act(EKeys::R,TEXT("R"),TEXT("W\u00FCrfeln"),TX,ActY,180.f,ActH,true);
-        Act(EKeys::X,TEXT("X"),TEXT("Zur\u00FCcksetzen"),TX+190.f,ActY,TW-190.f,ActH,Ed.CanRestore());
+        Act(EKeys::R,TEXT("R"),CT_UI("W\u00FCrfeln","Reroll"),TX,ActY,180.f,ActH,true);
+        Act(EKeys::X,TEXT("X"),CT_UI("Zur\u00FCcksetzen","Reset"),TX+190.f,ActY,TW-190.f,ActH,Ed.CanRestore());
     }
 
     const float CardY=RY+HeroH+10.f, CardH=168.f, CardW=(RW-36.f)/4.f;
@@ -1885,7 +1940,7 @@ bool AClawHUD::DrawTeamEditor()
         else
         {
             Label(Each.Name,CardMid,CardY+111.f,26.f,bOn?Solid:Cream,.5f,CardW-20.f);
-            Label(Theirs.bVaries?FString(TEXT("Wechselnde Rolle")):RoleName(Theirs.Actor),CardMid,CardY+139.f,23.f,
+            Label(Theirs.bVaries?FString(CT_UI("Wechselnde Rolle","Role Varies")):RoleName(Theirs.Actor),CardMid,CardY+139.f,23.f,
                 bOn?Solid:Theirs.IsHeld()?Gold:Muted,.5f,CardW-20.f);
         }
         if (Theirs.IsHeld()) Badge(EClawIcon::Warning,CardX+CardW-24.f,CardY+26.f,34.f);
@@ -1954,7 +2009,7 @@ bool AClawHUD::DrawTeamEditor()
             Fill(Gold,HearX+12.f,VY+25.f,34.f,34.f);
             Label(TEXT("V"),HearX+29.f,VY+28.f,26.f,Solid,.5f,30.f);
         }
-        Label(bPack?TEXT("Paket h\u00F6ren"):TEXT("Probespruch"),HearX+58.f,VY+27.f,26.f,bTalks?Solid:Cream,0.f,HearW-68.f);
+        Label(bPack?CT_UI("Paket h\u00F6ren","Play Pack"):CT_UI("Probespruch","Sample Line"),HearX+58.f,VY+27.f,26.f,bTalks?Solid:Cream,0.f,HearW-68.f);
         Hot(EClawTap::Listen,HearX,VY+12.f,HearW,60.f);
     }
 
@@ -1978,11 +2033,11 @@ bool AClawHUD::DrawTeamEditor()
         Fill(Solid,X,SaveY,LW,60.f);
         const float AcceptW=LW*.59f, CancelX=X+AcceptW+12.f, CancelW=LW-AcceptW-12.f;
         Fill(Gold,X,SaveY,AcceptW,60.f);
-        Label(TEXT("Namen \u00FCbernehmen"),X+AcceptW*.5f,SaveY+10.f,32.f,Solid,.5f,AcceptW-24.f);
+        Label(CT_UI("Namen \u00FCbernehmen","Apply Name"),X+AcceptW*.5f,SaveY+10.f,32.f,Solid,.5f,AcceptW-24.f);
         Button(EKeys::Enter,X,SaveY,AcceptW,60.f);
         Fill(Plate,CancelX,SaveY,CancelW,60.f);
         Outline(CancelX,SaveY,CancelW,60.f,Muted,2.f);
-        Label(TEXT("Abbrechen"),CancelX+CancelW*.5f,SaveY+10.f,32.f,Cream,.5f,CancelW-24.f);
+        Label(CT_UI("Abbrechen","Cancel"),CancelX+CancelW*.5f,SaveY+10.f,32.f,Cream,.5f,CancelW-24.f);
         Button(EKeys::Escape,CancelX,SaveY,CancelW,60.f);
         float EdgeL=ValueL-14.f;
         for (int32 i=0;i<=Ed.Typed.Len();++i)
@@ -1996,7 +2051,7 @@ bool AClawHUD::DrawTeamEditor()
         const float PadH=HintY+HintH-CardY;
         Fill(Solid,RX,CardY,RW,PadH);
         Outline(RX,CardY,RW,PadH,Gold,3.f);
-        Label(TEXT("Name eingeben"),RX+20.f,CardY+10.f,28.f,Cream,0.f,RW-40.f);
+        Label(CT_UI("Name eingeben","Enter Name"),RX+20.f,CardY+10.f,28.f,Cream,0.f,RW-40.f);
         Label(Ed.Hint(),RX+20.f,CardY+43.f,22.f,Muted,0.f,RW-40.f);
         const float CapW=(RW-34.f)/11.f, CapY=CardY+76.f;
         auto Cap=[this,CapW,CapY,RX](EClawTap Kind,const FString& Face,int32 Line,int32 Place,int32 Span,int32 Index,int32 Step)
@@ -2019,14 +2074,14 @@ bool AClawHUD::DrawTeamEditor()
         }
         Cap(EClawTap::Caret,TEXT("<"),4,0,1,0,-1);
         Cap(EClawTap::Caret,TEXT(">"),4,1,1,0,1);
-        Cap(EClawTap::Letter,TEXT("Leerzeichen"),4,2,5,32,0);
+        Cap(EClawTap::Letter,CT_UI("Leerzeichen","Space"),4,2,5,32,0);
         Cap(EClawTap::Letter,TEXT("Aa"),4,7,1,0,1);
-        Cap(EClawTap::Erase,TEXT("L\u00F6schen"),4,8,3,0,0);
-        KeyX=Chip(EKeys::Enter,TEXT("Enter"),TEXT("\u00DCbernehmen"),KeyX,KeyY);
+        Cap(EClawTap::Erase,CT_UI("L\u00F6schen","Delete"),4,8,3,0,0);
+        KeyX=Chip(EKeys::Enter,TEXT("Enter"),CT_UI("\u00DCbernehmen","Apply"),KeyX,KeyY);
         const float PasteX=KeyX;
-        KeyX=KeyChip(TEXT("Strg+V"),TEXT("Einf\u00FCgen"),KeyX,KeyY);
+        KeyX=KeyChip(CT_UI("Strg+V","Ctrl+V"),CT_UI("Einf\u00FCgen","Paste"),KeyX,KeyY);
         Hot(EClawTap::Paste,PasteX-6.f,KeyY-8.f,KeyX-PasteX-6.f,48.f);
-        Chip(EKeys::Escape,TEXT("Esc"),TEXT("Eingabe verwerfen"),KeyX,KeyY);
+        Chip(EKeys::Escape,TEXT("Esc"),CT_UI("Eingabe verwerfen","Discard Input"),KeyX,KeyY);
     }
     else
     {
@@ -2040,17 +2095,17 @@ bool AClawHUD::DrawTeamEditor()
             Stroke(MidX+DirX*5.f,MidY+DirY*5.f,MidX-DirX*4.f-DirY*8.f,MidY-DirY*4.f-DirX*8.f,Solid,4.f);
             Button(Arrows[i],CapX-3.f,KeyY-8.f,40.f,48.f);
         }
-        const FString Moves=TEXT("W\u00E4hlen und \u00E4ndern");
+        const FString Moves=CT_UI("W\u00E4hlen und \u00E4ndern","Select and Change");
         Label(Moves,KeyX+166.f,KeyY+1.f,26.f,Cream);
         KeyX+=196.f+TextWidth(Moves,26.f);
-        KeyX=Chip(EKeys::Enter,TEXT("Enter"),bSave?TEXT("Speichern"):Ed.IsName()?TEXT("Umbenennen"):TEXT("Zum Speichern"),KeyX,KeyY);
+        KeyX=Chip(EKeys::Enter,TEXT("Enter"),bSave?CT_UI("Speichern","Save"):Ed.IsName()?CT_UI("Umbenennen","Rename"):CT_UI("Zum Speichern","Go to Save"),KeyX,KeyY);
         KeyX=Chip(EKeys::Tab,TEXT("Tab"),TEXT("Team"),KeyX,KeyY);
         const float NextCatX=KeyX;
-        KeyX=KeyChip(TEXT("1-4"),TEXT("Katze"),KeyX,KeyY);
+        KeyX=KeyChip(TEXT("1-4"),CT_UI("Katze","Cat"),KeyX,KeyY);
         Hot(EClawTap::Cat,NextCatX-6.f,KeyY-8.f,KeyX-NextCatX-6.f,48.f,(Ed.Cat+1)%4);
-        KeyX=Chip(EKeys::V,TEXT("V"),TEXT("Stimme"),KeyX,KeyY);
-        KeyX=Chip(EKeys::T,TEXT("T"),TEXT("Probeschuss"),KeyX,KeyY);
-        Chip(EKeys::Escape,TEXT("Esc"),TEXT("Zur\u00FCck"),KeyX,KeyY);
+        KeyX=Chip(EKeys::V,TEXT("V"),CT_UI("Stimme","Voice"),KeyX,KeyY);
+        KeyX=Chip(EKeys::T,TEXT("T"),CT_UI("Probeschuss","Test Shot"),KeyX,KeyY);
+        Chip(EKeys::Escape,TEXT("Esc"),CT_UI("Zur\u00FCck","Back"),KeyX,KeyY);
     }
 
     if (Ed.bOptions)
@@ -2060,8 +2115,8 @@ bool AClawHUD::DrawTeamEditor()
         Button(EKeys::Escape,X+W-212.f,Base+28.f,212.f,62.f);
         const float PageY=Base+114.f, KnobH=55.f, TrackL=X+560.f, TrackR=X+W-376.f, TrackW=TrackR-TrackL;
         Fill(Solid,0.f,PageY,ViewW,ViewH-PageY);
-        Label(TEXT("Ton"),X+8.f,Base+126.f,34.f,Teal);
-        Label(TEXT("Kamera und Grafik"),X+8.f,Base+526.f,34.f,Teal);
+        Label(CT_UI("Ton","Sound"),X+8.f,Base+126.f,34.f,Teal);
+        Label(CT_UI("Kamera und Grafik","Camera and Graphics"),X+8.f,Base+526.f,34.f,Teal);
         for (int32 i=0;i<FEd::KnobSave;++i)
         {
             const FKnob& Dial=Knobs[i];
@@ -2071,7 +2126,7 @@ bool AClawHUD::DrawTeamEditor()
             Fill(bPick?DeepTeal:Plate,X,KnobY,W,KnobH);
             Fill(Bar,X,KnobY,7.f,KnobH);
             Badge(Dial.Icon,X+48.f,DialMid,bPick?48.f:42.f);
-            Label(Dial.Name,X+92.f,KnobY+13.f,32.f,bPick?Cream:Muted,0.f,360.f);
+            Label(Dial.Name.Show(),X+92.f,KnobY+13.f,32.f,bPick?Cream:Muted,0.f,360.f);
             Hot(EClawTap::Detail,X,KnobY,W,KnobH,FEd::KnobTap+i,PickOnly);
             if (Dial.Switch || i==FEd::GraphicsKnob)
             {
@@ -2082,7 +2137,7 @@ bool AClawHUD::DrawTeamEditor()
                     const bool bThis=k==Chosen;
                     const float BoxX=TrackL+(BoxW+12.f)*k;
                     Fill(bThis?Bar:Slot,BoxX,KnobY+8.f,BoxW,KnobH-16.f);
-                    Label(!Dial.Switch?GraphicsNames[k]:k==1?TEXT("An"):TEXT("Aus"),BoxX+BoxW*.5f,KnobY+14.f,30.f,bThis?Solid:Muted,.5f,BoxW-12.f);
+                    Label(!Dial.Switch?GraphicsNames[k].Show():k==1?CT_UI("An","On"):CT_UI("Aus","Off"),BoxX+BoxW*.5f,KnobY+14.f,30.f,bThis?Solid:Muted,.5f,BoxW-12.f);
                     Hot(EClawTap::Detail,BoxX,KnobY+8.f,BoxW,KnobH-16.f,FEd::KnobSetTap+i,k);
                 }
                 continue;
@@ -2111,7 +2166,7 @@ bool AClawHUD::DrawTeamEditor()
         }
 
         const bool bStore=Ed.Knob==FEd::KnobSave, bTrouble=!Ed.Error.IsEmpty();
-        const FString ControlAdvice=bStore?TEXT("Ein Klick oder Enter speichert Teams, Ton, Kamera und Grafik in Clawtillery.json."):Knobs[Ed.Knob].Hint;
+        const FString ControlAdvice=bStore?CT_UI("Ein Klick oder Enter speichert Teams, Ton, Kamera und Grafik in Clawtillery.json.","One click or Enter saves teams, sound, camera and graphics in Clawtillery.json."):Knobs[Ed.Knob].Hint.Show();
         const float NoteY=Base+832.f, StoreY=Base+942.f, StoreMid=X+W*.5f;
         Fill(Plate,X,NoteY,W,100.f);
         Fill(bTrouble?Alarm:Gold,X,NoteY,5.f,100.f);
@@ -2119,17 +2174,17 @@ bool AClawHUD::DrawTeamEditor()
         Label(ControlAdvice,X+92.f,NoteY+15.f,30.f,Cream,0.f,W-120.f);
         if (bTrouble) Label(Ed.Error,X+92.f,NoteY+56.f,26.f,Alarm,0.f,W-120.f);
         else if (Clock<Ed.FlashUntil) Label(Ed.Flash,X+92.f,NoteY+56.f,26.f,Teal,0.f,W-120.f);
-        else Label(TEXT("Ein Klick auf die Leiste setzt den Wert direkt. Mausrad und Pfeiltasten \u00E4ndern ihn schrittweise."),X+92.f,NoteY+56.f,26.f,Muted,0.f,W-120.f);
+        else Label(CT_UI("Ein Klick auf die Leiste setzt den Wert direkt. Mausrad und Pfeiltasten \u00E4ndern ihn schrittweise.","Click the bar to set the value directly. The mouse wheel and arrow keys change it in steps."),X+92.f,NoteY+56.f,26.f,Muted,0.f,W-120.f);
         Fill(bStore?Gold:Plate,X,StoreY,W,64.f);
         Outline(X,StoreY,W,64.f,bStore?Cream:Gold,bStore?4.f:2.f);
-        Badge(EClawIcon::Save,StoreMid-TextWidth(TEXT("Speichern"),34.f)*.5f-14.f,StoreY+32.f,48.f);
-        Label(TEXT("Speichern"),StoreMid+20.f,StoreY+11.f,34.f,bStore?Solid:Gold,.5f);
+        Badge(EClawIcon::Save,StoreMid-TextWidth(CT_UI("Speichern","Save"),34.f)*.5f-14.f,StoreY+32.f,48.f);
+        Label(CT_UI("Speichern","Save"),StoreMid+20.f,StoreY+11.f,34.f,bStore?Solid:Gold,.5f);
         Hot(EClawTap::Save,X,StoreY,W,64.f);
 
-        float FootX=KeyChip(TEXT("Pfeile"),TEXT("W\u00E4hlen und \u00E4ndern"),X,KeyY);
-        FootX=Chip(EKeys::Enter,TEXT("Enter"),bStore?TEXT("Speichern"):TEXT("Zum Speichern"),FootX,KeyY);
+        float FootX=KeyChip(CT_UI("Pfeile","Arrows"),CT_UI("W\u00E4hlen und \u00E4ndern","Select and Change"),X,KeyY);
+        FootX=Chip(EKeys::Enter,TEXT("Enter"),bStore?CT_UI("Speichern","Save"):CT_UI("Zum Speichern","Go to Save"),FootX,KeyY);
         FootX=Chip(EKeys::F1,TEXT("F1"),TEXT("Teams"),FootX,KeyY);
-        Chip(EKeys::Escape,TEXT("Esc"),TEXT("Zur\u00FCck"),FootX,KeyY);
+        Chip(EKeys::Escape,TEXT("Esc"),CT_UI("Zur\u00FCck","Back"),FootX,KeyY);
     }
     if (!Ed.bTyping)
     {
@@ -2144,7 +2199,7 @@ bool AClawHUD::DrawTeamEditor()
             const float PageX=PageL+(i==0?56.f:194.f), PageW=i==0?130.f:250.f;
             Fill(bOn?DeepTeal:Plate,PageX,PageT,PageW,52.f);
             Fill(bOn?Gold:Muted,PageX,PageT+48.f,PageW,4.f);
-            Label(i==0?TEXT("Teams"):TEXT("Ton, Kamera, Grafik"),PageX+PageW*.5f,PageT+9.f,28.f,bOn?Cream:Muted,.5f,PageW-20.f);
+            Label(i==0?TEXT("Teams"):CT_UI("Ton, Kamera, Grafik","Sound & Graphics"),PageX+PageW*.5f,PageT+9.f,28.f,bOn?Cream:Muted,.5f,PageW-20.f);
             if (!bOn) Button(EKeys::F1,PageX,PageT,PageW,52.f);
         }
     }
@@ -2159,12 +2214,12 @@ bool AClawHUD::DrawTeamEditor()
         Fill(Tint,DX,DY,DW,12.f);
         Outline(DX,DY,DW,DH,Gold,4.f);
         Badge(EClawIcon::Save,DX+94.f,DY+82.f,72.f);
-        Label(TEXT("\u00C4nderungen speichern?"),DX+150.f,DY+54.f,44.f,Cream,0.f,DW-210.f);
+        Label(CT_UI("\u00C4nderungen speichern?","Save changes?"),DX+150.f,DY+54.f,44.f,Cream,0.f,DW-210.f);
         Fill(Slot,DX+58.f,DY+138.f,DW-116.f,2.f);
         float AskX=DX+60.f;
-        AskX=Chip(EKeys::Enter,TEXT("Enter"),TEXT("Speichern"),AskX,DY+172.f);
-        AskX=Chip(EKeys::Delete,TEXT("Entf"),TEXT("Verwerfen"),AskX,DY+172.f);
-        Chip(EKeys::Escape,TEXT("Esc"),TEXT("Weiter bearbeiten"),AskX,DY+172.f);
+        AskX=Chip(EKeys::Enter,TEXT("Enter"),CT_UI("Speichern","Save"),AskX,DY+172.f);
+        AskX=Chip(EKeys::Delete,CT_UI("Entf","Del"),CT_UI("Verwerfen","Discard"),AskX,DY+172.f);
+        Chip(EKeys::Escape,TEXT("Esc"),CT_UI("Weiter bearbeiten","Keep Editing"),AskX,DY+172.f);
     }
     return true;
 }

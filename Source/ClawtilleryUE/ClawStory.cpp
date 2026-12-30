@@ -1,4 +1,5 @@
 #include "ClawStory.h"
+#include "ClawUi.h"
 
 #include "ClawGameMode.h"
 #include "Dom/JsonValue.h"
@@ -217,13 +218,14 @@ void AClawHUD::DrawStory()
 	Fill(Shade, 0.f, 0.f, ViewW, ViewH);
 	Panel(X, Y, W, H, Gold);
 	Badge(EClawIcon::Book, X + 62.f, Y + 48.f, 66.f);
-	    Label(TEXT("Kampagne"), X + 108.f, Y + 17.f, 62.f, Cream);
+	    Label(CT_UI("Kampagne", "Campaign"), X + 108.f, Y + 17.f, 62.f, Cream);
     const float CastX = X + W * .5f - 202.f;
     Fill(bHasCast && bCustomCast ? Gold : Slot, CastX, Y + 20.f, 404.f, 54.f);
-    Label(!bHasCast ? TEXT("Kampagnenteam") : bCustomCast ? TEXT("B    Mein Team spielt mit") : TEXT("B    Eigenes Team einsetzen"),
+    Label(!bHasCast ? CT_UI("Kampagnenteam", "Campaign team") : bCustomCast ? CT_UI("B    Mein Team spielt mit", "B    My team is playing")
+              : CT_UI("B    Eigenes Team einsetzen", "B    Use your own team"),
           CastX + 202.f, Y + 31.f, 29.f, bHasCast && bCustomCast ? Solid : Cream, .5f, 380.f);
     if (bHasCast) Button(EKeys::B, CastX, Y + 20.f, 404.f, 54.f);
-	Label(FString::Printf(TEXT("Mission %d von %d"), StoryPick + 1, Book.Num()), Right, Y + 31.f, 36.f, Gold, 1.f);
+	Label(CT_FMT("Mission %d von %d", "Mission %d of %d", StoryPick + 1, Book.Num()), Right, Y + 31.f, 36.f, Gold, 1.f);
 	Fill(Slot, X + 24.f, Y + 89.f, W - 48.f, 2.f);
 
 	const float CardGap = 14.f, SideH = FactsY + FactsH - ArtY;
@@ -237,7 +239,7 @@ void AClawHUD::DrawStory()
 		Scene(i, L + 6.f, CardY + 6.f, ThumbW);
 		if (!bOn) { Fill(Srgb(4, 6, 16, .5f), L + 6.f, CardY + 6.f, ThumbW, ThumbH); }
 		Label(Book[i * Each].Chapter, L + 18.f, CardY + ThumbH + 16.f, 32.f, bOn ? Cream : Muted, 0.f, SideW - 98.f);
-		Label(FString::Printf(TEXT("Missionen %d bis %d"), i * Each + 1, FMath::Min((i + 1) * Each, Book.Num())),
+		Label(CT_FMT("Missionen %d bis %d", "Missions %d to %d", i * Each + 1, FMath::Min((i + 1) * Each, Book.Num())),
 			L + 18.f, CardY + ThumbH + 50.f, 23.f, bOn ? Gold : Muted, 0.f, SideW - 98.f);
 		if (bOn) { Badge(EClawIcon::Pin, L + SideW - 42.f, CardY + ThumbH + 45.f, 58.f); }
 		Hot(EClawTap::Chapter, L, CardY, SideW, CardH, i);
@@ -296,11 +298,11 @@ void AClawHUD::DrawStory()
 	Badge(EClawIcon::Cat, MainX + 55.f, StoryY + StoryH * .5f, 70.f);
 	Paragraph(Page.Story, TextX, StoryY + (StoryH - StoryTall) * .5f, TextW, StorySize, Cream);
 
-	const float AimLabelW = TextWidth(TEXT("Ziel"), 34.f) + 24.f;
+	const float AimLabelW = TextWidth(CT_UI("Ziel", "Goal"), 34.f) + 24.f;
 	Fill(DeepTeal, MainX, AimY, MainW, AimH);
 	Fill(Gold, MainX, AimY, 6.f, AimH);
 	Badge(EClawIcon::Target, MainX + 55.f, AimY + AimH * .5f, 62.f);
-	Label(TEXT("Ziel"), TextX, AimY + 19.f, 34.f, Gold);
+	Label(CT_UI("Ziel", "Goal"), TextX, AimY + 19.f, 34.f, Gold);
 	Label(Page.Aim, TextX + AimLabelW, AimY + 20.f, 32.f, Cream, 0.f, TextW - AimLabelW);
 
 	Fill(Card, MainX, FactsY, MainW, FactsH);
@@ -345,16 +347,16 @@ void AClawHUD::DrawStory()
 	};
 	Fill(Slot, X + 24.f, Y + 862.f, W - 48.f, 2.f);
 	ArrowHint(EKeys::Left, EKeys::Right, 1.f, 0.f, TEXT("Mission"));
-	ArrowHint(EKeys::Up, EKeys::Down, 0.f, 1.f, TEXT("Kapitel"));
-	KeyHint(EKeys::Escape, TEXT("Esc"), TEXT("Zur\u00FCck"));
-	KeyHint(EKeys::End, TEXT("Ende"), TEXT("Men\u00FC"));
+	ArrowHint(EKeys::Up, EKeys::Down, 0.f, 1.f, CT_UI("Kapitel", "Chapter"));
+	KeyHint(EKeys::Escape, TEXT("Esc"), CT_UI("Zur\u00FCck", "Back"));
+	KeyHint(EKeys::End, CT_UI("Ende", "End"), CT_UI("Men\u00FC", "Menu"));
 
 	const float GoW = 420.f, GoX = Right - GoW;
 	const float EnterW = TextWidth(TEXT("Enter"), KeySize) + 24.f, EnterX = Right - EnterW - 12.f;
 	Fill(Gold, GoX, FootY, GoW, FootH);
 	Fill(Srgb(176, 116, 38), GoX, FootY + FootH - 4.f, GoW, 4.f);
 	Badge(EClawIcon::Play, GoX + 38.f, FootY + FootH * .5f - 1.f, 48.f);
-	Label(TEXT("Mission starten"), GoX + 72.f, FootY + 11.f, 32.f, Solid, 0.f, EnterX - GoX - 88.f);
+	Label(CT_UI("Mission starten", "Start mission"), GoX + 72.f, FootY + 11.f, 32.f, Solid, 0.f, EnterX - GoX - 88.f);
 	Fill(Solid, EnterX, FootY + 9.f, EnterW, 36.f);
 	Label(TEXT("Enter"), EnterX + EnterW * .5f, FootY + 14.f, KeySize, Gold, .5f);
 	Button(EKeys::Enter, GoX, FootY, GoW, FootH);
@@ -423,7 +425,7 @@ void AClawHUD::DrawGoal()
 	if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || Real > ViewH - 20.f) { return; }
 	// A goal in a tree top is often above the picture. The mark then waits below the top bar and the notices.
 	const float V = FMath::Max(Real, 230.f);
-	const TCHAR* const Words = Real < V ? TEXT("Ziel oben") : TEXT("Ziel");
+	const TCHAR* const Words = Real < V ? CT_UI("Ziel oben", "Goal above") : CT_UI("Ziel", "Goal");
 	const float MarkX = U - (38.f + TextWidth(Words, 24.f)) * .5f;
 	Ring(U, V, 13.f, Gold, 4.f);
 	Badge(EClawIcon::Flag, MarkX + 17.f, V - 30.f, 34.f, .92f);

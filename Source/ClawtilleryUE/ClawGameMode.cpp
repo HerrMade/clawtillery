@@ -1,4 +1,5 @@
 #include "ClawGameMode.h"
+#include "ClawUi.h"
 #include "ClawEffects.h"
 #include "ClawFrameBudget.h"
 #include "RHI.h"
@@ -86,7 +87,7 @@ namespace
             && !ReadLocalFrame(TEXT("{\"inline\":[[\"3\",4],[\"3\",4]]}\tQUJDQUJD"),Frame)
             && !ReadLocalFrame(TEXT("{\"inline\":[[\"1\",4]]}\tQUJDQUJD"),Frame)
             && !ReadLocalFrame(TEXT("{\"inline\":[[\"4\",4.1]]}\tQUJDQUJD"),Frame);
-        if (!bGood) Problem=TEXT("Uebertragung der lokalen Szenengeometrie fehlerhaft.");
+        if (!bGood) Problem=CT_UI("Uebertragung der lokalen Szenengeometrie fehlerhaft.", "Local scene data could not be transferred.");
         return bGood;
     }
 
@@ -289,7 +290,7 @@ namespace
         // The update program lies beside the launcher, so a packaged game has to find that folder.
         FString Launcher;
         if (!FClawProfile::PackFile(TEXT("ClawtilleryUE.exe"),Launcher) || IFileManager::Get().FileExists(*Launcher)) return true;
-        Problem=TEXT("Der Spielordner mit ClawtilleryUE.exe wird nicht gefunden.");
+        Problem=CT_UI("Der Spielordner mit ClawtilleryUE.exe wird nicht gefunden.", "Could not find the game folder containing ClawtilleryUE.exe.");
         return false;
     }
 
@@ -561,6 +562,9 @@ void AClawController::BeginPlay()
     }
     // Before the options below, so that the command line wins.
     LoadProfile();
+    // A render probe can switch languages without loading or modifying the player's profile.
+    if (bProbe && FParse::Param(FCommandLine::Get(),TEXT("ClawEnglish"))) Profile.bUiEnglish=true;
+    ClawUi::SetEnglish(Profile.bUiEnglish);
     FParse::Value(Args,TEXT("ClawMap="),Level);
     FParse::Value(Args,TEXT("ClawScheme="),Scheme);
     FParse::Value(Args,TEXT("ClawBots="),Bots);
@@ -668,7 +672,7 @@ void AClawController::BeginPlay()
     Stage=GetWorld()->SpawnActor<AClawStage>();
     if (!Stage || !Stage->Setup())
     {
-        Fail(TEXT("Materialien fehlen. Bitte Tools/Package-Windows.ps1 ausfuehren."));
+        Fail(CT_UI("Materialien fehlen. Bitte Tools/Package-Windows.ps1 ausfuehren.", "Missing materials. Run Tools/Package-Windows.ps1."));
         return;
     }
     SetViewTarget(Stage->Camera.Get());
@@ -728,19 +732,19 @@ void AClawController::StartGame()
     Cache=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("ClawScene")/FGuid::NewGuid().ToString());
     if (!IFileManager::Get().MakeDirectory(*Cache,true))
     {
-        Fail(TEXT("Der Szenenspeicher ist nicht beschreibbar."));return;
+        Fail(CT_UI("Der Szenenspeicher ist nicht beschreibbar.", "Cannot write to the scene cache."));return;
     }
     void* Out=nullptr;
     void* In=nullptr;
     if (!FPlatformProcess::CreatePipe(Reader,Out) || !FPlatformProcess::CreatePipe(In,Writer,true))
     {
-        FPlatformProcess::ClosePipe(In,Out);Fail(TEXT("Die lokalen Datenkanaele fehlen."));return;
+        FPlatformProcess::ClosePipe(In,Out);Fail(CT_UI("Die lokalen Datenkanaele fehlen.", "The local data channels are unavailable."));return;
     }
     FString Args=FString::Printf(TEXT("--no-addons \"%s\" \"%s\" --geometry-tail"),*Host,*Cache);
     if (bNativeOutput) Args+=TEXT(" --claw-native");
     Process=FPlatformProcess::CreateProc(*Exe,*Args,false,true,true,nullptr,0,*Root,Out,In);
     FPlatformProcess::ClosePipe(In,Out);
-    if (!Process.IsValid()){Fail(TEXT("Laufzeit fehlt. Bitte den gesamten Spielordner entpacken."));return;}
+    if (!Process.IsValid()){Fail(CT_UI("Laufzeit fehlt. Bitte den gesamten Spielordner entpacken.", "Missing runtime. Extract the entire game folder."));return;}
     if (Stage) Stage->ForgetGlide();
     Send(0,true);
 }
@@ -1010,6 +1014,8 @@ void AClawController::Send(int32 Steps, bool bInit)
     Packet->SetNumberField(TEXT("height"),H>0?H:1080);
     Packet->SetNumberField(TEXT("steps"),Steps);
     Packet->SetNumberField(TEXT("lensPercent"),Profile.FieldOfView);
+    bUiEnglishSent=Profile.bUiEnglish;
+    if (bUiEnglishSent) Packet->SetBoolField(TEXT("uiEnglish"),true);
     if (Profile.bNoShake) Packet->SetBoolField(TEXT("noShake"),true);
     if (Profile.bFamilyOnly) Packet->SetBoolField(TEXT("familyOnly"),true);
 	if (Profile.bCalmCamera) Packet->SetBoolField(TEXT("calmCamera"),true);
@@ -1042,7 +1048,7 @@ void AClawController::Send(int32 Steps, bool bInit)
     Json.AppendChar(TEXT('\n'));
     if (!FPlatformProcess::WritePipe(Writer,Json))
     {
-        Fail(TEXT("Verbindung zur Simulation verloren."));return;
+        Fail(CT_UI("Verbindung zur Simulation verloren.", "Lost contact with the simulation."));return;
     }
     bBusy=true;SentAt=FPlatformTime::Seconds();
 }
@@ -1065,7 +1071,7 @@ void AClawController::Receive()
         const FString Part=FPlatformProcess::ReadPipe(Reader);
         if (Part.IsEmpty()) break;
         Pending.Append(Part);
-        if (Pending.Len()>8*1024*1024){Fail(TEXT("Szenendaten zu gross."));return;}
+        if (Pending.Len()>8*1024*1024){Fail(CT_UI("Szenendaten zu gross.", "Scene data is too large."));return;}
         if (!Pending.EndsWith(TEXT("\n"))) continue;
         // The child's stderr can share this pipe. Log such lines instead of
         // treating a Node warning as a broken frame.
@@ -1096,7 +1102,7 @@ void AClawController::Receive()
             ProbeRow.Read+=float((ParseStart-ReadStart)*1000.);
             ProbeRow.Answer=float((ParseStart-SentAt)*1000.);
         }
-        if (!bValid || !Frame.IsValid()){bBusy=false;Fail(TEXT("Ungueltige Szenendaten."));return;}
+        if (!bValid || !Frame.IsValid()){bBusy=false;Fail(CT_UI("Ungueltige Szenendaten.", "Invalid scene data."));return;}
         Stage->PrepareTiles(*Frame,Cache);
         if (!Stage->TilesReady(true))
         {
@@ -1108,7 +1114,7 @@ void AClawController::Receive()
         return;
     }
     if (!FPlatformProcess::IsProcRunning(Process) || FPlatformTime::Seconds()-SentAt>45.)
-        Fail(bOnline?TEXT("Der Online-Dienst antwortet nicht mehr."):TEXT("Die Simulation antwortet nicht. F5 startet neu."));
+        Fail(bOnline?CT_UI("Der Online-Dienst antwortet nicht mehr.", "The online service has stopped responding."):CT_UI("Die Simulation antwortet nicht. F5 startet neu.", "The simulation is not responding. Press F5 to restart."));
 }
 
 void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Chars)
@@ -1118,7 +1124,7 @@ void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Ch
     if (Frame->TryGetStringField(TEXT("error"),Error))
     {
         // An echoed request must not put the invitation on screen or into the log.
-        if (bOnline) Error=TEXT("Der Online-Dienst meldet einen Fehler.");
+        if (bOnline) Error=CT_UI("Der Online-Dienst meldet einen Fehler.", "The online service reported an error.");
         Fail(Error);return;
     }
     // Outside of play the answer has no scene. Showing one would lose geometry deltas.
@@ -1167,7 +1173,7 @@ void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Ch
     }
     if (!bShown)
     {
-        Fail(TEXT("Geometrie konnte nicht geladen werden."));return;
+        Fail(CT_UI("Geometrie konnte nicht geladen werden.", "Could not load the geometry."));return;
     }
     bMapOpen=Frame->GetBoolField(TEXT("overview"));
     bMenuOpen=Frame->GetBoolField(TEXT("menu"));
@@ -1320,7 +1326,7 @@ void AClawController::PrepareReview(const TSharedPtr<FJsonObject>& Frame)
         if (!TeamsOpen()) OpenTeams();
         if (!TeamsOpen())
         {
-            Fail(TEXT("Der Team-Editor braucht ein nutzbares Profil."));return;
+            Fail(CT_UI("Der Team-Editor braucht ein nutzbares Profil.", "The team editor needs a usable profile."));return;
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("ClawReviewOptions"))) TeamEditor->bOptions=true;
         if (FParse::Param(FCommandLine::Get(),TEXT("ClawReviewShot")))
@@ -1333,7 +1339,7 @@ void AClawController::PrepareReview(const TSharedPtr<FJsonObject>& Frame)
         const uint64 Key=TeamEditor->PreviewKey();
         if (!HUD || !HUD->HasTeamPreview(Key))
         {
-            if (!HUD || FitKey==Key) Fail(TEXT("Keine gueltige Katzenvorschau."));
+            if (!HUD || FitKey==Key) Fail(CT_UI("Keine gueltige Katzenvorschau.", "No valid cat preview."));
             return;
         }
     }
@@ -1957,6 +1963,7 @@ void AClawController::TickMouse()
         else if (Tap.Type==EClawTap::Mouse && Tap.Index>=100) QuickControl(Tap.Index-100,Tap.Step);
 		else if (Pressed(EKeys::K)) QuickControl(0,1);
 		else if (Pressed(EKeys::U)) QuickControl(1,1);
+        else if (Pressed(EKeys::L)) QuickControl(6,1);
 		else if (Pressed(EKeys::X)) SetMouse(1.);
         else if (bPlace) SetMouse(FClawProfile::MouseNotch(Tap.Index));
         else if (Step!=0) SetMouse(FClawProfile::StepMouse(Profile.Sensitivity,FMath::Clamp(Step,-1,1)));
@@ -2016,6 +2023,11 @@ void AClawController::QuickControl(int32 Id,int32 Direction)
 {
 	if (Id==0) Profile.bCalmCamera=!Profile.bCalmCamera;
 	else if (Id==1) Profile.bSubtitles=!Profile.bSubtitles;
+    else if (Id==6)
+    {
+        Profile.bUiEnglish=!Profile.bUiEnglish;
+        ClawUi::SetEnglish(Profile.bUiEnglish);
+    }
 	else
 	{
 		int32* Levels[]={&Profile.SpeechVolume,&Profile.EffectsVolume,&Profile.MusicVolume,&Profile.AmbienceVolume};
@@ -2046,10 +2058,10 @@ void AClawController::SaveMouse()
     if (bMouseFailed)
     {
         // The speed stays in use for this session.
-        if (MouseNote.IsEmpty()) MouseNote=TEXT("Speichern fehlgeschlagen.");
+        if (MouseNote.IsEmpty()) MouseNote=CT_UI("Speichern fehlgeschlagen.", "Save failed.");
         return;
     }
-    MouseNote=TEXT("Gespeichert.");
+    MouseNote=CT_UI("Gespeichert.", "Saved.");
     NoticeUntil=0.;
     auto* HUD=Cast<AClawHUD>(GetHUD());
     if (HUD && !OldNotice.IsEmpty() && HUD->Problem==OldNotice) HUD->Problem.Empty();
@@ -2175,9 +2187,9 @@ void AClawController::OpenUpdater()
         Updater=FPlatformProcess::CreateProc(*File,TEXT(""),true,false,false,nullptr,0,*FPaths::GetPath(File),nullptr);
         if (Updater.IsValid()) return;
     }
-    NetNotice=Step==EClawUpdaterStep::Source?TEXT("Updates gibt es nur im fertigen Spielpaket, nicht im Editor oder Quellprojekt."):
-        Step==EClawUpdaterStep::Missing?TEXT("Clawtillery-Update.exe fehlt im Spielordner. Bitte das Spielpaket neu entpacken und Clawtillery.json mitnehmen."):
-        TEXT("Das Update-Fenster startet nicht. Bitte Clawtillery-Update.exe im Spielordner von Hand starten.");
+    NetNotice=Step==EClawUpdaterStep::Source?CT_UI("Updates gibt es nur im fertigen Spielpaket, nicht im Editor oder Quellprojekt.", "Updates are only available in a packaged game."):
+        Step==EClawUpdaterStep::Missing?CT_UI("Clawtillery-Update.exe fehlt im Spielordner. Bitte das Spielpaket neu entpacken und Clawtillery.json mitnehmen.", "Clawtillery-Update.exe is missing. Extract the game again and bring your Clawtillery.json along."):
+        CT_UI("Das Update-Fenster startet nicht. Bitte Clawtillery-Update.exe im Spielordner von Hand starten.", "Could not open the updater. Start Clawtillery-Update.exe from your game folder.");
     if (auto* HUD=Cast<AClawHUD>(GetHUD())) HUD->Problem=NetNotice;
 }
 
@@ -2307,6 +2319,28 @@ namespace ClawInput
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClawUiLanguageTest,"Clawtillery.UI.LanguageSwitch",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::ClientContext|EAutomationTestFlags::ProductFilter)
+
+bool FClawUiLanguageTest::RunTest(const FString& Parameters)
+{
+    const bool Before=ClawUi::English();
+    ON_SCOPE_EXIT { ClawUi::SetEnglish(Before); };
+    FClawSetup Menu;
+    Menu.Load(TEXT("tavern"),TEXT("standard"),4,4,0,2,-1,false);
+    Menu.Row=FClawSetup::Rules;
+    ClawUi::SetEnglish(false);
+    const FString German=Menu.Hint();
+    TestEqual(TEXT("German by default"),Menu.Text(FClawSetup::Bots),FString(TEXT("Keine")));
+    ClawUi::SetEnglish(true);
+    TestEqual(TEXT("Switch open menu"),Menu.Text(FClawSetup::Bots),FString(TEXT("None")));
+    TestTrue(TEXT("Rule description changes"),Menu.Hint()!=German && Menu.Hint().Contains(TEXT("weapons")));
+    TestTrue(TEXT("IDs are independent of display language"),Menu.LevelKey()==TEXT("tavern") && Menu.SchemeKey()==TEXT("standard"));
+    ClawUi::SetEnglish(false);
+    TestEqual(TEXT("Restore open menu"),Menu.Hint(),German);
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClawUltraScaleTest,"Clawtillery.Stage.UltraResolution",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::ClientContext|EAutomationTestFlags::ProductFilter)
@@ -2473,7 +2507,7 @@ void AClawController::PlayerTick(float DeltaSeconds)
         {
             const bool bAudible=Music->Toggle();
             if (MusicHUD) MusicHUD->bMusicOn=bAudible;
-            const TCHAR* Note=bAudible?TEXT("Musik an (M)"):TEXT("Musik aus (M)");
+            const TCHAR* Note=bAudible?CT_UI("Musik an (M)", "Music on (M)"):CT_UI("Musik aus (M)", "Music off (M)");
             if (bOnline) Flash(Note);
             else if (MusicHUD && !bSetupOpen && !bPausedLocal) Music->Announce(Note,MusicHUD->Problem);
         }
@@ -2578,7 +2612,7 @@ void AClawController::PlayerTick(float DeltaSeconds)
     int32 Steps=FMath::FloorToInt(Accumulator*60.+1.e-6);
     // After the blast, stop on the requested delay even at a low frame rate.
     if (ImpactDue>=0.) Steps=FMath::Min(Steps,FMath::Max(1,static_cast<int32>((ImpactDue-ImpactNow)*60.+.5)));
-    if (Steps==0 && Events.IsEmpty() && PortraitSent==PortraitWanted() && !PreviewDue() && MouseSent==Profile.Sensitivity) return;
+    if (Steps==0 && Events.IsEmpty() && PortraitSent==PortraitWanted() && !PreviewDue() && MouseSent==Profile.Sensitivity && bUiEnglishSent==Profile.bUiEnglish) return;
     Accumulator=FMath::Max(0.,Accumulator-Steps/60.);
     Stage->Expect(Steps);
     Send(Steps,false);

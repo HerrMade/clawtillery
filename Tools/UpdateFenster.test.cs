@@ -32,6 +32,8 @@ namespace Clawtillery
             Run("Temporärer Ordner", Folder);
             Run("Spielende erkennen", Watch);
             Run("Layout", Layout);
+            Run("Sprachwahl", Language);
+            Run("Englische Texte", EnglishTexts);
             Console.WriteLine(passed + " ok, " + failed + " fehlgeschlagen");
             return failed == 0 ? 0 : 1;
         }
@@ -228,6 +230,57 @@ namespace Clawtillery
                             window.Preview(stage, longText, factor, new Size((int)(size.Width * factor), (int)(size.Height * factor)));
                             Inspect(window, factor, stage + " " + size.Width + "x" + size.Height + " @" + factor);
                         }
+        }
+
+        // Only the top-level field uiLanguage with exactly "en" switches to English.
+        private static void Language()
+        {
+            Must(!UiText.English, "Deutsch ist die Vorgabe");
+            string folder = Path.Combine(Path.GetTempPath(), "Clawtillery-Sprache-" + Guid.NewGuid().ToString("N")), file = Path.Combine(folder, "Clawtillery.json");
+            Must(!UiPreference.English(null) && !UiPreference.English(folder), "Ohne Profil bleibt es Deutsch");
+            Directory.CreateDirectory(folder);
+            try
+            {
+                foreach (string json in new[] { "{\"uiLanguage\":\"en\"}", "{\"name\":\"Ölprinz\",\"team\":[\"Miezi\"],\"uiLanguage\" : \"en\"}\r\n" })
+                    foreach (bool mark in new[] { false, true })
+                    {
+                        File.WriteAllText(file, json, new UTF8Encoding(mark));
+                        Must(UiPreference.English(folder), "Englisch " + json);
+                    }
+                foreach (string json in new[]
+                {
+                    "", "{", "null", "5", "[{\"uiLanguage\":\"en\"}]", "{}", "{\"uiLanguage\":\"de\"}", "{\"uiLanguage\":\"EN\"}", "{\"uiLanguage\":true}", "{\"uiLanguage\":[\"en\"]}",
+                    "{\"UILANGUAGE\":\"en\"}", "{\"options\":{\"uiLanguage\":\"en\"}}", "{\"name\":\"\\\"uiLanguage\\\":\\\"en\\\"\"}", "{\"uiLanguage\":\"en\""
+                })
+                {
+                    File.WriteAllText(file, json);
+                    Must(!UiPreference.English(folder), "Deutsch " + json);
+                }
+                File.WriteAllText(file, "{\"uiLanguage\":\"en\"}" + new string(' ', UiPreference.MaxProfile));
+                Must(!UiPreference.English(folder), "Zu großes Profil bleibt Deutsch");
+                File.WriteAllText(file, "{\"uiLanguage\":\"en\"}");
+                using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) Must(!UiPreference.English(folder), "Gesperrtes Profil bleibt Deutsch");
+                using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) Must(UiPreference.English(folder), "Ein offenes Profil ist lesbar");
+            }
+            finally
+            {
+                File.Delete(file);
+                Directory.Delete(folder, false);
+            }
+        }
+
+        private static void EnglishTexts()
+        {
+            UiText.English = true;
+            try
+            {
+                Must(GitHubReleases.Spoken("20261227-091649") == "27 Dec 2026, 09:16", "Englisches Datum");
+                Must(GitHubReleases.Megabytes(1934L * 1048576) == "1,934 MB", "Englische Zahlen");
+                Must(GitHubReleases.Pace(1048576, 104857600, 10) == "1 MB of 100 MB  ·  0.1 MB/s  ·  about 17 min left", "Englisches Tempo");
+                Must(GitHubReleases.Refusal(429, null, null, DateTime.UtcNow).EndsWith("Please try again later.", StringComparison.Ordinal), "Englische Wartezeit");
+                Layout();
+            }
+            finally { UiText.English = false; }
         }
 
         private static void Inspect(Control parent, float factor, string where)

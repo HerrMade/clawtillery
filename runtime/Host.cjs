@@ -320,6 +320,10 @@ class Host {
     // The local host and every replay client go through this same entry point.
     if(match.sim.turn.phase==='start')match.sim.turn.phaseT=3.6;
     if(names)match.sim.teams?.forEach((t,i)=>{t.name=names[i];});
+    // Only built-in teams receive translated names. Never infer that a custom
+    // team is a default from its spelling (a player may choose "Rot").
+    this.uiTeamLabels=names ? ['Porch Paws',['Trash Can Bandits','Harbor Toms','Frostpaw Syndicate','Velvet Collar'][Math.floor(index/8)]]
+      : match.sim.teams.map((_,i)=>config.teams?.[i]?.name ? null : ['Red','Blue','Green','Yellow'][i]);
     this.lastChart=null;this.nextChart=0;
     this.scene?.closeTiles?.();
     this.scene=new Scene(match.sim,this.cache,quality);
@@ -968,13 +972,24 @@ function recoverShields() {
     guard.unref();
   } catch {}
 }
+// UI text is local to this process. Translate the finished display packet, never the
+// authoritative match, input events, saved names, voices or multiplayer payload.
+function localView(frame, english, refreshBook=false, labels=null) {
+  if(refreshBook && frame?.turn && !frame.book) frame={...frame,book:missionBook()};
+  if(!english) return frame;
+  if(labels && Array.isArray(frame.teams)) {
+    frame={...frame,teams:frame.teams.map((t,i)=>labels[i]?{...t,name:labels[i]}:t)};
+  }
+  const armory=require('./UiArmory.cjs');
+  return require('./UiEvents.cjs')(armory(require('./UiStory.cjs')(frame)),armory.names);
+}
 if(require.main===module){
   if(process.env.CLAW_FINISH)require('./Release.cjs').finishRestart();
   recoverShields();
   const cache=process.argv[2];
   if(!cache||!path.isAbsolute(cache)||!fs.statSync(cache).isDirectory())throw Error('Missing private geometry directory');
   const bridge=new Host(cache);
-  let online=null,leaving=false;
+  let online=null,leaving=false,english=false,refreshBook=false;
   const channel=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
   // Without the game nothing may keep this process alive, not even an open room.
   const quit=()=>{
@@ -993,9 +1008,13 @@ if(require.main===module){
     if(leaving||!line.trim())return;
     try{const req=JSON.parse(line);if(req.stop){channel.close();return;}
       if(req.net&&!online)online=new (require('./Online.cjs').Online)(cache);
-      send((online||bridge).frame(req));}
-    catch(e){send({error:online||line.includes('CLAW1.')||e instanceof SyntaxError
+      const next=req.uiEnglish===true;
+      if(next!==english){english=next;refreshBook=true;}
+      const frame=localView((online||bridge).frame(req),english,refreshBook,online?null:bridge.uiTeamLabels);
+      if(frame.book)refreshBook=false;
+      send(frame);}
+    catch(e){send({error:english?'Local game connection error.':online||line.includes('CLAW1.')||e instanceof SyntaxError
       ? 'Fehler in der lokalen Spielverbindung.' : String(e.message).slice(0,220)});}
   });
 }
-module.exports={Host,encodeLine,recoverShields};
+module.exports={Host,encodeLine,recoverShields,localView};

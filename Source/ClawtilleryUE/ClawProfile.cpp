@@ -1,4 +1,5 @@
 #include "ClawProfile.h"
+#include "ClawUi.h"
 #include "ClawAdapter.h"
 #include "ClawHUD.h"
 #include "ClawLines.h"
@@ -33,7 +34,7 @@ namespace ClawProfileUtil
     static_assert(LookCount==9,"FClawProfile::FCat::Look must match LookTable");
     constexpr int32 TeamNameMax=20, CatNameMax=16;
     constexpr double SlowestMouse=.2, FastestMouse=6.;
-    static const TCHAR* const UnsafeEdit=TEXT("l\u00E4sst sich nicht sicher \u00E4ndern");
+    static const TCHAR* UnsafeEdit() { return CT_UI("l\u00E4sst sich nicht sicher \u00E4ndern", "cannot be changed safely"); }
 
     // Sound and camera, all optional in the file.
     struct FLevel
@@ -79,16 +80,16 @@ namespace ClawProfileUtil
     {
         TUniquePtr<IFileHandle> Handle(IPlatformFile::GetPlatformPhysical().OpenRead(*File));
         const int64 Size=Handle?Handle->Size():-1;
-        if (Size==0) {Why=TEXT("ist leer");return false;}
-        if (Size>MaxBytes) {Why=TEXT("ist gr\u00F6\u00DFer als 128 KB");return false;}
+        if (Size==0) {Why=CT_UI("ist leer", "is empty");return false;}
+        if (Size>MaxBytes) {Why=CT_UI("ist gr\u00F6\u00DFer als 128 KB", "is larger than 128 KB");return false;}
         TArray<uint8> Raw;
         if (Size>0) Raw.SetNumUninitialized(int32(Size));
-        if (Size<0 || !Handle->Read(Raw.GetData(),Size)) {Why=TEXT("ist nicht lesbar");return false;}
+        if (Size<0 || !Handle->Read(Raw.GetData(),Size)) {Why=CT_UI("ist nicht lesbar", "cannot be read");return false;}
         const FUTF8ToTCHAR Wide(reinterpret_cast<const ANSICHAR*>(Raw.GetData()),Raw.Num());
         Into.Reset();
         Into.AppendChars(Wide.Get(),Wide.Length());
         // Text that does not survive the round trip would be damaged by the next save.
-        if (Raw.Contains(uint8(0)) || Encode(Into)!=Raw) {Why=TEXT("ist kein UTF-8-Text");return false;}
+        if (Raw.Contains(uint8(0)) || Encode(Into)!=Raw) {Why=CT_UI("ist kein UTF-8-Text", "is not UTF-8 text");return false;}
         return true;
     }
 
@@ -332,22 +333,22 @@ namespace ClawProfileUtil
     static bool SameEdits(const FClawProfile& A,const FClawProfile& B)
     {
         return SameTeams(A,B) && A.bMixVoices==B.bMixVoices && A.bOnlyMyLanguage==B.bOnlyMyLanguage && A.bTipsy==B.bTipsy
-            && A.Sensitivity==B.Sensitivity && SameText(A.VoiceBank,B.VoiceBank) && SameComfort(A,B) && A.Graphics==B.Graphics;
+            && A.Sensitivity==B.Sensitivity && SameText(A.VoiceBank,B.VoiceBank) && SameComfort(A,B) && A.Graphics==B.Graphics && A.bUiEnglish==B.bUiEnglish;
     }
 
     // Brings a draft into the form the parser reads back. Returns a message if that is impossible.
     static FString Tidy(FClawProfile& Draft)
     {
         if (!(Draft.Sensitivity>=SlowestMouse && Draft.Sensitivity<=FastestMouse))
-            return TEXT("Die Mausempfindlichkeit muss zwischen 0,2 und 6 liegen.");
+            return CT_UI("Die Mausempfindlichkeit muss zwischen 0,2 und 6 liegen.", "Mouse sensitivity must be between 0.2 and 6.");
         Draft.VoiceBank=UClawLines::KnownBank(Draft.VoiceBank);
-        if (Draft.VoiceBank.IsEmpty()) return TEXT("Diese Stimmenauswahl gibt es nicht.");
-        if (Draft.Graphics<0 || Draft.Graphics>=FClawProfile::GraphicsCount) return TEXT("Diese Grafikstufe gibt es nicht.");
+        if (Draft.VoiceBank.IsEmpty()) return CT_UI("Diese Stimmenauswahl gibt es nicht.", "Unknown voice pack.");
+        if (Draft.Graphics<0 || Draft.Graphics>=FClawProfile::GraphicsCount) return CT_UI("Diese Grafikstufe gibt es nicht.", "Unknown graphics quality.");
         for (const FLevel& Entry:LevelTable)
         {
             const int32 Percent=Draft.*Entry.Value;
             if (Percent<Entry.Lowest || Percent>Entry.Highest)
-                return FString::Printf(TEXT("Der Wert für \"%s\" muss zwischen %d und %d liegen."),Entry.Key,Entry.Lowest,Entry.Highest);
+                return CT_FMT("Der Wert für \"%s\" muss zwischen %d und %d liegen.", "The value of \"%s\" must be between %d and %d.",Entry.Key,Entry.Lowest,Entry.Highest);
         }
         for (int32 T=0;T<4;++T)
         {
@@ -355,17 +356,17 @@ namespace ClawProfileUtil
             Side.Color.A=255;
             Side.Name=CleanName(Side.Name);
             if (Side.Name.IsEmpty() || Side.Name.Len()>TeamNameMax)
-                return FString::Printf(TEXT("Team %d: Der Name braucht 1 bis %d Zeichen."),T+1,TeamNameMax);
+                return CT_FMT("Team %d: Der Name braucht 1 bis %d Zeichen.", "Team %d needs a name of 1 to %d characters.",T+1,TeamNameMax);
             for (int32 C=0;C<4;++C)
             {
                 FClawProfile::FCat& Cat=Side.Cats[C];
                 Cat.Name=CleanName(Cat.Name);
                 if (Cat.Name.IsEmpty() || Cat.Name.Len()>CatNameMax)
-                    return FString::Printf(TEXT("Team %d, Katze %d: Der Name braucht 1 bis %d Zeichen."),T+1,C+1,CatNameMax);
+                    return CT_FMT("Team %d, Katze %d: Der Name braucht 1 bis %d Zeichen.", "Team %d, cat %d needs a name of 1 to %d characters.",T+1,C+1,CatNameMax);
                 for (int32 K=0;K<LookCount;++K)
                 {
                     if (Cat.Look[K]<0 || Cat.Look[K]>LookTable[K].Highest)
-                        return FString::Printf(TEXT("Team %d, Katze %d: Der Wert f\u00FCr \"%s\" ist ung\u00FCltig."),T+1,C+1,LookTable[K].Key);
+                        return CT_FMT("Team %d, Katze %d: Der Wert f\u00FCr \"%s\" ist ung\u00FCltig.", "Team %d, cat %d has an invalid value for \"%s\".",T+1,C+1,LookTable[K].Key);
                 }
             }
         }
@@ -412,6 +413,7 @@ namespace ClawProfileUtil
         if (Wanted.bTipsy!=Old.bTipsy) SetMember(Json,Root,TEXT("tipsy"),Wanted.bTipsy?TEXT("true"):TEXT("false"));
         if (Wanted.Sensitivity!=Old.Sensitivity) SetMember(Json,Root,TEXT("sensitivity"),NumberText(Wanted.Sensitivity));
         if (!SameText(Wanted.VoiceBank,Old.VoiceBank)) SetMember(Json,Root,TEXT("voiceBank"),QuotedText(Wanted.VoiceBank));
+        if (Wanted.bUiEnglish!=Old.bUiEnglish) SetMember(Json,Root,TEXT("uiLanguage"),QuotedText(Wanted.bUiEnglish?TEXT("en"):TEXT("de")));
         if (Wanted.Graphics!=Old.Graphics) SetMember(Json,Root,TEXT("graphics"),QuotedText(GraphicsKeys[Wanted.Graphics]));
         // Backwards, because every new member goes in front of the one before.
         for (int32 I=SwitchCount-1;I>=0;--I)
@@ -490,20 +492,20 @@ void FClawProfile::LoadFromFolder(const FString& Folder,bool bSource,bool bReadO
     FString Why;
     if (!ReadText(bOwn?Path:Example,Text,Why) || !Parse(Text,Why))
     {
-        Notice=Blocked=FString::Printf(TEXT("%s %s. Es gelten Standardwerte, die Datei bleibt unver\u00E4ndert."),
+        Notice=Blocked=CT_FMT("%s %s. Es gelten Standardwerte, die Datei bleibt unver\u00E4ndert.", "%s %s. Using defaults. The file is unchanged.",
             bOwn?TEXT("Clawtillery.json"):TEXT("Clawtillery.example.json"),*Why);
         return;
     }
     bActive=true;
     if (Issues>0)
     {
-        Notice=FString::Printf(TEXT("Fehlende oder ung\u00FCltige Angaben in Clawtillery.json: %d, zuerst %s. Daf\u00FCr gelten Standardwerte."),
+        Notice=CT_FMT("Fehlende oder ung\u00FCltige Angaben in Clawtillery.json: %d, zuerst %s. Daf\u00FCr gelten Standardwerte.", "Missing or invalid settings in Clawtillery.json (%d, starting with %s). Using defaults for those settings.",
             Issues,*FirstIssue);
     }
     bCanSave=bOwn && !bReadOnly;
     if (bOwn || bSource || bReadOnly) return;
     bCanSave=WriteText(Path,Text,false);
-    if (!bCanSave) Notice=Blocked=TEXT("Clawtillery.json l\u00E4sst sich hier nicht anlegen. Die Auswahl gilt nur bis zum Beenden.");
+    if (!bCanSave) Notice=Blocked=CT_UI("Clawtillery.json l\u00E4sst sich hier nicht anlegen. Die Auswahl gilt nur bis zum Beenden.", "Cannot create Clawtillery.json here. Settings apply to this session only.");
 }
 
 bool FClawProfile::Parse(const FString& Source,FString& Why)
@@ -511,19 +513,19 @@ bool FClawProfile::Parse(const FString& Source,FString& Why)
     using namespace ClawProfileUtil;
     const bool bMark=!Source.IsEmpty() && Source[0]==TCHAR(0xFEFF);
     const FString Json=bMark?Source.RightChop(1):Source;
-    if (TooDeep(Json)) {Why=TEXT("ist zu tief verschachtelt");return false;}
+    if (TooDeep(Json)) {Why=CT_UI("ist zu tief verschachtelt", "is nested too deeply");return false;}
     TSharedPtr<FJsonObject> Root;
     const auto Stream=TJsonReaderFactory<>::Create(Json);
     if (!FJsonSerializer::Deserialize(Stream,Root) || !Root.IsValid())
     {
-        Why=FString::Printf(TEXT("hat einen Fehler nahe Zeile %d"),int32(Stream->GetLineNumber()));
+        Why=CT_FMT("hat einen Fehler nahe Zeile %d", "has an error near line %d",int32(Stream->GetLineNumber()));
         return false;
     }
     double Version=0.;
     const TSharedPtr<FJsonValue> Edition=Field(Root,TEXT("version"),EJson::Number);
     if (!Edition.IsValid() || !Edition->TryGetNumber(Version) || Version!=1.)
     {
-        Why=TEXT("braucht \"version\": 1, andere Fassungen kennt dieses Spiel nicht");
+        Why=CT_UI("braucht \"version\": 1, andere Fassungen kennt dieses Spiel nicht", "needs \"version\": 1. This game cannot read other versions");
         return false;
     }
 
@@ -624,6 +626,13 @@ bool FClawProfile::Parse(const FString& Source,FString& Why)
         if (Root->HasField(Wish.Key)) ReadWhole(Root,Wish.Key,Wish.Lowest,Wish.Highest,Percent,FString());
     }
     for (const FSwitch& Wish:SwitchTable) this->*Wish.Value=Preference(Wish.Key);
+    bUiEnglish=false;
+    if (Root->HasField(TEXT("uiLanguage")))
+    {
+        const FString Ui=ReadWord(Root,TEXT("uiLanguage"));
+        bUiEnglish=Ui.Equals(TEXT("en"),ESearchCase::IgnoreCase);
+        if (!bUiEnglish && !Ui.Equals(TEXT("de"),ESearchCase::IgnoreCase)) Flag(TEXT("uiLanguage"));
+    }
     // Optional, without a valid entry the graphics card decides.
     Graphics=AutoGraphics;
     if (Root->HasField(TEXT("graphics")))
@@ -672,7 +681,7 @@ bool FClawProfile::Parse(const FString& Source,FString& Why)
         {
             FCat& Cat=Side.Cats[C];
             const TSharedPtr<FJsonObject> Entry=ObjectAt(Crew,TEXT("cats"),C);
-            const FString CatPrefix=FString::Printf(TEXT("Team %d, Katze %d: "),T+1,C+1);
+            const FString CatPrefix=CT_FMT("Team %d, Katze %d: ", "Team %d, cat %d: ",T+1,C+1);
             if (T==0 && Entry.IsValid()) CrewMask|=1u<<C;
             ReadName(Entry,CatNameMax,Cat.Name,CatPrefix);
             for (int32 K=0;K<LookCount;++K)
@@ -706,8 +715,8 @@ void FClawProfile::SaveBook()
     // Keep progress in memory even in a read-only portable installation.
     if (!bCanSave || bProtectBook)
     {
-        Notice=bProtectBook ? TEXT("Unbekannter Kampagnenstand. Fortschritt gilt nur bis zum Beenden.") :
-            TEXT("Fortschritt nur in dieser Sitzung. Clawtillery.json kann nicht gespeichert werden.");
+        Notice=bProtectBook ? CT_UI("Unbekannter Kampagnenstand. Fortschritt gilt nur bis zum Beenden.", "Unrecognized campaign data. Progress applies to this session only.") :
+            CT_UI("Fortschritt nur in dieser Sitzung. Clawtillery.json kann nicht gespeichert werden.", "Progress applies to this session only. Cannot save Clawtillery.json.");
         return;
     }
     FString Next=Text,Why;
@@ -724,7 +733,7 @@ void FClawProfile::SaveBook()
         SetMember(Next,Book,TEXT("team"),bBringCrew?TEXT("true"):TEXT("false"));
         FClawProfile Check;
         if (!Check.Parse(Next,Why) || Check.bProtectBook || Check.ChapterLast!=ChapterLast
-            || Check.ChapterResume!=ChapterResume || Check.Medals!=Medals || Check.bBringCrew!=bBringCrew) Why=UnsafeEdit;
+            || Check.ChapterResume!=ChapterResume || Check.Medals!=Medals || Check.bBringCrew!=bBringCrew) Why=UnsafeEdit();
         else if (Next==Text || Commit(Next,Why))
         {
             // Saved, so an earlier message about lost progress is settled.
@@ -732,7 +741,7 @@ void FClawProfile::SaveBook()
             return;
         }
     }
-    Notice=FString::Printf(TEXT("Fortschritt nur in dieser Sitzung. Clawtillery.json %s."),*Why);
+    Notice=CT_FMT("Fortschritt nur in dieser Sitzung. Clawtillery.json %s.", "Progress applies to this session only. Clawtillery.json %s.",*Why);
 }
 
 void FClawProfile::Save(const FMatch& Wanted)
@@ -743,13 +752,13 @@ void FClawProfile::Save(const FMatch& Wanted)
     FString Next=Text,Why;
     SetMatch(Next,Wanted);
     FClawProfile Check;
-    if (!Check.Parse(Next,Why) || !(Check.Match==Wanted)) Why=UnsafeEdit;
+    if (!Check.Parse(Next,Why) || !(Check.Match==Wanted)) Why=UnsafeEdit();
     else if (Commit(Next,Why))
     {
         Match=Wanted;
         return;
     }
-    Notice=FString::Printf(TEXT("Clawtillery.json %s. Die Auswahl gilt nur bis zum Beenden, die Datei bleibt unver\u00E4ndert."),*Why);
+    Notice=CT_FMT("Clawtillery.json %s. Die Auswahl gilt nur bis zum Beenden, die Datei bleibt unver\u00E4ndert.", "Clawtillery.json %s. Your selection applies to this session only. The file is unchanged.",*Why);
 }
 
 bool FClawProfile::Commit(const FString& Next,FString& Why)
@@ -757,9 +766,9 @@ bool FClawProfile::Commit(const FString& Next,FString& Why)
     using namespace ClawProfileUtil;
     FString OnDisk;
     if (!ReadText(Path,OnDisk,Why)) return false;
-    if (!SameText(OnDisk,Text)) Why=TEXT("wurde au\u00DFerhalb des Spiels ge\u00E4ndert");
-    else if (Encode(Next).Num()>MaxBytes) Why=UnsafeEdit;
-    else if (!SameText(Next,Text) && !WriteText(Path,Next,true)) Why=TEXT("ist nicht beschreibbar");
+    if (!SameText(OnDisk,Text)) Why=CT_UI("wurde au\u00DFerhalb des Spiels ge\u00E4ndert", "was changed outside the game");
+    else if (Encode(Next).Num()>MaxBytes) Why=UnsafeEdit();
+    else if (!SameText(Next,Text) && !WriteText(Path,Next,true)) Why=CT_UI("ist nicht beschreibbar", "is read-only");
     else
     {
         Text=Next;
@@ -774,8 +783,8 @@ bool FClawProfile::SaveTeamEdits(const FClawProfile& Edited,FString& Error)
     Error.Reset();
     if (!bCanSave)
     {
-        Error=(Blocked.IsEmpty()?FString(TEXT("Dieser Start speichert keine Einstellungen.")):Blocked)
-            +TEXT(" Die \u00C4nderungen wurden nicht gespeichert.");
+        Error=(Blocked.IsEmpty()?FString(CT_UI("Dieser Start speichert keine Einstellungen.", "Settings are disabled for this session.")):Blocked)
+            +CT_UI(" Die \u00C4nderungen wurden nicht gespeichert.", " Changes were not saved.");
         return false;
     }
     FClawProfile Wanted=Edited;
@@ -788,7 +797,7 @@ bool FClawProfile::SaveTeamEdits(const FClawProfile& Edited,FString& Error)
     const bool bKnown=Stored.Parse(Text,Why);
     const bool bNewList=!Stored.bTeams && !SameTeams(Stored,Wanted);
     if (!bKnown || !SetEdits(Next,Stored,Wanted,bNewList) || !Check.Parse(Next,Why)
-        || !(Check.Match==Stored.Match) || !SameEdits(Check,Wanted)) Why=UnsafeEdit;
+        || !(Check.Match==Stored.Match) || !SameEdits(Check,Wanted)) Why=UnsafeEdit();
     else if (Commit(Next,Why))
     {
         for (int32 T=0;T<4;++T) Teams[T]=Wanted.Teams[T];
@@ -797,6 +806,7 @@ bool FClawProfile::SaveTeamEdits(const FClawProfile& Edited,FString& Error)
         bOnlyMyLanguage=Wanted.bOnlyMyLanguage;
         bTipsy=Wanted.bTipsy;
         Sensitivity=Wanted.Sensitivity;
+        bUiEnglish=Wanted.bUiEnglish;
         Graphics=Wanted.Graphics;
         for (const FLevel& Entry:LevelTable) this->*Entry.Value=Wanted.*Entry.Value;
         for (const FSwitch& Entry:SwitchTable) this->*Entry.Value=Wanted.*Entry.Value;
@@ -805,7 +815,7 @@ bool FClawProfile::SaveTeamEdits(const FClawProfile& Edited,FString& Error)
         Notice.Reset();
         return true;
     }
-    Error=FString::Printf(TEXT("Clawtillery.json %s. Die \u00C4nderungen wurden nicht gespeichert, die Datei bleibt unver\u00E4ndert."),*Why);
+    Error=CT_FMT("Clawtillery.json %s. Die \u00C4nderungen wurden nicht gespeichert, die Datei bleibt unver\u00E4ndert.", "Clawtillery.json %s. Changes were not saved. The file is unchanged.",*Why);
     return false;
 }
 
@@ -1064,6 +1074,19 @@ bool FClawProfile::SelfTest(FString& Problem)
         && SameTeams(MouseCheck,Editor),TEXT("Maustempo nach Neustart"));
     Editor.Sensitivity=1.25;
     Expect(Editor.SaveTeamEdits(Editor,Reason) && ReadBytes(Own)==Before,TEXT("Nur Maustempo geaendert"));
+
+    Expect(!Editor.bUiEnglish,TEXT("Legacy profile opens in German"));
+    Editor.bUiEnglish=true;
+    Expect(Editor.SaveTeamEdits(Editor,Reason),TEXT("Save English in place"));
+    FClawProfile English;
+    English.LoadFromFolder(Folder,false,false);
+    Expect(English.bUiEnglish && SameEdits(Editor,English) && Editor.Match==English.Match
+        && English.VoiceBank==Draft.VoiceBank && SameTeams(English,Draft),TEXT("UI language is independent of audio and teams"));
+    Editor.bUiEnglish=false;
+    Expect(Editor.SaveTeamEdits(Editor,Reason),TEXT("Switch back to German"));
+    FClawProfile German;
+    German.LoadFromFolder(Folder,false,false);
+    Expect(!German.bUiEnglish && SameEdits(Editor,German),TEXT("German survives restart"));
 
     const FString Special=TEXT("\"Zw\u00F6lf\" \\ {[,]} \U0001F63A");
     Draft.Teams[0].Name=TEXT("  ")+Special+TEXT(" ");

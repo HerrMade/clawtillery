@@ -170,7 +170,8 @@ struct FClawNet
 	int32 Seat = INDEX_NONE;
 	int32 Players = 0;
 	TArray<FString> Names; // one entry per seat, empty while the seat is free
-	FString Message;
+	FString Message; // Original for lobby state comparisons
+	FString MessageText; // Local display only
 	FString Flash; // short local feedback
 	FString Link; // what is known about the line, see #link in runtime/Room.cjs
 	int32 CompactSeats = 0; // 2 or 3 if a lobby has vacant, unreserved seats

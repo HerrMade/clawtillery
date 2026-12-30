@@ -17,9 +17,17 @@ using System.Web.Script.Serialization;
 
 namespace Clawtillery
 {
+    // Language of the texts for the player, German by default. Set once at the start, never affects behavior.
+    internal static class UiText
+    {
+        internal static bool English;
+
+        internal static string Of(string german, string english) { return English ? english : german; }
+    }
+
     // Checks a ZIP against its signed file list and unpacks it next to the game. Signature, final validation
     // and the swap itself belong to Release.cjs of the installed version, reached through CheckUpdate.cjs.
-    // All calls block. Expected failures are InvalidOperationException with a German text without paths,
+    // All calls block. Expected failures are InvalidOperationException with a text for the player without paths,
     // a cancelled Prepare throws OperationCanceledException.
     internal static class UpdatePack
     {
@@ -33,11 +41,46 @@ namespace Clawtillery
         const string Top = "Clawtillery/";
         const string ManifestName = "Clawtillery.release";
 
-        const string NoPackage = "Das ist kein vollständiges Clawtillery-Paket. Bitte Clawtillery-Win64.zip erneut laden.";
-        const string Foreign = "Der Inhalt der ZIP passt nicht zur signierten Dateiliste. Bitte Clawtillery-Win64.zip erneut laden.";
-        const string Damaged = "Eine Datei in der ZIP ist beschädigt. Bitte Clawtillery-Win64.zip erneut laden.";
-        const string Incomplete = "Im Spielordner fehlen Dateien für das Update. Bitte einmalig die vollständige ZIP in einen neuen Ordner entpacken.";
-        const string Silent = "Die Updateprüfung im Spielordner hat nicht geantwortet. Bitte erneut versuchen.";
+        static string NoPackage
+        {
+            get
+            {
+                return UiText.Of("Das ist kein vollständiges Clawtillery-Paket. Bitte Clawtillery-Win64.zip erneut laden.",
+                    "This is not a complete Clawtillery package. Please download Clawtillery-Win64.zip again.");
+            }
+        }
+        static string Foreign
+        {
+            get
+            {
+                return UiText.Of("Der Inhalt der ZIP passt nicht zur signierten Dateiliste. Bitte Clawtillery-Win64.zip erneut laden.",
+                    "The contents of the ZIP do not match the signed file list. Please download Clawtillery-Win64.zip again.");
+            }
+        }
+        static string Damaged
+        {
+            get
+            {
+                return UiText.Of("Eine Datei in der ZIP ist beschädigt. Bitte Clawtillery-Win64.zip erneut laden.",
+                    "A file in the ZIP is damaged. Please download Clawtillery-Win64.zip again.");
+            }
+        }
+        static string Incomplete
+        {
+            get
+            {
+                return UiText.Of("Im Spielordner fehlen Dateien für das Update. Bitte einmalig die vollständige ZIP in einen neuen Ordner entpacken.",
+                    "The game folder is missing files needed for the update. Please extract the complete ZIP into a new folder once.");
+            }
+        }
+        static string Silent
+        {
+            get
+            {
+                return UiText.Of("Die Updateprüfung im Spielordner hat nicht geantwortet. Bitte erneut versuchen.",
+                    "The update check in the game folder did not respond. Please try again.");
+            }
+        }
 
         static readonly Regex Id = new Regex(@"\A20[0-9]{6}-[0-9]{6}\z", RegexOptions.CultureInvariant);
         // Every part ends in a visible character other than a dot. Rules out "..", drives and streams.
@@ -65,8 +108,8 @@ namespace Clawtillery
         static PreparedUpdate Build(string root, string zip, string expected, Meter meter, CancellationToken cancel)
         {
             if (expected != null && !Id.IsMatch(expected))
-                throw new Problem("Die angebotene Version hat keine gültige Kennung.");
-            meter.Show("Paket und Signatur werden geprüft …", 0);
+                throw new Problem(UiText.Of("Die angebotene Version hat keine gültige Kennung.", "The offered version does not have a valid ID."));
+            meter.Show(UiText.Of("Paket und Signatur werden geprüft …", "Verifying package and signature…"), 0);
             Stage stage = null;
             try
             {
@@ -83,7 +126,8 @@ namespace Clawtillery
                             Request("t", "offer", "manifest", Convert.ToBase64String(manifest)), null, cancel);
                         version = Release(offer);
                         if (expected != null && version != expected)
-                            throw new Problem("Das Paket enthält Version " + version + " statt " + expected + ".");
+                            throw new Problem(UiText.Of("Das Paket enthält Version " + version + " statt " + expected + ".",
+                                "The package contains version " + version + " instead of " + expected + "."));
                         List<Item> items = Items(offer["files"]);
                         int longest = Match(entries, items);
                         stage = new Stage((string)offer["parent"], longest);
@@ -93,10 +137,10 @@ namespace Clawtillery
                 // Reads everything back from disk with the verifier of the installed version.
                 Ask(root, Request("t", "check", "stage", stage.Leaf, "release", version), delegate(int percent)
                 {
-                    meter.Show("Alle Dateien werden vor der Installation geprüft …", 70 + 29 * percent / 100);
+                    meter.Show(UiText.Of("Alle Dateien werden vor der Installation geprüft …", "Verifying all files before installation…"), 70 + 29 * percent / 100);
                 }, cancel);
                 cancel.ThrowIfCancellationRequested();
-                meter.Show("Update ist bereit.", 100);
+                meter.Show(UiText.Of("Update ist bereit.", "Update is ready."), 100);
                 return new PreparedUpdate(root, version, stage);
             }
             catch
@@ -114,7 +158,8 @@ namespace Clawtillery
                 for (int retry = 0; InUse(Path.Combine(root, name)); retry++)
                 {
                     if (retry >= 15)
-                        throw new Problem("Clawtillery läuft noch. Bitte alle Spielfenster schließen und die Installation erneut starten.", true);
+                        throw new Problem(UiText.Of("Clawtillery läuft noch. Bitte alle Spielfenster schließen und die Installation erneut starten.",
+                            "Clawtillery is still running. Please close all game windows and start the installation again."), true);
                     Thread.Sleep(200);
                 }
             }
@@ -150,18 +195,22 @@ namespace Clawtillery
                 switch (code)
                 {
                     case 2: case 3:
-                        return "Eine benötigte Datei wurde nicht gefunden. Bitte das Update erneut vorbereiten.";
+                        return UiText.Of("Eine benötigte Datei wurde nicht gefunden. Bitte das Update erneut vorbereiten.",
+                            "A required file was not found. Please prepare the update again.");
                     case 5: case 19:
-                        return "Windows verweigert den Zugriff. Bitte Ordnerrechte und Virenschutz prüfen.";
+                        return UiText.Of("Windows verweigert den Zugriff. Bitte Ordnerrechte und Virenschutz prüfen.",
+                            "Windows denied access. Please check folder permissions and antivirus software.");
                     case 32: case 33:
-                        return "Ein anderes Programm sperrt eine benötigte Datei. Bitte erneut versuchen.";
+                        return UiText.Of("Ein anderes Programm sperrt eine benötigte Datei. Bitte erneut versuchen.",
+                            "Another program is locking a required file. Please try again.");
                     case 39: case 112:
-                        return "Das Laufwerk ist voll.";
+                        return UiText.Of("Das Laufwerk ist voll.", "The drive is full.");
                     case 23: case 1117:
-                        return "Das Laufwerk meldet einen Lese- oder Schreibfehler.";
+                        return UiText.Of("Das Laufwerk meldet einen Lese- oder Schreibfehler.", "The drive reported a read or write error.");
                 }
             }
-            return "Eine Datei ist unvollständig oder nicht lesbar. Bitte erneut versuchen.";
+            return UiText.Of("Eine Datei ist unvollständig oder nicht lesbar. Bitte erneut versuchen.",
+                "A file is incomplete or cannot be read. Please try again.");
         }
 
         // ---- ZIP ----
@@ -290,7 +339,7 @@ namespace Clawtillery
                             target.Write(buffer, 0, count);
                             left -= count;
                             done += count;
-                            meter.Show("Dateien werden entpackt und geprüft …", 2 + (int)(68 * done / total));
+                            meter.Show(UiText.Of("Dateien werden entpackt und geprüft …", "Extracting and verifying files…"), 2 + (int)(68 * done / total));
                         }
                         // One byte too many is enough to stop a stream that unpacks to more than it declared.
                         if (source.ReadByte() != -1) throw new Problem(Damaged);
@@ -375,7 +424,7 @@ namespace Clawtillery
             Process process;
             try
             {
-                process = Process.Start(new ProcessStartInfo(node, "--no-addons \"" + script + "\"") {
+                process = Process.Start(new ProcessStartInfo(node, "--no-addons \"" + script + "\"" + (UiText.English ? " --ui-en" : "")) {
                     UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory,
                     RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
                     StandardOutputEncoding = Encoding.UTF8
@@ -383,7 +432,8 @@ namespace Clawtillery
             }
             catch (Win32Exception)
             {
-                throw new Problem("Die Updateprüfung im Spielordner lässt sich nicht starten. Bitte den Virenschutz prüfen.", true);
+                throw new Problem(UiText.Of("Die Updateprüfung im Spielordner lässt sich nicht starten. Bitte den Virenschutz prüfen.",
+                    "The update check in the game folder could not be started. Please check your antivirus software."), true);
             }
             using (process)
             {
@@ -438,7 +488,8 @@ namespace Clawtillery
                 {
                     cancel.ThrowIfCancellationRequested();
                     if (quiet.ElapsedMilliseconds > HelperPatience)
-                        throw new Problem("Das Laufwerk antwortet seit 90 Sekunden nicht. Bitte erneut versuchen.");
+                        throw new Problem(UiText.Of("Das Laufwerk antwortet seit 90 Sekunden nicht. Bitte erneut versuchen.",
+                            "The drive has not responded for 90 seconds. Please try again."));
                 }
                 return next.Result;
             }
@@ -510,7 +561,8 @@ namespace Clawtillery
                 Leaf = ".Claw-new-" + BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
                 folder = Path.Combine(parent, Leaf);
                 if (folder.Length + 1 + longestName > MaxPathLength)
-                    throw new Problem("Der Pfad zum Spielordner ist zu lang. Bitte das Spiel in einen kürzeren Ordner verschieben.");
+                    throw new Problem(UiText.Of("Der Pfad zum Spielordner ist zu lang. Bitte das Spiel in einen kürzeren Ordner verschieben.",
+                        "The path to the game folder is too long. Please move the game to a folder with a shorter path."));
                 Make(folder);
             }
 
@@ -595,7 +647,8 @@ namespace Clawtillery
             lock (gate)
             {
                 if (closed || started || unclear)
-                    throw new UpdatePack.Problem("Dieses Update ist nicht mehr bereit. Bitte neu vorbereiten.");
+                    throw new UpdatePack.Problem(UiText.Of("Dieses Update ist nicht mehr bereit. Bitte neu vorbereiten.",
+                        "This update is no longer ready. Please prepare it again."));
                 // Without an answer the swap may already be waiting. Never start a second one.
                 unclear = true;
                 try

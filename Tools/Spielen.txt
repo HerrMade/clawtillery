@@ -33,9 +33,18 @@ mit vier Teams in der Hafenkneipe vor. Starte sie mit „Freies Spiel“.
 Spielen mehrere Menschen an einem Gerät, wartet die Uhr vor ihrem Zug.
 Übernimm mit Enter, sobald die Maus bei dir ist.
 
+Language / Menüsprache
+Press O in the setup menu or a match, then click English or press L.
+Your choice is saved for this PC. Voices and subtitles follow your voice
+pack. Choose a different pack under F1 if you also want English voices.
+
+Mit O die Einstellungen öffnen, mit L oder dem Knopf oben rechts die
+Sprache wechseln. Die Einstellung gilt nur auf diesem PC. Mit F1 kannst
+du die Sprache der Stimmen unabhängig davon wählen.
+
 Maus, Ton und Kamera
 Mit O im Match, in der Pause oder bei „Spiel erstellen“ öffnen. Du kannst
-auch in der Pause oder neben „Freies Spiel“ auf Mausempfindlichkeit klicken.
+auch in der Pause oder neben „Freies Spiel“ auf die Mauskarte klicken.
 Regler ziehen, Mausrad drehen oder mit + und − und den Pfeiltasten ändern.
 K beruhigt die Kamera, U schaltet Untertitel um. Die vier Tonregler
 lassen sich mit der Maus ändern. X stellt das Maustempo auf 1,00. Enter oder Esc schließt das Fenster.

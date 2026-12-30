@@ -81,6 +81,7 @@ struct FClawProfile
     }
     // Sound and camera of this computer, in percent. Apply() does not hand them to the match.
     int32 SpeechVolume=100, EffectsVolume=100, MusicVolume=100, AmbienceVolume=100, FieldOfView=100;
+    bool bUiEnglish=false;
     bool bFamilyOnly=false, bSubtitles=false, bCalmCamera=false, bNoShake=false;
     // Graphics level of this computer, "auto", "fluid", "medium" or "ultra" in the file. A change applies from the next start.
     enum EGraphics : int32 { AutoGraphics, Fluid, Medium, Ultra, GraphicsCount };

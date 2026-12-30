@@ -4,6 +4,9 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei:
 
     Clawtillery.json
 
+Mit O und dann L wechselst du die Menüsprache. Das Feld „uiLanguage“
+auf oberster Ebene speichert „de“ oder „en“. Es ändert keine Stimmen.
+
 Sie liegt direkt neben ClawtilleryUE.exe. Beim ersten Start legt das Spiel sie
 als Kopie von Clawtillery.example.json an. Windows blendet die Endung .json je
 nach Einstellung aus.
