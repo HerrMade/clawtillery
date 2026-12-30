@@ -161,7 +161,7 @@ test('The trees of the country maps wear leaves on Ultra, and a blast takes them
   };
   const ultra=load('ultra'),before=trees.map(([,d])=>ultra.near(d,75));
   const {near}=load('high');
-  trees.forEach(([kind,d],i)=>assert.ok(before[i]>near(d,75)+3000,kind+' at '+[d.x,d.z]+' has no leaves'));
+  trees.forEach(([kind,d],i)=>assert.ok(before[i]>near(d,75)+1500,kind+' at '+[d.x,d.z]+' has no leaves'));
   for(const kind of ['crown','fir']) {
     const i=trees.findIndex(([k])=>k===kind),[,d]=trees[i],sim=ultra.h.match.sim;
     sim.explode(d.x,d.y+(kind==='fir'?82*d.s:0),d.z,70,1);

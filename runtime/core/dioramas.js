@@ -2938,7 +2938,7 @@ function regionArt(id,u){
         const a=j*2.39,b=rand(n+j+55),r=j?44+16*b:0;
         const at=[x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r],hue=Math.floor(b*4.99);
         // Five fuller bushes do for the eight balls, the other three would hide behind them.
-        if(CT.flora){if(sin(a)>-.5)CT.flora.crown(u.b,m.at(...at),[43,41,43],j+n,rgb(['5b8a50','75a34f','92b052','bcc05c','6f9a57'][hue]));}
+        if(CT.flora){if(sin(a)>-.5)CT.flora.crown(u.b,m.at(...at),[43,41,43],j+n,rgb(['5b8a50','75a34f','92b052','bcc05c','6f9a57'][hue]),.6);}
         else m.ball(...at,40,40,40,['3d6441','547e39','708d3b','9fa641','517643'][hue],9,6);
       }
     }
@@ -3711,14 +3711,13 @@ CT.installCountry=function(view){
       if(CT.flora){
         // Foliage around each of the three solid balls. The big one wears several bushes, so a blast
         // tears a hole into the crown instead of taking all of it.
-        const tones=['7fae58','97c35f','aecb70','719f50'],bush=(X,Y,Z,w,h,i)=>piece(x+X*s,y+Y*s,z+Z*s,m=>{
-          CT.flora.crown(m.mesh,m.at(x+X*s,y+Y*s,z+Z*s),[w*s,h*s,w*s],i*2.4+x,rgb(tones[i%4]));
-        });
+        const tones=['7fae58','97c35f','aecb70','719f50'],bush=(X,Y,Z,w,h,i)=>piece(x+X*s,y+Y*s,z+Z*s,m=>
+          CT.flora.crown(m.mesh,m.at(x+X*s,y+Y*s,z+Z*s),[w*s,h*s,w*s],i*2.4+x,rgb(tones[i%4]),.8,false));
         bush(29,-16,-16,33,29,0);bush(-25,-12,21,35,31,1);bush(0,15,0,42,31,2);
         for(let i=0;i<5;i++){const a=i*1.257+.4;bush(27*cos(a),i%2?-9:3,27*sin(a),30,31,i+3);}
-        if(id==='b54')for(let i=0;i<9;i++){
-          const a=i*2.4,h=.5-i*.13,r=sqrt(1-h*h),X=x+59*s*r*cos(a),Y=y+47*s*h,Z=z+59*s*r*sin(a);
-          piece(x+30*s*r*cos(a),y+22*s*h,z+30*s*r*sin(a),m=>m.ball(X,Y,Z,4.4,4.4,4.4,red,10,7));
+        if(id==='b54')for(let i=0;i<7;i++){
+          const a=i*2.4,h=.45-i*.15,r=sqrt(1-h*h);
+          piece(x+30*s*r*cos(a),y+22*s*h,z+30*s*r*sin(a),m=>m.ball(x+58*s*r*cos(a),y+48*s*h,z+58*s*r*sin(a),4.4,4.4,4.4,red,6,4));
         }
         return;
       }
@@ -3733,11 +3732,11 @@ CT.installCountry=function(view){
       }
     },
     fir({x,z,y,s}){
-      // Ultra: one modelled tree, cut into the three tiers that a blast can take away one by one.
-      // The light cones stay below it as the dark heart of the tree.
+      // Ultra: the sprigs of the modelled fir, cut into the three tiers that a blast can take away one
+      // by one. The light cones stay below them as the dark heart of the tree.
       const tiers=[[],[],[]],whole=new Builder(),v=whole.v;
       if(CT.flora){
-        CT.flora.fir(whole,[x,y,z],166*s,x*.017+z,false);
+        CT.flora.fir(whole,[x,y,z],166*s,x*.017+z,false,.9);
         for(let i=0;i<v.length;i+=27){
           const h=((v[i+1]+v[i+10]+v[i+19])/3-y)/s;
           tiers[h<67?0:h<101?1:2].push(i);

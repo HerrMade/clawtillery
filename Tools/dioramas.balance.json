@@ -131,21 +131,5 @@
   {
     "find": "    const m=atelier(u.b,0,H,-157),f=atelier(u.l,0,H,-157);\n    const flip=i%2?-1:1;\n",
     "replace": "    const m=atelier(u.b,0,H,-157),f=atelier(u.l,0,H,-157);\n    // The parlour of the lounge brings its own potted plants to these spots.\n    if(id==='lounge')return;\n    const flip=i%2?-1:1;\n"
-  },
-  {
-    "find": "    crown({x,y,z,s}){\n",
-    "replace": "    crown({x,y,z,s}){\n      if(CT.flora){\n        // Foliage around each of the three solid balls. The big one wears several bushes, so a blast\n        // tears a hole into the crown instead of taking all of it.\n        const tones=['7fae58','97c35f','aecb70','719f50'],bush=(X,Y,Z,w,h,i)=>piece(x+X*s,y+Y*s,z+Z*s,m=>{\n          CT.flora.crown(m.mesh,m.at(x+X*s,y+Y*s,z+Z*s),[w*s,h*s,w*s],i*2.4+x,rgb(tones[i%4]));\n        });\n        bush(29,-16,-16,33,29,0);bush(-25,-12,21,35,31,1);bush(0,15,0,42,31,2);\n        for(let i=0;i<5;i++){const a=i*1.257+.4;bush(27*cos(a),i%2?-9:3,27*sin(a),30,31,i+3);}\n        if(id==='b54')for(let i=0;i<9;i++){\n          const a=i*2.4,h=.5-i*.13,r=sqrt(1-h*h),X=x+59*s*r*cos(a),Y=y+47*s*h,Z=z+59*s*r*sin(a);\n          piece(x+30*s*r*cos(a),y+22*s*h,z+30*s*r*sin(a),m=>m.ball(X,Y,Z,4.4,4.4,4.4,red,10,7));\n        }\n        return;\n      }\n"
-  },
-  {
-    "find": "    fir({x,z,y,s}){\n      for(let i=0;i<3;i++)piece(x,y+(48+34*i)*s,z,m=>{\n        const r=(52-10*i)*s,",
-    "replace": "    fir({x,z,y,s}){\n      // Ultra: one modelled tree, cut into the three tiers that a blast can take away one by one.\n      // The light cones stay below it as the dark heart of the tree.\n      const tiers=[[],[],[]],whole=new Builder(),v=whole.v;\n      if(CT.flora){\n        CT.flora.fir(whole,[x,y,z],166*s,x*.017+z,false);\n        for(let i=0;i<v.length;i+=27){\n          const h=((v[i+1]+v[i+10]+v[i+19])/3-y)/s;\n          tiers[h<67?0:h<101?1:2].push(i);\n        }\n      }\n      for(let i=0;i<3;i++)piece(x,y+(48+34*i)*s,z,m=>{\n        for(const k of tiers[i])for(let j=k;j<k+27;j++)m.mesh.v.push(v[j]);\n        const r=(52-10*i)*s,"
-  },
-  {
-    "find": "lo=['2f5a33','3a6b39','47793f'][i],hi=k%2?'5d8f49':'4d8143';",
-    "replace": "lo=CT.flora?'2c4a2c':['2f5a33','3a6b39','47793f'][i],hi=CT.flora?'38592f':k%2?'5d8f49':'4d8143';"
-  },
-  {
-    "find": "        m.ball(x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r,40,40,40,\n          ['3d6441','547e39','708d3b','9fa641','517643'][Math.floor(b*4.99)],9,6);\n",
-    "replace": "        const at=[x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r],hue=Math.floor(b*4.99);\n        // Five fuller bushes do for the eight balls, the other three would hide behind them.\n        if(CT.flora){if(sin(a)>-.5)CT.flora.crown(u.b,m.at(...at),[43,41,43],j+n,rgb(['5b8a50','75a34f','92b052','bcc05c','6f9a57'][hue]));}\n        else m.ball(...at,40,40,40,['3d6441','547e39','708d3b','9fa641','517643'][hue],9,6);\n"
   }
 ]
