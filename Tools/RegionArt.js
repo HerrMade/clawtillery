@@ -69,6 +69,23 @@ function regionArt(id,u){
     }
     m.box(x,y+r+5,z,16,14,d+32,roof);
   }
+  // Five drooping skirts of uneven boughs, dark at the trunk and light at the tips.
+  function spruce(x,y,z,s,key){
+    m.pot(x,y-25,z,7*s,4*s,62*s+25,wood,5);
+    const deep=[.09,.2,.15],tip=[.27,.46,.29];
+    for(let l=0;l<5;l++){
+      const top=m.at(x,y+(62+l*21)*s,z),heart=m.at(x,y+(37+l*21)*s,z),R=(41-7*l)*s,n=9-(l>>1),rim=[];
+      for(let k=0;k<n*2;k++){
+        const a=k*PI/n+l*.7+key,long=k%2?.58:.86+.24*rand(key+l*11+k),r=R*long;
+        rim.push(m.at(x+r*cos(a),y+(25+l*21+(k%2?7:-5*long))*s,z+r*sin(a)));
+      }
+      rim.forEach((p,k)=>{
+        const q=rim[(k+1)%rim.length],[a,b]=k%2?[deep,tip]:[tip,deep];
+        u.b.tri(top,q,p,[deep,b,a]);
+        u.b.tri(heart,p,q,[deep,deep,deep]);
+      });
+    }
+  }
   function hills(){
     for(let k=-4;k<=4;k++){
       const high=202+245*rand(k),x=k*350;
@@ -80,14 +97,18 @@ function regionArt(id,u){
         const key=k*19+j,dx=52*j-140+28*rand(key+17),dz=135+91*rand(key+31);
         const X=x+dx,z=-920+dz,base=high*Math.sqrt(1-(dx/510)**2-(dz/325)**2)-18;
         const s=.68+.64*rand(key+1);
-        m.pot(X,base-25,z,7*s,4*s,62*s+25,wood,5);
-        for(let l=0;l<3;l++)m.pot(X,base+(29+l*22)*s,z,(35-l*6)*s,0,(63-4*l)*s,
-          ['leaf:274738','leaf:325f47','leaf:426f4d'][l],6);
+        spruce(X,base,z,s,key);
       }
     }
   }
   function broadleaf(x,y,z,s){
     m.pot(x,y,z,13*s,7*s,85*s,wood,7);
+    if(CT.flora){
+      const hue=[[.31,.5,.2],[.42,.58,.23],[.5,.59,.21]],at=Math.floor(rand(x)*3);
+      CT.flora.crown(u.b,m.at(x,y+62*s,z),[62*s,74*s,57*s],x,hue[at]);
+      CT.flora.crown(u.b,m.at(x+23*s,y+92*s,z+17*s),[41*s,49*s,38*s],x+2,hue[(at+1)%3]);
+      return;
+    }
     for(let j=0;j<6;j++){
       const dx=31*s*sin(j*2.4),dz=24*s*cos(j*2.4);
       m.ball(x+dx,y+s*(83+j*7),z+dz,36*s,40*s,35*s,['leaf:436d38','leaf:6a963c','leaf:869f34'][j%3],8,5);
