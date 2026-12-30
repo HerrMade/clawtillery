@@ -64,7 +64,7 @@ function hatWear(hat) {
 // backdrop never qualifies by accident. A trailing number reads as #, so tap-1 is tap-#.
 // Craft 9 to 15 selects rows 13 to 19 of the Recipes table in ClawStage.cpp.
 const PROPS=new Map(Object.entries({
- 9:['vase','coaster','shell'], // glazed ceramic
+ 9:['vase','coaster','shell','puddle'], // glazed ceramic, also wet asphalt and spilt oil
  10:['tap-#','tap#','fork','whisk','aerial','vent','brass pendulum','register','compass rose','doubloons',
    'tin','fittings','pane frame'], // metal
  11:['food','macaron','toadstool','ball','balloon','duck','soap','bauble'], // food and paint glaze
