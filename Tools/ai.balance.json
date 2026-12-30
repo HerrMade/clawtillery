@@ -363,5 +363,33 @@
   {
     "find": "!s._canUse(this.team, w)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {",
     "replace": "!s._canUse(this.team, w)) return null;\n      // Only one utility per turn: with the water coming, keep it for the way out.\n      if (this._floodRisk(cat)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {"
+  },
+  {
+    "find": "        const dy = CT.angDiff(cat.yaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch;",
+    "replace": "        // Nobody steers against the own breath, a bot neither. It only sees when the sight is off.\n        const [swayYaw,swayPitch]=T.sway||[0,0];\n        const dy = CT.angDiff(cat.yaw-swayYaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch + swayPitch;"
+  },
+  {
+    "find": "             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95))return out;",
+    "replace": "             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95) || this._unsteady(cat,p,.95))return out;"
+  },
+  {
+    "find": "dy = CT.angDiff(cat.yaw, a.yaw), dp = a.pitch - cat.pitch;",
+    "replace": "sway = T.sway||[0,0],\n          dy = CT.angDiff(cat.yaw-sway[0], a.yaw), dp = a.pitch - cat.pitch + sway[1];"
+  },
+  {
+    "find": "        if(T.timer>3 && this.t-this.steadyAt<.6)return out;",
+    "replace": "        if(T.timer>3 && (this.t-this.steadyAt<.6 || this._unsteady(cat,p,.6)))return out;"
+  },
+  {
+    "find": "    reset() {\n      this.presented=null;",
+    "replace": "    // Waits for a quiet moment of the sight like a player, but only for so long. Beginners just shoot.\n    _unsteady(cat,p,rest) {\n      const {sway}=this.sim.turn,rival=this.sim.catById(p.tid),patience=[0,0,.7,1.6][this._lvl()]||0;\n      if(!sway || !rival || !CT.sway.guns.has(p.weapon) || this.t-this.steadyAt>rest+patience)return false;\n      return Math.hypot(...sway)*Math.hypot(rival.x-cat.x,rival.y-cat.y,rival.z-cat.z)>8;\n    }\n    reset() {\n      this.presented=null;"
+  },
+  {
+    "find": "chance=CT.clamp(11/(ny*d),.08,1);",
+    "replace": "chance=CT.clamp(11/((ny+CT.sway.calm*.6)*d),.08,1);"
+  },
+  {
+    "find": "const pHit=CT.clamp(10/(ny*d),.14,1)*CT.clamp(20/(ny*d),.45,1);",
+    "replace": "const wide=(ny+CT.sway.calm*.6)*d,pHit=CT.clamp(10/wide,.14,1)*CT.clamp(20/wide,.45,1);"
   }
 ]

@@ -229,6 +229,10 @@ release it to fire. Backspace cancels charging.
 For the Hairball Grenade and Catnip Cluster Bomb, 1 to 5 or B sets the fuse.
 The Alley Cat SMG wrenches the barrel up and sideways. Pull against it with the
 mouse during the burst. SMG and Claw Shotgun lose power with distance.
+With the Claw Shotgun, SMG, Sniper Rifle and Ice Cannon the cat breathes while
+aiming. The shot goes exactly where the crosshair is at that moment. It sways
+more after running and calms down after a second of standing still. Shift holds
+the breath for two and a half seconds.
 H switches the bounce between low, normal and high. Both apply to your team
 until you change them again. U equips a newly found weapon.
 Without a mouse, arrow left and right or Z and X turn the cat, R and F

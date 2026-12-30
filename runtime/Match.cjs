@@ -364,7 +364,8 @@ class Match {
   _align() {
     const c = this.sim.activeCat();
     if (!Number.isFinite(this.ui.cameraYaw) || !c) return;
-    this.look[0] = wrap(this.ui.cameraYaw - c.yaw - this._queuedTurn());
+    // The breath of the cat stays on top, a shot from the hip is no steadier than one with Q.
+    this.look[0] = wrap(this.ui.cameraYaw + (this.sim.turn.sway?.[0] || 0) - c.yaw - this._queuedTurn());
     this._flush();
   }
   _jump(a) {

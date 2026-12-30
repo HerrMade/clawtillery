@@ -199,7 +199,7 @@
        c.state==='jet'||c.state==='swing'||(w.needsTarget&&!t.target)||
        (w.kind!=='power'&&!followGuns.has(t.weapon)))return null;
     const orbit=ui.cameraYaw;
-    return !t.charging&&!t.shots&&Number.isFinite(orbit)&&Math.cos(orbit-c.yaw)<=-.25 ? orbit:c.yaw;
+    return !t.charging&&!t.shots&&Number.isFinite(orbit)&&Math.cos(orbit-c.yaw)<=-.25 ? orbit+(t.sway?.[0]||0):c.yaw;
   };
   // Only restore current items from older custom kits.
   CT.fullStock=saved=>makeAmmo(saved);
@@ -733,6 +733,34 @@
     return {kind,self,team,count:queue.length};
   };
 
+  // Aiming a gun: the cat breathes, and its real direction moves with it. The reticle shows exactly where the
+  // shot goes, so the right moment decides and never a hidden draw. Everything comes from the clock of the
+  // match. turn.sway is the share that is part of yaw and pitch right now.
+  CT.sway={
+    guns:new Set(['clawShotgun','alleySMG','sniper','iceCannon']),
+    calm:.026,wild:.075,settle:1.4,breath:2.5,held:.4,
+    offset(time,id,size){
+      const t=time+id*1.7;
+      return [size*(.75*Math.sin(1.9*t)+.25*Math.sin(4.3*t+1)),size*(.7*Math.sin(2.6*t+.7)+.3*Math.sin(1.1*t))];
+    },
+    // A run or a jump stirs the cat up, a second of standing calms it. Fine aim holds the breath for a while.
+    step(s,cat,held,dt){
+      const t=s.turn;
+      if(t.shots && t.weapon==='alleySMG')return; // the kick has taken over
+      const still=cat.grounded && !(cat.digT>0) && ['idle','walk'].includes(cat.state) &&
+        !held.fwd && !held.back && !Number.isFinite(held.moveYaw);
+      t.unrest=still?Math.max(0,(t.unrest??1)-dt/this.settle):1;
+      if(!still){t.sway=null;return;}
+      const armed=this.guns.has(t.weapon),hold=armed && held.precise && t.breath!==0;
+      t.breath=armed && held.precise ? Math.max(0,(t.breath??this.breath)-dt) : Math.min(this.breath,(t.breath??this.breath)+dt*.5);
+      const goal=armed?(this.calm+(this.wild-this.calm)*t.unrest)*(hold?this.held:1):0;
+      t.swaySize=(t.swaySize||0)+(goal-(t.swaySize||0))*Math.min(1,dt*10);
+      const old=t.sway||[0,0],now=this.offset(s.time,cat.id,t.swaySize);
+      cat.yaw=wrapA(cat.yaw+now[0]-old[0]);
+      cat.pitch=CT.clamp(cat.pitch+now[1]-old[1],-1.4,1.5);
+      t.sway=now;
+    }
+  };
   // Rasselkater SMG. The kick turns the cat itself, so the reticle climbs and the player has to pull it back.
   // The growing spread stays. Every bullet draws from its own short stream, so no other stream moves and
   // nothing has to be stored or sent: the same turn gives the same burst on every computer.
@@ -1201,6 +1229,7 @@
       if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));
       if(T.fail)delete T.fail;
       delete T.jetReady; delete T.gear;
+      delete T.sway; delete T.swaySize; delete T.unrest; delete T.breath;
       T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;
       this._burst=null;
       team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);
@@ -1557,6 +1586,9 @@
           const inTime=T.timer>0;
           T.timer=Math.max(0,T.timer-dt);
           this._control(dt,inp,inTime);
+          // A predicted pose already contains what its player saw.
+          const aiming=this.activeCat();
+          if(T.phase==='aim' && aiming?.alive && !(inp.predicted && inp.pose))CT.sway.step(this,aiming,inp.held||{},dt);
           if(T.timer<=0 && !this._burst && !(T.charging && T.power<1) && T.phase==='aim'){
             this._fail('Zeit abgelaufen!');
             this._endControl();
@@ -3458,6 +3490,7 @@
       const turn = (held.right ? 1 : 0) - (held.left ? 1 : 0);
       c.yaw += turn * TURN * aimStep(held,dt) * (T.charging ? 0.5 : 1);
       c.pitch = CT.clamp(c.pitch + ((held.up ? 1 : 0) - (held.down ? 1 : 0)) * PITCH * aimStep(held,dt), -1.4, 1.5);
+      if(T.phase==='aim')CT.sway.step(this,c,held,dt);
       const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);
       this.idleFor=mv ? 0 : (this.idleFor||0)+dt;
       if (mv && dt > 0 && T.phase !== 'start' && !T.charging && !bursting && !this.jumpWait) {

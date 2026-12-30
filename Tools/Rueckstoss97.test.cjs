@@ -115,3 +115,55 @@ test('races and training keep every utility', () => {
     assert.deepEqual([!!cat.box, !!cat.charm, ammo.life, s.turn.gear], [true, true, 1, undefined], mode);
   }
 });
+
+// ------------------------------------------------------------ the breathing sight
+const wait = (m, seconds, held = {}) => { for (let i = 0; i < seconds * 60; i++) m.step({held}); };
+/* Largest way of the sight from its middle while the player does not touch it. */
+function swing(r, seconds, held = {}) {
+  const [yaw, pitch] = [r.cat.yaw - (r.s.turn.sway?.[0] || 0), r.cat.pitch - (r.s.turn.sway?.[1] || 0)];
+  let most = 0;
+  for (let i = 0; i < seconds * 60; i++) {
+    r.m.step({held});
+    most = Math.max(most, Math.hypot(r.cat.yaw - yaw, r.cat.pitch - pitch));
+  }
+  return most;
+}
+test('the sight breathes with a gun only, and the shot goes where it stands', () => {
+  const r = range(500), {m, s, cat, use} = r;
+  r.ammo.sniper = 2;
+  m.step({actions: [{a: 'select', w: 'yarnRocket'}]}); wait(m, 1);
+  assert.ok(swing(r, 3) < 1e-9, 'a throw stands still');
+  use('sniper', {a: 'cancelCharge'}); wait(m, 2);
+  const calm = swing(r, 8);
+  assert.ok(calm > .015 && calm < .04, `calm ${calm}`);
+  const {yaw, pitch} = cat;
+  m.step({actions: [{a: 'fireDown'}]});
+  const ray = s.arena.effects.find(f => f.type === 'sniper');
+  assert.ok(Math.hypot(Math.atan2(ray.dz, ray.dx) - yaw, Math.asin(ray.dy) - pitch) < 1e-9, 'exactly through the reticle');
+});
+test('a run stirs it up, standing calms it, fine aim holds the breath only for a while', () => {
+  const r = range(500), {m, s, use} = r;
+  use('iceCannon', {a: 'cancelCharge'});
+  wait(m, 3);
+  const calm = s.turn.swaySize;
+  wait(m, .4, {fwd: true});
+  assert.equal(s.turn.unrest, 1);
+  wait(m, .25);
+  assert.ok(s.turn.swaySize > calm * 1.8, 'restless after the run');
+  wait(m, 1.2);
+  assert.ok(s.turn.swaySize < calm * 1.4, 'calmer after a good second');
+  wait(m, 2.5);
+  wait(m, 1, {precise: true});
+  assert.ok(s.turn.swaySize < calm * .5, 'the breath is held');
+  wait(m, 2.5, {precise: true});
+  assert.ok(s.turn.swaySize > calm * .9, 'and has to go on');
+});
+test('a shot from the hip breathes as well', () => {
+  const {m, s, cat, use} = range(500);
+  use('clawShotgun', {a: 'cancelCharge'});
+  wait(m, 2);
+  m.ui.cameraYaw = .4;
+  m._align();
+  m.step();
+  assert.ok(Math.abs(cat.yaw - s.turn.sway[0] - .4) < 1e-6);
+});

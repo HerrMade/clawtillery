@@ -707,5 +707,25 @@
   {
     "find": "            if (!canFire || T.phase !== 'aim' || T.charging || !(info.needsTarget",
     "replace": "            if (!canFire || T.phase !== 'aim' || T.charging || cat.digT > 0 || !(info.needsTarget"
+  },
+  {
+    "find": "  // Rasselkater SMG. The kick turns the cat itself,",
+    "replace": "  // Aiming a gun: the cat breathes, and its real direction moves with it. The reticle shows exactly where the\n  // shot goes, so the right moment decides and never a hidden draw. Everything comes from the clock of the\n  // match. turn.sway is the share that is part of yaw and pitch right now.\n  CT.sway={\n    guns:new Set(['clawShotgun','alleySMG','sniper','iceCannon']),\n    calm:.026,wild:.075,settle:1.4,breath:2.5,held:.4,\n    offset(time,id,size){\n      const t=time+id*1.7;\n      return [size*(.75*Math.sin(1.9*t)+.25*Math.sin(4.3*t+1)),size*(.7*Math.sin(2.6*t+.7)+.3*Math.sin(1.1*t))];\n    },\n    // A run or a jump stirs the cat up, a second of standing calms it. Fine aim holds the breath for a while.\n    step(s,cat,held,dt){\n      const t=s.turn;\n      if(t.shots && t.weapon==='alleySMG')return; // the kick has taken over\n      const still=cat.grounded && !(cat.digT>0) && ['idle','walk'].includes(cat.state) &&\n        !held.fwd && !held.back && !Number.isFinite(held.moveYaw);\n      t.unrest=still?Math.max(0,(t.unrest??1)-dt/this.settle):1;\n      if(!still){t.sway=null;return;}\n      const armed=this.guns.has(t.weapon),hold=armed && held.precise && t.breath!==0;\n      t.breath=armed && held.precise ? Math.max(0,(t.breath??this.breath)-dt) : Math.min(this.breath,(t.breath??this.breath)+dt*.5);\n      const goal=armed?(this.calm+(this.wild-this.calm)*t.unrest)*(hold?this.held:1):0;\n      t.swaySize=(t.swaySize||0)+(goal-(t.swaySize||0))*Math.min(1,dt*10);\n      const old=t.sway||[0,0],now=this.offset(s.time,cat.id,t.swaySize);\n      cat.yaw=wrapA(cat.yaw+now[0]-old[0]);\n      cat.pitch=CT.clamp(cat.pitch+now[1]-old[1],-1.4,1.5);\n      t.sway=now;\n    }\n  };\n  // Rasselkater SMG. The kick turns the cat itself,"
+  },
+  {
+    "find": "Math.cos(orbit-c.yaw)<=-.25 ? orbit:c.yaw;",
+    "replace": "Math.cos(orbit-c.yaw)<=-.25 ? orbit+(t.sway?.[0]||0):c.yaw;"
+  },
+  {
+    "find": "          this._control(dt,inp,inTime);\n",
+    "replace": "          this._control(dt,inp,inTime);\n          // A predicted pose already contains what its player saw.\n          const aiming=this.activeCat();\n          if(T.phase==='aim' && aiming?.alive && !(inp.predicted && inp.pose))CT.sway.step(this,aiming,inp.held||{},dt);\n"
+  },
+  {
+    "find": "      delete T.jetReady; delete T.gear;\n",
+    "replace": "      delete T.jetReady; delete T.gear;\n      delete T.sway; delete T.swaySize; delete T.unrest; delete T.breath;\n"
+  },
+  {
+    "find": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor",
+    "replace": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      if(T.phase==='aim')CT.sway.step(this,c,held,dt);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor"
   }
 ]

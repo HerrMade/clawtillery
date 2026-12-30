@@ -63,6 +63,12 @@
       this.steadyAt=0;
       return false;
     }
+    // Waits for a quiet moment of the sight like a player, but only for so long. Beginners just shoot.
+    _unsteady(cat,p,rest) {
+      const {sway}=this.sim.turn,rival=this.sim.catById(p.tid),patience=[0,0,.7,1.6][this._lvl()]||0;
+      if(!sway || !rival || !CT.sway.guns.has(p.weapon) || this.t-this.steadyAt>rest+patience)return false;
+      return Math.hypot(...sway)*Math.hypot(rival.x-cat.x,rival.y-cat.y,rival.z-cat.z)>8;
+    }
     reset() {
       this.presented=null;this.steadyAt=0;this.showAt=0;
       this.supplyPause=0;
@@ -182,14 +188,16 @@
         if (p.fuse) out.actions.push({ a: 'fuse', v: p.fuse });
         // A novice takes a first sight, then makes one small correction.
         const adjust=p.sight && this.t<p.sight.until && T.timer>6;
-        const dy = CT.angDiff(cat.yaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch;
+        // Nobody steers against the own breath, a bot neither. It only sees when the sight is off.
+        const [swayYaw,swayPitch]=T.sway||[0,0];
+        const dy = CT.angDiff(cat.yaw-swayYaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch + swayPitch;
         const urgent=T.timer<=5;
         if(!this._lineUp(out,dy,dp,dt,urgent))return out;
         if(!this.steadyAt)this.steadyAt=this.t;
         if(!urgent){
           const beat=((T.round+this.team*3)%5)*.11;
           if(adjust || this.t<4.2+beat || this.t-this.showAt<2.1 ||
-             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95))return out;
+             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95) || this._unsteady(cat,p,.95))return out;
         }
         if (!cat.grounded && this.airT < 2) { this.airT += dt; return out; } // let a walk/jump land first
         // A moving waterline or a collapsing prop can invalidate a pending marker.
@@ -240,10 +248,11 @@
         const since = this.t - this.shot1T, tc = p.tid != null ? sim.catById(p.tid) : null;
         if (since < (T.timer>3?1.25:.5) || (live(tc) && !tc.grounded && since < 2.4 && T.timer>3)) return out; // let the target land
         if (!this.aim2) { this.aim2 = this._reaim(cat, p); this.steadyAt=0; }
-        const a = this.aim2, dy = CT.angDiff(cat.yaw, a.yaw), dp = a.pitch - cat.pitch;
+        const a = this.aim2, sway = T.sway||[0,0],
+          dy = CT.angDiff(cat.yaw-sway[0], a.yaw), dp = a.pitch - cat.pitch + sway[1];
         if(!this._lineUp(out,dy,dp,dt,T.timer<=3))return out;
         if(!this.steadyAt)this.steadyAt=this.t;
-        if(T.timer>3 && this.t-this.steadyAt<.6)return out;
+        if(T.timer>3 && (this.t-this.steadyAt<.6 || this._unsteady(cat,p,.6)))return out;
         // The same last look for shell two, along the very line it will take. It
         // has to be fired, so turn away instead of waiting for the clock.
         if(a.exact)out.actions.push({a:'aim',dyaw:dy,dpitch:dp});
@@ -1756,7 +1765,7 @@
         const direct=t.kind==='cat'?hit.hitCat===t.c:hit.solid&&Math.hypot(hit.x-t.x,hit.y-t.y,hit.z-t.z)<FORT_R+14;
         const goal={yaw,pitch,power:1,tid:t.c?.id??null,tpos:[t.x,t.y,t.z],boom:[hit.x,hit.y,hit.z]};
         if(direct && t.c){
-          const rival=t.c, chance=CT.clamp(11/(ny*d),.08,1);
+          const rival=t.c, chance=CT.clamp(11/((ny+CT.sway.calm*.6)*d),.08,1);
           const expected=dmg=>chance*(Math.min(dmg,rival.hp)+(rival.hp<=dmg?29:0));
           if(rifle)consider({...goal,weapon:'sniper',miss:0,score:expected(35)-5+(this.persona==='sniper'?8:0)});
           if(d<=490&&can('iceCannon'))consider({...goal,weapon:'iceCannon',miss:0,score:expected(24)+(rival.ice?0:6)});
@@ -1764,7 +1773,7 @@
         if(can('clawShotgun') && d<=this._reach(420) && !hit.risk && !this._shellCost(ctx,hit)) {
           if(direct) {
             // A direct shot has to intersect a ten-unit target in two axes.
-            const pHit=CT.clamp(10/(ny*d),.14,1)*CT.clamp(20/(ny*d),.45,1);
+            const wide=(ny+CT.sway.calm*.6)*d,pHit=CT.clamp(10/wide,.14,1)*CT.clamp(20/wide,.45,1);
             const ev=this._evalBoom(ctx,hit.x,hit.y,hit.z,15,22,undefined,1,hit);
             // The first blast strips boxes and can throw cats off a ledge.
             // A second clean shot is more reliable than a long arcing charge.
