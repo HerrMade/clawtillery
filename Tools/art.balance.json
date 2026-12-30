@@ -98,5 +98,9 @@
   {
     "find": "    body.add(hidden(part('furPuff',[0,0,0],b=>{\n      for(let i=0;i<6;i++) for(let j=-2;j<=2;j++) {\n",
     "replace": "    body.add(hidden(part('furPuff',[0,0,0],b=>{\n      // Beside single hairs those few large tips look like cardboard. Ultra gets slim tufts over the same area.\n      if(ultra) {\n        for(let i=0;i<21;i++) for(let j=-10;j<=10;j++) {\n          const mix=Math.sin(i*12.99+j*78.23)*43758.55, stray=mix-Math.floor(mix);\n          const x=-8.4+i*.62+.4*stray, a=.14*j+.07*(i%2)+.06*stray, r=7.4*Math.sqrt(1-(x/11.3)**2);\n          const point=(dx,da,len)=>[x+dx,len*cos(a+da),len*sin(a+da)];\n          const tip=point(-2-1.2*stray,.12*(stray-.5),r+.9+1.7*stray);\n          const l=point(-.2,-.04,r-.6),m=point(.3,0,r-.35),q=point(-.2,.04,r-.6);\n          const tone=c(striped && i%7<2 ? dark : base);\n          b.tri(l,tip,m,tone); b.tri(m,tip,q,tone); b.tri(l,q,tip,tone);\n        }\n        return;\n      }\n      for(let i=0;i<6;i++) for(let j=-2;j<=2;j++) {\n"
+  },
+  {
+    "find": "        for(const sign of [-1,1]) for(const layer of [0,1]) {\n          const a=sign*.76, w=layer?.62:1.04, h=layer?3.13:3.51;\n          const corner=(x,y)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),.58+layer*.14];",
+    "replace": "        // Eyes squeezed shut, > <. A dark X with a light rim turned into a military cross once she tumbled.\n        for(const layer of [0,1]) for(const sign of [-1,1]) {\n          const a=Math.atan2(-s*4.2,sign*1.9), w=layer?.56:.86, h=layer?2.62:2.92;\n          const corner=(x,y)=>[s*.1+x*cos(a)-y*sin(a),sign*.95+x*sin(a)+y*cos(a),.58+layer*.14];"
   }
 ]

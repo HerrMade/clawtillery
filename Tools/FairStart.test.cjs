@@ -28,7 +28,7 @@ const sites=sim=>sim.cats.map(c=>[c.x,c.y,c.z].join()).sort();
 
 test('teams start about equally high, equally close to a foe and equally far out',()=>{
   const seen={before:[],after:[]};
-  for(const level of ['backyard','winter','rooftops','pirates','schloss'])for(let seed=1;seed<=5;seed++){
+  for(const level of ['backyard','winter','rooftops','pirates','schloss','casa','hdorf'])for(let seed=1;seed<=5;seed++){
     const before=start({level,seed},false),after=start({level,seed});
     assert.deepEqual(sites(after),sites(before),`${level} ${seed}: the dealt sites stay the same`);
     assert.equal(after.turn.firstTeam,before.turn.firstTeam,`${level} ${seed}: so does the first team`);

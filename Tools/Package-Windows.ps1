@@ -152,7 +152,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Laserkante82.test.cjs','Tools\WayBack.test.cjs')
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
     foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
-        'MovementFinal','CameraFinal','EffectView','TurnPan','ContactFinal','SeatsFinal','StageFinal',
+        'MovementFinal','EffectView','TurnPan','ContactFinal','SeatsFinal','StageFinal',
         'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })
     foreach ($file in $Tests) {
@@ -162,8 +162,9 @@ if (!$CheckOnly) {
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Dialogue66.test.cjs','Tools\SoftStart.test.cjs','Tools\League.test.cjs','Tools\Wurfecke82.test.cjs')
     Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
+    # Recorded camera scenes pin the old spawn order. Keep that test double in its own Node process.
     $ExtraTests = @(
-        'Region','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
+        'Region','FairStart','CameraFinal','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Dekoplatz94','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88','Fenster96','Regen93'
