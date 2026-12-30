@@ -30,6 +30,22 @@ test('localizing one four-team frame does not change the simulation or the other
   assert.equal(localView({net:{state:'hold'}},true,true).book,undefined);
 });
 
+test('a message about a team uses the name that the team list shows',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ClawUi-')),host=new Host(dir);
+  t.after(()=>{host.scene?.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
+  const says=(init,name)=>{
+    const raw=host.frame({init:{seed:88,voice:'off',...init},quality:'low',steps:0,inputs:[],width:1280,height:720});
+    return localView({...raw,notice:`Sitzplatz für ${name}!`},true,false,host.uiTeamLabels).notice;
+  };
+  assert.equal(says({story:17},'Frostpfoten-Syndikat'),'Frostpaw Syndicate holds the perch!');
+  assert.equal(says({story:17},'Verandapfoten'),'Porch Paws holds the perch!');
+  const table={level:'backyard',players:2,catsPerTeam:1,bots:0};
+  assert.equal(says(table,'Blau'),'Blue holds the perch!');
+  // Names that a player chose stay as they are, also if a built-in team has the same one.
+  assert.equal(says({...table,teams:[{name:'Rot'}]},'Rot'),'Rot holds the perch!');
+  assert.equal(says({...table,teams:[{name:'Blau'}]},'Blau'),'Blau holds the perch!');
+});
+
 test('connection state, user text and voice subtitles are independent from local captions',()=>{
   const text='Verbindung unterbrochen. Neuer Versuch läuft … Noch 12 s.';
   const raw={net:{state:'hold',message:text,names:['Rot','Katze 1']},voiceText:'Griaß di!',cats:[{name:'Rot'}],teams:[{name:'Rot'}]};

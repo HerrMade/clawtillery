@@ -111,7 +111,7 @@ const NOTICE_RULES=[
   [/^(.+) wurde vor dem ersten Zug gerettet!$/s,(_,who)=>`${who} was rescued before the first turn!`],
   [/^(.+) ist zurück an Land!$/s,(_,who)=>`${who} is back on land!`],
   [/^(.+) · Mir is fad\. Immer des Gleiche!$/s,(_,who)=>`${who} · I’m bored. Always the same!`],
-  [/^Sitzplatz für (.+)!$/s,(_,who)=>`${who} holds the perch!`],
+  [/^Sitzplatz für (.+)!$/s,({team},who)=>`${team(who)} holds the perch!`],
   [/^Fisch (\d+) von (\d+)! Fauch-Jet aufgetankt\.$/,({weapon},n,all)=>`Fish ${n} of ${all}! ${weapon('Fauch-Jet')} refueled.`],
   [/^Letzte Chance! 1 LP pro Katze · Flutpause bis Runde (\d+)$/,(_,round)=>
     `Last chance! 1 HP per cat · Tide paused until round ${round}`],
@@ -338,7 +338,8 @@ function room(net,words) {
   });
 }
 
-module.exports=function(frame,names={}) {
+// teams: display names of the built-in teams by their name in the rules.
+module.exports=function(frame,names={},teams={}) {
   if(!frame||typeof frame!=='object')return frame;
   const known=(list,name)=>Array.isArray(list)&&list.includes(name);
   const words={
@@ -346,6 +347,7 @@ module.exports=function(frame,names={}) {
       Object.hasOwn(WEAPONS,name)?WEAPONS[name]:name,
     // The rules say "Eine Katze" for a cat they do not name. A cat that is really called that keeps its name.
     cat:name=>name==='Eine Katze'&&!(Array.isArray(frame.cats)&&frame.cats.some(c=>c?.name===name))?'A cat':name,
+    team:name=>teams&&Object.hasOwn(teams,name)?teams[name]:name,
     // The same for "Mitspieler" while the room does not know whom it waits for.
     player:name=>name==='Mitspieler'&&!known(frame.net?.names,name)?'other players':name
   };
