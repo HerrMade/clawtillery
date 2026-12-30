@@ -6,10 +6,10 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas');
 require('../runtime/Scene.cjs');
 async function bake(file) {
  const ids=JSON.parse(fs.readFileSync(path.join(path.dirname(file),'order.json'),'utf8'));
- if(ids.length!==50||JSON.stringify(ids)!==JSON.stringify(CT.WEAPON_ORDER))throw Error('Gear order changed');
+ if(ids.length!==57||JSON.stringify(ids)!==JSON.stringify(CT.WEAPON_ORDER))throw Error('Gear order changed');
  const src=await loadImage(file),side=src.width/8;
- if(side<256||side*7!==src.height)throw Error('Use an 8x7 render at least 256 px per cell');
- const atlas=createCanvas(2048,2048),a=atlas.getContext('2d');
+ if(side<256||side*8!==src.height)throw Error('Use an 8x8 render at least 256 px per cell');
+ const atlas=createCanvas(2048,2304),a=atlas.getContext('2d');
  const tile=createCanvas(512,512),g=tile.getContext('2d');
  const sheet=createCanvas(1400,700),s=sheet.getContext('2d');
  const seen=new Set();
@@ -52,12 +52,12 @@ async function bake(file) {
    const rgba=g.getImageData(0,0,512,512).data, key=Buffer.from(rgba).toString('base64');
    if(seen.has(key)||!rgba.some((b,i)=>i%4===3&&b>244))throw Error('Empty or repeated: '+id);
    seen.add(key);
-   for(const [x,y,n] of [[i%8*256,Math.floor(i/8)*256,256],[i%25*80,1792+Math.floor(i/25)*80,80]]){
+   for(const [x,y,n] of [[i%8*256,Math.floor(i/8)*256,256],[i%25*80,2048+Math.floor(i/25)*80,80]]){
     a.drawImage(tile,x,y,n,n);
    }
    s.drawImage(tile,i%10*140,Math.floor(i/10)*140,140,140);
  }
- const pixels=Buffer.from(a.getImageData(0,0,2048,2048).data);
+ const pixels=Buffer.from(a.getImageData(0,0,2048,2304).data);
  for(let i=0;i<pixels.length;i+=4){const red=pixels[i];pixels[i]=pixels[i+2];pixels[i+2]=red}
  fs.writeFileSync(path.join(__dirname,'../runtime/Showcase/arsenal.bgra'),pixels);
  if(process.argv[3])fs.writeFileSync(process.argv[3],sheet.toBuffer('image/png'));

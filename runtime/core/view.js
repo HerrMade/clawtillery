@@ -420,7 +420,7 @@
     if(quality==='low'||!model)return;
     const type=/^(hairball|wool|pawSwipe|yarnSwing|zoomies|tomcatAce|hound|parachute)$/.test(id)?2:
       /^(mouseTrap|plank|hideBox|trojan|slugger|scratchDig|fishbone)$/.test(id)?3:
-      /^(iceCannon|sunbeam|teleport|nova|life|deflector|dot|thunder|meteorStorm|royalClaw|tsunami|flap)$/.test(id)?4:
+      /^(iceCannon|sunbeam|teleport|nova|life|deflector|dot|thunder|meteorStorm|royalClaw|tsunami|flap|luckyCat|swap)$/.test(id)?4:
       /^(cucumber|fish|sprat|chainTuna|sardineSwarm|fishStrike|pickleRain|catnipBomblet|catnipCluster|mintMist)$/.test(id)?5:1;
     model.traverse(n=>{
       if(!n.mesh||n.unlit)return;
@@ -2021,6 +2021,8 @@
         if(hits.length>=7)hits.shift();
         hits.push({p:[e.x,e.y,e.z],r:e.r,at:t});
       }
+      // Each stomp is deeper in the ground. The lens stays above the hole.
+      if(e.weapon==='luckyCat')return;
       const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;
       if(e.weapon==='fish'||e.weapon==='sprat'){
         if(!shot || t>=shot.until || (!shot.portrait && shot.id==null))

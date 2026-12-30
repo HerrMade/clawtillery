@@ -204,6 +204,7 @@ class Match {
       case 'teleport': return CT.teleportProblem(s, c, p);
       case 'plank': return CT.plankPlan(s, c, p).problem;
       case 'flap': return CT.flapProblem(s, c, p) || '';
+      case 'swap': return CT.swapProblem(s, c, p);
       default: return '';
     }
   }

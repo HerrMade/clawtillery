@@ -1959,7 +1959,7 @@ void AClawHUD::DrawArsenal()
 	const TArray<FVal>* Groups = GetList(Frame, TEXT("arsenalRows"));
 	// The panel scales with the shorter screen axis. All seven rows stay on screen.
 	constexpr float W = 1780.f, H = 908.f, PitchX = 124.f, PitchY = 111.f;
-	constexpr float CellW = PitchX - 8.f, CellH = PitchY - 8.f, DetailsW = 486.f;
+	constexpr float CellH = PitchY - 8.f, DetailsW = 486.f;
 	const float X = (ViewW - W) * .5f, Y = (ViewH - H - 56.f) * .5f;
 	const float GridX = X + 247.f, GridY = Y + 108.f;
 	const float Right = X + W - 24.f, Card = Right - DetailsW;
@@ -2002,7 +2002,16 @@ void AClawHUD::DrawArsenal()
 
 	// The standard loadout only needs three columns. Use the extra room for
 	// readable names. Pointer positions still refer to the same logical cells.
+	constexpr int32 MostColumns = 9;
 	int32 Columns = Packed ? 3 : 8;
+	if (!Packed)
+	{
+		// A full group may hold one weapon more. All tiles then get a little narrower.
+		for (const FVal& Value : *Arsenal)
+		{
+			Columns = FMath::Clamp(FMath::RoundToInt(GetNum(AsObject(Value), TEXT("col")))+1, Columns, MostColumns);
+		}
+	}
 	if (Packed)
 	{
 		for (const FVal& Value : *Packed)
@@ -2010,7 +2019,7 @@ void AClawHUD::DrawArsenal()
 			double Column;
 			if (Value.IsValid() && Value->TryGetNumber(Column))
 			{
-				Columns = FMath::Max(Columns, FMath::Clamp(FMath::RoundToInt(Column)+1, 3, 8));
+				Columns = FMath::Max(Columns, FMath::Clamp(FMath::RoundToInt(Column)+1, 3, MostColumns));
 			}
 		}
 	}
@@ -2032,7 +2041,7 @@ void AClawHUD::DrawArsenal()
 		double Place = GetNum(Item, TEXT("col"), -1.f);
 		if (Packed && !(Packed->IsValidIndex(i) && (*Packed)[i].IsValid() && (*Packed)[i]->TryGetNumber(Place))) { continue; }
 		const int32 Col = static_cast<int32>(FMath::RoundToDouble(Place));
-		if (Col < 0 || Col >= 8) { continue; }
+		if (Col < 0 || Col >= Columns) { continue; }
 		const float CX = GridX + Col * StepX, CY = GridY + Row * PitchY;
 		const float IconX = CX + (bNames ? 57.f : TileW*.5f);
 		if (bPick) { Fill(Gold,CX-3.f,CY-3.f,TileW+6.f,CellH+6.f); }
@@ -2042,9 +2051,9 @@ void AClawHUD::DrawArsenal()
 			Label(GetStr(Item,TEXT("name")),CX+111.f,CY+24.f,28.f,bPick ? Gold : Cream,0.f,TileW-123.f);
 			Fill(Tints[Row],CX+111.f,CY+65.f,32.f,3.f);
 		}
-		if (!WeaponIcon(i, IconX, CY + CellH * .45f, bPick ? 98.f : 92.f, bReady || bPick ? 1.f : .50f) && !bNames)
+		if (!WeaponIcon(i, IconX, CY + CellH * .45f, FMath::Min(bPick ? 98.f : 92.f, TileW - 8.f), bReady || bPick ? 1.f : .50f) && !bNames)
 		{
-			Label(GetStr(Item, TEXT("name")), CX + CellW * .5f, CY + 30.f, 22.f, Cream, .5f, CellW - 8.f);
+			Label(GetStr(Item, TEXT("name")), CX + TileW * .5f, CY + 30.f, 22.f, Cream, .5f, TileW - 8.f);
 		}
 		if (bEquipped)
 		{
@@ -2068,10 +2077,10 @@ void AClawHUD::DrawArsenal()
 			// One word says why, the card on the right explains it.
 			if (Reasons && Reasons->IsValidIndex(i) && (*Reasons)[i].IsValid())
 			{
-				Fill(Solid, CX, CY + CellH - 26.f, CellW, 26.f);
-				Label((*Reasons)[i]->AsString(), CX + 7.f, CY + CellH - 24.f, 20.f, Muted, 0.f, CellW - (Ammo > 0 ? 40.f : 14.f));
+				Fill(Solid, CX, CY + CellH - 26.f, TileW, 26.f);
+				Label((*Reasons)[i]->AsString(), CX + 7.f, CY + CellH - 24.f, 20.f, Muted, 0.f, TileW - (Ammo > 0 ? 40.f : 14.f));
 			}
-			if (Ammo > 0) { Label(FString::FromInt(Ammo),CX+CellW-15.f,CY+CellH-27.f,23.f,Muted,.5f); }
+			if (Ammo > 0) { Label(FString::FromInt(Ammo),CX+TileW-15.f,CY+CellH-27.f,23.f,Muted,.5f); }
 		}
 	}
 	for (int32 Row = 0; Row < Rows; ++Row)
@@ -2128,7 +2137,7 @@ void AClawHUD::DrawArsenal()
 	{
 		double MX, MY;
 		if ((*Mouse)[0]->TryGetNumber(MX) && (*Mouse)[1]->TryGetNumber(MY)
-			&& MX>=0. && MX<8. && MY>=0. && MY<Rows)
+			&& MX>=0. && MX<Columns && MY>=0. && MY<Rows)
 		{
 			DrawPointer(GridX+float(MX)*StepX-4.f, GridY+float(MY)*PitchY-4.f);
 		}
@@ -3342,15 +3351,15 @@ UTexture2D* AClawHUD::FindSetupArt(int32 Index)
 // Never change the network choice index when a weapon moves to another menu row.
 bool AClawHUD::WeaponIcon(int32 Index, float CentreX, float CentreY, float Size, float Opacity)
 {
-	constexpr int32 Side = 2048;
-	if (Index < 0 || Index >= 50) { return false; }
+	constexpr int32 Side = 2048, Tall = 2304;
+	if (Index < 0 || Index >= 57) { return false; }
 	if (!bTriedWeaponAtlas)
 	{
 		bTriedWeaponAtlas = true;
 		TArray<uint8> Bytes;
-		if (ClawSetupArt::ReadPixels(TEXT("arsenal"), Side, Side, Bytes))
+		if (ClawSetupArt::ReadPixels(TEXT("arsenal"), Side, Tall, Bytes))
 		{
-			WeaponAtlas = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8, NAME_None,
+			WeaponAtlas = UTexture2D::CreateTransient(Side, Tall, PF_B8G8R8A8, NAME_None,
 				TConstArrayView64<uint8>(Bytes.GetData(), Bytes.Num()));
 			if (WeaponAtlas && !WeaponAtlas->GetResource()) { WeaponAtlas->UpdateResource(); }
 		}
@@ -3361,10 +3370,10 @@ bool AClawHUD::WeaponIcon(int32 Index, float CentreX, float CentreY, float Size,
 	const bool bSmall = Span <= 112.f;
 	const int32 N = bSmall ? 25 : 8;
 	const float Pixel = bSmall ? 80.f : 256.f;
-	const float U = (Index % N) * Pixel, V = (Index / N) * Pixel + (bSmall ? 1792.f : 0.f);
+	const float U = (Index % N) * Pixel, V = (Index / N) * Pixel + (bSmall ? 2048.f : 0.f);
 	DrawTexture(WeaponAtlas.Get(), FMath::RoundToFloat(CentreX * Unit - Span * .5f),
 		FMath::RoundToFloat(CentreY * Unit - Span * .5f), Span, Span,
-		U / Side, V / Side, Pixel / Side, Pixel / Side, FLinearColor(1.f, 1.f, 1.f, Opacity));
+		U / Side, V / Tall, Pixel / Side, Pixel / Tall, FLinearColor(1.f, 1.f, 1.f, Opacity));
 	return true;
 }
 

@@ -543,7 +543,14 @@
     "kamikaze": [
       "Kamikatze",
       "Rausch in Zielrichtung los und opfere dich beim Aufprall. Neun Leben sind eh überbewertet."
-    ]
+    ],
+    ufo:['Schnurr-UFO','Markiere Katzen unter freiem Himmel. Das UFO beamt sie hoch, trägt sie in deine Blickrichtung und lässt sie fallen. Auch deine! Dächer schützen.'],
+    disco:['Discokugel','Markiere die Tanzfläche. Alle außer dir hüpfen dreimal in deine Blickrichtung, dann wirft sie der Bass nach außen. Die Musik geht durch Wände.'],
+    luckyCat:['Winkekatze','Lass eine goldene Riesenkatze vom Himmel fallen. Sie stampft bis zu dreimal und bohrt sich dabei durch Dächer und Boden.'],
+    swap:['Platztausch','Klick direkt auf eine Katze und tausch mit ihr den Platz. Dein Zug geht weiter. Nur ein Tausch pro Zug.'],
+    purrwave:['Urschnurren','Wirf den Sturmumhang über und schnurr dich hoch. Die Schallwelle bohrt einen Tunnel und reißt alle mit. Der Rückstoß trifft dich selbst.'],
+    mamaHam:['Wellness-Schinken','Mama fliegt auf dem Bügelbrett ein und wirft Schinken. Eigene Katzen werden satt, Rivalen kriegen ihn ins Gesicht. Ihr Hausschuh trifft immer.'],
+    midnight:['Mitternachtsmaske','Setz sie auf und weck den Mitternachtskater. Beim dritten Glockenschlag zerschmettert er das Ziel. Verliert der Träger 30 LP, sucht er ihn.']
   };
   function extra(id,cat,kind,ammo,minRound,opts={}){
     const [name,desc]=labels[id];
@@ -567,8 +574,16 @@
 
   extra('nova','Strikes','target',0,1,{goldOnly:true});
   extra('royalClaw','Strikes','target',0,1,{goldOnly:true});
+  extra('ufo','Strikes','target',1,2);
+  extra('disco','Close range','target',1,1);
+  extra('luckyCat','Strikes','target',1,4);
+  extra('swap','Utilities','target',1,1,{utility:true});
+  extra('purrwave','Launchers','instant',1,3);
+  extra('mamaHam','Strikes','target',1,3);
+  extra('midnight','Strikes','target',1,3);
   const rival=(s,i,j)=>i!==j && (s.cfg.mode!=='coop'||i===s.teams.length-1||j===s.teams.length-1);
   const living=c=>c.alive&&c.hp>0;
+  const smoothstep=u=>{u=CT.clamp(u,0,1);return u*u*(3-2*u);};
   const wave={
     damage:8,lift:100,
     speed(c,water){
@@ -625,6 +640,90 @@
     }
     return chain;
   }
+  // The saucer: beam on, lift, carry and drop. The CPU asks the same plan that the attack follows.
+  const abduction={
+    radius:62,reach:90,arrive:.75,lift:1.2,carry:1.5,leave:.9,hang:34,push:430,
+    plan(s,p,dx,dz){
+      const surface=CT.aimSurface(s),water=s.turn.waterLevel;
+      let top=p.y;
+      for(let i=0;i<=5;i++)top=Math.max(top,CT.Levels.surfaceAt(s,p.x+dx*this.reach*i/5,p.z+dz*this.reach*i/5));
+      const hover=CT.clamp(top+120,p.y+190,p.y+290);
+      const cats=s.cats.filter(c=>{
+        if(!living(c)||Math.hypot(c.x-p.x,c.z-p.z)>this.radius||c.y<p.y-45||c.y>hover-this.hang)return false;
+        // The beam needs open sky above the cat. Any roof keeps it on the ground.
+        for(let y=c.y+12;y<hover;y+=4)if(surface.solid(c.x,y,c.z))return false;
+        return true;
+      });
+      // Count on the highest ground within the drop, and on nothing at all when something blocks the way.
+      let end=-Infinity,open=true;
+      for(const [u,v] of [[0,0],[24,0],[-24,0],[0,24],[0,-24]])
+        end=Math.max(end,CT.Levels.surfaceAt(s,p.x+dx*(this.reach+u)-dz*v,p.z+dz*(this.reach+u)+dx*v));
+      for(let i=0;i<=this.reach+16&&open;i+=8)for(const v of [-24,0,24])for(const up of [-14,0,14])
+        if(surface.solid(p.x+dx*i-dz*v,hover-this.hang+up,p.z+dz*i+dx*v))open=false;
+      const fall=hover-this.hang-end-10;
+      const pull=s.level.id==='orbit'?259:480,at=(u,v)=>CT.Levels.surfaceAt(s,p.x+dx*this.reach+u,p.z+dz*this.reach+v);
+      // Only the speed into the ground hurts, so a slope softens the landing.
+      const level=1/Math.hypot(1,(at(9,0)-at(-9,0))/18,(at(0,9)-at(0,-9))/18);
+      const impact=level*Math.sqrt(this.push**2+2*pull*Math.max(0,fall));
+      return {hover,cats,wet:open&&end<=water,damage:!open?0:Math.max(0,Math.round((impact-420)/5))};
+    }
+  };
+  // Three steps in the direction of the caster, then the bass throws everybody outwards.
+  const disco={
+    radius:105,damage:14,beats:[.9,1.5,2.1],drop:2.8,step:50,hop:118,out:60,
+    dancers:(s,p,owner)=>s.cats.filter(c=>living(c)&&c.id!==owner&&gap(c,p)<=disco.radius),
+    // Measured on flat ground: three hops along the aim, then the toss away from the middle.
+    travel:72,toss:30,
+    ends(v,p,dx,dz){
+      const a={x:v.x+dx*this.travel,z:v.z+dz*this.travel},x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)||1;
+      return [a,{x:a.x+x/d*this.toss,z:a.z+z/d*this.toss}];
+    }
+  };
+  const lucky={radius:40,damage:50,stomps:3,height:560,bounce:250,pull:900};
+  // A long purr, then rings of sound that drill along the aim and throw the singer back.
+  const purr={
+    charge:1.25,sweep:.55,range:430,radius:30,bore:17,damage:42,push:215,recoil:185,
+    caught(f,c,reach){
+      const d=(c.x-f.x)*f.dx+(c.y-f.y)*f.dy+(c.z-f.z)*f.dz;
+      return d>8&&d<reach+8&&gap(c,along(f,d))<this.radius;
+    }
+  };
+  // Seven slices in a row and one slipper. Mum feeds her own and scolds the others.
+  const mama={
+    arrive:.75,gap:.2,fall:.42,slices:7,space:36,radius:33,damage:13,heal:12,most:2,
+    pause:.45,flight:.85,reach:190,slipper:24,
+    spot(s,p,dx,dz,i){
+      const x=p.x+(i-3)*this.space*dx,z=p.z+(i-3)*this.space*dz;
+      return {x,z,y:Math.max(s.turn.waterLevel,CT.Levels.surfaceAt(s,x,z))};
+    },
+    // A roof keeps the ham off the cats below it.
+    under(s,q){return s.cats.filter(c=>living(c)&&Math.hypot(c.x-q.x,c.z-q.z)<this.radius&&c.y>q.y-14&&c.y<q.y+70);},
+    naughty(s,p,team){
+      return s.cats.filter(c=>living(c)&&rival(s,team,c.team)&&Math.hypot(c.x-p.x,c.z-p.z)<this.reach)
+        .sort((a,b)=>b.hp-a.hp||a.id-b.id)[0]||null;
+    },
+    plan(s,p,dx,dz){
+      const served=new Map();
+      for(let i=0;i<this.slices;i++)for(const c of this.under(s,this.spot(s,p,dx,dz,i)))
+        served.set(c,Math.min(this.most,(served.get(c)||0)+1));
+      return served;
+    }
+  };
+  // A boss that needs three turns to rise. Everybody sees the mark and may flee, or tear the mask off its wearer.
+  const midnight={
+    wake:2.4,strokes:3,tear:30,lift:1.25,fall:.38,radius:108,damage:100,paw:74,claw:55,spread:64,
+    turn:s=>[s.turn.round,s.turn.team,s.turn.catId].join('/'),
+    awake:s=>s.arena.effects.some(f=>f.type==='midnight'&&!f.used)
+  };
+  // The cat under the cursor, or a reason why there is nobody to change places with.
+  CT.swapPartner=(s,c,p)=>!p||p.length!==3||!p.every(Number.isFinite)?null:
+    s.cats.filter(v=>v!==c&&living(v)&&!v.diving&&Math.hypot(v.x-p[0],v.z-p[2])<26&&Math.abs(v.y-10-p[1])<40)
+      .sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0]||null;
+  CT.swapProblem=(s,c,p)=>{
+    const v=CT.swapPartner(s,c,p);
+    if(!v)return 'Klick direkt auf eine Katze';
+    return protectedGoal(s,c.x,c.z)||protectedGoal(s,v.x,v.z)?'Außerhalb des Baumrings zielen':'';
+  };
   const flame={
     range:142,pulses:5,damage:9,
     trace(s,c,yaw,pitch){
@@ -734,6 +833,41 @@
           const f=mark(s,id,end,1.06+i*.16,24,c,{busy:true,from,victim:link?.victim.id,amount:link?.damage});
           f.start+=i*.16;
         }
+        break;
+      }
+      case 'ufo':{
+        const a=abduction,plan=a.plan(s,p,dx,dz);
+        mark(s,id,p,a.arrive+a.lift+a.carry+a.leave+.7,a.radius,c,{busy:true,dx,dz,x0:p.x,z0:p.z,hover:plan.hover});
+        break;
+      }
+      case 'disco':
+        mark(s,id,{...p,y:p.y+10},disco.drop+.6,disco.radius,c,{busy:true,dx,dz,beat:0});break;
+      case 'luckyCat':
+        mark(s,id,{...p,y:p.y+lucky.height},12,lucky.radius,c,{busy:true,vy:-120,stomps:0,floor:p.y,top:p.y});break;
+      case 'purrwave':
+        mark(s,id,{x:c.x,y:c.y+4,z:c.z},purr.charge+purr.sweep+.6,purr.radius,c,{...d,busy:true,reach:0,bored:0,hit:[]});break;
+      case 'midnight':
+        if(midnight.awake(s)){say(s,'Der Mitternachtskater ist schon wach.');t.target=null;return false;}
+        mark(s,id,p,6000,midnight.radius,c,{busy:true,dx,dz,strokes:0,seen:midnight.turn(s),guard:c.hp});
+        say(s,'Der Mitternachtskater erwacht. Noch drei Glockenschläge.');
+        break;
+      case 'mamaHam':{
+        const m=mama;
+        say(s,'Mama ruft: Wellness-Schinken ist fertig!');
+        mark(s,id,p,m.arrive+m.slices*m.gap+m.fall+m.pause+m.flight+.7,m.space*3+m.radius,c,{busy:true,dx,dz,next:0,fed:{}});
+        break;
+      }
+      case 'swap':{
+        const problem=CT.swapProblem(s,c,t.target);
+        if(problem){say(s,problem);t.target=null;return false;}
+        c.swapRound=t.round;
+        const v=CT.swapPartner(s,c,t.target),from=pos(c),to=pos(v);
+        for(const [cat,a,b] of [[c,from,to],[v,to,from]]){
+          Object.assign(cat,b,{digT:0,exitGate:true});air(cat,0,30,0);
+          s.emit({e:'teleport',catId:cat.id,x0:a.x,y0:a.y,z0:a.z,x1:b.x,y1:b.y,z1:b.z});
+        }
+        CT.markKnock(c);CT.markKnock(v,c.id);
+        mark(s,id,from,1.3,20,c,{to});
         break;
       }
       case 'kamikaze':
@@ -898,6 +1032,159 @@
         }
         break;
       }
+      case 'ufo':{
+        const a=abduction,on=age-a.arrive;
+        if(on<0)break;
+        if(!f.cargo){
+          const cats=a.plan(s,f,f.dx,f.dz).cats;
+          f.cargo=cats.map(v=>v.id);
+          for(const v of cats)v.digT=0;
+        }
+        const way=smoothstep((on-a.lift)/a.carry)*a.reach;
+        f.x=f.x0+f.dx*way;f.z=f.z0+f.dz*way;
+        const drop=on>=a.lift+a.carry;
+        f.cargo.forEach((id,i)=>{
+          const v=s.catById(id);
+          if(!living(v))return;
+          const turn=i*2.4,wide=f.cargo.length>1?16:0;
+          const x=f.x+wide*Math.cos(turn)-v.x,y=f.hover-a.hang-v.y,z=f.z+wide*Math.sin(turn)-v.z;
+          // A wall can strip a cat off the beam. From there it simply falls.
+          if(Math.hypot(x,z)>95){f.cargo=f.cargo.filter(other=>other!==id);return;}
+          CT.markKnock(v,f.owner);
+          if(drop){air(v,0,-a.push,0);return;}
+          const d=Math.max(1,Math.hypot(x,y,z)),speed=Math.min(300,d*5);
+          air(v,x*speed/d,y*speed/d,z*speed/d);
+        });
+        if(drop)f.used=true;
+        break;
+      }
+      case 'disco':{
+        if(f.beat<disco.beats.length){
+          if(age<disco.beats[f.beat])break;
+          if(!f.beat)f.crowd=disco.dancers(s,f,f.owner).map(v=>v.id);
+          f.beat++;f.beatAt=s.time;
+          s.emit({e:'bounce',x:f.x,y:f.y-8,z:f.z});
+          for(const id of f.crowd){
+            const v=s.catById(id);
+            // No step in mid-air. Who has been danced over an edge keeps falling.
+            if(!living(v)||!v.grounded)continue;
+            CT.markKnock(v,f.owner);air(v,f.dx*disco.step,disco.hop,f.dz*disco.step);
+          }
+        }else if(age>=disco.drop){
+          f.used=true;f.beatAt=s.time;
+          s.emit({e:'bounce',x:f.x,y:f.y-8,z:f.z});
+          for(const id of f.crowd){
+            const v=s.catById(id);
+            if(!living(v))continue;
+            const x=v.x-f.x,z=v.z-f.z,d=Math.hypot(x,z),far=d>1;
+            CT.markKnock(v,f.owner);s.damage(v,disco.damage,f.owner);
+            air(v,(far?x/d:f.dx)*disco.out,150,(far?z/d:f.dz)*disco.out);
+          }
+        }
+        break;
+      }
+      case 'purrwave':{
+        if(age<purr.charge){
+          if(!living(owner)){f.until=s.time;break;}
+          // Whoever purrs stands still and looks ahead. The retreat starts with the recoil.
+          if(owner.grounded)Object.assign(owner,{x:f.x,z:f.z,vx:0,vz:0,yaw:Math.atan2(f.dz,f.dx)});
+          Object.assign(f,{x:owner.x,y:owner.y+4,z:owner.z});
+          break;
+        }
+        if(!f.loud){
+          f.loud=true;
+          if(living(owner)){CT.markKnock(owner);air(owner,-f.dx*purr.recoil,75-f.dy*90,-f.dz*purr.recoil);}
+        }
+        f.reach=Math.min(purr.range,(age-purr.charge)/purr.sweep*purr.range);
+        // Start in front of the paws, so the singer keeps the ground below.
+        for(;26+f.bored*6<=f.reach;f.bored++){
+          const q=along(f,26+f.bored*6);
+          if(protectedGoal(s,q.x,q.z)||!s.terrain.solid(q.x,q.y,q.z))continue;
+          s.terrain.carve(q.x,q.y,q.z,purr.bore);
+          if(f.bored%5===0||!f.holed)s.emit({e:'carve',x:q.x,y:q.y,z:q.z,r:purr.bore});
+          f.holed=true;
+        }
+        for(const v of s.cats){
+          if(!living(v)||v===owner||f.hit.includes(v.id)||!purr.caught(f,v,f.reach))continue;
+          f.hit.push(v.id);
+          CT.markKnock(v,f.owner);s.damage(v,purr.damage,f.owner);
+          air(v,f.dx*purr.push,95+Math.max(0,f.dy)*purr.push,f.dz*purr.push);
+        }
+        if(f.reach>=purr.range)f.busy=false;
+        break;
+      }
+      case 'midnight':{
+        const m=midnight;
+        const t=s.turn;
+        if(!f.woke){if(age>=m.wake){f.woke=true;f.busy=false;}break;}
+        if(f.used)break;
+        if(f.strikeAt===undefined){
+          f.guard=Math.max(f.guard,living(owner)?owner.hp:0);
+          if(!f.torn&&(!living(owner)||owner.hp<=f.guard-m.tear)){
+            f.torn=true;f.tornAt=s.time;
+            say(s,'Die Maske ist zerbrochen. Jetzt sucht er den Träger!');
+          }
+          if(f.torn&&owner)Object.assign(f,{x:owner.x,y:Math.max(t.waterLevel,owner.y-10),z:owner.z});
+          // One stroke at the end of every later turn, before the next cat may move.
+          const turn=m.turn(s);
+          if(t.phase==='settle'&&f.seen!==turn){
+            f.seen=turn;f.strokes++;f.strokeAt=s.time;
+            s.emit({e:'bounce',...pos(f)});
+            if(f.strokes<m.strokes)say(s,f.strokes===1?'Erster Glockenschlag. Noch zwei.':'Zweiter Glockenschlag. Noch einer!');
+            else{f.strikeAt=s.time;f.busy=true;}
+          }
+        }else if(s.time>=f.strikeAt+m.lift+m.fall){
+          f.used=true;f.busy=false;f.hitAt=s.time;f.until=s.time+1.7;
+          f.y=Math.max(t.waterLevel,CT.Levels.surfaceAt(s,f.x,f.z));
+          s.explode(f.x,f.y+4,f.z,m.radius,m.damage,f.owner,undefined,f.type);
+          for(const k of [-1,1]){
+            const x=f.x-f.dz*k*m.spread,z=f.z+f.dx*k*m.spread;
+            s.explode(x,Math.max(t.waterLevel,CT.Levels.surfaceAt(s,x,z))+4,z,m.paw,m.claw,f.owner,undefined,f.type);
+          }
+        }
+        break;
+      }
+      case 'mamaHam':{
+        const m=mama;
+        while(f.next<m.slices&&age>=m.arrive+f.next*m.gap+m.fall){
+          const q=m.spot(s,f,f.dx,f.dz,f.next++);
+          s.emit({e:'bounce',x:q.x,y:q.y,z:q.z});
+          for(const v of m.under(s,q)){
+            const n=f.fed[v.id]||0;
+            if(n>=m.most)continue;
+            f.fed[v.id]=n+1;
+            if(rival(s,f.team,v.team)){CT.markKnock(v,f.owner);s.damage(v,m.damage,f.owner);if(living(v))air(v,f.dx*25,85,f.dz*25);}
+            else v.hp+=m.heal;
+          }
+        }
+        const cast=m.arrive+m.slices*m.gap+m.fall+m.pause;
+        if(age>=cast&&f.aim===undefined){f.aim=m.naughty(s,f,f.team)?.id??null;f.castAt=s.time;}
+        if(age>=cast+m.flight&&!f.used){
+          f.used=true;
+          const v=f.aim===null?null:s.catById(f.aim);
+          if(v&&living(v)){
+            f.smack=pos(v);f.smackAt=s.time;
+            CT.markKnock(v,f.owner);s.damage(v,m.slipper,f.owner);
+            s.emit({e:'bounce',x:v.x,y:v.y,z:v.z});
+            if(living(v))air(v,f.dx*150,140,f.dz*150);
+          }
+        }
+        break;
+      }
+      case 'luckyCat':{
+        if(age<.45)break;
+        f.vy-=lucky.pull*dt;f.y+=f.vy*dt;
+        const ground=CT.Levels.surfaceAt(s,f.x,f.z),water=s.turn.waterLevel;
+        if(f.y>Math.max(ground,water))break;
+        // Shallow water where a cat can stand is still a floor to stomp on.
+        if(ground<water-14){
+          f.y=water;f.used=true;f.until=s.time;s.emit({e:'splash',...pos(f),big:true});break;
+        }
+        f.y=f.floor=ground;f.vy=lucky.bounce;f.hitAt=s.time;f.stomps++;
+        s.explode(f.x,f.y,f.z,lucky.radius,lucky.damage,f.owner,undefined,f.type);
+        if(f.stomps>=lucky.stomps){f.used=true;f.busy=false;f.until=s.time+1.5;}
+        break;
+      }
       case 'kamikaze':{
         const n=Math.ceil(455*dt/3),surface=CT.aimSurface(s);
         for(let i=0;i<n;i++){
@@ -933,7 +1220,7 @@
       }
     }
   }
-  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame};
+  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight};
   // Daily shots are local practice. The simulation owns the final score,
   // the menu alone can write a record. Replays never count as attempts.
   const dailySeeds={

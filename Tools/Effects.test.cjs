@@ -15,14 +15,14 @@ const FIRE={
   cannon:['sniper','iceCannon'],
   scatter:['clawShotgun'],
   throw:['hairball','catnipCluster','saintBell','sardineSwarm','milkBomb','fishbone','chainTuna','litter','wool','fishStrike'],
-  swing:['slugger','bigPaw','royalClaw'],
+  swing:['slugger','bigPaw','royalClaw','luckyCat','midnight'],
   jet:['blowDryer','flamethrower','hoover','mintMist','jetpack'],
-  beam:['sunbeam','thunder','nova','dot'],
+  beam:['sunbeam','thunder','nova','dot','ufo','disco','purrwave'],
   splash:['tsunami'],
   crack:['trojan']
 };
 const SILENT=['alleySMG','mouseTrap','roboVac','hound','teleport','plank','scratchDig',
-  'parachute','deflector','magnet','zoomies','hideBox','flap','life','skip'];
+  'parachute','deflector','magnet','zoomies','hideBox','flap','life','skip','swap'];
 const LONG=60*3600;
 const SPLASH={e:'splash',x:0,y:0,z:0,big:true},BOUNCE={e:'bounce',x:0,y:0,z:0};
 const REQUEST={width:1280,height:720,steps:1,inputs:[]};

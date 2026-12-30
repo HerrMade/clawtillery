@@ -20,13 +20,13 @@ const core = (() => {
 })();
 
 // The places of MENU_ROWS in Host.cjs, which lists every weapon exactly once.
-const IDS = ('yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone ' +
+const IDS = ('yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave ' +
   'hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm ' +
-  'laserMissile tomcatAce roboVac hound trojan dot ' +
-  'pawSwipe slugger blowDryer hoover mintMist wool kamikaze ' +
-  'fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw ' +
-  'yarnSwing jetpack teleport flap parachute scratchDig zoomies ' +
-  'mouseTrap plank hideBox deflector magnet life skip').split(' ');
+  'laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat ' +
+  'pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco ' +
+  'fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight ' +
+  'yarnSwing jetpack teleport flap parachute scratchDig zoomies swap ' +
+  'mouseTrap plank hideBox deflector magnet life skip mamaHam').split(' ');
 
 const NAMES = {
   // core/sim.js
@@ -47,7 +47,9 @@ const NAMES = {
   'Flammenwerfer': 'Flamethrower', 'Präzisionsgewehr': 'Sniper Rifle', 'Eiskanone': 'Ice Cannon',
   'Sprenghund': 'Bomb Hound', 'Atomstreu': 'Atomic Litter', 'Tsunami': 'Tsunami', 'Armageddon': 'Armageddon',
   'Trojanische Katze': 'Trojan Cat', 'Thunfisch-Kette': 'Tuna Chain', 'Abwehrschild': 'Deflector Shield',
-  'Kettenblitz': 'Chain Lightning', 'Magnet': 'Magnet', 'Fallschirm': 'Parachute', 'Kamikatze': 'Kamikitty'
+  'Kettenblitz': 'Chain Lightning', 'Magnet': 'Magnet', 'Fallschirm': 'Parachute', 'Kamikatze': 'Kamikitty',
+  'Schnurr-UFO': 'Purr UFO', 'Discokugel': 'Disco Ball', 'Winkekatze': 'Lucky Cat', 'Platztausch': 'Trading Places',
+  'Urschnurren': 'Primal Purr', 'Wellness-Schinken': 'Wellness Ham', 'Mitternachtsmaske': 'Midnight Mask'
 };
 
 const HAIRBALL = 'Springt um Ecken und trifft eine größere Fläche als die Wollrakete. Stell den Zünder mit 1–5 ein.';
@@ -73,17 +75,17 @@ test('partial and empty input comes back as it is', () => {
   }
 });
 
-test('names maps all 50 German names', () => {
-  assert.equal(Object.keys(NAMES).length, 50);
+test('names maps all 57 German names', () => {
+  assert.equal(Object.keys(NAMES).length, 57);
   assert.deepEqual({...english.names}, NAMES);
   assert.equal(english.names.constructor, undefined);
   assert.ok(Object.isFrozen(english.names));
 });
 
-test('namesById covers all 50 weapons without duplicates', () => {
-  assert.equal(new Set(IDS).size, 50);
+test('namesById covers all 57 weapons without duplicates', () => {
+  assert.equal(new Set(IDS).size, 57);
   assert.deepEqual(Object.keys(english.namesById).sort(), [...IDS].sort());
-  assert.equal(new Set(Object.values(english.namesById)).size, 50);
+  assert.equal(new Set(Object.values(english.namesById)).size, 57);
   assert.ok(Object.isFrozen(english.namesById));
 });
 
@@ -107,7 +109,7 @@ test('core: every description is translated and keeps its numbers', () => {
     assert.deepEqual(numbers(text), numbers(desc), id);
     seen.add(text);
   }
-  assert.equal(seen.size, 50);
+  assert.equal(seen.size, 57);
 });
 
 test('core: grenades name their bounce setting', () => {
@@ -186,6 +188,7 @@ test('weaponWhy: every line of lockReason', () => {
   for (const [german, expected] of [
     ['Ab Runde 3 einsatzbereit', 'Available from round 3'],
     ['Nur eine Minzwolke pro Zug', 'Only one Catnip Cloud per turn'],
+    ['Nur ein Platztausch pro Zug', 'Only one swap per turn'],
     ['Nachschub: Waffenkiste', 'Resupply: Weapon Crate'],
     ['Nachschub: Waffenkiste ab Runde 2', 'Resupply: Weapon Crate from round 2'],
     ['Nachschub: Ausrüstung', 'Resupply: Equipment'],
