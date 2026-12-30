@@ -1104,7 +1104,18 @@
       // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
       const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
       const x=f.x+f.dx*way, z=f.z+f.dz*way;
-      d.impact={p:[x,max(f.y+45,CT.Levels.surfaceAt(state,x,z)+24),z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
+      // Rise before a cliff and sink slowly behind it. At the bare height of the ground the lens would leap at
+      // every edge, and a hill behind the crest would get in between.
+      const step=12, n=Math.ceil(reach/step);
+      const id=[f.start,f.dx,f.r].join();
+      if(d.ride?.id!==id) {
+        const h=Array.from({length:2*n+1},(_,i)=>max(f.y+45,CT.Levels.surfaceAt(state,f.x+f.dx*(i-n)*step,f.z+f.dz*(i-n)*step)+24));
+        for(let i=1;i<=2*n;i++)h[i]=max(h[i],h[i-1]-.5*step);
+        for(let i=2*n;i>0;i--)h[i-1]=max(h[i-1],h[i]-.5*step);
+        d.ride={id,h};
+      }
+      const at=way/step+n, low=Math.min(2*n,Math.floor(at)), y=CT.lerp(d.ride.h[low],d.ride.h[Math.min(2*n,low+1)],at-low);
+      d.impact={p:[x,y,z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
     }else{
       // The lens looks at a point above the ground. The cats that are hit have to be in sight as well.
       const sees=[{p:xyz(f,6),r:0}];

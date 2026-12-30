@@ -557,6 +557,30 @@ test('the lens rides along behind a tsunami until the player walks off',t=>{
  }
  assert.ok(all>60&&seen>.9*all,`the crest was in the picture for only ${seen} of ${all}`);
 });
+// Plain boxes do not show this. It takes the ragged edges of a real map.
+for(const [level,yaw] of [['kitchen',1.1],['rooftops',2.6]])
+test(`the lens passes calmly over the cliffs below a tsunami: ${level} ${yaw}`,t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-final-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),frame=()=>h.frame({...SIZE,steps:1,inputs:[]});
+ h.init({voice:'off',level,seed:1,scheme:'mayhem',players:4,catsPerTeam:2,bots:4,crateRate:0},'low');
+ const s=h.match.sim,{turn}=s,{director}=h.scene.view;
+ for(let i=0;i<400&&turn.phase!=='aim';i++)frame();
+ for(let i=0;i<20;i++)frame();
+ const cat=s.activeCat();cat.yaw=yaw;
+ turn.round=9;turn.weapon='tsunami';s.teams[turn.team].ammo.tsunami=1;s._fire(cat,1);
+ assert.ok(s.arena.effects.some(f=>f.type==='tsunami'),'no wave');
+ const way=[];
+ for(let i=0;i<230;i++){frame();way.push({mode:director.mode,pos:director.camera.pos.slice()});}
+ let seen=0,worst=0;
+ for(let i=25;i<way.length-1;i++) {
+   if(way.slice(i-2,i+2).some(p=>p.mode!=='impact'))continue;
+   const step=k=>far(way[k].pos,way[k-1].pos);
+   seen++;worst=Math.max(worst,step(i)-Math.max(step(i-1),step(i+1)));
+ }
+ assert.ok(seen>100,`only ${seen} pictures of the wave`);
+ assert.ok(worst<40,`the lens leaps ${worst.toFixed(0)} units in one picture`);
+});
 for(const [name,rise] of [['ahead of',x=>.9*(x-880)],['behind',x=>.9*(980-x)]])
  test(`a planted charge with the slope ${name} it stays in full view`,t=>{
    const height=x=>FLOOR+(x>880&&x<1100?Math.max(0,Math.min(150,rise(x))):0);
