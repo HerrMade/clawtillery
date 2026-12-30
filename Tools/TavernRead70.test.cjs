@@ -483,7 +483,7 @@ for(const quality of ['low','ultra'])test('the slip lies above every real coat a
 // none of their logic is repeated, and syntax that is not known fails loudly.
 function seating() {
   const source=read(path.join(__dirname,'../Source/ClawtilleryUE/ClawHUD.cpp'),'utf8').replace(/\r/g,'');
-  const sizes=['TagLift','TagInset','TagGap','TagGrip','HeadW','HeadH','HeadLift','HeadLeast','HeadMost','HeadNear'].map(name=>{
+  const sizes=['TagLift','TagInset','TagGap','TagGrip','HeadW','HeadH','PawsH','HeadLift','HeadLeast','HeadMost','HeadNear'].map(name=>{
     const found=source.match(new RegExp('constexpr float [^;]*\\b'+name+' = ([\\d.]+)f'));
     assert.ok(found,name+' is missing in ClawHUD.cpp');
     return [name,Number(found[1])];
@@ -513,8 +513,8 @@ function seating() {
 // Every tag of one picture, requested as in DrawCatTags(), the nearest cat first. All numbers are layout units,
 // 1.5 for each pixel at 1280 x 720. The lens is that of the real host. Fonts exist only in Unreal, so one letter
 // counts 11.3 units, which gives "Smudge 100" the 101 pixels measured in the game.
-// owes: this cat carries the receipt. gone: the picture without this cat.
-function labels({host},frame,{owes,gone}={}) {
+// owes: this cat carries the receipt. gone: the picture without this cat. wind: with the wind in the upper right corner.
+function labels({host},frame,{owes,gone,wind}={}) {
   const K=seating(),{M4,V3}=globalThis.CT3D,{view}=host.scene,{pos,target,fov,up}=frame.camera,W=1920,H=1080;
   const vp=M4.mul(M4.perspective(fov,W/H,1,9000),M4.lookAt(pos,target,up)),ahead=V3.norm(V3.sub(target,pos));
   const at=p=>{
@@ -523,6 +523,7 @@ function labels({host},frame,{owes,gone}={}) {
   };
   const box=(x,y,w,h)=>K.FBox2D(K.FVector2D(x,y),K.FVector2D(x+w,y+h)),letters=text=>11.3*[...text].length;
   const space={Used:frame.overview?[]:[box(W/2-46,H/2-46,92,92)],Heads:[]},heads=[],tags=[];
+  if(wind)space.Used.push(box(W-200,20,200,146));
   for(const cat of frame.cats) {
     if(!cat.alive||cat.name===gone)continue;
     const face=at([cat.x,cat.y+K.HeadLift,cat.z]),top=at([cat.x,cat.y+K.TagLift,cat.z]);
@@ -536,9 +537,9 @@ function labels({host},frame,{owes,gone}={}) {
     if(!frame.overview&&(own||cat.covered)||top.u<20||top.u>W-20||top.v<20||top.v>H)continue;
     const short=31+letters(String(Math.round(cat.hp)))+9+(cat.covered?30:0)+(cat.name===owes?26:0);
     const full=short+(frame.overview||top.far<1800?Math.min(letters(cat.name),168)+10:0);
-    const crown=face.v-wide*K.HeadH/K.HeadW,foot=Math.min(top.v,crown);
+    const crown=face.v-wide*K.HeadH/K.HeadW,foot=Math.min(top.v,crown),paws=face.v+wide*K.PawsH/K.HeadW;
     tags.push({cat,order:own?-1:top.far,usual:box(Math.max(8,Math.min(top.u-full/2,W-8-full)),foot-34,full,34),
-      wish:{Cat:cat.id,Rows:own?1:4,U:top.u,Foot:foot,Crown:crown,Full:full,Short:own?full:short,H:34}});
+      wish:{Cat:cat.id,Rows:own?1:4,U:top.u,Foot:foot,Crown:crown,Paws:paws,Full:full,Short:own?full:short,H:34}});
   }
   tags.sort((a,b)=>a.order-b.order);
   for(const tag of tags) {
@@ -646,4 +647,33 @@ test('16 cats: the normal view, Q and the overview keep the heads free and every
   t.diagnostic(`${sum.tags} tags, ${sum.usual} at the usual place, ${sum.tags-sum.seated} without room, ${sum.rescued} would have hidden a head`);
   assert.ok(sum.rescued>0,'the old place never hid a head, so this proves nothing');
   assert.ok(sum.seated>=.6*sum.tags,'too many tags are gone');
+});
+
+// Since teams are told apart by the name alone, a cat in plain sight without a tag could be friend or foe.
+test('a tag without room above the cat moves beside a panel, down to the ears or below the paws',()=>{
+  const K=seating(),W=1920,box=(x,y,w,h)=>K.FBox2D(K.FVector2D(x,y),K.FVector2D(x+w,y+h));
+  const wish={Cat:1,Rows:4,U:1000,Foot:200,Crown:215,Paws:270,Full:130,Short:72,H:34};
+  const seat=(Used,Heads=[],more)=>K.SeatTag({Used,Heads:Heads.map(Box=>({Cat:2,Box}))},{...wish,...more},W);
+  const place=({bIsValid,Min,Max})=>bIsValid?[Min.X,Min.Y,Max.X-Min.X]:null;
+  assert.deepEqual(place(seat([])),[935,166,130],'free: the usual place');
+  assert.deepEqual(place(seat([box(0,0,W,170)])),[935,181,130],'a panel above: down to the own ears');
+  assert.deepEqual(place(seat([box(1020,0,900,300)])),[886,166,130],'a panel at the side: beside it, with the name');
+  assert.deepEqual(place(seat([],[box(985,150,30,60)])),[935,274,130],'a head right behind: below the paws');
+  assert.equal(place(seat([],[box(985,150,30,60),box(985,320,30,20)])),null,'never right above another head');
+  assert.equal(place(seat([box(0,0,W,400)])),null,'no place at all');
+  assert.equal(place(seat([box(0,0,W,170)],[],{Rows:1})),null,'the active cat is named in the top bar already');
+});
+
+test('graz 78: Mochi right below the wind keeps the name',t=>{
+  const f=start(t,{level:'graz',seed:78,players:4,catsPerTeam:4,bots:4,voice:'off'},'low',{scheme:'mayhem'});
+  let frame;
+  for(let i=0;i<75;i++)frame=f.play([],4);
+  const {named}=labels(f,frame,{wind:true});
+  for(const name of ['Mochi','Bubbles','Socks']) {
+    const tag=named(name);
+    assert.ok(tag&&!tag.cat.covered,name+' stands in plain sight');
+    assert.ok(tag.seat.bIsValid,name+' has a tag');
+    assert.ok(tag.seat.Max.X-tag.seat.Min.X>tag.wish.Full-1,name+' keeps the whole name');
+  }
+  assert.equal(named('Mochi').free,false,'the wind takes the usual place');
 });

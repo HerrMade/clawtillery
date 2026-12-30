@@ -94,6 +94,7 @@ namespace ClawHudUtil
 	constexpr float TagGrip = 12.f;     // a tag that moves aside still reaches this far past the middle of its own cat
 	// Head with ears in simulation units, for any heading: half width, half height and its centre above the cat position.
 	constexpr float HeadW = 15.f, HeadH = 11.f, HeadLift = 9.f;
+	constexpr float PawsH = 21.f;       // from the same point of the head down to the paws
 	constexpr float HeadLeast = 10.f, HeadMost = 52.f; // layout units, limits of the half width that is kept free
 	constexpr float HeadNear = 44.f;    // Unreal units, any closer to the lens the cat itself is not drawn
 	constexpr float Margin = 24.f;
@@ -305,6 +306,7 @@ namespace ClawHudUtil
 		float U = 0.f;      // middle of the cat
 		float Foot = 0.f;   // usual lower edge of the tag
 		float Crown = 0.f;  // top of the own head
+		float Paws = 0.f;   // lower edge of the cat
 		float Full = 0.f;   // width with the name
 		float Short = 0.f;  // width with symbol, health and receipt only
 		float H = 0.f;
@@ -344,24 +346,27 @@ namespace ClawHudUtil
 	}
 
 	/** Place for one tag, invalid if there is none. Where it would hide the head of another cat it moves aside, but stays
-	 *  above its own cat, or it sinks to its own ears. It never climbs past another head, where it would seem to belong. */
+	 *  above its own cat, or it sinks to its own ears. It never climbs past another head, where it would seem to belong.
+	 *  Only the name tells the teams apart, so a tag without any place tries again, now also beside panels and other tags. */
 	static FBox2D SeatTag(const FTagSpace& Space, const FTagWish& Wish, float ScreenW)
 	{
-		for (int32 Pass = 0; Pass < 2; ++Pass)
+		for (int32 Pass = 0; Pass < 4; ++Pass)
 		{
 			// In a crowd, symbol and health still fit where the whole name does not.
-			const float W = Pass == 0 ? Wish.Full : Wish.Short, H = Wish.H;
-			if (Pass == 1 && W >= Wish.Full) { break; }
+			const bool bTight = Pass > 1, bShort = Pass % 2 == 1;
+			const float W = bShort ? Wish.Short : Wish.Full, H = Wish.H;
+			if (bShort && W >= Wish.Full) { continue; }
+			if (bTight && Wish.Rows < 2) { break; }
 			const float Last = ScreenW - TagInset - W;
 			const float Home = FMath::Clamp(Wish.U - W * .5f, TagInset, Last);
-			const bool bCrowded = HidesHead(Space, Wish.Cat, Home, Wish.Foot - H, W, H);
+			const bool bCrowded = bTight || HidesHead(Space, Wish.Cat, Home, Wish.Foot - H, W, H);
 			for (int32 Row = 0; Row <= Wish.Rows; ++Row)
 			{
 				// Row 0 is the usual place, row 1 lies right above the own ears, the others climb.
 				if (Row == 1 && (!bCrowded || Wish.Crown <= Wish.Foot)) { continue; }
 				const float Lower = Row == 0 ? Wish.Foot : Row == 1 ? Wish.Crown : Wish.Foot - (H + TagGap) * (Row - 1);
 				const float Y = Lower - H;
-				if (Y < TagInset) { break; }
+				if (Y < TagInset) { continue; }
 				// Heads count along the whole way up from the usual place.
 				const float Way = FMath::Max(Lower, Wish.Foot) - Y;
 				const bool bHead = HidesHead(Space, Wish.Cat, Home, Y, W, Way);
@@ -379,7 +384,26 @@ namespace ClawHudUtil
 						Shift = FMath::Abs(Next - Home);
 					}
 				}
+				for (const FBox2D& Panel : Space.Used)
+				{
+					if (!bTight) { break; }
+					for (int32 Side = 0; Side < 2; ++Side)
+					{
+						const float Next = static_cast<float>(Side == 0 ? Panel.Max.X + TagGap : Panel.Min.X - TagGap - W);
+						if (Next < TagInset || Next > Last || Next > Wish.U - TagGrip || Next + W < Wish.U + TagGrip) { continue; }
+						if (FMath::Abs(Next - Home) >= Shift) { continue; }
+						if (HidesHead(Space, Wish.Cat, Next, Y, W, Way) || HitsPanel(Space, Next, Y, W, H)) { continue; }
+						X = Next;
+						Shift = FMath::Abs(Next - Home);
+					}
+				}
 				if (Shift < W) { return FBox2D(FVector2D(X, Y), FVector2D(X + W, Y + H)); }
+			}
+			// Below the paws, but never right above another head, where it would seem to belong as well.
+			const float Under = Wish.Paws + TagGap;
+			if (bTight && !HidesHead(Space, Wish.Cat, Home, Under, W, H * 2.f) && !HitsPanel(Space, Home, Under, W, H))
+			{
+				return FBox2D(FVector2D(Home, Under), FVector2D(Home + W, Under + H));
 			}
 		}
 		return FBox2D(ForceInit);
@@ -1606,7 +1630,7 @@ void AClawHUD::DrawPitch(float X, float Y)
 void AClawHUD::DrawCatTags()
 {
 	using namespace ClawHudUtil;
-	struct FTag { int32 Cat; float Dist; float U; float Foot; float Crown; };
+	struct FTag { int32 Cat; float Dist; float U; float Foot; float Crown; float Paws; };
 	TArray<FTag, TInlineAllocator<32>> Found;
 	FTagSpace Space;
 	const FVector Ahead = ViewRot.Vector(), Aside = ViewRot.RotateVector(FVector(0.f, HeadW * 2.f, 0.f));
@@ -1641,7 +1665,8 @@ void AClawHUD::DrawCatTags()
 		if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || V < 20.f || V > ViewH) { continue; }
 		// Seen from above, the point over the cat falls onto the cat. The tag then starts at the ears.
 		const float Crown = bFaceAhead ? FaceV - Wide * HeadH / HeadW : V;
-		Found.Add(FTag{i, i == ActiveCat ? -1.f : static_cast<float>(Ray.Size()), U, FMath::Min(V, Crown), Crown});
+		Found.Add(FTag{i, i == ActiveCat ? -1.f : static_cast<float>(Ray.Size()), U, FMath::Min(V, Crown), Crown,
+			bFaceAhead ? FaceV + Wide * PawsH / HeadW : V});
 	}
 	Found.Sort([](const FTag& A, const FTag& B) { return A.Dist < B.Dist; });
 
@@ -1650,6 +1675,7 @@ void AClawHUD::DrawCatTags()
 	const float TeamH = 20.f + TeamRow * Teams.Num(), SideH = CardH + MapGap + MapSize;
 	Reserve((ViewW - TopW) * .5f, TopY, TopW, TopH);
 	Reserve(ViewW - EdgeX - 176.f, 20.f, 200.f, 146.f);
+	Reserve(0.f, ViewH + 1.f, ViewW, 100.f); // a tag below the paws stays on the screen
 	if (MissionNo > 0 || Room.State != FClawNet::Off) { Reserve(Margin, TopY, FClawMission::PanelW, FClawMission::PanelH); }
 	Reserve(EdgeX, ViewH - Margin - TeamH, TeamPanelW, TeamH);
 	Reserve(ViewW - EdgeX - CardW, ViewH - Margin - SideH, CardW, SideH);
@@ -1703,6 +1729,7 @@ void AClawHUD::DrawCatTags()
 		Wish.U = Tag.U;
 		Wish.Foot = Tag.Foot;
 		Wish.Crown = Tag.Crown;
+		Wish.Paws = Tag.Paws;
 		Wish.Full = Fixed + NameW;
 		Wish.Short = Fixed;
 		Wish.H = H;
