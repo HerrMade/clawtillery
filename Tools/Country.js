@@ -285,14 +285,16 @@ const country=(()=>{
       lawn(40,560,40,420);lawn(1290,1560,40,560);lawn(40,170,560,1090);lawn(300,1300,1172,1216,20);lawn(40,1560,1440,1560,20);
       road([[-20,1330,g+5,98],[1620,1330,g+5,98]],1,{thick:26});
       note('street',{pts:[[60,1330],[1545,1330]],y:g+2,Y:g+11,w:88});
-      // Canopy. The edge is high enough to hide behind, the middle is open to the sky.
+      // Leave the parapet open at both gangways. Each ramp levels off before the roof edge.
       const X=430,Q=1170,Z=770,W=1090,roofY=g+188;
       for(const x of [600,1000])for(const z of [850,1010])block(x-17,x+17,z-17,z+17,roofY-20,1,g-40,5);
       block(X,Q,Z,W,roofY,1,roofY-34);
-      for(const [a,b,c,d] of [[X,Q,W-16,W],[X,560,Z,Z+16],[760,Q,Z,Z+16],[X,X+16,Z,W],[Q-16,Q,Z,W]])block(a,b,c,d,roofY+24,1,roofY-34);
+      const gaps={n:[560,760],e:[796,872]};
+      for(const [a,b,c,d] of [[X,Q,W-16,W],[X,gaps.n[0],Z,Z+16],[gaps.n[1],Q,Z,Z+16],[X,X+16,Z,W],
+        [Q-16,Q,Z,gaps.e[0]],[Q-16,Q,gaps.e[1],W]])block(a,b,c,d,roofY+24,1,roofY-34);
       block(740,860,900,960,roofY+44,2,roofY-4);block(500,590,1010,1040,roofY+30,2,roofY-4);block(1010,1040,840,930,roofY+30,2,roofY-4);
       note('solar',{x:480,X:700,z:815,Z:905,top:()=>roofY});note('solar',{x:900,X:1120,z:960,Z:1050,top:()=>roofY});
-      note('canopy',{x:X,X:Q,z:Z,Z:W,y:roofY-6,text:'FEISTRITZTAL',h:50});
+      note('canopy',{x:X,X:Q,z:Z,Z:W,y:roofY-6,text:'FEISTRITZTAL',h:50,gaps});
       // Pump islands.
       for(const x of [600,1000]){block(x-96,x+96,908,952,g+13,2,g-10,10);for(const k of [-1,1]){block(x+k*48-19,x+k*48+19,915,945,g+82,1,g);note('pump',{x:x+k*48,z:945,y:g+13,s:1.45});}}
       block(752,848,916,946,g+44,4,g-6);
@@ -302,7 +304,7 @@ const country=(()=>{
       for(const x of [600,665,935,1000]){block(x-11,x+11,590,690,g+64,4,g-4);for(const y of [24,46])block(x-19,x+19,592,688,g+y,2,g+y-7);note('shelf',{x,z:640,y:g});}
       block(745,855,575,597,g+34,4,g-4);
       road([[1180,500,g+3,24],[960,500,g+138,24],[925,545,g+138,24]],4);
-      road([[600,640,g+138,24],[640,700,g+146,24],[655,790,roofY,24]],4);
+      road([[600,640,g+138,24],[635,686,g+146,24],[655,754,roofY,24],[655,791,roofY,24]],4);
       // Fire station: both gates are open, one engine is about to leave.
       hall(600,1240,170,390,g+3,g+168,2,[['s',780,104,104],['s',930,104,104],['s',1075,72,84],['n',850,74,78],['e',280,64,76],['w',280,64,76]],{look:'plain',skin:'eeeabf',t:21});
       roof(600,1240,170,390,g+168,.62,3,{cross:true,skin:'eeeabf',thick:30});
@@ -316,7 +318,6 @@ const country=(()=>{
       // Hose tower with two inner floors, a lookout and the siren.
       hall(512,606,190,300,g+3,g+318,2,[['s',560,48,66],['e',250,48,66]],{look:'plain',skin:'eeeabf',t:17});
       block(498,620,176,314,g+334,1,g+314);for(const y of [112,216])block(516,602,194,296,g+y,4,g+y-16);
-      road([[640,250,g+266,1],[641,250,g+266,1]],4);
       note('hose',{x:560,z:300,y:g+40,w:47});note('siren',{x:560,z:245,y:g+334,s:1.5});
       // Fire engine: cab, body and ladder.
       block(738,822,330,470,g+62,3,g+14,6);block(738,822,470,520,g+76,3,g+14,8);block(770,790,320,515,g+90,2,g+78);note('engine',{x:780,z:330,Z:520,y:g,w:42});
@@ -326,11 +327,10 @@ const country=(()=>{
       for(const z of [660,745])for(const x of [1268,1382])oval(x,z,17,17,g+92,3,g-6);
       block(1252,1398,690,708,g+118,3,g+96);
       road([[1455,930,g+3,22],[1455,700,g+142,22],[1420,680,g+142,22]],4);
-      road([[1235,800,g+142,24],[1150,840,roofY,24]],4);
+      road([[1254,800,g+142,24],[1184,834,roofY,24],[1148,834,roofY,24]],4);
       // Tanker at the kerb. Its round back is the way up to the canopy for the brave.
       block(486,800,1118,1166,g+30,1,g+14);put([500,800,1106,1178],g+24,(u,v)=>g+62+34*sqrt(max(0,1-((v-1142)/37)**2)),2,(u,v)=>min(u-500,800-u,36-abs(v-1142)));
       block(812,872,1108,1176,g+84,3,g+12,8);block(796,816,1130,1154,g+28,1,g+14);note('tanker',{x:500,X:872,z:1142,y:g,w:36});
-      road([[800,1142,g+3,1],[801,1142,g+3,1]],1);
       // Price board as a watchtower.
       block(1262,1290,1150,1184,g+190,1,g-20);block(1196,1356,1150,1184,g+330,1,g+120);note('pylon',{x:1276,z:1184,y:g+226,w:150,h:200});
       // Tanks in the cellar.
@@ -339,7 +339,7 @@ const country=(()=>{
       sag(170,390,g+4,300,620,g+4,34,4,-26);sag(260,180,g+4,560,120,g+4,30,4,-30);
       // Stacks of tyres, parked cars and plants.
       for(const [x,z,n] of [[1130,700,4],[1168,730,3],[1130,745,2],[400,760,4],[372,800,2]]){oval(x,z,24,24,g+17*n,1,g-6);note('tyres',{x,z,y:g,n});}
-      car(420,900,g+3,2,false);car(1130,480,g+3,1,true);car(1000,1330,g+5,3,true);car(330,1330,g+5,2,true);car(1325,1010,g+3,3,false);
+      car(420,900,g+3,2,false);car(1130,463,g+3,1,true);car(1000,1330,g+5,3,true);car(330,1330,g+5,2,true);car(1325,1010,g+3,3,false);
       for(let i=0;i<9;i++)if(i!==8)bush(340+i*112,1194,g+5,1+.2*(i%3));
       for(const [x,z,s] of [[110,660,1],[90,1000,1],[1480,540,.9],[180,140,1.1],[90,300,1]])tree(x,z,top(x,z)+2,s,4,5);
       for(const [x,z,s] of [[1490,130,1],[1400,190,1.1],[1500,260,.95],[1420,340,1],[1310,110,.9],[1500,420,1]])fir(x,z,top(x,z),s,4,5);

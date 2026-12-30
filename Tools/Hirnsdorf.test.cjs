@@ -67,3 +67,33 @@ for(const [level,{street,goal}] of Object.entries(goals)){
     }
   });
 }
+
+// The coarse reachability grid above can cross lips that block a real walking cat.
+// Place the active cat once, then steer with the camera and W, without a jump.
+const walks=[
+  ['b54','west drain',160,[750,1182,101],[750,715],[750,555]],
+  ['b54','east drain',160,[1290,1182,101],[1290,895],[1256,808],[1080,745],[1080,550]],
+  ['b54','shop to canopy',320,[1500,520,181],[1500,676],[1440,690],[1215,702],[1215,668],[1360,668],[1360,770]],
+  ['tankstelle','through cellar',158,[190,1140,178],[390,1040],[610,984],[693,1008],[918,1008],[1020,991],[1210,1040],[1410,1130]],
+  ['tankstelle','shop to canopy',346,[1180,500,179],[977,500],[960,500],[925,545],[600,640],[635,686],[655,805]],
+  ['tankstelle','car wash to canopy',346,[1455,930,178],[1455,700],[1420,680],[1254,800],[1150,840]]
+];
+for(const [level,name,height,[x,z,y],...points] of walks)test(level+': walk '+name,()=>{
+  const m=new Match({level,seed:476,players:2,catsPerTeam:1,bots:0,crateRate:0,scheme:'standard'}),s=m.sim;
+  for(let i=0;i<800&&s.turn.phase!=='aim';i++)m.step();
+  assert.equal(s.turn.phase,'aim');
+  const c=s.activeCat();
+  Object.assign(c,{x,z,y,grounded:false,state:'air',vx:0,vy:0,vz:0});
+  for(let i=0;i<20;i++)m.step();
+  m.input({key:'W',down:true});
+  for(const [a,b] of points){
+    const distance=()=>Math.hypot(a-c.x,b-c.z);
+    for(let i=0;i<460&&distance()>3&&s.turn.phase==='aim'&&c.alive;i++){
+      m.ui.cameraYaw=Math.atan2(b-c.z,a-c.x);
+      m.step();
+    }
+    assert.ok(distance()<=3,'stuck at '+[c.x,c.z,c.y].map(Math.round)+' on the way to '+[a,b]);
+    if(name==='through cellar'&&a===693)assert.ok(c.y<90,'must pass below the pumps');
+  }
+  assert.ok(c.alive&&c.grounded&&Math.abs(c.y-height-10)<6,'wrong landing height '+c.y);
+});
