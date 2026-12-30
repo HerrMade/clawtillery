@@ -979,6 +979,47 @@
         }
       }
     }
+    // The dealt sites stay, but teams trade them until nobody starts better off. Height, distance to
+    // the nearest foe and distance to the middle each won bot matches on their own. The divisors turn
+    // them into about the same edge, height counts double because it decided what was left over.
+    // Uses no RNG, so the first team and the wind of a seed stay as they were.
+    _fairStart(sites) {
+      const n = this.teams.length, mx = this.level.width / 2, mz = this.level.depth / 2;
+      const gap = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2);
+      const near = sites.map((a) => sites.map((b) => gap(a, b)));
+      const lift = sites.map((p) => p.y / 48), rim = sites.map((p) => Math.sqrt((p.x - mx) ** 2 + (p.z - mz) ** 2) / 550);
+      const order = sites.map((_, i) => i), size = sites.length / n;
+      const cost = () => {
+        const sums = Array.from({ length: n }, () => [0, 0, 0]);
+        for (let i = 0; i < order.length; i++) {
+          let foe = Infinity;
+          for (let j = 0; j < order.length; j++) if (i % n !== j % n) foe = Math.min(foe, near[order[i]][order[j]]);
+          const sum = sums[i % n];
+          sum[0] += lift[order[i]]; sum[1] += foe / 164; sum[2] += rim[order[i]];
+        }
+        let total = 0;
+        for (let k = 0; k < 3; k++) {
+          const mean = sums.reduce((all, sum) => all + sum[k], 0) / n;
+          for (const sum of sums) total += ((sum[k] - mean) / size) ** 2;
+        }
+        return total;
+      };
+      let best = cost();
+      for (let round = 0; round < 40; round++) {
+        let swap = null;
+        for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) {
+          if (i % n === j % n) continue;
+          [order[i], order[j]] = [order[j], order[i]];
+          const value = cost();
+          if (value < best - 1e-6) { best = value; swap = [i, j]; }
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        if (!swap) break;
+        const [i, j] = swap;
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      return order.map((i) => sites[i]);
+    }
     _spawnCats() {
       const T = this.terrain, L = this.level, cfg = this.cfg;
       // Use the same clearance for validation and placement. Starting even a few
@@ -1003,6 +1044,8 @@
       }
       if(cfg.safeStart && this.teams.length>=3 && (cfg.mode||'classic')==='classic' &&
           cfg.mission==null && !cfg.layout)this._saferStart(chosen,pts);
+      if(cfg.catsPerTeam>1 && chosen.length===need && (cfg.mode||'classic')==='classic' &&
+          cfg.mission==null && !cfg.layout)chosen.splice(0,need,...this._fairStart(chosen));
       let k = 0;
       for (let c = 0; c < cfg.catsPerTeam; c++) for (let t = 0; t < this.teams.length; t++) {
         const p = chosen[k++] || { x: L.width / 2 + (this.rng() - 0.5) * 200, y: L.height - 60, z: L.depth / 2 + (this.rng() - 0.5) * 200 };

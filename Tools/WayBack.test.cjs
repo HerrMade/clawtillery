@@ -5,6 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),test
 // Bots plan by the clock. With this one the match is always the same.
 let clock=0;performance.now=()=>clock+=.002;
 const {Host}=require('../runtime/Host.cjs');
+// These scenes were recorded before teams traded their start sites (FairStart.test.cjs).
+globalThis.CT.Sim.prototype._fairStart=sites=>sites;
 const gap=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 for(const [level,seed,pictures] of [['winter',61000,700],['winter',61003,700],['hirnsdorf',61007,1400]])
 test(`the way back starts at the picture on screen: ${level} ${seed}`,t=>{
