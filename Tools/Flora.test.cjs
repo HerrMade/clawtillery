@@ -139,3 +139,33 @@ test('Lower grades keep the light shapes',()=>{
     assert.ok(![...scattered(view),...view.props.map(p=>p.node)].some(p=>own.has(p.mesh)),quality);
   }
 });
+
+for(const level of ['b54','tankstelle'])
+test('The trees of the country maps wear leaves on Ultra, and a blast takes them / '+level,t=>{
+  const {Host}=require('../runtime/Host.cjs'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-trees-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const trees=[],skip=()=>{};
+  CT.region[level].build({deck:skip,oval:skip,prop:skip,layer:skip,note:(kind,d)=>{if(kind==='crown'||kind==='fir')trees.push([kind,d]);}});
+  assert.ok(trees.length>5);
+  const load=quality=>{
+    const h=new Host(dir);
+    h.init({voice:'off',level,seed:11,scheme:'mayhem',players:2,catsPerTeam:1,crateRate:0},quality);
+    const trim=[],walk=n=>{if(n.name==='exterior trim')trim.push(n.mesh);n.children.forEach(walk);};
+    walk(h.scene.view.root);
+    // Points of the trim within reach of a tree.
+    const near=({x,z,s},reach)=>trim.reduce((sum,{data})=>{
+      for(let i=0;i<data.length;i+=9)if(Math.hypot(data[i]-x,data[i+2]-z)<reach*s)sum++;
+      return sum;
+    },0);
+    return {h,near};
+  };
+  const ultra=load('ultra'),before=trees.map(([,d])=>ultra.near(d,75));
+  const {near}=load('high');
+  trees.forEach(([kind,d],i)=>assert.ok(before[i]>near(d,75)+3000,kind+' at '+[d.x,d.z]+' has no leaves'));
+  for(const kind of ['crown','fir']) {
+    const i=trees.findIndex(([k])=>k===kind),[,d]=trees[i],sim=ultra.h.match.sim;
+    sim.explode(d.x,d.y+(kind==='fir'?82*d.s:0),d.z,70,1);
+    for(let k=0;k<20;k++)ultra.h.frame({width:1280,height:720,steps:2,inputs:[]});
+    assert.ok(ultra.near(d,75)<before[i]*.6,kind+' keeps its leaves in the air');
+  }
+});
