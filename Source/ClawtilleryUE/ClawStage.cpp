@@ -298,6 +298,8 @@ namespace ClawScene
             {TEXT("weedshop"),2.05f,990.f,.042f,.59f,1.f},
             {TEXT("casa"),1.64f,1090.f,.057f,.64f,.9f},
             {TEXT("hdorf"),1.75f,1060.f,.061f,.65f,.92f},
+            {TEXT("b54"),1.72f,1080.f,.058f,.65f,.9f},
+            {TEXT("tankstelle"),1.62f,1120.f,.055f,.68f,.86f},
             {TEXT("tavern"), 1.65f,3120.f,.057f,.58f,1.f},
             {TEXT("winter"), 1.38f, 770.f,.102f,.45f,.97f},
             {TEXT("market"), 1.72f,1210.f,.064f,.61f,.9f},
@@ -330,6 +332,8 @@ namespace ClawScene
             {TEXT("weedshop"),FHue(.014f,.072f,.056f),FHue(.078f,.25f,.186f),FHue(.71f,.89f,.73f),22.f,.22f,.24f,.27f,.35f,.2f},
             {TEXT("casa"),FHue(.018f,.062f,.068f),FHue(.119f,.27f,.226f),FHue(.83f,.92f,.77f),34.f,.18f,.61f,.22f,.13f,.72f},
             {TEXT("hdorf"),FHue(.06f,.048f,.025f),FHue(.25f,.19f,.104f),FHue(.9f,.79f,.52f),30.f,.23f,.18f,.22f,.06f,.35f},
+            {TEXT("b54"),FHue(.03f,.058f,.05f),FHue(.15f,.245f,.19f),FHue(.86f,.88f,.72f),32.f,.12f,.55f,.12f,.08f,.6f},
+            {TEXT("tankstelle"),FHue(.022f,.052f,.06f),FHue(.125f,.235f,.235f),FHue(.82f,.87f,.8f),32.f,.16f,.5f,.16f,.1f,.6f},
             {TEXT("tavern"),  FHue(.062f,.029f,.013f),FHue(.205f,.1f,.038f),  FHue(.8f,.69f,.5f),  36.f,.16f,0.f,.7f,.1f,.55f},     // dark beer
             {TEXT("winter"),  FHue(.052f,.056f,.066f),FHue(.205f,.222f,.245f),FHue(.82f,.86f,.88f),30.f,.34f,.05f,.45f,.12f,.25f},  // slush
             {TEXT("market"),  FHue(.046f,.05f,.017f), FHue(.17f,.172f,.066f), FHue(.74f,.75f,.58f),28.f,.14f,.25f,.25f,.16f,.2f},   // pickle brine
@@ -1042,6 +1046,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("weedshop"),TEXT("Timber"),121.f,.6f,.5f,.7f,.08f,.45f,0.f,0.f},
         {TEXT("casa"),TEXT("Lawn"),78.f,.85f,.68f,.86f,.22f,.22f,0.f,0.f},
         {TEXT("hdorf"),TEXT("Lawn"),95.f,.56f,.44f,.93f,.16f,.22f,0.f,0.f},
+        {TEXT("b54"),TEXT("Lawn"),90.f,.6f,.46f,.95f,.16f,.2f,0.f,0.f},
+        {TEXT("tankstelle"),TEXT("Lawn"),92.f,.5f,.4f,.9f,.12f,.24f,0.f,0.f},
         {TEXT("backyard"),TEXT("Lawn"),80.f,.9f,.66f,1.04f,.3f,.2f,0.f,0.f},
         {TEXT("kitchen"),TEXT("Enamel"),128.f,.5f,.7f,.54f,.06f,.5f,0.f,0.f},
         {TEXT("bath"),TEXT("Enamel"),104.f,.5f,.7f,.48f,.04f,.5f,0.f,0.f},
@@ -1080,6 +1086,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("weedshop"),TEXT("Felt"),60.f,1.f,0.f},
         {TEXT("casa"),TEXT("Stone"),118.f,.3f,.21f},
         {TEXT("hdorf"),TEXT("Stone"),123.f,.3f,.21f},
+        {TEXT("b54"),TEXT("Stone"),127.f,.3f,.21f},
+        {TEXT("tankstelle"),TEXT("Stone"),151.f,.3f,.18f},
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
@@ -1130,7 +1138,8 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         Set(TEXT("Relief"),Own->Relief);
         Set(TEXT("Contrast"),Own->Contrast);
         Set(TEXT("Rough"),Own->Rough);
-        const bool bLawn=Venue.Contains(TEXT("backyard")) || Venue.Contains(TEXT("hirnsdorf")) || Venue==TEXT("casa") || Venue==TEXT("hdorf");
+        const bool bLawn=Venue.Contains(TEXT("backyard")) || Venue.Contains(TEXT("hirnsdorf")) || Venue==TEXT("casa") || Venue==TEXT("hdorf") ||
+            Venue==TEXT("b54") || Venue==TEXT("tankstelle");
         const bool bIce=Venue.Contains(TEXT("winter"));
         Naturalise(bIce ? .45f : (bLawn ? .3f : 0.f),0.f,bLawn ? .85f : 0.f,(bLawn || bIce) ? 1.f : .6f);
         return;
@@ -1668,6 +1677,8 @@ namespace ClawSky
             {TEXT("weedshop"),TEXT("Night"),FLinearColor(.92f,.86f,1.24f),1.05f,1.65f},
             {TEXT("casa"),TEXT("Day"),FLinearColor(1.02f,1.02f,1.03f),1.16f,1.23f},
             {TEXT("hdorf"),TEXT("Day"),FLinearColor(1.09f,1.02f,.97f),1.11f,1.33f},
+            {TEXT("b54"),TEXT("Day"),FLinearColor(1.05f,1.02f,1.f),1.14f,1.26f},
+            {TEXT("tankstelle"),TEXT("Day"),FLinearColor(1.03f,1.01f,1.02f),1.13f,1.24f},
             {TEXT("abbey"),TEXT("Sunset"),FLinearColor(.96f,.94f,1.1f),1.05f,1.3f},
             {TEXT("pirates"),TEXT("Sunset"),FLinearColor(1.06f,1.f,.9f),1.15f,1.3f},
             {TEXT("lounge"),TEXT("Sunset"),FLinearColor(1.04f,.98f,.94f),1.05f,1.1f},
@@ -1719,6 +1730,8 @@ namespace ClawSky
             {TEXT("weedshop"),FHue(.88f,.72f,1.f),FHue(.54f,.85f,.92f),FHue(.5f,1.f,.73f),FHue(.96f,.49f,.84f),FHue(.83f,.95f,1.12f),.97f,1.29f},
             {TEXT("casa"),FHue(1.f,.96f,.86f),FHue(.76f,.9f,1.f),FHue(1.f,.89f,.64f),FHue(1.f,.83f,.54f),FHue(.93f,1.f,1.f),.86f,1.04f},
             {TEXT("hdorf"),FHue(1.f,.92f,.81f),FHue(.78f,.89f,1.f),FHue(1.f,.84f,.57f),FHue(1.f,.78f,.49f),FHue(1.f,.98f,.97f),.88f,1.08f},
+            {TEXT("b54"),FHue(1.f,.94f,.83f),FHue(.77f,.9f,1.f),FHue(1.f,.86f,.58f),FHue(1.f,.79f,.5f),FHue(.97f,.99f,1.f),.88f,1.06f},
+            {TEXT("tankstelle"),FHue(1.f,.95f,.86f),FHue(.76f,.89f,1.f),FHue(.94f,.88f,.68f),FHue(1.f,.82f,.6f),FHue(.95f,1.f,1.03f),.88f,1.08f},
             {TEXT("tavern"),FHue(1.f,.92f,.82f),FHue(.74f,.84f,1.f),FHue(.5f,.72f,1.f),FHue(1.f,.66f,.4f),FHue(.92f,.98f,1.1f),.88f,1.f},
             {TEXT("abbey"),FHue(1.f,.91f,.84f),FHue(.78f,.8f,1.f),FHue(.64f,.66f,1.f),FHue(.86f,.72f,.62f),FHue(.94f,.95f,1.1f),.86f,1.1f},
             {TEXT("pirates"),FHue(1.f,.94f,.82f),FHue(.7f,.88f,1.f),FHue(.42f,.82f,1.f),FHue(1.f,.76f,.46f),FHue(.9f,1.f,1.1f),.86f,1.f},
@@ -2820,7 +2833,7 @@ bool FClawMediumTest::RunTest(const FString&)
 {
     for (const TCHAR* Site:{TEXT("tavern"),TEXT("winter"),TEXT("market"),TEXT("lounge"),TEXT("kitchen"),TEXT("bath"),TEXT("backyard"),
         TEXT("pirates"),TEXT("harbor"),TEXT("aquarium"),TEXT("orbit"),TEXT("abbey"),TEXT("rooftops"),
-        TEXT("hirnsdorf"),TEXT("graz"),TEXT("schloss"),TEXT("weedshop"),TEXT("casa"),TEXT("hdorf")})
+        TEXT("hirnsdorf"),TEXT("graz"),TEXT("schloss"),TEXT("weedshop"),TEXT("casa"),TEXT("hdorf"),TEXT("b54"),TEXT("tankstelle")})
     {
         const ClawScene::FMedium& Liquid=ClawScene::MediumFor(Site);
         const FLinearColor& Hue=Liquid.Shoal;

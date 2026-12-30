@@ -4,7 +4,7 @@
 
 **[Download for Windows](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.en.md) · [Suggest a game idea](https://github.com/demarc7/clawtillery/issues/new?template=feature.yml) · [Report a bug](https://github.com/demarc7/clawtillery/issues/new?template=bug.yml)**
 
-Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of cats battle across 19 maps. Play against bots, take turns on one PC or invite friends to play online.
+Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of cats battle across 21 maps. Play against bots, take turns on one PC or invite friends to play online.
 
 ## Quick start
 
@@ -40,7 +40,22 @@ Press **F1 → F1** to choose **Low, Medium or Ultra**. The choice takes effect 
 
 Press **O** to open the settings for language, mouse, sound and camera. Click **English** in the top right or press **L**. Use **Deutsch** or press **L** again to switch back. The game saves your choice under `uiLanguage` in `Clawtillery.json` (values `de` and `en`). The voices and their subtitles depend on the selected voice pack. Mouse sensitivity goes up to **6.00**. Press **X** to restore the default of **1.00**. All changes to the camera, maps and online play are listed in the [changelog](CHANGELOG.en.md).
 
-### Two new maps and four more places to play
+### New in the source: Hirnsdorf, from the B54 to the gas station
+
+Both maps are built by hand after the streets of Hirnsdorf in Styria. They ship with the next Windows version.
+
+| B54 Hirnsdorf | Feistritztal Gas Station |
+| --- | --- |
+| [![Yellow house, garden gate and barn with brick lattices on the B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Large canopy with pumps, tanker and price board](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
+
+These two previews come from [Kartenbild.cjs](Tools/Kartenbild.cjs), not from Unreal Engine. Lighting and surfaces look different in the game.
+
+| Map | What to expect | Launch parameter |
+| --- | --- | --- |
+| B54 Hirnsdorf | The road through the village with barns, a hayloft, a bus stop, the fire station and a gas station. Two drains run below the road. | `-ClawMap=b54` |
+| Feistritztal Gas Station | The canopy is the best position and the most dangerous one. The tank cellar lies below the pumps, the fire station and car wash stand behind them. | `-ClawMap=tankstelle` |
+
+### Casa, Hdorf and four more places to play
 
 Press **F2** to open setup and use the arrows on the map preview to browse. Everyone in an online match needs the same game version.
 
@@ -152,7 +167,7 @@ Example of a custom engine path
 - Two to four local teams with one to four cats each. The default is four teams of four cats. The AI can control individual teams or all of them. Press F2 to choose the map, ruleset and team size. Command-line parameters are listed in [Spielen.en.txt](Tools/Spielen.en.txt).
 - Online matches are for two to four people with one team each. Bots are disabled.
 - The campaign under F3 contains all 32 missions. The game saves the last selected mission, the point to continue from and the missions won in the `campaign` section of `Clawtillery.json`. Press **P** to continue the campaign after a restart. After a victory, **F5** leads to the next mission. To move to another computer, take the profile file with you. Cutscenes are still missing.
-- The game has 50 arsenal entries (including Skip Turn), 19 maps and 32 missions. The core modules come from the web version. [Sync-Core.cjs](Tools/Sync-Core.cjs) adds the Unreal adaptations, including the [six regional maps](Tools/Region.js), [scenery](Tools/RegionArt.js) and [simplified Low models](Tools/LowSet72.js).
+- The game has 50 arsenal entries (including Skip Turn), 21 maps and 32 missions. The core modules come from the web version. [Sync-Core.cjs](Tools/Sync-Core.cjs) adds the Unreal adaptations, including the [six regional maps](Tools/Region.js), the [two maps of Hirnsdorf](Tools/Country.js), [scenery](Tools/RegionArt.js) and [simplified Low models](Tools/LowSet72.js).
 - Opus 5.6 at xhigh provided the input adapter, the comparison tests and the first version of the HUD and weapon menu. Integration and corrections are included in this project.
 - The UE module manages input, camera, HUD, lighting, fog, water, particles and procedural geometry. Rendering uses DX12 with Shader Model 6, TSR, Lumen and virtual shadow maps. The surfaces use 52 PNG source images, including 17 map-specific ground patterns and dedicated relief images for the base materials. The `-ClawLow` launch parameter reduces resolution and lighting cost.
 - The original rules run at 60 fixed steps per game second in the included signed Node process for Windows x64. It communicates through two local pipes. The editor does not host a web page. The game release does not need a browser. Local matches work without open ports. When you host an online match, Tailscale Funnel forwards public port 8443 to the local game over WSS. The `runtime` subfolder must stay next to the `Binaries` folder in the project. The Node license is in `runtime/node/LICENSE`. The online connection uses the `ws` library under the MIT license.
@@ -177,7 +192,7 @@ Earlier automated LAN matches in 4K ran on an RTX 4090, an RTX 5090 and an RX 68
 
 See [Neu.en.txt](Tools/Neu.en.txt) for the scope of the test version. The [release checklist](Tools/Freigabe77.en.md) documents the contents and outstanding evidence. For quick feedback in the extracted game, `Fehlerbericht.cmd` creates a local text form. Nothing is uploaded.
 
-The optional rematch test runs on loopback with standard rules using `.\runtime\node\node.exe Tools\Serie77.cjs`. `--quick` and `--crates` are available for independent rooms. `--all` includes all 19 maps in the series. `--region` plays Hirnsdorf, Graz, Castle, Weed Shop, Casa and Hdorf in the same room. `--courtyards` selects Casa and Hdorf. With `--gaps`, it instead simulates a guest dropping out for 10, 40 and 55 seconds. The `Tools\Test-Grafik.ps1` measurement supports `-MitTon` and `-DreiExplosionen`. Evaluate frame times from the moment input is enabled separately from the initial loading frames.
+The optional rematch test runs on loopback with standard rules using `.\runtime\node\node.exe Tools\Serie77.cjs`. `--quick` and `--crates` are available for independent rooms. `--all` includes all 21 maps in the series. `--region` plays Hirnsdorf, Graz, Castle, Weed Shop, Casa, Hdorf, B54 Hirnsdorf and Feistritztal Gas Station in the same room. `--courtyards` selects Casa and Hdorf. With `--gaps`, it instead simulates a guest dropping out for 10, 40 and 55 seconds. The `Tools\Test-Grafik.ps1` measurement supports `-MitTon` and `-DreiExplosionen`. Evaluate frame times from the moment input is enabled separately from the initial loading frames.
 
 `.\Tools\Package-Windows.ps1 -TestsOnly` runs the match, scene transfer, voice and campaign tests in PowerShell. Unreal is not needed for this. The campaign test covers all 32 missions. The shot sequence test starts the real Windows runtime with redirected standard input and output. The map test checks camera values, geometry and position data with a virtual window size of 3840 × 2160. It does not produce rendered images.
 

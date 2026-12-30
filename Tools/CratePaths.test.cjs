@@ -330,7 +330,7 @@ for (const {id} of CT.Levels.list) {
 
 test('over all maps no crew is favoured by reach or height', t => {
   const worlds = everywhere(), crates = worlds.flatMap(w => w.crates), share = count(crates, free) / crates.length;
-  assert.equal(worlds.length, 19 * SEEDS.length, 'all 19 maps are covered');
+  assert.equal(worlds.length, 21 * SEEDS.length, 'all 21 maps are covered');
   t.diagnostic(`all maps: ${summary(crates)}`);
   assert.ok(share >= TOTAL_SHARE, `only ${percent(share)} of all crates can be reached without gear`);
 

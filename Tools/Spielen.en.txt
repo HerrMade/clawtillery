@@ -328,7 +328,8 @@ Optional launch parameters
 -ClawMap=pirates -ClawBots=3 -ClawSkill=2
 -ClawMap=abbey -ClawScheme=mayhem -ClawSeed=476
 -ClawMap=hirnsdorf -ClawBots=3
-Other maps for -ClawMap are graz, schloss and weedshop.
+Other maps for -ClawMap are graz, schloss, weedshop, casa, hdorf,
+b54 and tankstelle.
 -ClawLow -noraytracing -ResX=1920 -ResY=1080 -windowed
 -ClawUltra
 -ClawVoice=at
@@ -336,8 +337,9 @@ Other maps for -ClawMap are graz, schloss and weedshop.
 -ClawNoMusic
 
 Music with M
-The menu has its own theme. The 19 maps use 13 pieces of music.
-Casa, Hdorf and Hirnsdorf share their music with the Backyard, Graz with the Rooftops,
+The menu has its own theme. The 21 maps use 13 pieces of music.
+Casa, Hdorf, Hirnsdorf, B54 Hirnsdorf and Feistritztal Gas Station share their
+music with the Backyard, Graz with the Rooftops,
 the Castle with the Catthedral and the Weed Shop with the Market.
 The menu theme plays in match setup, in the mission selection, under
 Customize Team and in the online lobby. When the music changes, the pieces

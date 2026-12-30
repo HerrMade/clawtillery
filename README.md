@@ -4,7 +4,7 @@
 
 **[Spiel für Windows herunterladen](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.md) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
 
-Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vier Katzenteams kämpfen auf 19 Karten. Spiel lokal gegen Bots, mit Freunden an einem PC oder online per Einladung.
+Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vier Katzenteams kämpfen auf 21 Karten. Spiel lokal gegen Bots, mit Freunden an einem PC oder online per Einladung.
 
 ## Schnellstart
 
@@ -38,7 +38,22 @@ Mit **F1 → F1** wählst du **Low, Mittel oder Ultra**. Die Auswahl gilt ab dem
 
 Mit **O** öffnest du die Einstellungen für Sprache, Maus, Ton und Kamera. Klicke oben rechts auf **English** oder drücke **L**. Mit **Deutsch** oder erneut **L** wechselst du zurück. Das Spiel speichert deine Wahl unter `uiLanguage` in `Clawtillery.json` (Werte `de` und `en`). Die Stimmen und ihre Untertitel hängen vom gewählten Sprachpaket ab. Die Mausempfindlichkeit reicht bis **6,00**. Mit **X** stellst du den Standardwert **1,00** wieder her. Alle Änderungen an Kamera, Karten und Online-Spiel findest du im [Changelog](CHANGELOG.md).
 
-### Zwei neue Karten und vier weitere Schauplätze
+### Neu im Quellstand: Hirnsdorf von der B54 bis zur Tankstelle
+
+Beide Karten sind von Hand nach dem Straßenbild in Hirnsdorf gebaut. Sie kommen mit der nächsten Windows-Version.
+
+| B54 Hirnsdorf | Tankstelle Feistritztal |
+| --- | --- |
+| [![Gelbes Haus, Gartentor und Stadel mit Ziegelgittern an der B54](Docs/Karten/b54.png)](Docs/Karten/b54.png) | [![Großes Flugdach mit Zapfsäulen, Tankwagen und Preistafel](Docs/Karten/tankstelle.png)](Docs/Karten/tankstelle.png) |
+
+Diese zwei Vorschaubilder stammen aus [Kartenbild.cjs](Tools/Kartenbild.cjs) und nicht aus Unreal Engine. Im Spiel sehen Licht und Oberflächen anders aus.
+
+| Karte | Was dich erwartet | Startparameter |
+| --- | --- | --- |
+| B54 Hirnsdorf | Die Ortsdurchfahrt mit Stadel, Heuboden, Bushaltestelle, Rüsthaus und Tankstelle. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
+| Tankstelle Feistritztal | Das Flugdach ist die beste Stellung und die gefährlichste. Unter den Zapfsäulen liegt der Tankkeller, dahinter stehen Rüsthaus und Waschstraße. | `-ClawMap=tankstelle` |
+
+### Casa, Hdorf und vier weitere Schauplätze
 
 Öffne mit **F2** die Einrichtung und blättere mit den Pfeilen auf der Kartenvorschau. Für eine Online-Partie brauchen alle dieselbe Spielversion.
 
@@ -150,7 +165,7 @@ Beispiel für einen eigenen Engine-Pfad
 - Zwei bis vier lokale Teams mit je einer bis vier Katzen. Voreingestellt sind vier Teams zu vier Katzen. Die KI kann einzelne oder alle Teams übernehmen. Karte, Regelwerk und Teamgröße lassen sich mit F2 wählen. Befehlszeilenparameter stehen in [Spielen.txt](Tools/Spielen.txt).
 - Online spielen zwei bis vier Menschen mit je einem Team. Bots sind dabei ausgeschaltet.
 - Die Kampagne unter F3 enthält alle 32 Missionen. Das Spiel speichert die zuletzt gewählte Mission, den Einstieg zum Weiterspielen und die gewonnenen Missionen im Abschnitt `campaign` von `Clawtillery.json`. Mit **P** setzt du nach einem Neustart die Kampagne fort. Nach einem Sieg führt **F5** zur nächsten Mission. Für den Umzug auf einen anderen Rechner nimm die Profildatei mit. Zwischensequenzen fehlen noch.
-- Der Quellstand umfasst 50 Arsenalplätze einschließlich Auslassen, 19 Karten und 32 Missionen. Die Kernmodule stammen aus der Webversion. [Sync-Core.cjs](Tools/Sync-Core.cjs) ergänzt die Unreal-Anpassungen, darunter die [sechs regionalen Spielfelder](Tools/Region.js), [Kulissen](Tools/RegionArt.js) und [vereinfachten Low-Modelle](Tools/LowSet72.js).
+- Der Quellstand umfasst 50 Arsenalplätze einschließlich Auslassen, 21 Karten und 32 Missionen. Die Kernmodule stammen aus der Webversion. [Sync-Core.cjs](Tools/Sync-Core.cjs) ergänzt die Unreal-Anpassungen, darunter die [sechs regionalen Spielfelder](Tools/Region.js), die [zwei Karten aus Hirnsdorf](Tools/Country.js), [Kulissen](Tools/RegionArt.js) und [vereinfachten Low-Modelle](Tools/LowSet72.js).
 - Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
 - Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Für die Oberflächen gibt es 52 PNG-Quellbilder, darunter 17 kartenspezifische Bodenmuster und eigene Reliefbilder für die Grundmaterialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
 - Die Originalregeln laufen mit 60 festen Schritten pro Spielsekunde im mitgelieferten signierten Node-Prozess für Windows x64. Er kommuniziert über zwei lokale Pipes. Der Editor hostet keine Webseite. Die Spielversion braucht keinen Browser. Lokale Partien kommen ohne offene Ports aus. Beim Hosten einer Online-Partie leitet Tailscale Funnel den öffentlichen Port 8443 per WSS an das lokale Spiel weiter. Der Unterordner `runtime` muss neben dem Ordner `Binaries` im Projekt bleiben. Die Node-Lizenz befindet sich in `runtime/node/LICENSE`. Die Online-Verbindung nutzt die Bibliothek `ws` unter MIT-Lizenz.
@@ -175,7 +190,7 @@ Frühere automatisierte LAN-Partien in 4K liefen auf einer RTX 4090, einer RTX 5
 
 Zum Umfang der Testfassung siehe [Neu.txt](Tools/Neu.txt). Die [Prüfliste zur Veröffentlichung](Tools/Freigabe77.md) dokumentiert Inhalte und offene Nachweise. Für eine schnelle Rückmeldung im entpackten Spiel erzeugt `Fehlerbericht.cmd` ein lokales Textformular. Es wird nichts hochgeladen.
 
-Die optionale Revancheprüfung läuft mit `.\runtime\node\node.exe Tools\Serie77.cjs` auf Loopback mit Standardregeln. Für unabhängige Räume stehen `--quick` und `--crates` zur Verfügung. `--all` nimmt alle 19 Karten in die Serie auf. `--region` spielt Hirnsdorf, Graz, Schloss, Weed Shop, Casa und Hdorf nacheinander im selben Raum. `--courtyards` wählt Casa und Hdorf. Mit `--gaps` simuliert sie stattdessen einen Ausfall eines Gasts für 10, 40 und 55 Sekunden. Die Messung `Tools\Test-Grafik.ps1` unterstützt `-MitTon` und `-DreiExplosionen`. Bildzeiten ab Eingabefreigabe separat von den ersten Ladebildern auswerten.
+Die optionale Revancheprüfung läuft mit `.\runtime\node\node.exe Tools\Serie77.cjs` auf Loopback mit Standardregeln. Für unabhängige Räume stehen `--quick` und `--crates` zur Verfügung. `--all` nimmt alle 21 Karten in die Serie auf. `--region` spielt Hirnsdorf, Graz, Schloss, Weed Shop, Casa, Hdorf, B54 Hirnsdorf und Tankstelle Feistritztal nacheinander im selben Raum. `--courtyards` wählt Casa und Hdorf. Mit `--gaps` simuliert sie stattdessen einen Ausfall eines Gasts für 10, 40 und 55 Sekunden. Die Messung `Tools\Test-Grafik.ps1` unterstützt `-MitTon` und `-DreiExplosionen`. Bildzeiten ab Eingabefreigabe separat von den ersten Ladebildern auswerten.
 
 `.\Tools\Package-Windows.ps1 -TestsOnly` führt in PowerShell die Tests für Match, Szenenübertragung, Stimmen und Kampagne aus. Unreal ist dafür nicht nötig. Der Kampagnentest umfasst alle 32 Missionen. Der Test der Schussfolge startet die echte Windows-Laufzeit mit umgeleiteter Standardein- und -ausgabe. Der Kartentest kontrolliert die Kamerawerte, Geometrie und Positionsdaten mit einer virtuellen Fenstergröße von 3840 × 2160. Hierbei entstehen keine gerenderten Bilder.
 

@@ -8,7 +8,7 @@
 // large area uses the saturated red, blue, green or yellow of the four teams.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const N=2048, {sin,cos,abs,min,max,sqrt,PI,floor,round,atan2,pow}=Math;
-const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop","casa","hdorf"];
+const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop","casa","hdorf","b54","tankstelle"];
 const clamp=x=>min(1,max(0,x)),mix=(x,y,k)=>x+(y-x)*k;
 const sq=x=>x*x,dist=(x,y)=>sqrt(x*x+y*y),tri=(x,d)=>abs(x-d*floor(x/d+.5));
 const curve=t=>t*t*(3-2*t);
@@ -324,6 +324,33 @@ function draw(name){
        const d=slab(x-780,y-1048,70,168,26);
        line(d,2.4,umber,.57);line(d+5,1.45,rice,.74);
      }
+   }
+ },
+ b54(x,y){
+   if(abs(y-1000)<96){
+     // Asphalt with a few long repairs, worn a little lighter where wheels run.
+     luma(.86+.2*noise(x*.21,y*.21));luma(1+.06*curve(clamp(1-abs(abs(y-1000)-38)/22)));
+     const seam=y-1000-9*sin(x*.013)-4*sin(x*.041);if(tri(x,370)>92)groove(seam,.9,.2);
+     if(hash(floor(x/210),7)>.55)groove(slab(tri(x-105,210),y-958,46,17,3),.8,.18);
+   }else if(abs(abs(y-1000)-98)<22){
+     flags(x,y,34,20,0,.2,.08);
+   }else if(y<620&&x>1130||x>1080&&y<890&&y>690){
+     flags(x,y,96,96,0,.16,.06);luma(.94+.12*noise(x*.05,y*.05));
+   }else if(x>598&&x<694&&y<900){
+     // Paving stones of the farm lane, laid in rows with a half-stone offset.
+     flags(x,y,17,11,8.5,.2,.11);
+   }else luma(.93+.09*sin(.06*x+.031*y)+.17*noise(.03*x,.03*y));
+ },
+ tankstelle(x,y,u,v){
+   if(abs(y-1330)<104){
+     luma(.86+.2*noise(x*.21,y*.21));luma(1+.06*curve(clamp(1-abs(abs(y-1330)-46)/26)));
+     if(tri(x,410)>70)groove(y-1330-11*sin(x*.011)-3*sin(x*.05),.9,.2);
+   }else{
+     // Concrete slabs with old drips. A drain runs around the pumps.
+     flags(x,y,128,128,0,.2,.07);luma(.93+.14*noise(x*.04,y*.04));
+     const drain=slab(x-800,y-930,392,182,14);
+     if(abs(drain)<5){coat(smoke,.8*fill(abs(drain)-4));groove(tri(x+y,7),.8,.35);}
+     if(drain<-12&&speck(x,y,74,17)<4+9*lot)luma(.84);
    }
  },
  weedshop(x,y,u,v){

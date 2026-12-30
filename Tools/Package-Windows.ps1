@@ -14,7 +14,7 @@ $Root = Split-Path $PSScriptRoot
 $Project = Join-Path $Root 'ClawtilleryUE.uproject'
 $Node = Join-Path $Root 'runtime\node\node.exe'
 $License = Join-Path $Root 'runtime\node\LICENSE'
-$Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Lagoon','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_hirnsdorf','Inlay_graz','Inlay_schloss','Inlay_weedshop','Inlay_casa','Inlay_hdorf','Inlay_screens'
+$Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Lagoon','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_hirnsdorf','Inlay_graz','Inlay_schloss','Inlay_weedshop','Inlay_casa','Inlay_hdorf','Inlay_b54','Inlay_tankstelle','Inlay_screens'
 # Relief and roughness of the ground pictures.
 $Surfaces += 'Timber','Stone','Grain','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt' | ForEach-Object { "${_}_Form" }
 # Walls and roofs of the backdrop.
@@ -25,7 +25,7 @@ $TrackSecond = 48000 * 2 * 2
 $MusicSource = Join-Path $Root 'runtime\Music'
 $MusicPrefix = 'Clawtillery/ClawtilleryUE/runtime/Music/'
 $Arts = $Tracks -replace '^menu$','crest'
-$Arts += 'hirnsdorf','graz','schloss','weedshop','casa','hdorf','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
+$Arts += 'hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
 $ArtBytes = 1024 * 256 * 4
 $ArsenalBytes = 2048 * 2048 * 4
 $ArtSource = Join-Path $Root 'runtime\Showcase'
@@ -164,7 +164,7 @@ if (!$CheckOnly) {
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     # Recorded camera scenes pin the old spawn order. Keep that test double in its own Node process.
     $ExtraTests = @(
-        'Region','FairStart','CameraFinal','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
+        'Region','Hirnsdorf','FairStart','CameraFinal','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Dekoplatz94','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88','Fenster96','Regen93'
@@ -231,7 +231,7 @@ if ($gaps) { throw "Surfaces not imported: $($gaps -join ', ')" }
 foreach ($name in $Surfaces) { if (!(Test-Path (Join-Path $Root "Content\Claw\T_$name.uasset"))) { throw "Asset T_$name not generated" } }
 # From UE 5.9 on a commandlet compiles materials only with a renderer.
 Invoke-ClawStep $Editor @($Project,'-run=pythonscript',"-script=$($Script.Replace('\','/'))",'-unattended','-nop4','-nosplash','-stdout','-NoSound','-AllowCommandletRendering','-RenderOffscreen')
-foreach ($asset in 'M_Paint','M_Solid','M_Weathered','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Lagoon','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_hirnsdorf','T_Inlay_graz','T_Inlay_schloss','T_Inlay_weedshop','T_Inlay_casa','T_Inlay_hdorf','T_Inlay_screens') {
+foreach ($asset in 'M_Paint','M_Solid','M_Weathered','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Lagoon','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_hirnsdorf','T_Inlay_graz','T_Inlay_schloss','T_Inlay_weedshop','T_Inlay_casa','T_Inlay_hdorf','T_Inlay_b54','T_Inlay_tankstelle','T_Inlay_screens') {
     if (!(Test-Path (Join-Path $Root "Content\Claw\$asset.uasset"))) { throw "Asset $asset not generated" }
 }
 Invoke-ClawStep $Uat @('BuildCookRun',"-project=$Project",'-noP4','-unattended','-target=ClawtilleryUE','-platform=Win64',

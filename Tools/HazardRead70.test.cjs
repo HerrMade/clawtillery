@@ -90,7 +90,7 @@ function legible({p,body,band}) {
   assert.ok(signs.length>=2,`${p.kind}: ${signs.length} symbols`);
 }
 
-test('there are 19 maps',()=>assert.equal(CT.Levels.list.length,19));
+test('there are 21 maps',()=>assert.equal(CT.Levels.list.length,21));
 for(const [level,quality] of [...CT.Levels.list.map(l=>[l.id,'low']),['tavern','ultra'],['orbit','ultra']])
   test(`${level} (${quality}): exactly the explosive props wear a band, until they break`,t=>{
     const game=open(t,level,quality),{host,sim,props,frame}=game,start=check(game);

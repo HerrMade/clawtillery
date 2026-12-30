@@ -6,7 +6,7 @@ const {Host}=require('../runtime/Host.cjs');
 const dir=path.resolve(process.argv[2]);
 fs.mkdirSync(dir,{recursive:true});
 const host=new Host(fs.mkdtempSync(path.join(dir,'mesh-')));
-for(const level of (process.argv.length>3?process.argv.slice(3):Object.keys(CT.region))){
+for(const level of (process.argv.length>3?process.argv.slice(3):Object.keys(CT.region).filter(id=>!CT.region[id].country))){
   if(!Object.hasOwn(CT.region,level))throw new Error('Unknown venue');
   host.frame({init:{level,seed:476,players:4,catsPerTeam:4,bots:4,voice:'off'},
     quality:'ultra',steps:0,width:1920,height:1080});
