@@ -777,7 +777,12 @@ class Host {
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.aceLine(mine)||(this.news?.text??'');
+    return this.aceLine(mine)||(this.news?.text??this.boostLine(mine));
+  }
+  // Stays until the attack, so nobody forgets what the next hit is worth.
+  boostLine(mine) {
+    const {boost,phase}=this.match.sim.turn;
+    return mine&&boost&&phase==='aim'?boost>2?'Dreifachschaden aktiv!':'Doppelschaden aktiv!':'';
   }
   // The arsenal tells the pilot to click at SCHARF. The word stays for as long as a click sets off the plane.
   aceLine(mine) {

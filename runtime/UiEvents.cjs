@@ -99,6 +99,8 @@ const NOTICES=new Map(Object.entries({
   'Der Schuss ist ins Wasser gefallen.':'The shot landed in the water.',
   'Zu wenig Kraft. Halte Feuern länger gedrückt.':'Not enough power. Hold fire longer.',
   'Zu nah! Deine Katze war im Explosionsradius.':'Too close! Your cat was in the blast radius.',
+  'Doppelschaden aktiv!':'Double damage active!',
+  'Dreifachschaden aktiv!':'Triple damage active!',
   'Der Wind hat den Schuss abgetrieben.':'The wind blew the shot off course.'
 }));
 const CALLBACKS={
@@ -107,6 +109,7 @@ const CALLBACKS={
 };
 // Names may hold any character, so every pattern is anchored at both ends and a name is passed on untouched.
 const NOTICE_RULES=[
+  [/^(.+) findet (Doppel|Dreifach)schaden$/s,(_,who,much)=>`${who} finds ${much==='Doppel'?'double':'triple'} damage`],
   [/^(.+) findet (?:\+(\d+) LP|(.+?))( · Goldwaffe im Arsenal!)?$/s,({weapon},who,heal,item,gold)=>
     `${who} finds ${heal?`+${heal} HP`:weapon(item)}${gold?' · Gold weapon in your arsenal!':''}`],
   [/^(.+) gibt es ab Runde (\d+)\.$/s,({weapon},item,round)=>`${weapon(item)} unlocks in round ${round}.`],

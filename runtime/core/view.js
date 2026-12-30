@@ -3429,7 +3429,10 @@
           this.scatter(e);
           if(e.shortFlight)this.shortFlight(e);
           const near=this.localControl && V.len(V.sub(p,this.camera.pos))<max(145,2.4*e.r);
-          fx.boom(p,e.r,palette,e.weapon,near); this.shake(min(near?3.4:9.5,e.r*.092));
+          fx.boom(p,e.r,palette,e.weapon,near);
+          if(e.boost)for(let i=0;i<1+e.boost;i++)
+            fx.glitter(V.add(p,[e.r*.6*cos(i*2.4),8+5*i,e.r*.6*sin(i*2.4)]),e.boost>2?[1,.16,.12]:[1,.5,.08]);
+          this.shake(min(near?3.4:9.5,e.r*.092));
           if(e.carve!==false) {
             this.scorches.unshift({p,r:e.r,t});
             if(this.scorches.length>8)this.scorches.pop();
@@ -3528,7 +3531,10 @@
           }
           break;
         }
-        case 'pickup': case 'crate': fx.glitter(p,gold); break;
+        case 'pickup': case 'crate':
+          fx.glitter(p,gold);
+          if(e.boost)for(let i=1;i<=2*e.boost;i++)fx.glitter(V.add(p,[0,9*i,0]),e.boost>2?[1,.16,.12]:[1,.5,.08]);
+          break;
         case 'crateLand': {
           const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:e.kind==='lucky'?[1,.56,.76]:[.96,.79,.53];
           for(let j=0;j<8;j++){

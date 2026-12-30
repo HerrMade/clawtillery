@@ -7,6 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
+// Only the stock is measured here. Double damage has its own test, see Mehrfachschaden.test.cjs.
+Object.assign(CT.boost, {double: 0, triple: 0});
 
 const FLOOR = 200, DT = 1 / 60, CREWS = [0, 1, 2, 3];
 const SKIP = [{a: 'select', w: 'skip'}, {a: 'fireDown'}];

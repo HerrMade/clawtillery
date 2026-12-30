@@ -86,6 +86,12 @@ Selten fällt eine Glückskatzen-Kiste, weiß mit Katzenohren und rosa Schein.
 In ihr steckt immer etwas Gutes. Mit „Seltene Kisten“ schaltest du sie aus,
 online entscheidet der Host.
 
+In Hilfskisten steckt manchmal Doppelschaden, sehr selten Dreifachschaden.
+Er wirkt sofort und nur in diesem Zug: Alles, was deine Katze anrichtet, zählt
+mehrfach, und Explosionen werden größer. Das gilt auch für eigene Treffer auf
+dein Team. Stürze zählen normal. Nach deinem Angriff bringt die Kiste ihren
+üblichen Inhalt.
+
 Die Zeche
 Wähle die Hafenkneipe und schalte „Die Zeche“ ein. Das geht in freien
 Partien vor Ort und als Host. Die Regel ist anfangs ausgeschaltet.

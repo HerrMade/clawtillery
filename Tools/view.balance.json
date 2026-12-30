@@ -439,5 +439,13 @@
   {
     "find": "shot.id!=null || shot.until>=t+.65))return;",
     "replace": "shot.id!=null || shot.until>=t+.82))return;"
+  },
+  {
+    "find": "        case 'pickup': case 'crate': fx.glitter(p,gold); break;",
+    "replace": "        case 'pickup': case 'crate':\n          fx.glitter(p,gold);\n          if(e.boost)for(let i=1;i<=2*e.boost;i++)fx.glitter(V.add(p,[0,9*i,0]),e.boost>2?[1,.16,.12]:[1,.5,.08]);\n          break;"
+  },
+  {
+    "find": "          fx.boom(p,e.r,palette,e.weapon,near);",
+    "replace": "          fx.boom(p,e.r,palette,e.weapon,near);\n          if(e.boost)for(let i=0;i<1+e.boost;i++)\n            fx.glitter(V.add(p,[e.r*.6*cos(i*2.4),8+5*i,e.r*.6*sin(i*2.4)]),e.boost>2?[1,.16,.12]:[1,.5,.08]);\n         "
   }
 ]

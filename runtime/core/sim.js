@@ -19,7 +19,7 @@
     // Knockback, ropes, jets and drops keep the normal damage curve.
     const boosted=c.jumpAt!=null && c.flipLaunchY!=null && c.y>=c.flipLaunchY-4 && impact<460;
     c.flipLaunchY=undefined;
-    if (!boosted && impact>420 && c.state!=='jet') sim.damage(c,Math.round((impact-420)/5),c.knockSource,false,c.knockAttack);
+    if (!boosted && impact>420 && c.state!=='jet') sim.damage(c,Math.round((impact-420)/5),c.knockSource,false,c.knockAttack,true);
     const chute=sim.arena?.effects.find(f=>f.type==='parachute'&&f.owner===c.id&&f.until>sim.time);
     if(chute?.open)chute.until=sim.time;
     if (impact>25) sim.emit({e:'land',catId:c.id,hard:impact>330,...(impact>395&&c.hp>0?{cue:'vflight',voiceId:c.id}:{})});
@@ -137,6 +137,15 @@
   // They follow from the kits, so new weapons and crate lists join by themselves.
   CT.supplyItems=(s,type)=>type==='weapon'&&s.rain ?
     ORDER.filter(w=>W[w].ammo<0 && s.scheme.ammo[w]===0).concat(supplies.weapon.items) : supplies[type].items;
+  // Stronger blows out of a utility crate, for the turn in which they are found, like the double damage of Worms.
+  // triple and double: share of the utility crates. reach: how much wider the blasts get.
+  CT.boost={triple:.02,double:.2,reach:{2:1.2,3:1.35},names:{2:'Doppelschaden',3:'Dreifachschaden'},
+    // Only what the cat on turn does itself. A fall costs the usual.
+    of:(s,sourceId)=>s.turn.boost && sourceId===s.turn.catId ? s.turn.boost : 1,
+    // It has to be of use: found by the cat on turn before its attack, and not in a mission.
+    open:(s,c)=>c.id===s.turn.catId && s.turn.phase==='aim' && !s.turn.shots && !s.turn.boost &&
+      s.cfg.mission==null && s.cfg.mode!=='race' && s.cfg.mode!=='training'
+  };
   function contents(s,team,type){
     if(type==='lucky'){
       // Never a mere bandage: without an epic find left it still holds a weapon.
@@ -1178,7 +1187,7 @@
       if(this.arena)this.arena.effects=this.arena.effects.filter(f=>!f.once || (f.team!==next && this.teams[f.team]?.alive));
       if(T.fail)delete T.fail;
       delete T.jetReady;
-      T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;
+      T.team = next; T.catId = cat.id; T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime; delete T.boost;
       this._burst=null;
       team.freshLoot=team.freshLoot.filter(w=>team.ammo[w]>0 && team.lootExpiry[w]>=T.round);
       team.bonus=false;
@@ -2287,8 +2296,9 @@
       this.explode(x,y,z,...W.clawShotgun.boom,cat.id,undefined,'clawShotgun',undefined,undefined,hit);
     }
 
-    damage(c, amt, sourceId, passive=false, attack) {
+    damage(c, amt, sourceId, passive=false, attack, fall=false) {
       if (!c.alive || c.hp<=0 || amt <= 0) return;
+      if (!fall) amt*=CT.boost.of(this,sourceId);
       if (c.box) { c.box=false; this.emit({e:'msg',text:'Schaden abgefangen!'}); return; }
       if (this.cfg.mode==='precision' && this.turn.team===0 && c.team!==0) this.arena.damage+=Math.min(c.hp,amt);
       c.jumpAt = c.edgeAt = undefined;
@@ -2336,12 +2346,14 @@
 
     explode(x, y, z, r, dmg, sourceId, attack, weapon, projectileId, shortFlight, direct) {
       if(attack && attack.sourceId!==sourceId)attack=undefined;
+      const boost=CT.boost.of(this,sourceId);
+      if(boost>1)r*=CT.boost.reach[boost];
       CT.Arcade?.blast(this,x,y,z,r,dmg,sourceId,attack);
       this.terrain.carve(x, y, z, r);
       // Identify the actual blast for spectators and replays, even when the
       // shooter has already switched weapon or another team's turn has begun.
       const catImpulse=PROJ[weapon]?.catImpulse??1;
-      this.emit({ e: 'boom', x, y, z, r, sourceId, weapon, projectileId, ...(shortFlight?{shortFlight}:{}) });
+      this.emit({ e: 'boom', x, y, z, r, sourceId, weapon, projectileId, ...(shortFlight?{shortFlight}:{}), ...(boost>1?{boost}:{}) });
       this.lastBoom = this.time;
       for (const c of this.cats) {
         if (!c.alive) continue;
@@ -2722,13 +2734,21 @@
       }
       o.dead=true;
       const t=this.teams[c.team],pool=contents(this,t,o.type);
-      let what,item=null;
-      if(!pool.length){
+      let what,item=null,boost=0,luck=null;
+      if(o.type==='utility' && CT.boost.open(this,c)){
+        const {triple,double}=CT.boost;
+        luck=this.rewardRng();
+        boost=luck<triple?3:luck<triple+double?2:0;
+        luck=(luck-triple-double)/(1-triple-double);
+      }
+      if(boost){
+        this.turn.boost=boost;what=CT.boost.names[boost];
+      }else if(!pool.length){
         const heal=o.type==='health'?25:15;
         if(o.type==='health'){c.ice=0;c.dizzy=0;c.scaredT=0;}
         c.hp+=heal;what='+'+heal+' LP';
       }else{
-        item=pool[Math.floor(this.rewardRng()*pool.length)];
+        item=pool[Math.floor((luck??this.rewardRng())*pool.length)];
         t.ammo[item]++;
         if(t.setAmmo[item]===0){
           t.freshLoot=[item,...t.freshLoot.filter(w=>w!==item)];
@@ -2753,7 +2773,7 @@
           heckle=true;
         }
       }
-      this.emit({e:'pickup',catId:c.id,kind:o.type,what,item,heckle,x:o.x,y:o.y,z:o.z});
+      this.emit({e:'pickup',catId:c.id,kind:o.type,what,item,heckle,x:o.x,y:o.y,z:o.z,...(boost?{boost}:{})});
       this.emit({e:'msg',text:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});
     }
 
@@ -3035,7 +3055,7 @@
           ...(c.ropeHooks?[c.ropeHooks,c.rope?r1(c.ropeLen):0]:[])]),
         objs: this.objs.map((o) => [o.id, Sim.KINDS.indexOf(o.kind), o.type, r1(o.x), r1(o.y), r1(o.z), r2(o.yaw || 0), r2(o.pitch || 0), r2(o.spin || 0), o.team === undefined ? -1 : o.team, timer(o), o.trig ? 1 : 0, o.landed ? 1 : 0, r1(o.vx || 0), r1(o.vy || 0), r1(o.vz || 0), o.type==='tomcatAce' && CT.aceArmed(o,this.catById(o.owner)) ? 1 : 0]),
         turn: { phase: T.phase, firstTeam:T.firstTeam, rotation:this.teams.map(t=>t.next),
-          tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },
+          boost:T.boost,tideResume:T.tideResume,tideVerdict:T.tideVerdict,tideScore:T.tideScore,boredAt:T.boredAt, team: T.team, catId: T.catId, timer: r1(T.timer), retreat: r1(T.retreat), wind: T.wind, weapon: T.weapon, power: r2(T.power), charging: T.charging, fuse: T.fuse, bounce:T.bounce??1, target: T.target, waterLevel: T.waterLevel, round: T.round, winner: T.winner, shots: T.shots, mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },
         ammo: this.teams.map((t) => t.ammo),
         // A disconnected player's teams may now be CPU-controlled, even for late joiners.
         cpu: this.teams.map((t) => t.cpu),

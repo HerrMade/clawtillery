@@ -82,6 +82,11 @@ disappear after four rounds. Now and then a Lucky Cat Crate drops, white
 with cat ears and a pink glow. It always holds something good. "Rare Crates"
 turns it off, and online the host decides.
 
+Utility crates sometimes hold double damage and, very rarely, triple damage. It
+works at once and only for this turn: everything your cat does counts several
+times and blasts get bigger. That includes hits on your own team. Falls count
+as usual. After your attack the crate brings its normal content.
+
 The Tab
 Choose the Harbor Pub and turn on "The Tab". This works in local free play
 matches and as host. The rule is off by default.
