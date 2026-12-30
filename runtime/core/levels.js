@@ -346,8 +346,160 @@ const region = CT.region = {
         }
       }
     }
+  },
+  casa: {
+    name:'Casa', theme:'backyard', blurb:'Vom Holzbalkon durch die Garagenbögen in den Obstgarten.',
+    colors:'ffe3a1 c96943 ccb99f 909698 87ae55 3b713c 58a7df ffe5aa c1d7bc 4c9a98 ffe3ad b7d9ed ce9968',
+    haze:[1400,4500],sun:[.44,.74,.5],
+    build:tools=>houseLot(tools,'casa')
+  },
+  hdorf: {
+    name:'Hdorf', theme:'backyard', blurb:'Durch die Einfahrt zum Traktor, über das Solardach zurück.',
+    colors:'ffe9b5 ca6341 d7c4a6 747b80 88a64f 467240 539bd2 ffd593 eac592 4c8982 ffd395 b8cfe9 d87d4b',
+    haze:[1240,4250],sun:[-.61,.59,.53],
+    build:tools=>houseLot(tools,'hdorf')
   }
 };
+
+// The facades in Courtyards.js use these same roof profiles. The body of each
+// building is solid. Outside arcades, eaves and balconies have open air below.
+function houseLot({deck,oval,prop,layer,machine=()=>{}},id){
+  const casa=id==='casa',ground=158;
+  const block=(x,X,z,Z,y,t,b=0,r=3)=>deck((X+x)/2,(Z+z)/2,(X-x)/2,(Z-z)/2,y,t,b,r);
+  const roofs=[];
+  // A clipped gable has a short slope across the two ends of the ridge.
+  function roof(x,X,z,Z,base,pitch,hip=0,cross=false,tone=1){
+    const c=cross?(z+Z)/2:(x+X)/2,w=cross?(Z-z)/2:(X-x)/2;
+    const top=(u,v)=>base+pitch*(w-Math.max(Math.abs((cross?v:u)-c),
+      hip-(cross?u-x:v-z),hip-(cross?X-u:Z-v)));
+    const shape=(x,X,z,Z,lo,hi,t)=>layer((X+x)/2,(Z+z)/2,(X-x)/2,(Z-z)/2,lo,hi,t,
+      (u,v)=>Math.min(u-x,X-u,v-z,Z-v));
+    shape(x+14,X-14,z+14,Z-14,base-23,(u,v)=>top(u,v)-10,0);
+    shape(x,X,z,Z,(u,v)=>top(u,v)-16,top,tone);
+    roofs.push({x,X,z,Z,base,pitch,hip,cross,top,tone});
+  }
+  function hedge(x,X,z,Z,h=59){block(x,X,z,Z,ground+h,5,ground-14,14);}
+  if(casa){
+    // Curved front lawn, paved apron and the narrow approach along the fence.
+    block(98,1478,184,1270,ground,4,0,85);
+    block(1136,1456,1160,1510,ground,3,0,55);
+    block(766,1326,412,944,159,2,94,56);
+    block(510,854,779,994,160,2,100,26);
+    block(342,524,885,981,160,2,100,20);
+    block(922,1380,839,1052,159,3,100,61);
+    block(1142,1447,917,1462,159,3,96,46);
+    oval(1100,1016,200,94,159,3,98);
+    block(352,736,456,864,340,0);
+    block(352,528,840,920,340,0);
+    block(528,736,864,928,266,2,248);
+    block(708,728,902,922,255,1,152);
+    block(726,816,584,736,297,0);
+    roof(336,752,440,936,336,.70,65);
+    roof(696,832,568,752,295,.46,22,true);
+    // Outer wing of the garage has a wide, sheltered walk, open from two sides.
+    block(944,1296,464,672,263,0);
+    block(1056,1296,664,888,263,0);
+    for(const z of [680,774,876])block(944,964,z-10,z+10,257,0,141);
+    roof(928,1312,448,904,263,.54);
+    block(1450,1476,296,1250,224,3,135);
+    block(1428,1452,1228,1466,220,3,135);
+    for(const [x,X,z,Z,h] of [[121,167,356,649,80],[130,174,830,1092,66],[253,450,1192,1238,67],
+       [630,780,1192,1238,59],[488,534,960,1044,48],[256,465,239,279,53],[720,959,228,275,68],
+       [1196,1360,234,273,61],[917,963,1112,1191,41],[1350,1390,559,734,60]])hedge(x,X,z,Z,h);
+    // Street light, planter tubs and orchard.
+    oval(840,1088,6,6,269,3,142);
+    for(const [x,z] of [[257,470],[238,761],[332,1083],[590,336],[1090,351],[1350,1117]]){
+      oval(x,z,12,12,249,2,145);
+      oval(x,z,46,46,281,5,225);
+      oval(x,z,33,33,301,5,258);
+    }
+    for(const [x,z] of [[622,967],[824,517],[436,383],[1179,1171],[1378,862],[191,1150],[892,352],[728,1126]])
+      prop('vase',x,z,21,44);
+  }else{
+    block(86,1514,84,1506,ground,4,0,68);
+    block(155,1327,1283,1434,159,2,114,19);
+    block(113,1485,1400,1495,158.7,3,96,23);
+    block(1150,1393,202,1359,159,2,104,57);
+    block(318,1370,183,808,161,2,115,43);
+    block(556,979,675,1245,160,2,97,35);
+    // Pair of street gables, central garden and the gate with a tiled cap.
+    block(245,617,741,1283,346,0);
+    roof(229,633,725,1299,346,.69,63);
+    block(924,1244,793,1283,304,0);
+    roof(908,1260,777,1299,304,.7,56);
+    block(615,925,1254,1282,215,0,126);
+    block(711,831,1248,1285,269,0,129);
+    roof(601,711,1236,1298,216,.45,0,true);
+    roof(831,940,1236,1298,216,.45,0,true);
+    roof(701,841,1228,1302,269,.46,0,true);
+    // Gallery with a clear passage under each bay to both side alleys.
+    block(404,1244,622,822,308,0,272);
+    block(616,701,709,803,311,0,119);
+    block(845,924,709,803,311,0,119);
+    block(479,575,622,714,303,0,110);
+    block(943,1244,622,807,303,0,110);
+    roof(388,1280,606,838,308,.76,0,true);
+    block(616,690,816,1206,253,0,233);
+    for(const z of [839,960,1082,1191])block(663,683,z-11,z+11,245,0,141);
+    // Pull the rear buildings up to the boundary. The side drive opens onto
+    // a wide paved yard with a continuous route back through the cross barn.
+    block(154,366,167,561,240,0);
+    roof(138,382,151,577,240,.29,0,false,3);
+    block(403,1055,121,232,248,0);
+    roof(387,1071,105,248,248,.42,0,true,3);
+    block(1090,1312,119,233,238,0);
+    roof(1074,1328,103,249,238,.48);
+    block(1357,1480,282,835,245,0);
+    roof(1341,1496,266,851,245,.47);
+    // Keep silhouettes and simulation together. Wheels use round side profiles,
+    // the cab, hopper, and toolbar each have their own destructible cores.
+    function vehicle(type,x,z){
+      const tyre=(a,d,r,w)=>{
+        const h=(u,v)=>Math.sqrt(Math.max(0,(r-2)**2-(v-d)**2));
+        layer(a,d,w,r,(u,v)=>161+r-h(u,v),(u,v)=>161+r+h(u,v),3,
+          (u,v)=>Math.min(w-1.6-Math.abs(u-a),r-2-Math.abs(v-d)));
+      };
+      if(type==='tractor'){
+        for(const s of [-1,1]){
+          tyre(x+s*37,z-32,34,11);
+          tyre(x+s*33,z+43,23,9);
+        }
+        block(x-25,x+25,z-64,z+72,197,3,177);
+        block(x-21,x+21,z+5,z+67,225,1,190);
+        block(x-29,x+29,z-59,z+5,226,1,185);
+        block(x-26,x+26,z-55,z+2,269,3,223);
+        block(x-32,x+32,z-61,z+8,279,1,266);
+      }else if(type==='wagon'){
+        for(const s of [-1,1])for(const a of [-51,51])tyre(x+a,z+s*38,21,9);
+        block(x-87,x+87,z-46,z+46,239,4,199);
+        block(x-77,x+77,z-30,z+30,204,3,181);
+      }else{
+        block(x-95,x+95,z-28,z+28,186,3,162);
+        block(x-22,x+22,z-13,z+13,211,1,172);
+      }
+      machine(type,x,z);
+    }
+    vehicle('tractor',1200,344);
+    vehicle('wagon',586,369);
+    vehicle('harrow',894,300);
+    for(const [x,z] of [[443,487],[443,551],[509,551],[969,499]]){
+      block(x-31,x+31,z-30,z+30,212,2,149,7);
+      machine('straw',x,z);
+    }
+    // Clipped evergreen on the street and a low picket wall along the drive.
+    block(1394,1490,1260,1281,195,2,146);
+    block(1394,1416,930,1263,192,2,145);
+    for(const [x,X,z,Z,h] of [[119,163,840,1120,47],[784,903,984,1032,43],
+      [1431,1477,939,1125,47],[195,253,1312,1345,35]])hedge(x,X,z,Z,h);
+    oval(1085,1330,31,31,252,5,138);
+    oval(1085,1330,21,21,274,5,220);
+    oval(610,1350,6,6,383,3,138);
+    block(314,343,924,952,488,0,350);
+    for(const [x,z] of [[172,652],[200,788],[389,286],[755,478],[962,408],[1298,868],[1447,1190],[746,1194],[373,685],[1360,207]])
+      prop('barrel',x,z,20,45);
+  }
+  return roofs;
+}
   const stations = [
     ['lounge', 'Kissenkönigreich', 'Spring von der Sofaburg über Bücher zum Couchtisch.', 'kitchen'],
     ['market', 'Mitternachtsmarkt', 'Vorbei an den Kassen, mitten durch die Leckerlistapel.', 'kitchen'],
@@ -431,7 +583,7 @@ const region = CT.region = {
       }
       return tone;
     }
-    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop});
+    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop,layer});
     // Palette indices belong to the individual stages in scenery.js.
     if(id==='lounge'){
       // Two opposing sectionals with breakable seat seams and thick arms.

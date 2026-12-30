@@ -17,9 +17,12 @@ Grafikstufe, speichere und starte das Spiel neu. Mittel zeigt die Details
 von Ultra mit einfacheren Schatten, Spiegelungen und Licht. Die bisherige
 Einstellung „Flüssig“ heißt jetzt „Low“. Gespeicherte Einstellungen bleiben.
 
-Vier neue Karten
+Neue Karten
 
 Drücke F2 und blättere mit den Pfeilen auf der Kartenvorschau.
+In Casa geht es vom Holzbalkon über die Terrasse in den Obstgarten.
+In Hdorf führt die rechte Einfahrt zum Traktor, zur Egge und zum Anhänger.
+Unter dem Solardach geht es zurück in den Innenhof.
 In Hirnsdorf geht es zwischen Schweinestall und Heuböden zur Sache.
 In Graz kämpfen die Teams über der Mur und auf der Murinsel.
 Im Schloss führen vier Rampen vom Innenhof auf die Wehrgänge.

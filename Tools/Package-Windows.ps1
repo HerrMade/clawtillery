@@ -14,7 +14,7 @@ $Root = Split-Path $PSScriptRoot
 $Project = Join-Path $Root 'ClawtilleryUE.uproject'
 $Node = Join-Path $Root 'runtime\node\node.exe'
 $License = Join-Path $Root 'runtime\node\LICENSE'
-$Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Lagoon','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_hirnsdorf','Inlay_graz','Inlay_schloss','Inlay_weedshop','Inlay_screens'
+$Surfaces = 'Timber','Stone','Grain','Sunset','Day','Night','Lagoon','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt','Pelt','Inlay_tavern','Inlay_winter','Inlay_pirates','Inlay_backyard','Inlay_market','Inlay_orbit','Inlay_harbor','Inlay_lounge','Inlay_kitchen','Inlay_bath','Inlay_rooftops','Inlay_aquarium','Inlay_abbey','Inlay_hirnsdorf','Inlay_graz','Inlay_schloss','Inlay_weedshop','Inlay_casa','Inlay_hdorf','Inlay_screens'
 # Relief and roughness of the ground pictures.
 $Surfaces += 'Timber','Stone','Grain','Slate','Lawn','Reef','Enamel','Alloy','Frost','Felt' | ForEach-Object { "${_}_Form" }
 # Walls and roofs of the backdrop.
@@ -25,7 +25,7 @@ $TrackSecond = 48000 * 2 * 2
 $MusicSource = Join-Path $Root 'runtime\Music'
 $MusicPrefix = 'Clawtillery/ClawtilleryUE/runtime/Music/'
 $Arts = $Tracks -replace '^menu$','crest'
-$Arts += 'hirnsdorf','graz','schloss','weedshop','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
+$Arts += 'hirnsdorf','graz','schloss','weedshop','casa','hdorf','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
 $ArtBytes = 1024 * 256 * 4
 $ArsenalBytes = 2048 * 2048 * 4
 $ArtSource = Join-Path $Root 'runtime\Showcase'
@@ -230,7 +230,7 @@ if ($gaps) { throw "Surfaces not imported: $($gaps -join ', ')" }
 foreach ($name in $Surfaces) { if (!(Test-Path (Join-Path $Root "Content\Claw\T_$name.uasset"))) { throw "Asset T_$name not generated" } }
 # From UE 5.9 on a commandlet compiles materials only with a renderer.
 Invoke-ClawStep $Editor @($Project,'-run=pythonscript',"-script=$($Script.Replace('\','/'))",'-unattended','-nop4','-nosplash','-stdout','-NoSound','-AllowCommandletRendering','-RenderOffscreen')
-foreach ($asset in 'M_Paint','M_Solid','M_Weathered','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Lagoon','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_hirnsdorf','T_Inlay_graz','T_Inlay_schloss','T_Inlay_weedshop','T_Inlay_screens') {
+foreach ($asset in 'M_Paint','M_Solid','M_Weathered','M_Coat','M_Ground','M_GroundLite','M_Tide','M_TideLite','M_Spark','M_Sky','M_SkyLite','M_Iris','M_Strand','M_Atelier','M_Pyro','T_Timber','T_Stone','T_Grain','T_Sunset','T_Day','T_Night','T_Lagoon','T_Slate','T_Lawn','T_Reef','T_Enamel','T_Alloy','T_Frost','T_Felt','T_Pelt','T_Inlay_tavern','T_Inlay_winter','T_Inlay_pirates','T_Inlay_backyard','T_Inlay_market','T_Inlay_orbit','T_Inlay_harbor','T_Inlay_lounge','T_Inlay_kitchen','T_Inlay_bath','T_Inlay_rooftops','T_Inlay_aquarium','T_Inlay_abbey','T_Inlay_hirnsdorf','T_Inlay_graz','T_Inlay_schloss','T_Inlay_weedshop','T_Inlay_casa','T_Inlay_hdorf','T_Inlay_screens') {
     if (!(Test-Path (Join-Path $Root "Content\Claw\$asset.uasset"))) { throw "Asset $asset not generated" }
 }
 Invoke-ClawStep $Uat @('BuildCookRun',"-project=$Project",'-noP4','-unattended','-target=ClawtilleryUE','-platform=Win64',
@@ -382,7 +382,7 @@ foreach ($id in $Effects) {
     Copy-Item -LiteralPath (Join-Path $EffectSource "$id.pcm") -Destination (Join-Path $EffectTarget "$id.pcm") -Force
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Spielen.txt') -Destination $Pack
-foreach ($extra in 'Teams.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','Clawtillery-Low.cmd','Clawtillery-Nativ.cmd') {
+foreach ($extra in 'Teams.txt','Spielen.en.txt','Teams.en.txt','Neu.en.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','Clawtillery-Low.cmd','Clawtillery-Nativ.cmd') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $extra) -Destination $Pack
 }
 if (!(Get-ChildItem -LiteralPath $Pack -File -Recurse -Filter 'vcruntime140.dll')) { throw 'App-local VC runtime missing' }
@@ -462,7 +462,7 @@ Write-Host "Verified $($ProtectedFiles.Count) code and runtime files in the port
 # An update unpacked over an older folder must never replace the player's own file.
 if ($entries -contains 'Clawtillery/Clawtillery.json') { throw 'Zip must not contain a real Clawtillery.json' }
 if ($entries -notcontains 'Clawtillery/Clawtillery-Nativ.cmd') { throw 'Zip is missing the native resolution launcher' }
-foreach ($need in 'ClawtilleryUE.exe','Clawtillery-Update.exe','ClawtilleryUE/runtime/CheckUpdate.cjs','Clawtillery.release','Clawtillery-Low.cmd','Spielen.txt','Teams.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe','ClawtilleryUE/runtime/Host.cjs','ClawtilleryUE/runtime/node/node.exe','ClawtilleryUE/runtime/node/LICENSE','ClawtilleryUE/runtime/Acting.cjs','ClawtilleryUE/runtime/Room.cjs','ClawtilleryUE/runtime/Online.cjs','ClawtilleryUE/runtime/Fitting.cjs','ClawtilleryUE/runtime/ClawGuard.exe','ClawtilleryUE/runtime/vendor/ws/index.js','ClawtilleryUE/runtime/vendor/ws/LICENSE') {
+foreach ($need in 'ClawtilleryUE.exe','Clawtillery-Update.exe','ClawtilleryUE/runtime/CheckUpdate.cjs','Clawtillery.release','Clawtillery-Low.cmd','Spielen.txt','Teams.txt','Spielen.en.txt','Teams.en.txt','Neu.en.txt','Fehlerbericht.cmd','Neu.txt','Clawtillery.example.json','ClawtilleryUE/Binaries/Win64/ClawtilleryUE-Win64-Shipping.exe','ClawtilleryUE/runtime/Host.cjs','ClawtilleryUE/runtime/node/node.exe','ClawtilleryUE/runtime/node/LICENSE','ClawtilleryUE/runtime/Acting.cjs','ClawtilleryUE/runtime/Room.cjs','ClawtilleryUE/runtime/Online.cjs','ClawtilleryUE/runtime/Fitting.cjs','ClawtilleryUE/runtime/ClawGuard.exe','ClawtilleryUE/runtime/vendor/ws/index.js','ClawtilleryUE/runtime/vendor/ws/LICENSE') {
     if ($entries -notcontains "Clawtillery/$need") { throw "Zip is missing Clawtillery/$need" }
 }
 $zipTracks = @($entries | Where-Object { $_ -like "$MusicPrefix*" })

@@ -8,8 +8,8 @@ param(
  [ValidateRange(1,10)][int]$Laeufe=3,
  [ValidateRange(5,180)][int]$Sekunden=60,
  [ValidateSet('Low','Mittel','Ultra')][string]$Stufe='Low',
- [ValidateSet('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop')]
- [string[]]$Karten=@('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop')
+ [ValidateSet('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop','casa','hdorf')]
+ [string[]]$Karten=@('tavern','winter','pirates','backyard','market','orbit','harbor','lounge','kitchen','bath','rooftops','aquarium','abbey','hirnsdorf','graz','schloss','weedshop','casa','hdorf')
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Spielordner).Path

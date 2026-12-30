@@ -7,6 +7,8 @@ const {CT} = globalThis;
 const DT = 1 / 60;
 const MAPS = [['harbor', 476], ['abbey', 476], ['kitchen', 7]];
 const COVER = [
+  {level: 'casa', seed: 476, props: 8, fixtures: {}},
+  {level: 'hdorf', seed: 476, props: 10, fixtures: {}},
   {level: 'hirnsdorf', seed: 476, props: 14, fixtures: {}},
   {level: 'graz', seed: 476, props: 14, fixtures: {}},
   {level: 'schloss', seed: 476, props: 12, fixtures: {}},

@@ -336,8 +336,8 @@ Other maps for -ClawMap are graz, schloss and weedshop.
 -ClawNoMusic
 
 Music with M
-The menu has its own theme. The 17 maps use 13 pieces of music.
-Hirnsdorf shares its piece with the Backyard, Graz with the Rooftops,
+The menu has its own theme. The 19 maps use 13 pieces of music.
+Casa, Hdorf and Hirnsdorf share their music with the Backyard, Graz with the Rooftops,
 the Castle with the Catthedral and the Weed Shop with the Market.
 The menu theme plays in match setup, in the mission selection, under
 Customize Team and in the online lobby. When the music changes, the pieces

@@ -539,10 +539,21 @@
 
   // Four light-weight silhouettes for each new venue. They replace the
   // stock panorama, so also supply a continuous ground line at the water.
-  for(const id of ['hirnsdorf','graz','schloss','weedshop'])sets[id]=({m,g,h,i})=>{
+  for(const id of ['hirnsdorf','graz','schloss','weedshop','casa','hdorf'])sets[id]=({m,g,h,i})=>{
     const floor=h+33;
     const rect=(f,x,y,z,w,H,c)=>quad(f,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+H,z],[x-w/2,y+H,z],c);
     m.box(0,h-51,-412,2050,166,638,id==='hirnsdorf'?'887047':id==='weedshop'?night:slate);
+    if(id==='casa'||id==='hdorf'){
+      for(let j=-4;j<=4;j++){
+        const x=230*j,q=Math.sin(11*j+i);
+        m.ball(x,floor-65,-610,296,260+q*93,220,id==='casa'?'66883e':'738454',6,3);
+        m.box(x,floor+31,-182,232,86,67,'476b39');
+        m.box(x+23,floor+68,-313,21,142,24,'72533a');
+        m.ball(x+23,floor+164+q*39,-313,98,111,85,'658842',6,3);
+      }
+      rect(g,-12,floor+89,-140,12,21,'fece89');
+      return;
+    }
     if(id==='hirnsdorf'){
       for(const s of [-1,1]){
         m.ball(521*s,h-40,-633,652,322,290,'638349',8,4);

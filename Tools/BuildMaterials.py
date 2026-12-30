@@ -376,7 +376,7 @@ skins = {}
 # Same names as $Surfaces in Package-Windows.ps1. Three skies come from Brief30.json, RenderLagoon.py paints the fourth.
 labels = ('Timber', 'Stone', 'Grain', 'Lawn', 'Enamel', 'Slate', 'Felt', 'Reef', 'Alloy', 'Frost',
           'Sunset', 'Day', 'Night', 'Lagoon', 'Pelt',
-          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_hirnsdorf', 'Inlay_graz', 'Inlay_schloss', 'Inlay_weedshop', 'Inlay_screens') + tuple(name + '_Form' for name in grounds) + walls
+          'Inlay_tavern', 'Inlay_winter', 'Inlay_pirates', 'Inlay_backyard', 'Inlay_market', 'Inlay_orbit', 'Inlay_harbor', 'Inlay_lounge', 'Inlay_kitchen', 'Inlay_bath', 'Inlay_rooftops', 'Inlay_aquarium', 'Inlay_abbey', 'Inlay_hirnsdorf', 'Inlay_graz', 'Inlay_schloss', 'Inlay_weedshop', 'Inlay_casa', 'Inlay_hdorf', 'Inlay_screens') + tuple(name + '_Form' for name in grounds) + walls
 for label in labels:
     loaded = surface(label)
     if loaded:

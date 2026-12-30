@@ -3,10 +3,10 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
 const source=file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n/g,'\n');
-const ids=['hirnsdorf','graz','schloss','weedshop'];
+const ids=['hirnsdorf','graz','schloss','weedshop','casa','hdorf'];
 test('Region sources ship in both the arena picker and the simulation',()=>{
   assert.deepEqual(Object.keys(CT.region),ids);
-  for(const [core,file] of [['levels','Region'],['dioramas','RegionArt']])
+  for(const [core,file] of [['levels','Region'],['dioramas','RegionArt'],['dioramas','Courtyards']])
     assert.ok(source('../runtime/core/'+core+'.js').includes(source(file+'.js').trimEnd()));
   const menu=source('../Source/ClawtilleryUE/ClawHUD.cpp').split('MapTable[]')[1].split('};')[0];
   for(const id of ids)assert.ok(menu.includes('TEXT("'+id+'")'));
@@ -37,6 +37,35 @@ for(const level of ids)test('The backdrop stays outside '+level+' and Low preser
       assert.ok(front<0,level+' / '+side.name+' intersects arena');
     }
     assert.ok(tris<=(quality==='low'?4000:420000),level+' budget '+tris);
+    if(view.courtyard){
+      const {terrain}=view.state,{root,pieces,refresh}=view.courtyard;
+      assert.ok(pieces.length>1000&&pieces.every(p=>p.alive),level+' missing trim at start');
+      const vertices=()=>root.children.reduce((sum,n)=>sum+n.mesh.count,0);
+      const full=vertices();
+      assert.ok(full/3 < (quality==='low'?65000:140000));
+      assert.ok(root.children.every(n=>n.mesh.data.every(Number.isFinite)));
+      const casa=level==='casa';
+      // Check both paths at cat height including the sheltered passage.
+      const runs=casa?[[878,432,977],[1003,704,922]]:[[1288,260,1360],[767,253,1230]];
+      for(const [x,a,b] of runs)for(let z=a;z<=b;z+=3){
+        assert.ok(terrain.solid(x,150,z));
+        assert.ok(!terrain.sphereHit(x,176,z,12),level+' blocked at '+x+','+z);
+      }
+      if(!casa){
+        for(const [x,y,z] of [[1200,248,325],[1200,211,375],[586,225,370],[894,178,300],[443,187,487]])
+          assert.ok(terrain.solid(x,y,z),'missing farm cover '+x+','+z);
+        for(let x=390;x<1300;x+=4)assert.ok(!terrain.sphereHit(x,176,444,12),'blocked yard at '+x);
+      }
+      const [x,y,z]=casa?[1175,205,881]:[1200,271,321];
+      const hit=pieces.find(p=>p.x===x&&p.y===y&&p.z===z);
+      assert.ok(hit?.alive);
+      terrain.carve(x,y,z,37);
+      refresh();
+      assert.ok(!hit.alive&&!terrain.solid(x,y,z));
+      assert.ok(vertices()<full&&vertices()>full*.85);
+      assert.ok(pieces.filter(p=>Math.hypot(p.x-x,p.y-y,p.z-z)>50).every(p=>p.alive));
+      t.diagnostic(quality+' '+full/3+' exterior triangles');
+    }
     t.diagnostic(quality+' '+tris+' triangles');
   }
 });

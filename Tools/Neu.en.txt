@@ -16,9 +16,12 @@ level, save and restart the game. Medium shows the details of Ultra
 with simpler shadows, reflections and lighting. The previous “Flüssig”
 setting is now called “Low”. Saved settings are kept.
 
-Four New Maps
+New Maps
 
 Press F2 and browse with the arrows on the map preview.
+In Casa, cross the terrace below the wooden balcony to reach the orchard.
+In Hdorf, take the right lane to the tractor, harrow and trailer. Head back
+through the passage under the solar panels to reach the inner courtyard.
 In Hirnsdorf, things heat up between the pigsty and the haylofts.
 In Graz, the teams fight above the Mur and on the Murinsel.
 In the castle, four ramps lead from the courtyard to the battlements.

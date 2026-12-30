@@ -76,8 +76,9 @@ async function launch(table,extra={}) {
 }
 // Each invocation starts a separate room. Default is the standard evening from the review.
 const scheme=process.argv.includes('--quick')?'quick':process.argv.includes('--crates')?'cratechaos':'standard';
-const itinerary=process.argv.includes('--region')?['hirnsdorf','graz','schloss','weedshop']:
-  process.argv.includes('--all')?['tavern','market','rooftops','harbor','pirates','bath','lounge','winter','backyard','kitchen','aquarium','abbey','orbit','hirnsdorf','graz','schloss','weedshop']:['tavern','market','rooftops'];
+const itinerary=process.argv.includes('--courtyards')?['casa','hdorf']:
+  process.argv.includes('--region')?['hirnsdorf','graz','schloss','weedshop','casa','hdorf']:
+  process.argv.includes('--all')?['tavern','market','rooftops','harbor','pirates','bath','lounge','winter','backyard','kitchen','aquarium','abbey','orbit','hirnsdorf','graz','schloss','weedshop','casa','hdorf']:['tavern','market','rooftops'];
 async function gather(t,relay){
   const opts={players:4,catsPerTeam:4,voice:'defamily',level:itinerary[0],scheme,tideRule:scheme==='quick'?'points':'draw',tavernBill:scheme==='quick'};
   const host=new Peer(t,{role:'host',keep:true},'Hafenpfoten',opts),table=[host];

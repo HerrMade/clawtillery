@@ -241,7 +241,7 @@ UClawMusic* UClawMusic::For(AActor* Actor)
 int32 UClawMusic::Find(const FString& Name)
 {
     // Reuse the matching score without loading a second copy of its PCM data.
-    if (Name==TEXT("hirnsdorf")) return Find(TEXT("backyard"));
+    if (Name==TEXT("hirnsdorf") || Name==TEXT("casa") || Name==TEXT("hdorf")) return Find(TEXT("backyard"));
     if (Name==TEXT("graz")) return Find(TEXT("rooftops"));
     if (Name==TEXT("schloss")) return Find(TEXT("abbey"));
     if (Name==TEXT("weedshop")) return Find(TEXT("market"));

@@ -340,8 +340,8 @@ Weitere Karten für -ClawMap sind graz, schloss und weedshop.
 -ClawNoMusic
 
 Musik mit M
-Für das Menü gibt es ein eigenes Thema. Die 17 Karten nutzen 13 Musikstücke.
-Hirnsdorf teilt sich das Stück mit dem Hinterhof, Graz mit den Dächern,
+Für das Menü gibt es ein eigenes Thema. Die 19 Karten nutzen 13 Musikstücke.
+Casa, Hdorf und Hirnsdorf teilen sich das Stück mit dem Hinterhof, Graz mit den Dächern,
 Schloss mit der Katzendrale und Weed Shop mit dem Markt.
 Das Menüthema läuft in der Match-Einrichtung, in der Missionsauswahl, unter
 Team anpassen und in der Online-Lobby. Beim Wechsel blenden die Stücke

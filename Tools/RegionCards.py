@@ -10,6 +10,8 @@ args = sys.argv[sys.argv.index('--') + 1:]
 src, dst = map(Path, args[:2])
 # Width, focal height, slant, horizon colour and key.
 cards = {
+    'casa': (20.0, 3.28, .14, (.32, .64, 1.), (1., .86, .65)),
+    'hdorf': (20.6, 3.29, -.04, (.46, .74, 1.), (1., .87, .70)),
     'hirnsdorf': (19.9, 3.08, .075, (.48, .73, 1.0), (1., .79, .53)),
     'graz': (22.1, 5.49, .10, (.78, .43, .32), (1., .68, .47)),
     'schloss': (21.2, 4.12, -.055, (.52, .31, .62), (1., .63, .37)),
@@ -103,8 +105,9 @@ def render(name):
         light((5, -.8, 3), (4, 3, 2), 'AREA', 570, (.17, 1., .49))
     # The HUD crops from the left, then overlays a dark title panel.
     # Place the landmark in the exposed part of the banner, clear of the arrows.
-    landmark = {'hirnsdorf': 1.50, 'graz': -.97, 'schloss': 0., 'weedshop': -1.26}[name]
-    target = Vector((landmark - width * .268, 3., height))
+    landmark = {'hirnsdorf': 1.50, 'graz': -.97, 'schloss': 0., 'weedshop': -1.26, 'casa': .95, 'hdorf': .33}[name]
+    depth = {'casa': -8.6, 'hdorf': -12.8}.get(name, 3.)
+    target = Vector((landmark - width * .268, depth, height))
     bpy.ops.object.camera_add(location=target + Vector((slant * 20, -20, 3.55)))
     camera = scene.camera = bpy.context.object
     camera.rotation_euler = (target - camera.location).to_track_quat('-Z', 'Y').to_euler()

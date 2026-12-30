@@ -89,7 +89,7 @@ function regionArt(id,u){
   function hills(){
     for(let k=-4;k<=4;k++){
       const high=202+245*rand(k),x=k*350;
-      const col=id==='hirnsdorf'?'73924c':id==='schloss'?'464264':'52637a';
+      const col=(id==='hirnsdorf'||id==='casa'||id==='hdorf')?'73924c':id==='schloss'?'464264':'52637a';
       m.ball(x,0,-920,510,high,325,col,16,9);
       // Sink each trunk into the local hill. Vary height, depth and crown layers
       // so a low camera never sees a straight row of floating cones.
@@ -568,6 +568,34 @@ function regionArt(id,u){
     }
   }
   if(id!=='weedshop')hills();
+  if(id==='casa'||id==='hdorf'){
+    // A hillside of orchards and silhouettes beyond the property.
+    const village=id==='hdorf',line=village?H+44:H+29;
+    m.box(0,H-74,-455,2450,208,732,'567549');
+    for(let i=-9;i<=9;i++){
+      const n=i*25+side,x=i*119+58*(rand(n)-.5),z=-430-139*rand(n+78),k=rand(n+11);
+      if(village && side!==2 && (i+side*2)%5===0){
+        const y=line+108+78*k,w=168+41*k;
+        m.box(x,y/2,z,w,y,156,'plaster:e3ba85');
+        peaked(x,y,z,w,72,168,'plaster:fff1c8','roof:ae5141');
+        for(const t of pair)panes(x+t*40,y-42,z+80,31,43,t===1?lamp:null);
+      }else spruce(x,line-15,z,1.4+k,n);
+      const h=32+115*rand(n+8),tz=-244-34*rand(n+81);
+      m.pot(x,H-34,tz,17,7,h+79,wood,9);
+      for(let j=0;j<8;j++){
+        const a=j*2.39,b=rand(n+j+55),r=j?44+16*b:0;
+        m.ball(x+cos(a)*r,line+h+48*sin(6*b),tz+sin(a)*r,40,40,40,
+          ['3d6441','547e39','708d3b','9fa641','517643'][Math.floor(b*4.99)],9,6);
+      }
+    }
+    for(let j=-9;j<=9;j++){
+      const x=j*112,ht=(side===3?73:39)+11*rand(j);
+      m.box(x,H+ht/2,-112,112,ht,26,'brick:9b9180');
+      m.box(x,H+ht,-112,114,5,32,'d6c6a9');
+      for(let k=0;k<8;k++)m.box(x-48+k*14,H+ht+22,-112,12,44,5,side===3?'board:454948':'board:77513b');
+    }
+    return;
+  }
   if(id==='hirnsdorf')sty();
   else if(id==='graz')town();
   else if(id==='schloss')keep();

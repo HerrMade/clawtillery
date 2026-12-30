@@ -122,14 +122,14 @@ const modules=files.map(name=>{
   alreadyPatched=result.already;
   source=Buffer.from(result.text,'utf8');
  }
- // Keep the four Unreal districts in editable source files. A clean sync must restore
+ // Keep the Unreal districts in editable source files. A clean sync must restore
  // the level catalogue, spawn filter, dioramas and both art quality paths together.
  const regional=file=>toLf(fs.readFileSync(path.join(__dirname,file))).trimEnd();
  const insert=(pairs)=>{source=Buffer.from(applyPatch(toLf(source),pairs.map(([find,replace],i)=>({no:i+1,find,replace}))));};
  if(name==='game/levels')insert([
    ['  const stations = [',regional('Region.js')+"\n  const stations = ["],
    ['  for (const [id,name,blurb] of stations)',"  for(const [id,d] of Object.entries(region))stations.push([id,d.name,d.blurb,d.theme]);\n  for (const [id,name,blurb] of stations)"],
-   ['    // Palette indices belong',"    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop});\n    // Palette indices belong"]
+   ['    // Palette indices belong',"    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop,layer});\n    // Palette indices belong"]
  ]);
  if(name==='game/sim')insert([["const levelStart=L.id==='abbey'&&!cfg.layout;","const levelStart=(L.id==='abbey'||Object.hasOwn(CT.region,L.id))&&!cfg.layout;"]]);
  if(name==='game/scenery')insert([
@@ -139,7 +139,7 @@ const modules=files.map(name=>{
    ["const b=new Builder(), alt=index%2===0, hue=alt?berry:aqua;\n    switch(p.kind)", "const b=new Builder(), alt=index%2===0, hue=alt?berry:aqua;\n    if(!CT.regionProp?.(id,p.kind,b,studio,alt))switch(p.kind)"]
  ]);
  if(name==='game/dioramas')insert([
-   ["  CT.diorama=function(id,u){",regional('RegionArt.js')+"\n  CT.diorama=function(id,u){\n    if(Object.hasOwn(CT.region,id))return regionArt(id,u);"]
+   ["  CT.diorama=function(id,u){",regional('RegionArt.js')+"\n"+regional('Courtyards.js')+"\n  CT.diorama=function(id,u){\n    if(Object.hasOwn(CT.region,id))return regionArt(id,u);"]
  ]);
  return {name,source,out:path.join(dest,path.basename(name)+'.js')};
 });

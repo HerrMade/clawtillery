@@ -178,6 +178,7 @@ class NativeView extends CT.View {
   }
   update(...args) {
     super.update(...args);
+    this.courtyard?.refresh();
     if(this[STAGE])keepAway(this,this[STAGE]);
     // A prop that broke or lost its ground cannot go off any more. Opacity is not inherited.
     for(const {root,body,band,clear} of this[STAGE]?.hazards||[]) {
@@ -192,7 +193,7 @@ class NativeView extends CT.View {
 const {gardens}=CT;
 CT.gardens=function(view,id) {
   gardens(view,id);
-  if(id!=='hirnsdorf')return;
+  if(id!=='hirnsdorf'&&id!=='casa'&&id!=='hdorf')return;
   const {material}=view.state.level;
   const rim=[[0,0],[9,0],[-9,0],[0,9],[0,-9]];
   for(const cell of view.cells.values())for(const p of cell)
@@ -217,6 +218,7 @@ function createView(sim,quality='ultra') {
   CT.craft=quality==='ultra'?facades.land:null;
   const v=new NativeView(renderer,sim,{quality});
   sweep(v);
+  v.courtyard=CT.installCourtyard(v);
   if(v.ultra)dress(v);
   v.mesher.update(v.camera.pos,Infinity);
   v.ready=true;

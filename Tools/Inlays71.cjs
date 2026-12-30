@@ -8,7 +8,7 @@
 // large area uses the saturated red, blue, green or yellow of the four teams.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const N=2048, {sin,cos,abs,min,max,sqrt,PI,floor,round,atan2,pow}=Math;
-const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop"];
+const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop","casa","hdorf"];
 const clamp=x=>min(1,max(0,x)),mix=(x,y,k)=>x+(y-x)*k;
 const sq=x=>x*x,dist=(x,y)=>sqrt(x*x+y*y),tri=(x,d)=>abs(x-d*floor(x/d+.5));
 const curve=t=>t*t*(3-2*t);
@@ -290,6 +290,40 @@ function draw(name){
      line(q-29,1.3,brass,.71);stitch(q-23,p,hemp,.74);
    }else {
      groove(dist(abs(u)-474,abs(v)-474)-111,1.7,.3);
+   }
+ },
+ casa(x,y){
+   const lane=slab(x-1298,y-1212,154,333,49),fan=slab(x-1134,y-970,244,95,57);
+   const p=min(lane,fan,dist((x-1100)*.55,y-1016)-95);
+   if(p<0){
+     // Fan paving. Each course has its own radius and a half-stone offset.
+     const i=floor((x+44)/88),j=floor(y/72),dx=x-88*i,dy=y-j*72;
+     const r=dist(dx,dy+26),a=atan2(dx,dy+26);
+     const row=floor(r/8),joint=tri(a*r+row*4.25,8.5);
+     luma(.93+.19*hash(i+row,floor(a*r/8.5)));
+     groove(tri(r,8),.67,.43);groove(joint,.56,.27);
+     line(p+7,1.25,limestone,.86);
+   }else if(x>338&&x<1328&&y>397&&y<996){
+     flags(x,y,46,32,23,.18,.13);
+     const seam=min(tri(x-21,143),tri(y+9,143));
+     if(seam<6){coat(fieldstone,.79);groove(min(tri(x,6),tri(y,6)),.6,.41);}
+   }else{
+     luma(.94+.1*sin(.075*x+.024*y)+.18*noise(.028*x,.03*y));
+     if(hash(floor(x/17),floor(y/17))>.93)ink(rice,.72*fill(dist(tri(x,17),tri(y,17))-1.4));
+   }
+ },
+ hdorf(x,y){
+   if(y>1400){
+     luma(.83+noise(x*.19,y*.19)*.23);line(y-1423,2,rice,.84);
+     if(tri(x,148)<43)line(y-1482,2.7,rice,.92);
+   }else if(y>1282||x>1255){
+     flags(x,y,51,27,25,.22,.11);line(y-1397,2,limestone,.84);
+   }else{
+     flags(x,y,28,15,14,.18,.085);
+     if(x>683&&x<913&&y>819){
+       const d=slab(x-780,y-1048,70,168,26);
+       line(d,2.4,umber,.57);line(d+5,1.45,rice,.74);
+     }
    }
  },
  weedshop(x,y,u,v){

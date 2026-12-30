@@ -447,7 +447,7 @@ test('chosen kits, missions, other modes and other maps never get the extra paw'
   const maps = CT.Levels.list.map(l => l.id).filter(id => id !== 'tavern');
   assert.deepEqual(new Set(maps), new Set([
     'backyard','kitchen','rooftops','harbor','lounge','market','bath','aquarium','winter','orbit','pirates','abbey',
-    'hirnsdorf','graz','schloss','weedshop'
+    'hirnsdorf','graz','schloss','weedshop','casa','hdorf'
   ]));
   assert.equal(maps.length, new Set(maps).size);
   for (const level of maps) check(level, {level}, [0, 0]);
