@@ -977,11 +977,14 @@ function recoverShields() {
 function localView(frame, english, refreshBook=false, labels=null) {
   if(refreshBook && frame?.turn && !frame.book) frame={...frame,book:missionBook()};
   if(!english) return frame;
+  const teams={};
   if(labels && Array.isArray(frame.teams)) {
+    // A message only holds the name. If a player gave the same one to another team, leave it alone.
+    frame.teams.forEach((t,i)=>{if(labels[i]&&frame.teams.every((o,j)=>j===i||o.name!==t.name))teams[t.name]=labels[i];});
     frame={...frame,teams:frame.teams.map((t,i)=>labels[i]?{...t,name:labels[i]}:t)};
   }
   const armory=require('./UiArmory.cjs');
-  return require('./UiEvents.cjs')(armory(require('./UiStory.cjs')(frame)),armory.names);
+  return require('./UiEvents.cjs')(armory(require('./UiStory.cjs')(frame)),armory.names,teams);
 }
 if(require.main===module){
   if(process.env.CLAW_FINISH)require('./Release.cjs').finishRestart();
