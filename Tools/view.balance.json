@@ -379,5 +379,9 @@
   {
     "find": "        const mapZoom=clamp(ui.mapZoom || 1,.54,1.6);\n",
     "replace": "        // One notch of the wheel changes the height by an eighth. Glide there, a map just opened starts at its zoom.\n        const wanted=clamp(ui.mapZoom || 1,.54,1.6);\n        const mapZoom=this.mapZoom=this.mode==='target' && this.mapZoom ? lerp(this.mapZoom,wanted,approach(15,dt)) : wanted;\n"
+  },
+  {
+    "find": "        d.yaw=last+wrapped(goal.yaw-last);\n        this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),\n          lerp(d.from.reach,goal.reach,w));\n",
+    "replace": "        d.yaw=last+wrapped(goal.yaw-last);\n        const way=(w,yaw)=>along(pivot,aim(lerp(d.from.yaw,yaw,w),lerp(d.from.pitch,goal.pitch,w)),lerp(d.from.reach,goal.reach,w));\n        // A house may stand in the way. Rise over its roof in time instead of cutting to the cat at the front wall.\n        if(!d.roofs) {\n          d.roofs=[];\n          const tr=view.state.terrain;\n          for(let u=.02;u<1;u+=.02) {\n            const at=way(smooth(0,1,u),d.yaw);\n            if(V.len(V.sub(at,pivot))<160)break;\n            let up=0;\n            while(up<240 && tr.sphereHit(at[0],at[1]+up,at[2],10))up+=8;\n            if(up)d.roofs.push([u,up]);\n          }\n        }\n        this.eye=way(w,d.yaw);\n        let lift=0;\n        for(const [u,up] of d.roofs)lift=max(lift,up*(1-smooth(.04,.4,abs(d.u-u))));\n        this.eye[1]+=lift*(1-smooth(.8,1,d.u));\n"
   }
 ]
