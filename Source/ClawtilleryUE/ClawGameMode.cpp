@@ -2,6 +2,8 @@
 #include "ClawEffects.h"
 #include "ClawFrameBudget.h"
 #include "RHI.h"
+#include "DynamicRHI.h"
+#include "DynamicResolutionState.h"
 #include "ClawHUD.h"
 #include "ClawLines.h"
 #include "ClawMusic.h"
@@ -104,7 +106,8 @@ namespace
             TEXT("sg.EffectsQuality"),TEXT("sg.PostProcessQuality"),TEXT("sg.TextureQuality"),TEXT("sg.FoliageQuality"),
             TEXT("r.Shadow.Virtual.Enable"),TEXT("r.Shadow.CSM.MaxCascades"),TEXT("r.AntiAliasingMethod"),
             TEXT("r.TemporalAA.Upsampling"),TEXT("r.RayTracing"),TEXT("r.RayTracing.Geometry.ProceduralMeshes"),
-            TEXT("r.Lumen.HardwareRayTracing"),TEXT("r.Lumen.DiffuseIndirect.Allow"),TEXT("r.Lumen.Reflections.Allow"),
+            TEXT("r.Lumen.HardwareRayTracing"),TEXT("r.Lumen.HardwareRayTracing.HitLighting.Allowed"),TEXT("r.Lumen.DiffuseIndirect.Allow"),TEXT("r.Lumen.Reflections.Allow"),
+            TEXT("r.DynamicRes.OperationMode"),TEXT("r.DynamicRes.MinScreenPercentage"),TEXT("r.DynamicRes.FrameTimeBudget"),
             TEXT("r.ReflectionMethod"),TEXT("r.DynamicGlobalIlluminationMethod"),TEXT("r.MotionBlurQuality"),
             TEXT("r.Skinning.Buffers.AsyncUpdate"),TEXT("r.GTSyncType"),TEXT("t.MaxFPS")};
         for (const TCHAR* Key : Keys)
@@ -123,6 +126,14 @@ namespace
         if (Pixels<=7320000.) return 100;
         return FMath::Clamp(FMath::RoundToInt(float(100.*FMath::Sqrt(7320000./Pixels))),94,100);
     }
+    // Medium renders about as many pixels as a full HD screen has, whatever the window. TSR builds the rest.
+    int32 MediumPercent(int32 Width,int32 Height)
+    {
+        if (Width<=0 || Height<=0) return 100;
+        return FMath::Clamp(FMath::RoundToInt(float(100.*FMath::Sqrt(2073600./(double(Width)*double(Height))))),50,100);
+    }
+    // How far the engine may lower the scale of a level while the graphics card misses 60 pictures a second.
+    int32 LowestPercent(int32 Percent) { return FMath::Max(33,FMath::DivideAndRoundNearest(Percent*2,3)); }
 
 #if !WITH_EDITOR
     // Ray tracing, window and warm-up are fixed long before BeginPlay. A stored or detected level therefore
@@ -151,6 +162,20 @@ namespace
         Set(TEXT("r.AntiAliasingMethod"),2);
         Set(TEXT("r.TemporalAA.Upsampling"),1);
         Set(TEXT("r.ScreenPercentage"),80);
+    }
+
+    void ConfigureClawMedium()
+    {
+        // The scene of Ultra with cheaper light, shadows and reflections. Never stored in user settings either.
+        Scalability::FQualityLevels Medium=Scalability::GetQualityLevels();
+        Medium.SetFromSingleQualityLevel(2);
+        Medium.ViewDistanceQuality=3;
+        Medium.TextureQuality=3;
+        Scalability::SetQualityLevels(Medium);
+        // This level of the engine skips the light where a ray hits. Without it every ray that meets a shape
+        // of the game comes back black, see LightingMode in DefaultEngine.ini.
+        if (IConsoleVariable* Light=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.HardwareRayTracing.HitLighting.Allowed")))
+            Light->Set(1,ECVF_SetByCode);
     }
 
     bool ProbeRenderConfigTest(FString& Problem)
@@ -615,6 +640,9 @@ void AClawController::BeginPlay()
     // GraphicsAtStart has already added the level from Clawtillery.json or the graphics card.
     Quality=FParse::Param(Args,TEXT("ClawLow"))?TEXT("low"):TEXT("ultra");
     bNativeOutput=Quality==TEXT("ultra") && FParse::Param(Args,TEXT("ClawNative"));
+    // The runtime builds the same scene for Medium and Ultra. Only the renderer knows the difference.
+    bMedium=Quality==TEXT("ultra") && !bNativeOutput && !FParse::Param(Args,TEXT("ClawUltra")) && FParse::Param(Args,TEXT("ClawMedium"));
+    if (bMedium) ConfigureClawMedium();
     if (Quality==TEXT("low"))
     {
         Scalability::FQualityLevels Low=Scalability::GetQualityLevels();
@@ -634,9 +662,9 @@ void AClawController::BeginPlay()
     }
     int32 ViewWidth=0,ViewHeight=0;
     GetViewportSize(ViewWidth,ViewHeight);
-    RefreshUltraScale(ViewWidth,ViewHeight);
+    RefreshScale(ViewWidth,ViewHeight);
     if (!bProbe || bReviewStats)
-        FFileHelper::SaveStringToFile(ClawRenderSnapshot(Quality),*(FPaths::ProjectSavedDir()/TEXT("ClawGraphics.txt")));
+        FFileHelper::SaveStringToFile(ClawRenderSnapshot(GradeName()),*(FPaths::ProjectSavedDir()/TEXT("ClawGraphics.txt")));
     Stage=GetWorld()->SpawnActor<AClawStage>();
     if (!Stage || !Stage->Setup())
     {
@@ -650,17 +678,25 @@ void AClawController::BeginPlay()
     StartGame();
 }
 
-void AClawController::RefreshUltraScale(int32 Width,int32 Height)
+void AClawController::RefreshScale(int32 Width,int32 Height)
 {
-    if (Quality!=TEXT("ultra") || Width<=0 || Height<=0 || !FApp::IsGame()) return;
-    const int32 Target=bNativeOutput ? 100 : UltraPercent(Width,Height);
-    if (Target==LastUltraPercent) return;
-    if (IConsoleVariable* Scale=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+    if (Width<=0 || Height<=0 || !FApp::IsGame()) return;
+    const int32 Target=bNativeOutput ? 100 : Quality!=TEXT("ultra") ? 80 : bMedium ? MediumPercent(Width,Height) : UltraPercent(Width,Height);
+    if (Target==LastPercent) return;
+    LastPercent=Target;
+    // The card gets time for 60 pictures a second. Within it the full scale stays, so a fast card never changes it.
+    float Budget=1000.f/60.f;
+    if (bProbe) FParse::Value(FCommandLine::Get(),TEXT("ClawGpuBudget="),Budget); // stands in for a slower card
+    const auto Set=[](const TCHAR* Name,float Value)
     {
-        if (Scale->TestFlags(ECVF_ReadOnly)) return;
-        Scale->Set(Target,ECVF_SetByCode);
-        LastUltraPercent=Target;
-    }
+        IConsoleVariable* V=IConsoleManager::Get().FindConsoleVariable(Name);
+        if (V && !V->TestFlags(ECVF_ReadOnly)) V->Set(Value,ECVF_SetByCode);
+    };
+    Set(TEXT("r.ScreenPercentage"),Target);
+    Set(TEXT("r.DynamicRes.MaxScreenPercentage"),Target);
+    Set(TEXT("r.DynamicRes.MinScreenPercentage"),LowestPercent(Target));
+    Set(TEXT("r.DynamicRes.FrameTimeBudget"),Budget);
+    Set(TEXT("r.DynamicRes.OperationMode"),bNativeOutput?0.f:2.f);
 }
 
 void AClawController::StartGame()
@@ -953,7 +989,7 @@ void AClawController::Send(int32 Steps, bool bInit)
         Packet->SetStringField(TEXT("quality"),Quality);
     }
     int32 W=0,H=0;GetViewportSize(W,H);
-    RefreshUltraScale(W,H);
+    RefreshScale(W,H);
     Packet->SetNumberField(TEXT("width"),W>0?W:1920);
     Packet->SetNumberField(TEXT("height"),H>0?H:1080);
     Packet->SetNumberField(TEXT("steps"),Steps);
@@ -1453,6 +1489,13 @@ FClawFrameRow AClawController::CloseProbeRow(double Before)
     Row.Tail=float(ProbeTail*1000.);
     Row.Outside=FMath::Max(0.f,Row.Span-Row.Head-Row.Tail);
     Row.Age=float((StatsTick-StateAt)*1000.);
+    if (!GUsingNullRHI) Row.Gpu=float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
+    if (GEngine)
+    {
+        FDynamicResolutionStateInfos Scale;
+        GEngine->GetDynamicResolutionCurrentStateInfos(Scale);
+        if (Scale.Status==EDynamicResolutionStatus::Enabled) Row.Scale=100.f*Scale.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction];
+    }
     if (PlayerCameraManager)
     {
         const FVector NewView=PlayerCameraManager->GetCameraLocation();
@@ -1473,7 +1516,7 @@ FClawFrameRow AClawController::CloseProbeRow(double Before)
 FString AClawController::FrameReport() const
 {
     if (ProbeRows.IsEmpty()) return FString();
-    TArray<float> Sorted, Answers;
+    TArray<float> Sorted, Answers, Gpu, Scales;
     Sorted.Reserve(ProbeRows.Num());
     int32 Bands[4]={0,0,0,0};
     double SlowInside=0., SlowOutside=0., Lost=0.;
@@ -1482,6 +1525,8 @@ FString AClawController::FrameReport() const
     {
         Sorted.Add(Row.Span);
         if (Row.Answer>0.f) Answers.Add(Row.Answer);
+        if (Row.Gpu>0.f) Gpu.Add(Row.Gpu);
+        if (Row.Scale>0.f) Scales.Add(Row.Scale);
         Lost+=Row.Lost;
         Oldest=FMath::Max(Oldest,Row.Age);
         if (Row.Span<=25.f) continue;
@@ -1491,6 +1536,8 @@ FString AClawController::FrameReport() const
     }
     Sorted.Sort();
     Answers.Sort();
+    Gpu.Sort();
+    Scales.Sort();
     const int32 Count=Sorted.Num();
     auto Rank=[](const TArray<float>& From,int32 PerMille)
     {
@@ -1498,6 +1545,9 @@ FString AClawController::FrameReport() const
     };
     FString Text=FString::Printf(TEXT("Frame time ms: p50 %.1f, p95 %.1f, p99 %.1f, p99.9 %.1f\n"),Rank(Sorted,500),Rank(Sorted,950),Rank(Sorted,990),Rank(Sorted,999));
     Text+=FString::Printf(TEXT("Answer time ms: p50 %.1f, p95 %.1f, p99 %.1f over %d answers\n"),Rank(Answers,500),Rank(Answers,950),Rank(Answers,990),Answers.Num());
+    // Tells a slow card from a slow processor, which the frame time alone cannot.
+    if (!Gpu.IsEmpty()) Text+=FString::Printf(TEXT("GPU time ms: p50 %.1f, p95 %.1f, p99 %.1f\n"),Rank(Gpu,500),Rank(Gpu,950),Rank(Gpu,990));
+    if (!Scales.IsEmpty()) Text+=FString::Printf(TEXT("Scene scale %%: lowest %.0f, middle %.0f, highest %.0f\n"),Scales[0],Rank(Scales,500),Scales.Last());
     Text+=FString::Printf(TEXT("Discarded simulation time: %.1f ms. Oldest shown state: %.1f ms\n"),Lost,Oldest);
     Text+=FString::Printf(TEXT("Frames over 25 ms: %d (25-33: %d, 33-50: %d, 50-100: %d, over 100: %d)\n"),
         Bands[0]+Bands[1]+Bands[2]+Bands[3],Bands[0],Bands[1],Bands[2],Bands[3]);
@@ -1565,7 +1615,7 @@ void AClawController::WriteStats(uint8 Code)
         if (Stage) Text+=FString::Printf(TEXT("Terrain jobs: %d, deferred: %d, peak wait: %.3f ms, peak latency: %.3f ms\n"),
             Stage->TileJobs,Stage->TileDeferrals,Stage->MaxTileWaitMs,Stage->MaxTileLatencyMs);
         Text+=FString::Printf(TEXT("Warmup excluded: %.1f s. Limit: %d turns (0 uses time only).\n"),bMeasureStart?0.:FMath::Min(5.,ProbeSeconds*.5),ProbeTurns);
-        Text+=ClawRenderSnapshot(Quality);
+        Text+=ClawRenderSnapshot(GradeName());
         if (bFrameCsv) Text+=WriteFrameCsv();
     }
     const FString StatsPath=FPaths::ProjectSavedDir()/TEXT("ClawProbeStats.txt");
@@ -1614,7 +1664,7 @@ void AClawController::WriteRunInfo(uint8 Code) const
         Info->SetNumberField(TEXT("height"),High);
         Info->SetNumberField(TEXT("screen_percent"),Scale?Scale->GetFloat():-1.f);
         Info->SetNumberField(TEXT("max_fps"),GEngine?GEngine->GetMaxFPS():-1.f);
-        Info->SetStringField(TEXT("quality"),Quality);
+        Info->SetStringField(TEXT("quality"),GradeName());
         Info->SetStringField(TEXT("map"),MapName);
         Info->SetNumberField(TEXT("seed"),RealSeed);
         Info->SetNumberField(TEXT("focus"),ProbeRows.IsEmpty()?0.:double(Focused)/ProbeRows.Num());
@@ -2247,6 +2297,14 @@ bool FClawUltraScaleTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Ultra-wide"),UltraPercent(3440,1440),100);
     TestEqual(TEXT("UHD"),UltraPercent(3840,2160),94);
     TestEqual(TEXT("Upper bound on reduction"),UltraPercent(7680,4320),94);
+    TestEqual(TEXT("Medium without viewport"),MediumPercent(0,0),100);
+    TestEqual(TEXT("Medium 1080p"),MediumPercent(1920,1080),100);
+    TestEqual(TEXT("Medium 1440p"),MediumPercent(2560,1440),75);
+    TestEqual(TEXT("Medium UHD"),MediumPercent(3840,2160),50);
+    TestEqual(TEXT("Medium lower bound"),MediumPercent(7680,4320),50);
+    TestEqual(TEXT("Ultra may drop to"),LowestPercent(94),63);
+    TestEqual(TEXT("Low may drop to"),LowestPercent(80),53);
+    TestEqual(TEXT("Medium UHD may drop to"),LowestPercent(50),33);
     return true;
 }
 

@@ -134,7 +134,7 @@ Beispiel für einen eigenen Engine-Pfad
 
 | Start | Grafik |
 | --- | --- |
-| `ClawtilleryUE.exe` | Automatische Auswahl beim ersten Start. F1, nochmals F1 und die Grafikstufe wählen. Die Wahl greift nach dem Neustart. Ultra rendert bei 3840 × 2160 mit 94 % je Achse und TSR. |
+| `ClawtilleryUE.exe` | Automatische Auswahl beim ersten Start. F1, nochmals F1 und die Grafikstufe wählen. Die Wahl greift nach dem Neustart. Mittel ist für Karten wie RTX 3070 oder 4060 gedacht: Szene wie in Ultra, einfacheres Licht, intern höchstens Full HD und TSR. Ultra rendert bei 3840 × 2160 mit 94 % je Achse und TSR. |
 | `Clawtillery-Nativ.cmd` | Ultra mit 100 % interner Auflösung auch in 4K. Gleiche Wirkung wie `-ClawNative`. |
 | `Clawtillery-Low.cmd` | 1080p im Fenster, 80 % interne Auflösung, einfachere Schatten und kein Lumen. |
 

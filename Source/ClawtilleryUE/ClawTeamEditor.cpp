@@ -79,9 +79,9 @@ namespace ClawTeamUi
 		{TEXT("Sichtfeld"),TEXT("Mehr zeigt einen größeren Ausschnitt, weniger rückt näher heran. 100 % ist der normale Blick."),EClawIcon::Eye,85,115,5,&FClawProfile::FieldOfView,nullptr},
         {TEXT("Ruhige Kamera"),TEXT("Verringert Kamerafahrten und schnelle Schwenks."),EClawIcon::Mood,0,1,1,nullptr,&FClawProfile::bCalmCamera},
         {TEXT("Ohne Wackeln"),TEXT("An schaltet das Wackeln der Kamera ab."),EClawIcon::Shield,0,1,1,nullptr,&FClawProfile::bNoShake},
-        {TEXT("Grafik"),TEXT("Flüssig läuft in 1080p ohne Raytracing. Automatisch wählt nach Grafikkarte. Gilt nach einem Neustart."),EClawIcon::Palette,0,FClawProfile::GraphicsCount-1,1,&FClawProfile::Graphics,nullptr}};
+        {TEXT("Grafik"),TEXT("Low: 1080p, etwa ab RX 6600 XT. Mittel: ab RTX 3070 oder 4060. Ultra: ab RTX 5070 Ti. Gilt nach einem Neustart."),EClawIcon::Palette,0,FClawProfile::GraphicsCount-1,1,&FClawProfile::Graphics,nullptr}};
     static_assert(UE_ARRAY_COUNT(Knobs)==int32(FClawTeamEditor::KnobSave));
-    static const TCHAR* const GraphicsNames[]={TEXT("Automatisch"),TEXT("Flüssig · 1080p"),TEXT("Ultra")};
+    static const TCHAR* const GraphicsNames[]={TEXT("Automatisch"),TEXT("Low · 1080p"),TEXT("Mittel"),TEXT("Ultra")};
     static_assert(UE_ARRAY_COUNT(GraphicsNames)==int32(FClawProfile::GraphicsCount));
 
     static FLinearColor Raw(const FColor& Color)
@@ -1517,8 +1517,9 @@ void AClawHUD::DrawTeamHint(float X,float Y,float W)
     {
         Label(TEXT("Team anpassen"),TextX,Y+7.f,36.f,Cream,0.f,TextW);
         // Names the level of this session, so nobody has to look for the reason behind a simpler picture.
-        static const bool bFluid=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"));
-        Label(bFluid?TEXT("Ton, Kamera, Grafik: Flüssig"):TEXT("Ton, Kamera, Grafik: Ultra"),TextX,Y+46.f,22.f,Muted,0.f,TextW);
+        static const FString Grade=FParse::Param(FCommandLine::Get(),TEXT("ClawLow"))?TEXT("Low"):
+            FParse::Param(FCommandLine::Get(),TEXT("ClawMedium"))?TEXT("Mittel"):TEXT("Ultra");
+        Label(TEXT("Ton, Kamera, Grafik: ")+Grade,TextX,Y+46.f,22.f,Muted,0.f,TextW);
     }
     Fill(Gold,X+W-88.f,Y+18.f,68.f,40.f);
     Label(TEXT("F1"),X+W-54.f,Y+22.f,30.f,Solid,.5f);

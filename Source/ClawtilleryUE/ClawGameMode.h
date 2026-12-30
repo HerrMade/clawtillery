@@ -29,6 +29,7 @@ struct FClawFrameRow
     bool bBusy=false;
     // ms: request to answer, age of the shown state, simulated time thrown away by a long frame.
     float Answer=0.f, Age=0.f, Lost=0.f;
+    float Gpu=0.f, Scale=0.f; // time the graphics card spent on the last finished frame, percent per axis it rendered
     float Say=0.f, SayDecode=0.f, SayFace=0.f;
     int32 Blasts=0;
     bool bFocus=false;
@@ -189,9 +190,10 @@ private:
     float ImpactDelay=.13f;
     double ImpactDue=-1, ImpactNow=0;
     bool bReviewStats=false, bProbeDue=false;
-    bool bNativeOutput=false;
-    int32 LastUltraPercent=0;
-    void RefreshUltraScale(int32 Width,int32 Height);
+    bool bNativeOutput=false, bMedium=false;
+    FString GradeName() const { return bMedium ? FString(TEXT("medium")) : Quality; }
+    int32 LastPercent=0;
+    void RefreshScale(int32 Width,int32 Height);
     bool bAllowFinish=false, bFinishedEarly=false;
     bool PlainProbe() const { return bProbe && !bImpact && (Review.IsEmpty() || Review==TEXT("hud")) && ProbePortrait==0 && FaceTest.IsEmpty(); }
     int32 StatsFrames=0, StatsTurns=0, Hitches=0, LongHitches=0;
