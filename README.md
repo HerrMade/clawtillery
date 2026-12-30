@@ -1,12 +1,27 @@
 # Clawtillery für Unreal Engine auf Windows
 
-**[Windows-Spiel herunterladen](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.md) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
+**Deutsch** · [English](README.en.md) · [Changelog in English](CHANGELOG.en.md) · [Report a bug](https://github.com/demarc7/clawtillery/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/demarc7/clawtillery/issues/new?template=feature.yml)
 
-## English quick start
+**[Spiel für Windows herunterladen](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.md) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
 
-Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-105946/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The setting is saved in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To change the cats’ voices and their subtitles separately, open **F1**.
+Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vier Katzenteams kämpfen auf 17 Karten. Spiel lokal gegen Bots, mit Freunden an einem PC oder online per Einladung.
 
-To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
+## Schnellstart
+
+[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-105946/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
+
+## Anleitungen und Feedback
+
+| Deutsch | English |
+| --- | --- |
+| [Steuerung und Spielregeln](Tools/Spielen.txt) | [Controls and rules](Tools/Spielen.en.txt) |
+| [Teams, Katzen und Stimmen](Tools/Teams.txt) | [Teams, cats and voices](Tools/Teams.en.txt) |
+| [Updates und Profile](Tools/Versionen.md) | [Updates and profiles](Tools/Versionen.en.md) |
+| [Hinweise zur Testversion](Tools/Neu.txt) | [Playtest notes](Tools/Neu.en.txt) |
+| [Testbogen für vier Spieler](Tools/Spieltest70.md) | [Four-player feedback sheet](Tools/Spieltest70.en.md) |
+| [Prüfliste zur Veröffentlichung](Tools/Freigabe77.md) | [Release checklist](Tools/Freigabe77.en.md) |
+| [Prüfung der Familienpakete](Tools/Redaktion77.md) | [Family voice pack review](Tools/Redaktion77.en.md) |
+| [Katzenmodelle und Mimik](Tools/CatArt/README.md) | [Cat models and facial animation](Tools/CatArt/README.en.md) |
 
 ## Für die Testrunde
 
@@ -135,7 +150,7 @@ Beispiel für einen eigenen Engine-Pfad
 - Opus 5.6 mit xhigh hat den Eingabeadapter, die Vergleichstests sowie die erste Fassung des HUDs und des Waffenmenüs geliefert. Integration und Korrekturen sind in diesem Projekt enthalten.
 - Das UE-Modul verwaltet Eingaben, Kamera, HUD, Licht, Nebel, Wasser, Partikel und prozedurale Geometrie. Die Darstellung nutzt DX12 mit Shader Model 6, TSR, Lumen und virtuelle Schattenkarten. Für die Oberflächen gibt es 52 PNG-Quellbilder, darunter 17 kartenspezifische Bodenmuster und eigene Reliefbilder für die Grundmaterialien. Der Startparameter `-ClawLow` reduziert Auflösung und Beleuchtungsaufwand.
 - Die Originalregeln laufen mit 60 festen Schritten pro Spielsekunde im mitgelieferten signierten Node-Prozess für Windows x64. Er kommuniziert über zwei lokale Pipes. Der Editor hostet keine Webseite. Die Spielversion braucht keinen Browser. Lokale Partien kommen ohne offene Ports aus. Beim Hosten einer Online-Partie leitet Tailscale Funnel den öffentlichen Port 8443 per WSS an das lokale Spiel weiter. Der Unterordner `runtime` muss neben dem Ordner `Binaries` im Projekt bleiben. Die Node-Lizenz befindet sich in `runtime/node/LICENSE`. Die Online-Verbindung nutzt die Bibliothek `ws` unter MIT-Lizenz.
-- F1 öffnet die Auswahl für 36 Sprachpakete, 24 feste Sprechrollen, Mischung und Kneipenmodus. Musik und Effekte sind separat steuerbar. Die Kürzel stehen in Tools/Teams.txt.
+- F1 öffnet die Auswahl für 36 Sprachpakete, 24 feste Sprechrollen, Mischung und Kneipenmodus. Musik und Effekte sind separat steuerbar. Die Kürzel stehen in [Teams.txt](Tools/Teams.txt).
 - Die Originalshader, aufwendige Gesichtsverformungen und die Lippensynchronisation sind noch nicht vollständig in Unreal übertragen. Ein vollständiger Eingabe- und Mehrspielertest steht noch aus.
 
 ## Hardware
@@ -174,7 +189,7 @@ Für ein Prüfbild startet das Spiel mit `-ClawProbe -ClawPixels -ClawSaveFrame`
 | Karte | Simulationsschritte | Ausgelöste Waffen | Sieger |
 | --- | ---: | ---: | --- |
 | Hafenkneipe | 68 208 | 106 | Team 4 |
-| Piratenschiffe | 53 608 | 83 | Team 3 |
-| Abtei | 106 776 | 155 | Team 1 |
+| Pfotenbucht | 53 608 | 83 | Team 3 |
+| Katzendrale | 106 776 | 155 | Team 1 |
 
 Die drei Partien wurden beschleunigt mit vier KI-Teams, vier Katzen pro Team, mittlerer Schwierigkeit und Seed 476 bis zum Ende simuliert. Die Zählung verwendet die fire-Ereignisse des Originalspiels.

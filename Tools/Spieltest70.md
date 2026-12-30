@@ -1,5 +1,7 @@
 # Clawtillery · 15 Minuten mit vier Spielern
 
+**Deutsch** · [English](Spieltest70.en.md) · [Clawtillery](../README.md)
+
 **Leerer Testbogen** für eine Partie in der Hafenkneipe. Pro Gruppe den ersten Abschnitt einmal und die Fragen für jede Person separat ausdrucken. Plätze A bis D reichen zur Zuordnung. Alle Antworten sind freiwillig. Bitte keine persönlichen Daten aufschreiben.
 
 Build ____________   Startwert ____________   Datum ____________   ☐ An einem PC   ☐ Online

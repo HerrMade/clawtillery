@@ -1,0 +1,40 @@
+name: Suggest a feature or improvement
+description: What would make the next round better?
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This suggestion is public.**
+
+        If someone has [already suggested this](https://github.com/demarc7/clawtillery/issues?q=is%3Aissue+label%3Aenhancement), add a comment or vote with 👍. Keep invite codes, credentials and private files out of your post.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: What is this about?
+      options:
+        - Weapons and balance
+        - Movement, camera and aiming
+        - Cats and teams
+        - Maps, physics and game modes
+        - Online play and lobby
+        - Graphics and performance
+        - Music, voices and effects
+        - Menus and controls
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: wunsch
+    attributes:
+      label: What would you like to change?
+      placeholder: "I'd like a favorites slot for my three most-used weapons when I cycle through the arsenal."
+    validations:
+      required: true
+  - type: textarea
+    id: beispiel
+    attributes:
+      label: When would this help?
+      description: An example from one match is enough. Feel free to include the map, game mode or a screenshot.
+      placeholder: "When I have five seconds left, I want to switch to the Yarn Rocket without searching the whole menu."

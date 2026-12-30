@@ -1,0 +1,385 @@
+Clawtillery for Windows x64 · Unreal Prototype
+
+Updating the game
+
+In the game, press F2 and then U, or click "Updates" to the right of
+"Customize Team". Clawtillery-Update.exe in the folder also opens the window.
+
+- Without an account, you can select a Clawtillery-Win64.zip from the host.
+  Keep the ZIP closed while you do this. The check runs before installation.
+- "Check for updates" finds the public game versions on GitHub.
+  You don't need an account or any extra software for this.
+- In the online lobby, version matching with the host also works without
+  GitHub. An older version downloads from the host with "Download version".
+
+Close all running games from the folder before installing.
+The previous version is kept next to the new one as a backup.
+Your teams and settings in Clawtillery.json are carried over.
+
+Neu.en.txt contains a quick guide and help with switching versions.
+Extract the entire folder and start ClawtilleryUE.exe. The subfolder
+ClawtilleryUE\runtime must be included. The simulation starts as its own
+local process. Match setup appears on launch. A match with your saved
+settings is already waiting in the background, and Esc takes you
+straight to it.
+
+Two to four teams take turns on one computer. The default is four teams
+with four cats each. For matches across several computers, see the
+section Playing online.
+
+Getting started and handing over
+P takes you to Mission 1 or continues the campaign. L preselects the local
+match with four teams in the Harbor Pub. Start it with "Free Play".
+If several people play on one device, the clock waits before their turn.
+Take over with Enter as soon as you have the mouse.
+
+Interface language
+Press O in the setup menu or a match, then click English or press L.
+Your choice is saved for this PC. Voices and subtitles follow your voice
+pack. Choose a different pack under F1 if you also want English voices.
+
+Mouse, sound and camera
+Open with O in a match, in the pause menu or under "Create Game". You can
+also click the mouse card in the pause menu or next to "Free Play".
+Drag the sliders, turn the mouse wheel or use + and − and the arrow keys.
+K steadies the camera, U toggles subtitles. The four volume sliders can be
+adjusted with the mouse. X sets the mouse speed to 1.00. Enter or Esc closes
+the window. The value from 0.20 to 6.00 applies immediately and is saved in
+Clawtillery.json. Local games pause, while the clock keeps running online.
+
+Using menus with the mouse
+Left-click selects. If you drag the mouse off a button before releasing,
+the click is cancelled. Right-click goes back.
+In a match, pressing the mouse wheel opens the pause menu, or the leave
+prompt when online. Close the arsenal or the overview first.
+
+Setting up a match with F2
+Click to the left or right of a value or turn the mouse wheel over it.
+Clicking the map preview moves on to the next map. The arrows on it go
+back and forward. "Free Play" starts the match right away.
+Arrow up and down select a row, arrow left and right change the value.
+WASD works too. You can choose the map, ruleset, teams, cats per team,
+bots, bot difficulty and crates per round. Bots always take the last
+slots. Enter jumps to the Free Play row, and pressing Enter again starts
+the match. Esc or F2 closes the setup and the match then continues.
+If it was paused before, it stays paused. A charged weapon does not fire
+when this happens, and the charge is lost.
+
+Rulesets
+T selects the final flood rule. If everyone goes under together, the classic
+result is a draw. With scoring, the cats alive before the sinking count
+first, then their HP. A true tie is still a draw. Rescues take priority.
+In Bubble Battle the water rises from round 2, and scoring is the default
+there. On all other maps the default is the classic draw.
+Press R or click "Quick Round" to choose 60 HP and 30 seconds per turn.
+From round 7 the water rises faster. "Crate Chaos" leaves you a small
+stock and, on automatic, brings four crates per round from the second
+round. A crate count you set yourself always takes priority.
+
+The Tab
+Choose the Harbor Pub and turn on "The Tab". This works in local free play
+matches and as host. The rule is off by default.
+Whoever blows up a beer mug gets a bill for 20 HP. Watch for the team
+symbol at the top left. Only one tab can be open at a time.
+On your team's next turn, the cat with the bill is up.
+If another cat is close enough, pass the tab on with a Paw Nudge. You can
+also nudge the beer mat. The first cat hit gets the tab and has one turn
+of its own to deal with it. Watch out for your own cats. Whoever holds
+the bill at the end of the turn when it is due pays 20 HP.
+If the holder is eliminated, the tab is cancelled. The ruleset and the
+setting for tipsy voices are chosen independently of this.
+
+Playing online
+Two to four people can play, each on their own Windows computer.
+Bots are turned off online. During this time the host's game is publicly
+reachable on the internet through Tailscale Funnel. Local matches on one
+computer don't need a network.
+
+Online as host
+1. Start the game directly in Windows Explorer so that the protection helper
+   can keep running after a crash.
+   Install Tailscale, sign in and connect using the icon in the taskbar.
+   Only the host needs Tailscale. HTTPS and Funnel must be allowed for this
+   computer. Do not set up any manual port forwarding.
+2. In match setup, choose the map, ruleset, teams, cats per team and crates.
+   Each person plays one team, and you count as one of them as host. Setup is
+   already open after launch. In a match you open it with F2.
+3. Click "Host online" (F7). The game checks the connection, the DNS name,
+   HTTPS, the Funnel permission for port 8443 and any existing shares.
+   This check does not open a port or change any protection.
+4. If there is a warning, fix the problem shown and click "Check again".
+   If there are existing Serve or Funnel shares, first find out what they
+   are used for. The game does not overwrite them.
+5. Only "Open room" (Enter) starts Funnel. The settings can no longer be
+   changed in the lobby. A green pre-check alone does not yet confirm that
+   the room can be reached from the internet.
+6. Click "Copy invitation" (F9). Share the secret code only in private.
+   The game asks Windows to keep the invite out of the clipboard history and
+   cloud sync. If copying fails, press F9 again. Other programs can read
+   the clipboard.
+   Once all slots are filled, click "Start match" (Enter).
+
+Version matching before the match
+As host, start with the latest official ZIP and stay in the lobby.
+Guests can download your version through the invite. The game does not
+share any folders for this. If the host's version is older, the host
+updates their game first. A match in progress does not offer updates.
+
+As a guest, you can see before joining whether the host has a newer signed
+version. "Download version" (U) fetches only the missing data blocks.
+The size shown refers to the data before transfer compression.
+Leave extra space on the drive for the complete new copy.
+You can cancel beforehand. If an error occurs, the existing installation
+is kept. Close any other copies of the game from this folder.
+"Install and close" (U) exits the game and starts the new version in the
+same folder. Then join again with the invite.
+Clawtillery.json with your teams and settings stays local and is carried over.
+The old version is kept alongside in the folder Clawtillery-Vorher-… . It
+takes up almost 1 GB. If the new version runs well, you can delete it. If you
+have put files of your own in the game folder, move them out first.
+If Windows locks files, close the other programs and try again.
+Older packages without version matching need the ZIP once.
+
+Online as guest
+1. Extract and start the Windows version. For the automatic comparison, both
+   computers need a package with Clawtillery.release once.
+2. Copy the host's invite code.
+3. Click "Join" (F8) in match setup. The code is read from the clipboard.
+   In a match you open setup with F2.
+Guests don't need Tailscale. With a newly opened share, name resolution can
+take a little while. If a DNS entry is missing, the game tries the second
+configured DNS server on the local network, if available. It does not
+change any Windows settings. Only the public host name is resolved.
+The game server receives the invite code only over the encrypted
+connection.
+
+Leaving an online match
+F10, End or Esc opens the leave prompt. Enter leaves the match and returns
+to match setup, Esc cancels the prompt. If the arsenal or the overview is
+open during your turn, Esc closes that view first. If the host leaves the
+match, the room closes for everyone.
+There is no pause or photo mode online. F2, F3 and F6 have no effect there.
+
+Rematch with the same guests
+In the hosting dialog, the host can plan a rematch with R. The room then
+stays publicly available for up to two minutes after the game ends.
+The host can also press F5 during the match to keep the room publicly open
+for up to two minutes after the win. Pressing F5 again during the match
+undoes this. On the results board, F5 brings everyone back to the lobby.
+There the host chooses the next map with Left and Right.
+Each guest accepts with F5. When everyone is ready, the host starts with
+Enter. The next team goes first, and the invite stays valid.
+If a slot is free after a match and nobody is still due to return, the host
+can press R to reduce the match to two or three teams. Guests confirm
+again. Delete closes the open offer on the results board.
+Leave with F10. When the host does this, the room closes for everyone.
+
+Good to know for online matches
+- Names and looks come from the first team in your own Clawtillery.json.
+  The color depends on the slot. Saved profiles are not overwritten.
+- After a brief network dropout, you can return for 45 seconds.
+  The game must keep running the whole time.
+- If the connection is congested, the game stops held inputs. After
+  reconnecting, press the key again if needed.
+- Without a rematch, the room closes as soon as everyone has confirmed the
+  result, after 45 seconds at the latest. The results board stays visible.
+- Shared matches with the browser version and changing the host are
+  not possible.
+
+Security for the host
+- Tailscale Funnel opens port 8443 and forwards it encrypted to the local
+  game. No router settings are needed.
+- The Tailscale block Shields Up is turned off while hosting. Other devices
+  on the Tailscale network can reach the computer as far as the network
+  rules allow.
+- When the room closes, the game ends its own share and turns Shields Up on.
+  After a crash, a helper process takes over.
+  You can check the share with "tailscale funnel status".
+  https://tailscale.com/docs/reference/tailscale-cli/funnel
+- After a power failure, Shields Up may stay off until the next time the game
+  starts. Start the game again and check in Tailscale whether Shields Up is
+  turned on. If there is a warning, turn on the protection by hand and check
+  the share before you open a room again.
+
+Campaign with F3
+Click a chapter and then a mission. The mouse wheel changes the mission.
+Only a click on the start button starts it.
+F3 opens the selection of the 32 missions in a match and in match setup, and
+all of them are playable right away. Arrow left and right change the mission,
+arrow up and down the chapter. Enter starts, Esc goes back. The current match
+is paused in the meantime. The objective and progress are shown at the top
+left during the match.
+Once your first team is set up, you can press B to bring its cats along.
+The mission's objectives and values stay the same. F5 retries after a
+defeat, continues after a victory and opens the mission selection at the
+end. F6 or a new match through F2 ends the campaign.
+-ClawMission=1 to -ClawMission=32 starts a mission directly.
+
+Controls
+WASD moves the cat. Space jumps, and two quick presses in a row do a
+somersault. Turn the camera with the mouse. Hold Q to aim, and also hold
+Shift for fine adjustments. Hold the left mouse button to charge and
+release it to fire. Backspace cancels charging.
+For the Hairball Grenade and Catnip Cluster Bomb, 1 to 5 or B sets the fuse.
+H switches the bounce between low, normal and high. Both apply to your team
+until you change them again. U equips a newly found weapon.
+Without a mouse, arrow left and right or Z and X turn the cat, R and F
+raise and lower the aim. C puts the camera back behind the cat.
+The minimap at the bottom right shows terrain, crates and the cats in their
+team colors. The golden ring marks the active cat.
+E shows the overview. For targeted weapons, mark with the mouse and click.
+Tab or the right mouse button opens and closes the arsenal.
+On a new turn, "Ready" shows the weapons you can use. F or the switch at the
+top opens "All" with the reasons why individual weapons are locked.
+Arrow up and down change the group, left and right the weapon.
+The mouse wheel scrolls through all groups. Enter equips the marked weapon.
+Alternatively, move the mouse to the symbol you want and left-click.
+The check mark shows the equipped weapon. The number on the symbol shows the
+stock, and the infinity sign stands for unlimited ammo. Dimmed weapons are
+currently unavailable. The description, stock and fuse times are on the right.
+Esc pauses, F2 opens match setup, F5 restarts,
+F6 immediately starts a match on a random map,
+M turns the music off and on again, End returns to the menu.
+
+Returning to the menu and quitting with End
+In a match, in the pause menu, after a victory or defeat and in the campaign,
+End returns to match setup. The match stays paused, and Esc or F2 takes you
+back to it. Only in match setup does End ask whether you want to quit the
+game. Enter quits, Esc cancels. Under Customize Team, End does not quit the
+game, and your changes are kept.
+
+Customizing your team with F1
+Click a team in the lineup, then a cat card. Choose colors directly.
+Crossed-out colors are already taken. Click a name and enter it with the
+on-screen keys or the keyboard. Aa switches the last letter between upper
+and lower case.
+With "Apply Name", the change stays in the editor for now. "Save" writes all
+changes to the file. "Preview" plays the selected voice.
+In match setup (F2), F1 opens the editor for all four teams.
+Tab changes the team, 1 to 4 select the cat. Arrow up and down select a row,
+arrow left and right change the value. On the team name and cat name, Enter
+opens text entry, pressing Enter again applies the name and Esc cancels the
+entry. In any other row, Enter jumps to Save, and pressing Enter again saves.
+Click the sides of the portrait, turn the mouse wheel over the cat or press Q
+and E to rotate the preview. R randomizes the marked cat. X restores the last
+saved cat. Z undoes a change.
+Press F1 or click "Sound & Graphics" to switch to the sliders. Voices,
+effects, music and ambience have their own volume levels. Subtitles, field of
+view, steadier camera, disabled shake and graphics apply only to this PC.
+V plays a voice sample of the cat.
+You hear the voice pack and voice currently set in the editor, even before
+saving. If the voice pack is turned off, there is no voice sample.
+Saving applies the changes from the next match. If there are unsaved changes,
+Esc asks what to do. In this prompt, Enter saves, Delete discards the changes
+and Esc returns to the editor. Online, everyone plays with their own Team 1.
+The voice pack stays local on your computer.
+
+Your own teams and settings
+The names, colors and looks of teams and cats, the mouse sensitivity, the
+voice pack and the preselection for the next match are stored in
+Clawtillery.json next to ClawtilleryUE.exe. The game creates the file on first
+launch. When the game is closed, you can also edit it with Windows Notepad.
+Starting a match in match setup also saves the selected values.
+Teams.en.txt explains all fields and how to move to a new game version.
+
+Photo mode with F4
+Click "Portrait" in the pause menu. Left-click shows the next cat, and the
+mouse wheel moves in both directions. Right-click returns to the pause menu.
+Pause with Esc first, then press F4. Arrow left and right cycle through all
+living cats. The match stands still and all displays are hidden.
+F4 returns to the pause menu, Esc goes straight to the match. If the view of a
+cat is blocked, the normal camera stays. With -ClawLow there is no background
+blur.
+
+Graphics and facial expressions
+Additional game windows on the same PC run at no more than 60 FPS in the
+background. The first window and the active window keep their normal frame
+rate. -ClawUncapped turns this background limit off.
+On first launch, the game chooses the level based on the graphics card, with
+Ultra on GeForce RTX 4080, 4090, 5070 Ti, 5080 and 5090, Medium on RTX 3060 Ti,
+3070, 3080, 3090, 4060, 4070, 5060, 5070 and 5070 Ti Laptop, and Low on all
+others. What counts is the card that renders the image, even with Remote
+Desktop or when the screen is connected to a different card. The active level
+is shown in match setup next to "Customize Team". To change it, press F1 twice
+there, click Low, Medium or Ultra under "Graphics", save and restart the game.
+The choice is kept in Clawtillery.json and still applies after an update.
+Low matches Clawtillery-Low.cmd, which means a 1080p window without hardware
+ray tracing, a resolution scale of 80 percent and simpler shadows.
+The game state stays the same.
+Medium shows the same cats, houses and plants as Ultra. Lighting, shadows and
+reflections are simpler. At 1440p and 4K, the 3D scene is upscaled from up to
+1920 × 1080 pixels to the resolution of the window.
+At 3840 × 2160, Ultra renders the 3D scene internally at up to 94 percent per
+axis and reconstructs it to 4K. The HUD stays native.
+If the graphics card can't reach 60 frames per second, the game lowers the
+internal resolution of the 3D scene by up to one third at every level. As soon
+as there is headroom again, it rises by itself. The HUD and text always stay
+sharp.
+Clawtillery-Nativ.cmd or -ClawNative also renders the scene at 100 percent and
+never lowers it.
+At Full HD and 1440p, Ultra also reaches up to 100 percent.
+-ClawLow, -ClawMedium, -ClawUltra and -ClawNative take priority over the saved
+choice for that launch.
+F4 shows portraits of the living cats while paused.
+When voice lines are turned on, the speaking cat's facial expressions follow
+the audio.
+
+Optional launch parameters
+-ClawMap=pirates -ClawBots=3 -ClawSkill=2
+-ClawMap=abbey -ClawScheme=mayhem -ClawSeed=476
+-ClawMap=hirnsdorf -ClawBots=3
+Other maps for -ClawMap are graz, schloss and weedshop.
+-ClawLow -noraytracing -ResX=1920 -ResY=1080 -windowed
+-ClawUltra
+-ClawVoice=at
+-ClawNoEffects
+-ClawNoMusic
+
+Music with M
+The menu has its own theme. The 17 maps use 13 pieces of music.
+Hirnsdorf shares its piece with the Backyard, Graz with the Rooftops,
+the Castle with the Catthedral and the Weed Shop with the Market.
+The menu theme plays in match setup, in the mission selection, under
+Customize Team and in the online lobby. When the music changes, the pieces
+crossfade. When a cat is speaking or the match is paused, the music gets
+quieter.
+M turns the music off and on again, except under Customize Team. With
+-ClawNoMusic the game starts without any music, and M does not turn it on
+then either.
+
+Cat voice lines
+Open F1 "Customize Team". Choose the voice language and then one of twelve
+packs per language. "English" and "British Roast" give you British mockery.
+Alternatively, give an individual cat a fixed role under "Voice Role".
+Press V to listen to your selection. Under "Voice Language" and "Voice Pack"
+you hear the base pack, otherwise the role of the selected cat. Saving
+applies the changes to the next match.
+
+"Mix Voices" recasts open roles for every match. "This Language Only" also
+filters out roles in other languages. Safe packs such as German Family
+replace crude roles automatically. Pub mode changes the sound only on the
+Harbor Pub map and only with adult voices, starting in round two. From round
+six the effect is at full strength. Individual roles can also add drinking
+toasts. There is no effect on aiming, movement or physics.
+
+With F1 on the team page and "Family Voices Only", the nine packs marked as
+SFW remain available. The local filter also applies to fixed roles, mixing,
+online matches and voice selection by launch parameter. It changes neither
+the menu language nor the cat names you have chosen yourself.
+The 36 short codes and all roles are listed in Teams.en.txt. -ClawVoice=enroast
+takes priority over voiceBank in a match. -ClawVoice=off mutes the voices.
+With subtitles on, the German family lines then stay visible as text.
+-NoSound turns off all sound.
+
+Sounds in a match
+You can hear shots, throws, punches, explosions, ricochets, jumps, landings
+and collected crates, for example. When a cat is speaking, the sounds get
+quieter. With -ClawNoEffects the game starts without these sounds.
+Music, voice lines and graphics effects are not changed by this.
+
+With -ClawMap, -ClawScheme, -ClawBots, -ClawSkill, -ClawSeed or
+-ClawMission, the match starts immediately without setup.
+
+Local matches don't need a network share.
+Campaign progress is saved in Clawtillery.json. Cutscenes are not yet
+included in this prototype.

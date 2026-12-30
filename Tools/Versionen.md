@@ -1,5 +1,7 @@
 # Windows-Version und Lobby-Update
 
+**Deutsch** · [English](Versionen.en.md) · [Clawtillery](../README.md)
+
 ## Beim ersten Umstieg
 
 Alle Spieler entpacken einmal die vollständige Windows-ZIP. Eine ältere lokale `Clawtillery.json` gehört neben die neue `ClawtilleryUE.exe`. Die Datei enthält die eigenen Teams, das Aussehen und die persönlichen Einstellungen. Beim Aktualisieren mit `Tools/Update-Aktuell.ps1` wird sie automatisch übernommen.
@@ -28,7 +30,7 @@ Ist der Gast neuer als der Host, muss zuerst der Host aktualisieren. Über eine 
 
 ## Veröffentlichung
 
-Für jede veröffentlichte Windows-Version einschließlich Vorabversionen einen Eintrag oben im [Changelog](../CHANGELOG.md) ergänzen. Unter dem Veröffentlichungsdatum den vollständigen Tag mit der GitHub-Release-Seite verlinken und die Änderungen für Spieler seit der vorigen Ausgabe zusammenfassen. Den Eintrag zusammen mit `updates/windows.json` in den Hauptzweig übernehmen. Entwürfe und lokale Änderungen bleiben bis zur Veröffentlichung außen vor.
+Bei jeder Windows-Veröffentlichung einschließlich Vorabversionen die Hinweise auf GitHub auf Deutsch und Englisch verfassen. Denselben Versionsstand oben im [deutschen](../CHANGELOG.md) und [englischen Changelog](../CHANGELOG.en.md) eintragen. Beide README-Dateien auf den neuen Download verweisen lassen. Unter dem Veröffentlichungsdatum den vollständigen Tag mit der GitHub-Release-Seite verlinken und die Änderungen für Spieler seit der vorigen Ausgabe zusammenfassen. Den Eintrag zusammen mit `updates/windows.json` in den Hauptzweig übernehmen. Entwürfe und lokale Änderungen bleiben bis zur Veröffentlichung außen vor.
 
 `Tools/Package-Windows.ps1 -StageOnly` erstellt eine neue Version im Zeitstempelordner. Der Paketlauf führt Tests aus und signiert anschließend das Inventar der fertigen sauberen Dateien mit dem lokalen Windows-Schlüssel des Buildkontos. Erst danach wird die ZIP erstellt und kontrolliert. Für Spieler ist keine Signiersoftware erforderlich. Ein Spielhost kann fertige Pakete weitergeben, aber keine abweichenden Dateien nachsignieren.
 

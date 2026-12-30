@@ -1,0 +1,44 @@
+name: Report a bug or stutter
+description: Help us reproduce a problem in a match, menu or update.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.**
+
+        Keep room codes, full logs, profiles, IP addresses and credentials private. Cover sensitive details in screenshots and videos.
+  - type: input
+    id: build
+    attributes:
+      label: Which version appears in the main menu?
+      placeholder: "For example, 0.1.0 · 20261230-105946 or unknown"
+    validations:
+      required: true
+  - type: dropdown
+    id: modus
+    attributes:
+      label: Where did this happen?
+      options:
+        - Local match
+        - Campaign
+        - Online as host
+        - Online as guest
+        - Main menu, settings or startup
+        - Update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the map, weapon and last few steps if you can. Does it happen every time?
+    validations:
+      required: true
+  - type: textarea
+    id: umgebung
+    attributes:
+      label: Additional details
+      description: For graphics problems, include your GPU, resolution and quality preset. A screenshot or short clip with private details removed is optional.

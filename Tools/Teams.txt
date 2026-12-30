@@ -52,7 +52,7 @@ Beim Versionsabgleich über die Lobby übernimmt das Spiel die lokale
 Clawtillery.json nach dem Beenden automatisch. Die bisherige Version samt
 Profil bleibt im Nachbarordner Clawtillery-Vorher-… . Die Datei wird für
 ein Update weder hochgeladen noch durch das Profil des Gastgebers ersetzt.
-Für den ersten manuellen Wechsel von einer Version ohne Updatefunktion
+Für den ersten Wechsel von einer Version ohne Updatefunktion hast du zwei Möglichkeiten.
 
 Neuer Ordner: Die alte Clawtillery.json kopieren und neben die neue
 ClawtilleryUE.exe legen. Eine dort schon angelegte Datei dabei ersetzen.

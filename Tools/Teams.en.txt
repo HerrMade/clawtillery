@@ -1,0 +1,193 @@
+CLAWTILLERY · CUSTOM TEAMS AND CATS
+
+All your own settings are in a single file
+
+    Clawtillery.json
+
+Press O and then L to switch the menu language. The “uiLanguage” field
+at the top level stores “de” or “en”. It does not change any voices.
+
+The file is right next to ClawtilleryUE.exe. On first launch, the game creates
+it as a copy of Clawtillery.example.json. Depending on your settings, Windows
+hides the .json extension.
+
+
+CHANGING TEAMS
+
+The easiest way is in the game, in Match Setup (F2), by pressing F1 for
+"Customize Team". Tab switches the team, 1 to 4 select the cat, V plays a
+voice preview.
+With T or “Test Shot”, the cat fires at a small target in the side view.
+This is an animation that uses no ammunition.
+Q and E rotate the portrait. R changes only the selected cat,
+X restores it and Z undoes the last change.
+The voice preview uses the voice pack and the voice currently set in the
+editor, even before saving. "Save" applies
+the changes from the next match onward. If changes have not been saved yet,
+Esc asks what to do. In this prompt, Enter saves, Delete discards the changes
+and Esc returns to the editor. Online, everyone plays with their own
+Team 1.
+
+You can also do it by hand with Windows Notepad.
+
+1. Close the game.
+2. Open Clawtillery.json with Windows Notepad.
+3. Change names, colors and numbers. Quotation marks, commas and brackets
+   must stay in place.
+4. Save as UTF-8 (the default in Windows Notepad) and start the game.
+
+Example of a cat
+
+    { "name": "Mizzi Anker", "breed": 1, "fur": 3, "eyes": 2, "hat": 4,
+      "body": 0, "outfit": 2, "personality": 1, "voice": 1 }
+
+Example of a team name and color
+
+    "name": "Donaukrallen",
+    "color": "#e8483f",
+
+
+NEW GAME VERSION
+
+When versions are matched through the lobby, the game automatically carries over
+the local Clawtillery.json after closing. The previous version and its
+profile remain in the neighboring folder Clawtillery-Vorher-… . For an update,
+the file is neither uploaded nor replaced by the host's profile.
+For the first manual switch from a version without the update feature, use one
+of these options.
+
+New folder. Copy the old Clawtillery.json and place it next to the new
+ClawtilleryUE.exe. Replace the file if one has already been created there.
+
+Same folder. Extract the new ZIP over the old folder. It contains only
+the template Clawtillery.example.json, and your Clawtillery.json is kept.
+
+You can also take the same file to another computer.
+
+
+FIELDS
+
+version         always 1
+campaign        Automatically saved progress of the 32 missions
+graphics        auto, fluid (Low), medium (Medium) or ultra.
+                The change applies from the next game launch.
+sensitivity     Mouse sensitivity for everyone, 0.2 to 6 (with a point, not a comma)
+                Under Customize Team, this row is called Mouse Speed
+speechVolume, effectsVolume, musicVolume, ambienceVolume
+                Volume per channel from 0 to 100
+fieldOfView     Field of view while walking in percent, 85 to 115
+subtitles       Subtitles for the recording, true or false
+calmCamera      Calmer pans and fewer cuts, true or false
+noShake         Turn off camera shake, true or false
+familyOnly      true allows only the nine SFW packs locally
+voiceBank       One of the 36 codes below or off for silent cats
+mixVoices       true mixes free roles per match, otherwise false
+onlyMyLanguage  true allows only your own language, otherwise false
+tipsy           true enables pub mode for adult voices
+                Only on the tavern map. The default for all switches is false.
+                These voice settings stay on your computer.
+
+match           Preselection for the next match
+  map           random, backyard, kitchen, rooftops, harbor, lounge, market,
+                bath, aquarium, winter, orbit, pirates, tavern, abbey,
+                hirnsdorf, graz, schloss, weedshop
+  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
+  players       Teams, 2 to 4
+  cats          Cats per team, 1 to 4
+  bots          0 up to the number of teams, bots take the last slots
+  skill         Bot difficulty, 1 easy, 2 medium, 3 hard
+  crates        Crates per round, 0 to 4, or -1 for automatic
+  tidePoints    true scores the final tide by cats and HP on every map.
+                Otherwise the default applies, with scoring on Bubble Battle
+                and a draw everywhere else.
+  tideDraw      true makes the final tide end in a draw on Bubble Battle too.
+  tavernBill    true enables “The Tab” in free matches on tavern.
+                Without this entry, the rule is off. Independent of tipsy.
+
+teams           always four teams of four cats each, even if fewer are playing
+  name          Team name, up to 20 characters
+  color         Team color as #rrggbb, for example #3f86ee
+  cats          the four cats of the team
+    name        Cat name, up to 16 characters
+    breed       Breed, 0 to 7
+    fur         Fur, 0 to 7
+    eyes        Eyes, 0 to 5
+    hat         Hat, 0 to 11
+    body        Build, 0 to 3
+    outfit      Clothing, 0 to 4
+    personality Personality, 0 to 3
+    voice       Voice tone, 0 to 3
+    dub         0 for the local pack, 1 for a random role or
+                2 to 25 for a fixed role. The role travels with the team.
+                With a safe pack, you hear only safe replacement roles.
+
+VOICE PACKS · voiceBank, role per cat and age filter
+
+Deutsch
+defamily                 SFW   Familie
+decartoon                SFW   Comic-Kommando
+dedry                    18+   Trocken
+at                       18+   Österreich derb
+deundertaker    dub  2   18+   Wiener Bestattung
+deblock         dub  3   18+   Gemeindebau
+derescue        dub  4   18+   Tiroler Bergrettung
+deberlin        dub  5   18+   Berliner Schnauze
+dedrill         dub  6   18+   Bundeswehr
+deoffice        dub  7   18+   Deutsche Bürokratie
+defarm          dub  8   18+   Steirischer Bauernstammtisch
+defairy         dub  9   SFW   Märchenonkel
+English
+enfamily                 SFW   Family
+encartoon                SFW   Cartoon Command
+endry                    18+   Deadpan
+en                       18+   Pub Banter
+enroast         dub 10   18+   British Roast
+enscot          dub 11   18+   Scottish Pub Fight
+ennature        dub 12   18+   Nature Documentary
+enmob           dub 13   18+   New York Mob Cats
+entexas         dub 14   18+   Texas Rednecks
+envictor        dub 15   18+   Victorian Aristocats
+enmovie         dub 16   18+   Action Movie Rejects
+entoon          dub 17   SFW   Saturday Cartoons
+Español
+esfamily                 SFW   Familia
+escartoon                SFW   Comando Bigote
+esdry                    18+   Humor seco
+esrough                  18+   Sin filtro
+esmadrid        dub 18   18+   Barrio madrileño
+esandaluz       dub 19   18+   Andalucía
+esmexico        dub 20   18+   México callejero
+esargentina     dub 21   18+   Argentina porteña
+esnovela        dub 22   18+   Telenovela
+esgol           dub 23   18+   Fútbol latino
+espirate        dub 24   18+   Corsarios del Caribe
+estoon          dub 25   SFW   Dibujos animados
+
+With fewer teams or cats, the first ones in the list play.
+
+
+WHAT THE GAME SAVES ITSELF
+
+"Start match" in Match Setup (F2) saves the values under "match".
+"Save" under "Customize Team" (F1) saves teams, cats,
+mouse sensitivity and voice pack. The game never rewrites your own extra
+fields. F5 and F6 save nothing. Launch parameters such as -ClawMap=harbor or
+-ClawVoice=at take precedence in the match.
+
+
+IF SOMETHING IS WRONG
+
+The game then shows a red message.
+
+- Individual wrong or missing values. Default values are used for these, and
+  names that are too long are shortened in the game. The message names the
+  first location.
+- File damaged, larger than 128 KB or from a newer version. Default values
+  apply. The file remains unchanged and can be repaired.
+- File changed while the game is running. The game does not overwrite it. Your
+  changes apply after a restart.
+- Folder write-protected. The game runs but does not remember anything. Move the
+  folder to a writable location, for example to Documents.
+
+To start over, rename Clawtillery.json. The next launch creates a
+fresh copy of the template.

@@ -1,5 +1,7 @@
 # Clawtillery für Windows · Prüfblatt für die Veröffentlichung
 
+**Deutsch** · [English](Freigabe77.en.md) · [Clawtillery](../README.md)
+
 Stand 29. Dezember 2026. Die lokale Testfassung dient der Erprobung. Für einen veröffentlichten Build gehören ZIP-Prüfsumme, Ergebnisprotokoll und Nachweise über die verwendeten Inhalte zur selben Version. Fehlende Nachweise bleiben offen.
 
 ## Herkunft der Inhalte

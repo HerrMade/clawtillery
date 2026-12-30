@@ -1,5 +1,7 @@
 # Figuren für die Unreal-Version
 
+**Deutsch** · [English](README.en.md) · [Clawtillery](../../README.md)
+
 Die acht Kopfformen, die Gelenke und die Gesichtsmasken stammen aus `Sculpt66.py`. Die lokal erzeugte Blender-Datei `Ensemble.blend` enthält die geformten Köpfe und die Formschlüssel für die Mimik. Augen, Nase, Mund, Ohren, Accessoires und das Fell ergänzt die Engine beim Aufbau der Figur. Für die Spielfigur bleibt die X-Achse vorne und die Y-Achse oben.
 
 ## Köpfe neu berechnen

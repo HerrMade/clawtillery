@@ -1,18 +1,18 @@
 # Clawtillery für Windows · Changelog
 
+**Deutsch** · [English](CHANGELOG.en.md) · [Clawtillery](README.md)
+
 Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neueste zuerst. Ein Klick auf die Versionsnummer öffnet den Download und die vollständigen Hinweise zum jeweiligen Build.
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
 ## 30. Dezember 2026
 
-### [v0.1.0-20261230-105946](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-105946) · Deutsch und Englisch für Menüs und HUD · English interface
+### [v0.1.0-20261230-105946](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-105946) · Deutsch und Englisch für Menüs und HUD
 
 - **Menüsprache.** Öffne mit **O** die Einstellungen und klicke oben rechts auf **English** oder drücke **L**. Derselbe Knopf bringt dich zurück zu Deutsch. Der Wechsel funktioniert auch im Match. Die Auswahl bleibt in `Clawtillery.json` unter `uiLanguage` gespeichert. Ältere Profile starten auf Deutsch.
 - **Spieltexte.** Die englische Oberfläche umfasst den Spielaufbau, den Team-Editor, das HUD, alle 50 Waffen mit Hilfetexten, die 32 Kampagnenmissionen, die Lobby und den Windows-Updater. Der Updater liest die Sprache beim Öffnen.
 - **Mehrspieler.** Jeder kann die Sprache unabhängig wählen. Eigene Team- und Katzennamen, Sprachpakete und die dazugehörigen Untertitel bleiben erhalten. Die Stimmen kannst du separat unter **F1** anpassen.
-
-**English** · Press **O** in setup or during play, then click **English** in the top right or press **L**. The setting is saved in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To change the cats’ voices and their subtitles separately, open **F1**.
 
 ### [v0.1.0-20261230-095803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-095803) · Ruhigere Kamerafahrten, neue Grafikstufe und mehr Kartendetails
 

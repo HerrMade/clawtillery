@@ -1,0 +1,122 @@
+Clawtillery for Windows · Notes on This Test Version
+
+New in This Version
+
+Press O to open Settings and press L or click English. Your choice stays in
+your profile. Voices, names and online players remain as before.
+
+More Changes
+
+The camera accelerates more gently when turns change and moves more calmly to
+distant impacts and along the tidal wave. If there is no room above the cat,
+its name can appear beside a display or below its paws.
+
+For “Medium”, open the setup and press F1 twice. Choose the graphics
+level, save and restart the game. Medium shows the details of Ultra
+with simpler shadows, reflections and lighting. The previous “Flüssig”
+setting is now called “Low”. Saved settings are kept.
+
+Four New Maps
+
+Press F2 and browse with the arrows on the map preview.
+In Hirnsdorf, things heat up between the pigsty and the haylofts.
+In Graz, the teams fight above the Mur and on the Murinsel.
+In the castle, four ramps lead from the courtyard to the battlements.
+In the Weed Shop, deep walkways run between the tall plant tables.
+
+Camera and Graphics
+
+If a projectile comes to rest under an overhang, the camera holds its clear
+viewing position. After a camera cut, cats should be visible immediately.
+On Ultra, the fur on their backs bristles in fine tufts. Through the kitchen
+window you see morning light, sunset or the night sky, depending on the mission.
+
+Updating the Game
+
+In the game, press F2 and then U, or click “Updates” to the right of
+“Customize Team”. Clawtillery-Update.exe in the folder also opens the window.
+
+- Without an account, you can select a Clawtillery-Win64.zip from the host.
+  Leave the ZIP unopened. The check starts before the installation.
+- With “Check for updates” you can find the public game versions
+  on GitHub. You need no account and no additional programs for this.
+- In the online lobby, matching versions with the host also works
+  without GitHub. An older version uses “Download version” to update from the host.
+
+Close all running games from the folder before installing.
+The previous version is kept next to the new one as a backup.
+Your teams and settings in Clawtillery.json are carried over.
+
+The First Evening
+
+1. Extract the whole ZIP into a writable folder. Open
+   ClawtilleryUE.exe. Clawtillery-Low.cmd starts the game directly in 1080p.
+2. Press P for the first mission. Press F3 to choose one of the 32 missions.
+   Your latest progress stays local. After a victory, F5 continues.
+3. Press F1 to set up your team. Pressing F1 again opens sound, camera
+   and graphics. The game starts with family-friendly voices. V previews the
+   selected voice. Before listening, check whether the pack is marked 18+.
+4. For four teams of four cats each, choose Free Play. On a shared PC,
+   the next human player takes over with Enter. Press L to choose Harbor Pub
+   with the tab and standard rules. Check the number of bots before starting.
+5. Press O to open the quick settings. There, K calms the camera.
+   U toggles the subtitles. Online, the match continues in the meantime.
+
+What Has Changed
+
+The Hiss Jet has nine seconds of thrust. Gliding saves fuel.
+In races, every fish refills the tank completely. An empty tank
+risks fall damage, so save something for the landing.
+
+On a clear path, the Mega Yarn Ball rolls until it reaches the water, an
+obstacle or the edge of the arena. It hits each cat at most once.
+
+The first camera flight gives you more time to get your bearings. Before
+firing, bots show for longer which weapon they choose and where they aim.
+The mouse responds faster when aiming and in the weapon menu. You can still
+hold Shift for fine aiming.
+
+The flamethrower shows its jet of fire with embers and smoke. The music
+in the menu is 6 dB louder. Your sliders remain unchanged.
+
+Earlier Changes
+
+The camera shows more of the active weapon and briefly stays with the victim
+after a crash landing. With two teams, the last cat is protected before the
+first turn on Standard, Quick and Crate Chaos if it can be saved.
+
+Press T to set the final tide. With Classic, a shared defeat ends in a
+draw. With Scoring, the team with more cats wins, and if the numbers are
+equal, the remaining HP decides. Exact ties remain draws.
+
+With the tab, the receipt shows who paid the last bill or whether it has
+expired. A rematch announced in time keeps the room open for a limited
+period after the game. The individual steps are in Spielen.en.txt.
+
+Updating or Going Back
+
+Close the game before a manual switch. Keep the previous folder as a
+way back. Extract the new ZIP separately and copy only Clawtillery.json
+next to the new ClawtilleryUE.exe. Check teams and sound first.
+
+To switch in the lobby, both sides need a version with
+Clawtillery.release. A failed update can open a local notice.
+If the game does not restart, follow the folder information given there.
+To go back manually, open the preserved folder Clawtillery-Vorher-…
+and start the game in it. Before switching back, also back up the current
+state of your own Clawtillery.json.
+
+Limits of This Test Version
+
+The interface is available in English and German. The 36 voice packs
+control the cats’ voices and their subtitles.
+The SFW label refers to the voice lines. It does not filter custom team
+names, chat outside the game or game content.
+Speed on another computer depends on resolution,
+graphics card, processor and map. Reliably verified minimum figures
+for an RX 6600 XT are not yet available.
+
+Fehlerbericht.cmd creates a local text form on request. It contains the
+game version, Windows version and processor architecture. Add the steps
+to reproduce the problem and check the text before sharing it. The form
+sends nothing. Leave out names, invitations and personal data.

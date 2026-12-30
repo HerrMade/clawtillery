@@ -109,7 +109,8 @@ Clawtillery.json vor einem Rückwechsel zusätzlich sichern.
 
 Grenzen dieser Testfassung
 
-Die Oberfläche ist deutsch. Die 36 Pakete betreffen die Katzenstimmen.
+Die Oberfläche gibt es auf Deutsch und Englisch. Die 36 Sprachpakete
+bestimmen die Katzenstimmen und die zugehörigen Untertitel.
 Die Markierung SFW bezieht sich auf die Sprachzeilen. Eigene Teamnamen,
 Chat außerhalb des Spiels und Spielinhalte werden dadurch nicht gefiltert.
 Die Geschwindigkeit auf einem anderen Rechner hängt von Auflösung,

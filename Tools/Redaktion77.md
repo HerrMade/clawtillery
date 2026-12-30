@@ -1,5 +1,7 @@
 # Redaktion der neun Familienpakete
 
+**Deutsch** · [English](Redaktion77.en.md) · [Clawtillery](../README.md)
+
 Stand 27. Dezember 2026. Grundlage sind die 1527 Untertitel aus `Redaktion-de.txt`, `Redaktion-en.txt` und `Redaktion-es.txt`, gelesen in der jeweiligen Sprache und bei Dialogen im Zusammenhang von Ruf und Antwort. Die Aufnahmen wurden nicht angehört. Betonung, Aussprache und Übereinstimmung von Ton und Text sind damit nicht geprüft.
 
 | Sprache | Pakete (Zeilen) |
