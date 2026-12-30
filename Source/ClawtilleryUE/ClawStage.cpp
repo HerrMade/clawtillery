@@ -1044,6 +1044,7 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("aquarium"),TEXT("Reef"),66.f,.9f,.5f,.78f,.3f,.4f,0.f,0.f},
         {TEXT("orbit"),TEXT("Alloy"),168.f,.7f,.85f,.6f,.04f,.5f,.3f,0.f},
         {TEXT("winter"),TEXT("Frost"),88.f,.6f,.85f,.8f,.35f,.45f,0.f,1.f},
+        {TEXT("market"),TEXT("Enamel"),128.f,.5f,.6f,.6f,.06f,.45f,0.f,0.f},
     };
     const FSkin* Own=nullptr;
     for (const FSkin& Row:Skins) if (Venue.Contains(Row.Site)) { Own=&Row; break; }
@@ -1073,6 +1074,10 @@ void AClawStage::Dress(UMaterialInstanceDynamic* Paint) const
         {TEXT("pirates"),TEXT("Timber"),150.f,0.f,0.f},
         {TEXT("backyard"),TEXT("Grain"),74.f,0.f,.8f},
         {TEXT("abbey"),TEXT("Slate"),210.f,1.f,0.f},
+        // A supermarket: shelves and counters of planks, tiles on everything painted.
+        {TEXT("market"),TEXT("Timber"),139.f,0.f,0.f},
+        // Tablecloths and seats of the harbour pub.
+        {TEXT("tavern"),TEXT("Felt"),60.f,1.f,0.f},
     };
     const FUnder* Under=nullptr;
     for (const FUnder& Row:Unders) if (Venue.Contains(Row.Site)) { Under=&Row; break; }
