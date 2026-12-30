@@ -167,3 +167,38 @@ test('a shot from the hip breathes as well', () => {
   m.step();
   assert.ok(Math.abs(cat.yaw - s.turn.sway[0] - .4) < 1e-6);
 });
+
+// ------------------------------------------------------------ bots and the SMG
+function botTurn(level, distance, round, only, seed = 11) {
+  const m = new Match({level: 'backyard', seed, scheme: 'standard', players: 2, catsPerTeam: 1, bots: 2,
+    botLevel: level, crateRate: 0, suddenDeath: 999}), s = m.sim;
+  s.terrain.generate((x, y) => 200 - y);
+  Object.assign(s.level, {props: [], fixtures: []});
+  Object.assign(s, {objs: []});
+  Object.assign(s.arena, {effects: [], gates: []});
+  s.turn.waterLevel = 100;
+  const cat = s.activeCat(), rival = s.cats.find(c => c.team !== cat.team);
+  for (const [c, x] of [[cat, 600], [rival, 600 + distance]])
+    Object.assign(c, {x, y: 210, z: 800, vx: 0, vy: 0, vz: 0, hp: 100, state: 'idle', grounded: true});
+  for (let i = 0; s.turn.phase !== 'aim' && i < 900; i++) m.step();
+  s.turn.round = round;
+  const {ammo} = s.teams[cat.team];
+  if (only) for (const w of CT.WEAPON_ORDER) ammo[w] = w === 'skip' ? -1 : 0;
+  ammo.alleySMG = 2;
+  let weapon = null;
+  for (let i = 0; i < 2700 && s.turn.catId === cat.id; i++)
+    for (const e of m.step()) if (e.e === 'fire' && !CT.WEAPONS[e.weapon].utility) weapon ??= e.weapon;
+  return {weapon, damage: 100 - rival.hp};
+}
+test('bots use the SMG up close and keep other weapons for the distance', () => {
+  const picks = d => [3, 4, 5, 6, 7].map(round => botTurn(2, d, round).weapon);
+  const near = picks(80), far = picks(200);
+  assert.ok(near.includes('alleySMG') && near.some(w => w !== 'alleySMG'), 'a real choice: ' + near);
+  assert.ok(!far.includes('alleySMG'), 'not from afar: ' + far);
+});
+test('bots fight the kick like a decent player, not like a machine', () => {
+  const mean = level => [3, 4, 5, 6, 7, 8].reduce((sum, round) => sum + botTurn(level, 120, round, true, 11 + round * 7).damage, 0) / 6;
+  const [easy, medium, hard] = [1, 2, 3].map(mean), full = CT.WEAPONS.alleySMG.shots * CT.smg.damage(120);
+  assert.ok(easy < medium && medium < hard, `${easy} ${medium} ${hard}`);
+  assert.ok(medium > full * .3 && medium < full * .9, `medium ${medium} of ${full}`);
+});

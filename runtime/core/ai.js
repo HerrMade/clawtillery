@@ -63,6 +63,8 @@
       this.steadyAt=0;
       return false;
     }
+    // Up close the burst and two shells are worth about the same. Which one a cat likes better changes by turn.
+    _mood(cat) {return ((this.sim.turn.round*2+cat.id*3)%5-2)*4;}
     // Waits for a quiet moment of the sight like a player, but only for so long. Beginners just shoot.
     _unsteady(cat,p,rest) {
       const {sway}=this.sim.turn,rival=this.sim.catById(p.tid),patience=[0,0,.7,1.6][this._lvl()]||0;
@@ -218,7 +220,7 @@
           if(p.weapon==='teleport')this.portUsed=true;
           this.stage='landing';this.waitPort=0;return out;
         }
-        if(p.weapon==='alleySMG')this.trackAt=this.t+([0,.36,.19,.09][this._lvl()]||.19);
+        if(p.weapon==='alleySMG')this.trackAt=this.t+([0,.36,.24,.2][this._lvl()]||.24);
         this.fireT = this.t; this.stage = 'charge'; return out;
       }
       if(T.weapon==='alleySMG' && T.shots && p.weapon==='alleySMG'){
@@ -228,9 +230,9 @@
           // Corrections arrive between bullets. Beginners retain some of their
           // original aiming error, especially at the far end of the lane.
           const yaw=Math.atan2(dz,dx),pitch=Math.atan2(target.y-cat.y-4,Math.hypot(dx,dz));
-          const gain=[0,.50,.80,1][this._lvl()]||.8;
+          const gain=[0,.45,.65,.7][this._lvl()]||.65;
           out.actions.push({a:'aim',dyaw:CT.clamp(CT.angDiff(cat.yaw,yaw)*gain,-.065,.065),dpitch:CT.clamp((pitch-cat.pitch)*gain,-.06,.06)});
-          this.trackAt=this.t+([0,.27,.15,.08][this._lvl()]||.15);
+          this.trackAt=this.t+([0,.27,.18,.15][this._lvl()]||.18);
         }
         return out;
       }
@@ -1788,10 +1790,10 @@
         if(can('alleySMG') && direct && t.c && d<=360){
           // What a whole burst really costs the rival from here. Up to its reach a bot holds every bullet on
           // the cat, further out the spread and its slow hand waste more and more of them.
-          const held=Math.min(1,([0,52,190,260][lvl]||190)/d)**1.5;
+          const held=Math.min(1,([0,52,95,125][lvl]||95)/d)**1.2;
           const worth=CT.WEAPONS.alleySMG.shots*CT.smg.damage(d)*held;
           const score=Math.min(worth,t.c.hp)+(t.c.hp<=worth*.85?25:0)-3+(P.pref.clawShotgun||0)
-            +(t.c.box?18:0)+(d<150?8:0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
+            +(t.c.box?18:0)+(d<=(lvl>1?130:60)?(d<105?18:26)+this._mood(cat):0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
           consider({...goal,weapon:'alleySMG',miss:0,score});
         }
         yield;
