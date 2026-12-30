@@ -2,6 +2,17 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+Mit F2 wählst du das Regelwerk „Kistenwahn“. Du startest mit Wollrakete
+und Pfotenhieb. Bei automatischem Nachschub warten zwei Waffenkisten
+auf euch. Online bestimmt der Gastgeber, ob seltene Kisten fallen.
+
+Sieben neue Waffen sind dabei. Mit der Discokugel bringst du die anderen
+Katzen zum Tanzen. Mit Platztausch wechselst du einmal pro Zug den Ort
+mit einer anderen Katze. Alle sieben findest du im Waffenmenü unter „Alle“.
+
+Auf der B54 führen drei Brücken über den Bach. Die Kamera fliegt beim
+Start über Dächer und nähert sich Katzen unter niedrigen Decken flacher.
+
 English UI · Open Settings with O and press L or click English.
 Die Menüsprache kannst du mit O und dann L wechseln. Sie bleibt im
 Profil gespeichert. Stimmen, Namen und Online-Mitspieler bleiben wie bisher.
@@ -22,6 +33,7 @@ Neue Karten
 Drücke F2 und blättere mit den Pfeilen auf der Kartenvorschau.
 In B54 Hirnsdorf geht es quer durch den Ort. Zwei Kanäle führen unter der
 Straße durch, vom Hof kommst du auf Heuboden, Balkon und Tankstellendach.
+Gegenüber führen drei Brücken über den Bach zu den Bauernhöfen.
 In der Tankstelle Feistritztal liegt der Tankkeller unter dem Flugdach.
 Dahinter warten Rüsthaus und Waschstraße.
 In Casa geht es vom Holzbalkon über die Terrasse in den Obstgarten.

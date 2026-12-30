@@ -102,6 +102,8 @@ try{
     host.frame({init:{level:id,seed:476,players:cats>1?4:2,catsPerTeam:cats,bots:2,voice:'off'},quality:'ultra',width:1920,height:1080,steps:0});
     const view=host.scene.view,[w,h]=card?[1024,256]:(option('size')||'1600x900').split('x').map(Number),q=2;
     const cam=option('view')?.split(',').map(Number)||(card?banners:views)[id]||[1400,620,1900,800,190,760,46];
+    // The scenery on the side of the camera is hidden, as in the match.
+    view.camera.pos=cam.slice(0,3);CT.tickUltraSet(view);
     const big=render(view,cam,w*q,h*q),tone=v=>Math.round(255*Math.min(1,Math.max(0,((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14)))**(1/2.2)));
     const rgb=Buffer.alloc(w*h*3);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)for(let k=0;k<3;k++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=big[((j*q+a)*w*q+i*q+b)*3+k];rgb[(j*w+i)*3+k]=tone(s/q/q*.92);}

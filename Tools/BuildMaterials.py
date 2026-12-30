@@ -942,6 +942,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 woven = binary('Max', gap(green, red, 6, -2), cloth, -1200)
                 other = blend(brown, woven, param('Weave', 0))
                 other = sat(add(other, mul(add(other, number(-1)), param('Firm', 0))))
+                soil = other
+                # On the lawn maps blades grow on green paint only, bluish grey does not count. Roads, plaster, cars and trunks take the second ground.
+                other = blend(other, invert(mul(leaf, gap(green, blue, 6, -.3))), param('Turf', 0))
                 other = mul(other, param('Second', 0))
                 span = param('UnderTile', 1 / 104)
                 shelf_top = mul(plan, span, -2100)
@@ -971,7 +974,7 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                 sand = mul(mul(mul(warm, invert(leaf)), plain), mul(flat, sat(add(mul(luma, number(5)), number(-.6)))))
                 rock = mul(mul(mul(cliff, wild), plain), add(number(1), mul(leaf, number(-.5))))
                 # Soil shows its layers and stones, planks and flagstones have none.
-                rock = blend(rock, mul(cliff, param('Beds', 0)), other)
+                rock = blend(rock, mul(mul(cliff, soil), param('Beds', 0)), other)
                 crisp = sat(add(binary('Divide', number(1500), node('PixelDepth', -2600), -1900), number(-.25)))
 
                 sway = cloud(.011, -2.6, 2.6)

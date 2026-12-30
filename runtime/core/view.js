@@ -420,7 +420,7 @@
     if(quality==='low'||!model)return;
     const type=/^(hairball|wool|pawSwipe|yarnSwing|zoomies|tomcatAce|hound|parachute)$/.test(id)?2:
       /^(mouseTrap|plank|hideBox|trojan|slugger|scratchDig|fishbone)$/.test(id)?3:
-      /^(iceCannon|sunbeam|teleport|nova|life|deflector|dot|thunder|meteorStorm|royalClaw|tsunami|flap)$/.test(id)?4:
+      /^(iceCannon|sunbeam|teleport|nova|life|deflector|dot|thunder|meteorStorm|royalClaw|tsunami|flap|luckyCat|swap)$/.test(id)?4:
       /^(cucumber|fish|sprat|chainTuna|sardineSwarm|fishStrike|pickleRain|catnipBomblet|catnipCluster|mintMist)$/.test(id)?5:1;
     model.traverse(n=>{
       if(!n.mesh||n.unlit)return;
@@ -2021,6 +2021,8 @@
         if(hits.length>=7)hits.shift();
         hits.push({p:[e.x,e.y,e.z],r:e.r,at:t});
       }
+      // Each stomp is deeper in the ground. The lens stays above the hole.
+      if(e.weapon==='luckyCat')return;
       const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;
       if(e.weapon==='fish'||e.weapon==='sprat'){
         if(!shot || t>=shot.until || (!shot.portrait && shot.id==null))
@@ -2507,8 +2509,30 @@
         // flips the flight to the other side when the mouse crosses the opposite bearing.
         const last=d.yaw??d.from.yaw;
         d.yaw=last+wrapped(goal.yaw-last);
-        this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),
-          lerp(d.from.reach,goal.reach,w));
+        const way=(w,yaw)=>along(pivot,aim(lerp(d.from.yaw,yaw,w),lerp(d.from.pitch,goal.pitch,w)),lerp(d.from.reach,goal.reach,w));
+        // A house may stand in the way. Rise over its roof in time instead of cutting to the cat at the front wall.
+        if(!d.roofs) {
+          d.roofs=[];
+          const tr=view.state.terrain;
+          // Leave room to descend below a low ceiling. Lifting over the cat's own roof
+          // at the end of the flight would force an abrupt cut back into the room.
+          const ceiling=tr.rayCast(pivot,[0,1,0],90);
+          const arrival=ceiling?260:160;
+          if(ceiling && tr.sphereHit(...eye,5))d.duck=max(0,goal.pitch-.25);
+          for(let u=.02;u<1;u+=.02) {
+            const at=way(smooth(0,1,u),d.yaw);
+            if(V.len(V.sub(at,pivot))<arrival)break;
+            let up=0;
+            while(up<240 && tr.sphereHit(at[0],at[1]+up,at[2],10))up+=8;
+            if(up)d.roofs.push([u,up]);
+          }
+        }
+        // Approach a blocked perch at a shallower angle, then restore the normal view.
+        if(d.duck)goal.pitch-=d.duck*smooth(.65,.86,d.u)*(1-smooth(.9,1,d.u));
+        this.eye=way(w,d.yaw);
+        let lift=0;
+        for(const [u,up] of d.roofs)lift=max(lift,up*(1-smooth(.04,.4,abs(d.u-u))));
+        this.eye[1]+=lift*(1-smooth(.8,1,d.u));
       } else {
         const was=this.hand;
         if(byHand && this.mode==='follow' && was?.rig===rig) {
@@ -3052,7 +3076,7 @@
         for(const id of ['cucumber','pickleRain'])this.weapons.set(id,Art.createWeapon(id));
         this.templates.set('cucumber',Art.createProjectile('cucumber'));
       }
-      for(const kind of ['weapon','utility','health','epic','gold','fake']) this.templates.set(kind,Art.createCrate(kind));
+      for(const kind of ['weapon','utility','health','epic','gold','fake','lucky']) this.templates.set(kind,Art.createCrate(kind));
       state.teams.forEach((team,i)=>this.templates.set('grave'+i,Art.createGrave(team.color)));
       for(const n of [...this.weapons.values(),...this.templates.values()]) this.track(n);
       this.track(this.root);
@@ -3504,7 +3528,7 @@
         }
         case 'pickup': case 'crate': fx.glitter(p,gold); break;
         case 'crateLand': {
-          const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:[.96,.79,.53];
+          const tint=e.kind==='gold'?gold:e.kind==='epic'?[.86,.46,1]:e.kind==='lucky'?[1,.56,.76]:[.96,.79,.53];
           for(let j=0;j<8;j++){
             const a=j*Math.PI/4;
             fx.dot(V.add(p,[9*cos(a),3,9*sin(a)]),tint,2.1,.32,[25*cos(a),9,25*sin(a)],27,true,-4);
@@ -3653,9 +3677,11 @@
       if(o.kind==='mine'||CT.PROJ[o.type]?.bounce) this.restModel(rec,o);
       if(o.kind==='crate') {
         visible(nodes.parachute,!o.landed);
-        const royal=o.type==='gold',rare=royal||o.type==='epic',fake=o.type==='fake';
-        const smoke=royal?gold:o.type==='epic'?[.78,.31,1]:o.type==='utility'?[.25,.67,1]:o.type==='health'?[.24,.98,.46]:coral;
+        const royal=o.type==='gold',lucky=o.type==='lucky',rare=royal||lucky||o.type==='epic',fake=o.type==='fake';
+        const smoke=royal?gold:lucky?[1,.5,.74]:o.type==='epic'?[.78,.31,1]:o.type==='utility'?[.25,.67,1]:o.type==='health'?[.24,.98,.46]:coral;
         model.emissive=rare?.21+.11*sin(t*4):.055;
+        // The lucky cat glows and waves its paw.
+        if(lucky){model.emissive=.34+.14*sin(t*4);nodes.wave.rot[2]=.34*sin(t*5.2);}
         if(this.state.turn.phase!=='over' && t>=(rec.flare||0)){
           rec.flare=t+(rare?.09:.14);
           const origin=V.add(pos,[0,o.landed?19:52,0]);

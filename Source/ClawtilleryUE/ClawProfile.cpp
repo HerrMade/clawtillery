@@ -454,6 +454,9 @@ namespace ClawProfileUtil
             SetMember(Json,Start,TEXT("tideDraw"),bDraw?TEXT("true"):TEXT("false"));
         if (Wanted.bTavernBill || FindMember(Json,Start,TEXT("tavernBill"),From,To))
             SetMember(Json,Start,TEXT("tavernBill"),Wanted.bTavernBill?TEXT("true"):TEXT("false"));
+        // Here "on" is the default, so only a switched off rule needs the field.
+        if (!Wanted.bRareCrates || FindMember(Json,Start,TEXT("rareCrates"),From,To))
+            SetMember(Json,Start,TEXT("rareCrates"),Wanted.bRareCrates?TEXT("true"):TEXT("false"));
     }
 }
 
@@ -593,6 +596,13 @@ bool FClawProfile::Parse(const FString& Source,FString& Why)
         const TSharedPtr<FJsonValue> House=Field(Round,TEXT("tavernBill"),EJson::Boolean);
         if (House.IsValid()) Match.bTavernBill=House->AsBool();
         else Flag(MatchPrefix+TEXT("tavernBill"));
+    }
+    Match.bRareCrates=true;
+    if (Round.IsValid() && Round->HasField(TEXT("rareCrates")))
+    {
+        const TSharedPtr<FJsonValue> Rare=Field(Round,TEXT("rareCrates"),EJson::Boolean);
+        if (Rare.IsValid()) Match.bRareCrates=Rare->AsBool();
+        else Flag(MatchPrefix+TEXT("rareCrates"));
     }
 
     double Speed=0.;
@@ -966,7 +976,7 @@ bool FClawProfile::SelfTest(FString& Problem)
     Again.LoadFromFolder(Folder,false,false);
     Expect(Fresh.Notice.IsEmpty() && Again.bActive && Again.bCanSave && Again.Notice.IsEmpty() && Again.Match==Wanted
         && ReadBytes(Own)!=Shipped,TEXT("2x3 speichern und neu laden"));
-    const TCHAR* const ExtraRules[]={TEXT("quick"),TEXT("cratechaos")};
+    const TCHAR* const ExtraRules[]={TEXT("quick"),TEXT("cratechaos"),TEXT("cratecraze")};
     for (const TCHAR* Rule:ExtraRules)
     {
         FMatch Optional=Original;
@@ -1321,6 +1331,31 @@ bool FClawProfile::SelfTest(FString& Problem)
         Closed.LoadFromFolder(Folder,false,false);
         Expect(Sober.Notice.IsEmpty() && Closed.Match==Evening && Closed.bTipsy
             && Closed.Text.Contains(TEXT("\"eigen\": [null, 12345678901234567890]")),TEXT("Zeche ausschalten, Beschwipst und eigene Felder behalten"));
+    }
+
+    // "Seltene Kisten" is on by default, so an older file stays as it is until somebody switches it off.
+    {
+        FClawProfile Plain,Without,Wrong;
+        const bool bRead=Plain.Parse(Valid,Reason) && Without.Parse(Custom(TEXT("\"rareCrates\": false, "),4,4,0,2),Reason)
+            && Wrong.Parse(Custom(TEXT("\"rareCrates\": 0, "),4,4,0,2),Reason);
+        Expect(bRead && Plain.Match.bRareCrates && !Without.Match.bRareCrates && Wrong.Match.bRareCrates
+            && Without.Issues==Plain.Issues && Wrong.Issues==Plain.Issues+1,TEXT("seltene Kisten lesen, ohne Angabe an"));
+
+        Expect(WriteBytes(Own,Before),TEXT("Datei fuer seltene Kisten schreiben"));
+        FClawProfile Keeper;
+        Keeper.LoadFromFolder(Folder,false,false);
+        FMatch Choice=Keeper.Match;
+        Keeper.Save(Choice);
+        Expect(Keeper.Notice.IsEmpty() && ReadBytes(Own)==Encode(Custom(TEXT("\n    \"crates\": -1,"),4,4,0,2)),
+            TEXT("eingeschaltete seltene Kisten legen kein Feld an"));
+        for (const bool bWanted:{false,true})
+        {
+            Choice.bRareCrates=bWanted;
+            Keeper.Save(Choice);
+            FClawProfile Reader;
+            Reader.LoadFromFolder(Folder,false,false);
+            Expect(Keeper.Notice.IsEmpty() && Reader.Match==Choice,TEXT("Wahl der seltenen Kisten speichern und laden"));
+        }
     }
 
     // The graphics level is optional as well. Its start options have to be right before the renderer exists.

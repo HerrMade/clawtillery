@@ -109,7 +109,7 @@ function checksum(sim) {
   const data=[sim.time,sim.nextId,t.phase,t.team,t.catId,t.round,t.timer,t.retreat,t.weapon,t.power,t.charging,
     t.shots,t.waterLevel,t.wind,
     sim.cats.map(c=>[c.id,c.hp,c.alive,c.state,c.x,c.y,c.z,c.yaw,c.pitch,
-      !!c.box,!!c.charm,!!c.zoom,c.ice||0,c.dizzy||0,c.mintRound,c.extraSave,c.startGuard]),
+      !!c.box,!!c.charm,!!c.zoom,c.ice||0,c.dizzy||0,c.mintRound,c.extraSave,c.startGuard,c.swapRound]),
     sim.teams.map(team=>[team.alive,team.ammo,team.next,team.freshLoot,team.lootExpiry]),
     sim.objs.map(o=>[o.id,o.type,o.x,o.y,o.z]),
     sim.rng.state(),sim.lootRng.state(),sim.rewardRng.state(),sim.dialogueRng.state()];

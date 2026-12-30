@@ -246,6 +246,216 @@
       box(b,-2,0,0,5,1,15,ink);
       for(const k of [-1,1])box(b,-5,3,k*1.8,2,3,1.8,gold,[k*.4,0,0]);
       loop(b,0,0,0,3.6,.65,milk,[0,0,PI/2]);
+    },
+    ufo(b){
+      // Saucer with a glass dome. The pilot is a cat, of course.
+      b.lathe([[0,-2.6],[3.2,-2.4],[8.6,-.2],[9,.4],[8.4,1],[4.2,2.5],[0,2.8]],steel,{seg:26});
+      loop(b,0,.35,0,8.7,.5,plum);
+      loop(b,0,2.5,0,4.3,.5,gold);
+      b.cylinder(3.3,2.6,.9,ink,{pos:[0,-3.1,0],seg:18});
+      b.cylinder(2.5,2.3,.5,mint,{pos:[0,-3.5,0],seg:18});
+      for(let i=0;i<10;i++){const a=i*TAU/10;oval(b,7*cos(a),1.65,7*sin(a),.72,.6,.72,[gold,pink,mint][i%3]);}
+      oval(b,0,4.4,0,2.5,2.4,2.3,lime);
+      for(const k of [-1,1]){
+        b.cone(1,2,lime,{pos:[k*1.5,5.9,0],rot:[0,0,-k*.3],seg:5});
+        oval(b,k*1.02,4.7,1.8,.82,1.12,.6,ink,[0,0,-k*.35]);oval(b,k*.86,5.1,2.33,.27,.32,.16,white);
+      }
+      pipe(b,[[-.5,3.35,2.2],[0,3.15,2.32],[.5,3.35,2.2]],.16,ink);
+      pipe(b,[[0,6.6,0],[0,8.4,0]],.2,steel);oval(b,0,8.8,0,.7,.7,.7,pink);
+    },
+    disco(b){
+      // Every tile is a small mirror of its own, tinted by the light it catches.
+      b.sphere(5.7,ink,{seg:16,ring:11});
+      const tints=[cold,white,rose,sky,milk,plum];
+      for(let i=1;i<10;i++){
+        const v=PI*i/10,n=max(5,Math.round(17*sin(v)));
+        for(let j=0;j<n;j++){
+          const a=TAU*(j+.5*(i%2))/n,w=TAU*5.8*sin(v)/n*.86;
+          // Rotations run x, y, z: point the thin side outwards, then roll the tile upright.
+          const nx=sin(v)*cos(a),ny=cos(v),nz=sin(v)*sin(a),z=Math.atan2(ny,nx),y=-Math.asin(nz);
+          const roll=Math.atan2(-cos(v)*(cos(a)*cos(z)*sin(y)+sin(a)*cos(y))+sin(v)*sin(z)*sin(y),cos(v)*cos(a)*sin(z)+sin(v)*cos(z));
+          box(b,5.72*nx,5.72*ny,5.72*nz,.55,1.56,w,tints[(i*5+j*7)%6],[roll,y,z]);
+        }
+      }
+      for(const k of [-1,1]){
+        b.cone(2.1,3.4,plum,{pos:[0,5,k*2.7],rot:[k*.38,0,0],seg:4});
+        b.cone(1.2,2.2,rose,{pos:[.6,5.1,k*2.7],rot:[k*.38,0,0],seg:4});
+      }
+      b.cylinder(1.5,1.2,1.3,gold,{pos:[0,5.4,0],seg:12});loop(b,0,7.6,0,1,.34,gold,[PI/2,0,0]);
+    },
+    luckyBody(b){
+      oval(b,0,-3.6,0,5.4,4.9,4.4,gold);oval(b,0,-3.9,1.5,3.8,3.8,3.4,[1,.86,.4]);
+      oval(b,0,3.2,.3,5,4.3,4.1,gold);
+      for(const k of [-1,1]){
+        b.cone(2,3.6,gold,{pos:[k*3,5.8,0],rot:[0,0,-k*.32],seg:6});
+        b.cone(1.1,2.4,pink,{pos:[k*3,6,.75],rot:[0,0,-k*.32],seg:6});
+        // Closed, smiling eyes, blush and whiskers.
+        pipe(b,[[k*2.9,3.5,3.7],[k*2.1,4.3,4.05],[k*1.2,3.5,4.2]],.3,ink);
+        oval(b,k*3.3,2,3.5,.95,.6,.4,rose);
+        for(const h of [0,.9])pipe(b,[[k*2.8,1.7+h,3.7],[k*5.8,1.2+h*1.5,3.4]],.13,ink);
+        oval(b,k*2.9,-7.4,2.7,2.2,1.4,2.6,gold);
+      }
+      oval(b,0,2.5,4.35,.6,.42,.4,pink);
+      pipe(b,[[-.9,1.5,4.1],[-.4,1.2,4.2],[0,1.7,4.3],[.4,1.2,4.2],[.9,1.5,4.1]],.19,ink);
+      loop(b,0,-.4,.4,4,.75,pink);oval(b,0,-1.4,4.4,1.1,1.1,1,milk);oval(b,0,-1.9,5.2,.3,.3,.25,ink);
+      // The old coin in the lower paw brings the luck.
+      oval(b,-1.7,-4.8,4.5,2.4,3.2,.7,[1,.89,.46]);
+      emblem(b,-1.7,-4.9,5.16,1.9,brown);
+      oval(b,-3.6,-3.6,3.6,1.6,1.5,1.7,gold);
+      b.cylinder(6,6.4,1.2,pink,{pos:[0,-9,0],seg:20});
+    },
+    // Pivot in the shoulder, so the paw can wave.
+    luckyArm(b){
+      pipe(b,[[0,0,0],[1.6,2.6,.7],[1.7,6,1.1]],[1.6,1.5,1.4],gold);
+      oval(b,1.7,7.4,1.2,1.85,1.9,1.5,gold);oval(b,1.7,7,2.5,.9,.8,.35,pink);
+      for(const k of [-1,0,1])oval(b,1.7+k*.95,8.4,2.35,.4,.46,.3,pink);
+      loop(b,1.7,5.2,1,1.5,.42,pink);
+    },
+    luckyCat(b){
+      shapes.luckyBody(b);
+      pipe(b,[[4.2,-1.6,.6],[5.8,1,1.3],[6,4.4,1.7]],[1.6,1.5,1.4],gold);
+      oval(b,6,5.8,1.8,1.85,1.9,1.5,gold);oval(b,6,5.4,3.1,.9,.8,.35,pink);
+    },
+    ratingstar(b){
+      const star=[];for(let i=0;i<10;i++){const a=PI/2+i*PI/5,r=i%2?2.2:5;star.push([r*cos(a),r*sin(a)]);}
+      b.extrude(star,1.5,white);
+    },
+    // Party glasses, front along +z.
+    shades(b){
+      for(const k of [-1,1]){oval(b,k*2.7,0,0,2.5,2,.55,gold);oval(b,k*2.7,0,.35,2,1.55,.5,ink);oval(b,k*2.7-.7,.6,.8,.6,.32,.12,milk,[0,0,.5]);
+        pipe(b,[[k*4.9,.5,0],[k*5.5,.5,-3.6]],.28,gold);}
+      box(b,0,.5,0,1.4,.6,.5,gold);
+    },
+    coin(b){
+      b.cylinder(1,1,.24,gold,{pos:[0,0,-.12],rot:[PI/2,0,0],seg:14});
+      loop(b,0,0,0,.9,.13,[1,.89,.46],[PI/2,0,0]);box(b,0,0,0,.42,.42,.3,brown);
+    },
+    swap(b){
+      // Two arrows chase each other round a paw.
+      for(const k of [0,1]){
+        const p=[];for(let i=0;i<=9;i++){const a=k*PI+.35+i*.23;p.push([6.4*cos(a),6.4*sin(a),0]);}
+        const c=k?pink:mint,a=k*PI+.35+9*.23+.1;
+        pipe(b,p,1.05,c);
+        b.cone(2.5,4,c,{pos:[6.4*cos(a),6.4*sin(a),0],rot:[0,0,a],seg:8});
+      }
+      emblem(b,0,-.4,0,2.9,gold);
+    },
+    midnight(b){
+      // Half porcelain, half night: one lantern eye, one star, and a crack that glows.
+      for(const [k,c] of [[-1,milk],[1,ink]]){
+        oval(b,k*2.7,.4,0,3.5,5.6,1.5,c);oval(b,k*1.7,-3.4,.35,2.3,2.4,1.3,c);
+        b.cone(2.3,5.4,c,{pos:[k*3.9,4.6,-.1],rot:[0,0,-k*.32],scale:[1,1,.55],seg:5});
+        b.cone(1.2,3.3,k<0?plum:cold,{pos:[k*3.9,5,.75],rot:[0,0,-k*.32],scale:[1,1,.4],seg:5});
+      }
+      pipe(b,[[0,5.2,1],[.55,3.3,1.55],[-.4,1.6,1.7],[.4,-.4,1.8],[-.15,-2.4,1.85],[.2,-5.2,1.2]],.24,cold);
+      oval(b,-2.8,1,1.25,1.7,1.25,.5,ink,[0,0,-.3]);oval(b,-2.8,1,1.65,.42,1.05,.25,cold,[0,0,-.3]);
+      for(let i=0;i<4;i++)oval(b,2.8,1,1.35,i%2?1.75:.42,i%2?.42:1.75,.4,cold,[0,0,i>1?PI/4:0]);
+      oval(b,0,-1.6,1.95,.75,.5,.4,plum);
+      for(const k of [-1,1])for(const h of [0,1])pipe(b,[[k*2.3,-2.3-h*.9,1.5],[k*6.4,-1.8-h*1.7,.8]],.17,k<0?ink:milk);
+      for(const k of [-1,1])for(let i=0;i<3;i++)oval(b,k*(5.7+i*.35),-1.6-i*2.1,-.5,.7,1.25,.35,i%2?cold:plum,[0,0,k*.35]);
+    },
+    // The boss from the chest up. Local +z is its face, it stands far larger than any island.
+    nightcat(b){
+      const dusk=[.13,.1,.3],deep=[.07,.05,.18];
+      oval(b,0,0,0,7.6,6.4,6.2,dusk);
+      oval(b,0,-12.5,-1.5,9.8,10,6.6,deep);oval(b,0,-7,.2,7.4,3.6,5.6,dusk);
+      for(const k of [-1,1]){
+        b.cone(2.9,7,dusk,{pos:[k*4.6,3.8,-.4],rot:[0,0,-k*.34],seg:7});
+        b.cone(1.5,4.6,plum,{pos:[k*4.6,4.4,1],rot:[0,0,-k*.34],seg:6});
+        oval(b,k*3.1,.9,5.15,1.75,1.2,.7,cold,[0,0,k*.32]);oval(b,k*3.1,.9,5.75,.36,1.1,.3,ink,[0,0,k*.12]);
+        pipe(b,[[k*1.1,2.2,5.6],[k*4.9,3.5,4.5]],.55,deep);
+        b.cone(.55,1.7,milk,{pos:[k*1.25,-2.7,5.5],rot:[PI,0,0],seg:5});
+        for(const h of [0,1])pipe(b,[[k*2.6,-1.6-h,5.3],[k*8.2,-1-h*2,5.6],[k*11.4,-2-h*3,4.4]],.16,cold);
+        oval(b,k*9,-9,0,3.8,4.6,4.2,dusk);
+      }
+      oval(b,0,-.9,6.1,.85,.6,.5,plum);
+      pipe(b,[[-2.7,-2.3,5.3],[-1.2,-2.8,5.8],[0,-2.1,6],[1.2,-2.8,5.8],[2.7,-2.3,5.3]],.3,plum);
+      // Its collar carries the bell that counts the turns.
+      loop(b,0,-6.2,.2,7.3,.8,plum);oval(b,0,-7.8,6.9,2,2,2,gold);oval(b,0,-8.8,8.3,.45,.95,.45,ink);
+      for(let i=0;i<9;i++){const a=i*2.4,r=5.2*Math.sqrt((i+1)/10);oval(b,r*cos(a),-14.5+r*sin(a),4.3-.1*r*r*.3,.32,.32,.3,cold);}
+    },
+    nightpaw(b){
+      const dusk=[.13,.1,.3],deep=[.07,.05,.18];
+      pipe(b,[[0,2,-1],[0,12,-4],[0,26,-12]],[4.4,3.8,3.4],deep);
+      oval(b,0,0,0,5.6,3.6,6,dusk);
+      for(let i=-1;i<=1;i++){oval(b,i*3.4,-.9,4.6-Math.abs(i)*.7,2.2,2.3,2.7,dusk);b.cone(.7,3.1,milk,{pos:[i*3.4,-1.5,6.4-Math.abs(i)*.7],rot:[1.9,0,0],seg:5});}
+      oval(b,0,-3,.2,3,.9,2.7,plum);
+    },
+    purrwave(b){
+      // A tuning fork with cat ears. It hums before the cat does.
+      pipe(b,[[-8,-3.4,0],[-2.5,-1.1,0]],1.35,plum);
+      for(const h of [-7,-5.4,-3.8])loop(b,h,-3+(h+7)*.42,0,1.45,.35,gold,[0,0,PI/2-.4]);
+      oval(b,-1.7,-.7,0,1.9,1.9,1.9,gold);
+      for(const k of [-1,1]){
+        pipe(b,[[-1.7,-.7,0],[.4,-.2,k*2.6],[2.6,.7,k*3.2],[8,2.9,k*3.2]],.92,cold);
+        b.cone(1.5,3,pink,{pos:[8,2.9,k*3.2],rot:[0,0,-1.18],seg:5});
+      }
+      for(let i=0;i<3;i++)loop(b,4+i*2.7,1.3+i*1.1,0,1.5+i*.55,.24,i%2?gold:rose,[0,0,PI/2-.39]);
+    },
+    // Worn only for this one attack: midnight cape, high collar, golden bell.
+    stormcape(b){
+      // Cut for four paws: it lies on the back and streams out behind. +x is the nose.
+      for(let i=-2;i<=2;i++){
+        const k=Math.abs(i),z=i*2.05,c=i%2?rose:plum;
+        pipe(b,[[1.6,3.5-k*.7,z*.8],[-3.5,4.9-k*.9,z],[-8.5,6.2-k*.5,z*1.25],[-13.5,8.4-k*.3,z*1.5]],[1.15,1.35,1.4,1],c);
+        b.cone(1.35,3,gold,{pos:[-13.2,8.3-k*.3,z*1.5],rot:[0,0,PI/2-.4],seg:4});
+      }
+      // Collar and bell at the neck.
+      loop(b,1.7,.6,0,4.1,.85,plum,[0,0,PI/2]);loop(b,2.3,.6,0,4.3,.28,gold,[0,0,PI/2]);
+      oval(b,3,-3.7,0,1.15,1.15,1.15,gold);oval(b,3.95,-3.9,0,.3,.5,.3,ink);
+      emblem(b,-5.4,6.1,0,1.3,gold);
+    },
+    mamaHam(b){
+      // A proper slab on a mint plate, with a paper heart on a pick.
+      b.lathe([[0,-5.6],[7.6,-5.2],[9.2,-4],[8.9,-3.6],[0,-4]],mint,{seg:28});
+      oval(b,-.6,-.1,0,7.2,4.7,5.6,pink,[0,0,.08]);
+      oval(b,-.9,1.1,-.1,7,4.1,5.3,[1,.8,.72],[0,0,.08]);
+      b.cylinder(3.9,3.9,.6,milk,{pos:[6,.2,0],rot:[0,0,-PI/2+.08],seg:22});
+      b.cylinder(3.4,3.4,.7,pink,{pos:[6.05,.2,0],rot:[0,0,-PI/2+.08],seg:22});
+      loop(b,6.85,.4,.3,1.5,.24,milk,[0,0,PI/2]);
+      pipe(b,[[-6.4,0,0],[-10.4,.7,0]],1.05,milk);for(const k of [-1,1])oval(b,-10.9,.9+k*.5,k*.9,1.15,1.1,1.15,milk);
+      pipe(b,[[-.5,4.6,0],[-.2,10,0]],.22,tan);
+      for(const k of [-1,1])oval(b,-.2+k*.95,9.6,.2,1.5,1.5,.5,rose);b.cone(2.25,2.9,rose,{pos:[-.2,9.4,.2],rot:[PI,0,0],scale:[1,1,.25],seg:12});
+    },
+    slice(b){
+      b.cylinder(6.6,6.6,.8,milk,{pos:[0,-.4,0],seg:24});b.cylinder(6,6,1.05,pink,{pos:[0,-.52,0],seg:24});
+      for(const [x,z,r] of [[1.6,1,1.9],[-2,-1.4,1.3],[-1.6,2.6,.9]])loop(b,x,.58,z,r,.2,[1,.78,.74]);
+    },
+    // Mum's own wrapping paper: cream with a heart.
+    hamwrap(b){
+      box(b,0,0,0,6.4,8,1.6,milk);box(b,0,3.1,.1,6.5,1.4,1.7,rose);
+      for(const k of [-1,1])oval(b,k*.8,.4,.9,1.25,1.25,.3,rose);b.cone(1.9,2.4,rose,{pos:[0,.2,.9],rot:[PI,0,0],scale:[1,1,.16],seg:12});
+      box(b,0,-3,.86,4,.5,.1,gold);
+    },
+    cucumber(b){
+      b.cylinder(2,2,.5,leaf,{rot:[PI/2,0,0],seg:14});b.cylinder(1.7,1.7,.6,[.8,.97,.6],{rot:[PI/2,0,0],seg:14});
+      for(let i=0;i<6;i++)oval(b,.95*cos(i*PI/3),.95*sin(i*PI/3),.32,.2,.32,.08,milk,[0,0,i*PI/3+PI/2]);
+    },
+    slipper(b){
+      oval(b,0,-1.2,0,6.6,1,2.9,brown);oval(b,2.2,.5,0,4.3,2.3,2.9,rose);
+      oval(b,-1.2,1.3,0,1.3,1.3,2.6,milk);
+      for(const k of [-1,1]){b.cone(1,2,rose,{pos:[3.2,2.1,k*1.5],rot:[k*.3,0,0],seg:5});oval(b,6,1,k*.9,.3,.4,.3,ink);}
+      oval(b,6.5,.4,0,.35,.35,.4,pink);
+    },
+    // The ironing board flies nose first along +x.
+    board(b){
+      oval(b,0,-8.4,0,19,1,5.4,mint);oval(b,0,-7.7,0,18.2,.7,4.8,milk);
+      for(let i=-3;i<=3;i++)oval(b,i*4.6,-7.1,(i%2)*1.8,1,.25,1,rose);
+      for(const k of [-1,1])pipe(b,[[-9,-9,k*3],[5,-13,k*2.2]],.42,steel);
+      b.cylinder(1.6,2.3,3.4,steel,{pos:[-17,-9.4,0],rot:[0,0,PI/2],seg:14});
+    },
+    mama(b){
+      // Mum: dressing gown, apron, curlers and a very serious look.
+      oval(b,-1,-2.2,0,4.5,5.4,4.3,sky);oval(b,1.3,-2.6,0,3,4.4,3.5,milk);
+      for(const k of [-1,1]){oval(b,1.6,-6.9,k*2.4,2.6,1.2,1.5,rose);pipe(b,[[-.4,.4,k*3.6],[2.4,-1,k*4.4],[5,.8,k*3.4]],1.1,sky);oval(b,5.3,1,k*3.3,1.35,1.3,1.3,tan);}
+      oval(b,.4,5.8,0,4.4,4,4.6,tan);oval(b,3.6,4.7,0,1.7,1.5,2.2,milk);oval(b,5.1,5.4,0,.5,.4,.6,pink);
+      for(const k of [-1,1]){
+        b.cone(1.6,3.2,tan,{pos:[-.4,8.4,k*3.1],rot:[k*.35,0,0],seg:6});
+        oval(b,3.9,6.7,k*1.75,.75,1,.85,white);oval(b,4.5,6.6,k*1.7,.35,.6,.45,ink);
+        pipe(b,[[4.2,8.2,k*2.6],[4.7,7.7,k*.9]],.27,brown);
+        loop(b,4.55,6.7,k*1.75,1.35,.2,gold,[0,0,PI/2]);
+      }
+      for(const [x,z] of [[1.6,-1.4],[1.6,1.4],[-1.2,-2],[-1.2,2],[-1.4,0],[.9,0]])b.cylinder(1,1,2.5,(x+z)%2?pink:plum,{pos:[x,9.4,z-1.25],rot:[PI/2,0,0],seg:10});
     }
   });
   const oldProjectile=Art.createProjectile;
@@ -442,6 +652,58 @@
           E(21, 4.5, 3, 2.2, 0.2, '#ff5f8a', 1.8); C(25.5, -0.5, 1.3, '#ff5f8a', 1.2);
         });
       },
+      midnight() {
+        G(32, 34, 28, '120,220,255');
+        P([[32, 58], [15, 44], [12, 25], [13, 6], [25, 16], [32, 15]]); fs('#fff3dc'); P([[32, 58], [49, 44], [52, 25], [51, 6], [39, 16], [32, 15]]); fs('#241a4d');
+        E(22.5, 31, 6, 4.4, .3, '#1a1030', 1.6); E(22.5, 31, 1.5, 3.6, .3, '#7deaff', 0); S([[41.5, 24], [41.5, 38]], '#7deaff', 2); S([[34.5, 31], [48.5, 31]], '#7deaff', 2);
+        S([[32, 15], [34, 23], [30, 30], [34, 39], [31, 47], [32, 57]], '#7deaff', 1.8); E(32, 42, 2.6, 1.8, 0, '#ac71ff', 1.4);
+      },
+      purrwave() {
+        G(32, 32, 29, '255,95,190');
+        [[50, 13], [41, 9.5], [33, 6]].forEach(([x, r], i) => S(() => g.ellipse(x, 26 - i, r * .5, r, -.35, 0, T * 2), ['#ffe14d', '#ff5fa8', '#ac71ff'][i], 3));
+        S([[7, 55], [22, 42]], '#7a42d8', 7); S([[22, 42], [24, 33], [44, 18]], '#8fe4ff', 5); S([[22, 42], [31, 40], [51, 27]], '#8fe4ff', 5);
+        C(22, 42, 5, '#ffe14d'); SP(12, 16);
+      },
+      mamaHam() {
+        G(32, 34, 28, '255,150,170'); E(32, 47, 27, 9, 0, '#7dffc8');
+        S([[52, 34], [59, 29]], '#fff3dc', 6); E(32, 35, 21, 14, 0, L(0, 20, 0, 50, '#ffd0bd', '#ff7f97'));
+        E(18, 36, 8, 11, 0, '#fff3dc'); E(18, 36, 6, 9, 0, '#ff7f97', 0); H(34, 27, 8, 2);
+        S([[34, 24], [35, 9]], '#c98b4a', 2); C(32, 9, 4.4, '#ff3d6e'); C(39, 9, 4.4, '#ff3d6e'); P([[28, 11], [43, 11], [35.5, 20]]); fs('#ff3d6e', 0);
+      },
+      ufo() {
+        G(32, 44, 20, '120,255,190'); P([[24, 32], [40, 32], [52, 58], [12, 58]]); fs('rgba(120,255,190,.55)', 2);
+        E(32, 20, 11, 11, 0, L(0, 9, 0, 28, '#d8fbff', '#6fd3ff')); E(32, 21, 6, 6, 0, '#9dff3c', 2);
+        P([[27, 18], [26, 11], [31, 15]]); fs('#9dff3c', 2); P([[37, 18], [38, 11], [33, 15]]); fs('#9dff3c', 2);
+        E(29.5, 21, 1.6, 2.3, -0.3, K, 0); E(34.5, 21, 1.6, 2.3, 0.3, K, 0);
+        E(32, 30, 26, 7.5, 0, L(0, 22, 0, 38, '#e6ecff', '#8a94c8', '#6a3dff')); H(20, 27, 7, 1.6, -0.1);
+        [12, 22, 32, 42, 52].forEach((x, i) => C(x, 31 + (i % 4 ? 2 : 0), 2.1, ['#ffe14d', '#ff5f8a', '#7dffc8'][i % 3], 1.6));
+      },
+      disco() {
+        G(32, 34, 28, '255,110,220'); S([[32, 4], [32, 13]], '#c9d2ea', 2);
+        P([[14, 24], [15, 9], [27, 16]]); fs('#ac71ff'); P([[50, 24], [49, 9], [37, 16]]); fs('#ac71ff');
+        C(32, 36, 21, L(12, 16, 52, 56, '#ffffff', '#8fe4ff', '#a06bff'));
+        g.save(); g.beginPath(); g.arc(32, 36, 19.5, 0, T * 2); g.clip();
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i * 3 + j * 5) % 4 === 0) R(12 + i * 6, 16 + j * 6, 5, 5, 0.6, ['#ff5fa8', '#ffe14d', '#7dffc8'][(i + j) % 3], 0);
+        g.beginPath(); for (let i = 1; i < 7; i++) { g.moveTo(12, 15 + i * 6); g.lineTo(52, 15 + i * 6); g.moveTo(11 + i * 6, 16); g.lineTo(11 + i * 6, 56); } ink(1.2, 'rgba(40,20,70,.6)'); g.restore();
+        H(24, 26, 6, 3); SP(52, 18); SP(10, 50);
+      },
+      luckyCat() {
+        G(32, 32, 30, '255,210,70'); const AU = L(0, 8, 0, 58, '#fff0a0', '#ffc21e', '#e08a12');
+        S([[47, 44], [54, 32], [53, 20]], '#ffc21e', 6); C(53, 15, 5.5, AU);
+        E(30, 47, 17, 12, 0, AU); P([[15, 21], [14, 6], [26, 13]]); fs(AU); P([[45, 21], [46, 6], [34, 13]]); fs(AU);
+        E(30, 25, 17, 14, 0, AU); H(22, 16, 5, 2);
+        S(() => { g.moveTo(19, 25); g.quadraticCurveTo(22.5, 20, 26, 25); }, K, 0.1); S(() => { g.moveTo(34, 25); g.quadraticCurveTo(37.5, 20, 41, 25); }, K, 0.1);
+        E(30, 29, 2, 1.5, 0, '#ff5f8a', 1.4); R(16, 37, 28, 4.5, 2, '#ff3d4e', 2); C(30, 42, 3, '#fff4c0', 1.8);
+        E(25, 51, 5, 6.5, 0, '#fff0a0', 2); E(25, 53, 2.4, 1.9, 0, '#8a5a12', 0); [[22.4, 50.4], [24.1, 49], [25.9, 49], [27.6, 50.4]].forEach(([x, y]) => C(x, y, .9, '#8a5a12', 0));
+      },
+      swap() {
+        G(32, 32, 28, '125,240,255');
+        for (const [a, c] of [[0, '#55edd7'], [T, '#ff5f8a']]) X(32, 32, a, () => {
+          S(() => g.arc(0, 0, 21, T * 1.08, T * 1.78), c, 6);
+          X(21 * cos(T * 1.84), 21 * sin(T * 1.84), T * 0.34, () => { P([[-9, -2], [9, -2], [0, 11]]); fs(c); });
+        });
+        E(32, 36, 7, 5.5, 0, '#ffe14d', 2.4); [[24.5, 29], [29, 25], [35, 25], [39.5, 29]].forEach(([x, y]) => C(x, y, 2.8, '#ffe14d', 2));
+      },
     };
     if (!Object.prototype.hasOwnProperty.call(I, id)) return false;
     g.save(); g.scale(size / 64, size / 64); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -613,6 +875,19 @@
     dash(b) {box(b,1,0,0,.035,.037,.154,white)},
     mist(b) {b.sphere(1,white,{seg:9,ring:7,flat:true})},
     aura(b) {b.sphere(1,white,{seg:16,ring:12})},
+    // Light cone of the saucer: one unit high, one unit wide at its foot.
+    ray(b) {b.cylinder(1,.3,1,white,{seg:24})},
+    // A dance floor light: flat, one unit across.
+    spot(b) {b.cylinder(1,1,.03,white,{seg:18})},
+    note(b) {
+      for(const k of [-1,1]){oval(b,k*2.4-1,-3,0,1.7,1.25,.8,white,[0,0,.4]);box(b,k*2.4+.4,.4,0,.65,6.6,.65,white);}
+      box(b,.4,3.4,0,5.4,1.5,.7,white,[0,0,.09]);
+    },
+    hoop(b) {b.torus(1,.085,white,{seg:26,ring:6})},
+    heart(b) {
+      for(const k of [-1,1])oval(b,k*1.15,1,0,1.75,1.75,.8,white);
+      b.cone(2.75,3.6,white,{pos:[0,.6,0],rot:[PI,0,0],scale:[1,1,.3],seg:14});
+    },
     jetFlame(b){
       b.lathe([[.09,0],[.27,.14],[.52,.41],[.76,.62],[1,.74],[.51,.91],[0,1]],white,{seg:12});
     },
@@ -689,6 +964,16 @@
       return n;
     }
     const low=view.quality==='low';
+    // Whatever a cat wears on its face follows every nod of its head. Models face +z, a head looks along its +x.
+    const wear=(id,c,[x,y,z],size,{lift=0,spin=0,glow=.2}={})=>{
+      const head=view.cats.get(c.id)?.nodes?.head;
+      if(!head)return;
+      const m=head.worldMatrix(),e=[0,4,8].map(k=>V.scale([m[k],m[k+1],m[k+2]],1/(Math.hypot(m[k],m[k+1],m[k+2])||1)));
+      const p=[0,1,2].map(k=>m[12+k]+m[k]*x+m[4+k]*y+m[8+k]*z);
+      // Columns of the turned model: its x is the left of the head, its z the view.
+      const [a,b,n]=[V.scale(e[2],-1),e[1],e[0]];
+      draw(id,[p[0],p[1]+lift,p[2]],size,[Math.atan2(b[2],n[2])+spin,Math.asin(CT.clamp(-a[2],-1,1)),Math.atan2(a[1],a[0])+spin*.6],white,1,glow);
+    };
     const align=d=>[Math.asin(CT.clamp(d[2],-1,1)),0,Math.atan2(-d[0],d[1])];
     // Sample persistent beams from the arena clock. A 144 Hz client must
     // not accumulate more overlapping cylinders than a 30 Hz spectator.
@@ -970,6 +1255,278 @@
           ring(xyz(f),r,cold,.6,1);
           draw('deflector',xyz(f,24),.83,[0,toEye(view,xyz(f)),0]);break;
         case 'parry':ring(xyz(f),r*u,white,out,3);break;
+        case 'ufo':{
+          const {arrive,lift,carry,leave}=CT.Arsenal.abduction;
+          const inbound=1-smooth(0,arrive*.85,age),away=smooth(arrive+lift+carry+.1,arrive+lift+carry+leave,age);
+          // It drops in from the side, wobbles while it works and shoots off again.
+          const x=f.x-f.dx*inbound*420+f.dx*away*560,z=f.z-f.dz*inbound*420+f.dz*away*560;
+          const y=f.hover+inbound*210+away*430+3*sin(now*3.4);
+          const nose=.5*away-.42*inbound+.07*sin(now*5.1);
+          // The pilot looks ahead in flight and waves at the lens while the beam works.
+          const ahead=Math.atan2(f.dx,f.dz),turn=toEye(view,[x,y,z])-ahead;
+          const yaw=ahead+Math.atan2(sin(turn),cos(turn))*(1-inbound)*(1-away);
+          if(away<1)draw('ufo',[x,y,z],6.4*(1-.55*away),[nose,yaw,.07*sin(now*4.3)],white,1,.2);
+          for(let i=0;i<(low?5:10);i++){
+            const b=i*TAU/(low?5:10)+now*2.6,on=(Math.floor(now*9)+i)%3;
+            if(away<.6&&age<arrive+lift+carry+leave)draw('mist',[x+59*cos(b),y+1,z+59*sin(b)],2.6,[0,0,0],[gold,pink,mint][on],.95,1.1);
+          }
+          // The crew returns the goods with a review: one star out of five.
+          const verdict=age-arrive-lift-carry-.15;
+          if(verdict>0){
+            const face=toEye(view,xyz(f)),out=1-smooth(1.15,1.4,verdict);
+            for(let i=0;i<5;i++){
+              const t=verdict-i*.11;
+              if(t<=0)continue;
+              const pop=min(1,t/.12)*(1+.45*Math.exp(-t*9)*sin(t*26)),w=(i-2)*25;
+              draw('ratingstar',[f.x+w*cos(face),f.y+88+(i?0:3*sin(now*8)),f.z-w*sin(face)],2.35*pop*out,[0,face,i?0:.14*sin(now*8)],i?ink:gold,1,i?.05:.7);
+            }
+          }
+          const beam=smooth(arrive-.12,arrive+.12,age)*(1-smooth(arrive+lift+carry-.05,arrive+lift+carry+.12,age));
+          if(age<arrive)zone(xyz(f,5),r,mint,.85,true);
+          if(beam>.02){
+            const foot=max(s.turn.waterLevel,CT.Levels.surfaceAt(s,f.x,f.z)),tall=max(20,y-20-foot);
+            draw('ray',[x,foot,z],[r*beam,tall,r*beam],[0,now,0],mint,.15*beam,.95);
+            draw('ray',[x,foot,z],[r*.5*beam,tall,r*.5*beam],[0,-now,0],lime,.13*beam,1.1);
+            // Rings and dust travel upwards, so the pull can be read at a glance.
+            for(let i=0;i<4;i++){
+              const k=(now*.72+i/4)%1;
+              ring([x,foot+tall*k,z],r*(1-.7*k)*beam,i%2?mint:white,.72*(1-k),1.6);
+            }
+            for(let i=0;i<(low?6:16);i++){
+              const k=(now*.55+i*.618)%1,b=i*2.4+now*3,w=r*(1-.7*k)*(.35+.5*((i*.37)%1));
+              draw(i%3?'mist':'leaf',[x+w*cos(b),foot+tall*k,z+w*sin(b)],i%3?1.9:2.6,[b,now*4,b],i%2?lime:milk,.8*(1-k*.6),.9);
+            }
+            view.illuminate([x,foot+30,z],120*beam,[.2,1.05,.62]);
+          }
+          break;
+        }
+        case 'disco':{
+          const {beats,drop}=CT.Arsenal.disco;
+          const down=smooth(0,.55,age),up=smooth(drop+.2,drop+.6,age);
+          const since=f.beatAt===undefined?9:now-f.beatAt,kick=since<.45?(1-since/.45)**2:0;
+          const p=[f.x,f.y+78+250*(1-down)+260*up+2*sin(now*3),f.z],size=3.1*(1+.3*kick);
+          draw('disco',p,size,[0,now*2.3,.05*sin(now*2)],white,1,.25+.6*kick);
+          segment([p[0],p[1]+7*size,p[2]],[p[0],p[1]+240,p[2]],.55,ink,.9*(1-up),0);
+          const show=down*(1-smooth(drop+.02,drop+.2,age)),party=[pink,gold,mint,sky,plum,lime];
+          zone(xyz(f,-4),r,party[(f.beat||0)%6],.8*show,true);
+          for(let i=0;i<(low?4:9);i++){
+            const b=i*2.4+now*(i%2?.9:-.7),w=r*(.25+.7*((i*.618)%1)),c=party[(i+(f.beat||0))%6];
+            const q=[f.x+w*cos(b),0,f.z+w*sin(b)];
+            q[1]=max(footing(q[0],f.y-8,q[2],70),s.turn.waterLevel)+1.6;
+            segment(p,q,1.15,c,.34*show,1);
+            draw('spot',q,[11+6*kick,1,11+6*kick],[0,0,0],c,.75*show,.95);
+          }
+          // Each beat rolls across the floor, the last one shakes the whole room.
+          if(kick>0)ring(xyz(f,0),r*(f.used?1.45:1)*(1-kick),f.used?gold:party[(f.beat||0)%6],kick,.6);
+          for(const id of f.crowd||[]){
+            const c=s.cats.find(c=>c.id===id);
+            if(!c?.alive)continue;
+            const w=now*3+id*1.7;
+            draw('note',[c.x+11*sin(w),c.y+29+4*sin(w*2),c.z+4*cos(w)],1.15+.4*kick,[0,toEye(view,xyz(c)),.28*sin(w*2)],party[id%6],show,.8);
+          }
+          // Nobody dances without glasses. The bass blows them off.
+          for(const id of f.crowd||[]){
+            const c=s.cats.find(c=>c.id===id);
+            if(!c?.alive)continue;
+            const t=max(0,age-drop),on=min(1,(age-CT.Arsenal.disco.beats[0])*7)*(1-smooth(.45,.65,t));
+            wear('shades',c,[11.2,6.9,0],1.5*on,{lift:150*t-230*t*t,spin:t*15});
+          }
+          view.illuminate(p,95*show*(1+kick),V.scale(party[(f.beat||0)%6],1.1));
+          break;
+        }
+        case 'luckyCat':{
+          const base=max(f.floor,s.turn.waterLevel),yaw=toEye(view,xyz(f));
+          const since=f.hitAt===undefined?9:now-f.hitAt,fresh=since<.6;
+          if(!f.stomps){
+            zone([f.x,base+5,f.z],r,gold,.85,true);
+            // Its shadow grows long before the cat itself comes into sight.
+            const near=smooth(0,1.15,age),dark=(16+34*near)*(1+.03*sin(now*20));
+            draw('spot',[f.x,base+4,f.z],[dark,1,dark],[0,0,0],ink,.2+.4*near);
+          }
+          // Stretched while it falls, flat as a cushion right after a stomp.
+          const squash=since<.22?sin(PI*(1-since/.22)/2)*.3:0,fall=CT.clamp(-f.vy/2600,0,.16);
+          // The work is done. She hops out of the hole, waves once more and is gone in a shower of coins.
+          const bye=f.used?smooth(.3,.62,since):0,size=(5-1.6*bye)*(f.used?1-smooth(1.28,1.42,since):1),wide=size*(1+squash*.55-fall*.5),high=size*(1-squash+fall);
+          const lean=.09*sin(now*7);
+          if(size>.1){
+            const y=f.y+9.5*high+(max(f.top,s.turn.waterLevel)+16-f.y)*bye+(f.used?34*sin(PI*CT.clamp((since-.3)/.5,0,1)):0);
+            draw('luckyBody',[f.x,y,f.z],[wide,high,wide],[0,yaw+TAU*bye,lean],white,1,.12);
+            const c=cos(yaw),n=sin(yaw),ox=4.2*wide,oz=.6*wide;
+            draw('luckyArm',[f.x+c*ox+n*oz,y-1.6*high,f.z-n*ox+c*oz],[wide,high,wide],[.55*sin(now*(f.used?19:9))+.12,yaw,lean],white,1,.12);
+          }
+          if(f.vy<-60&&!f.used)for(let i=0;i<(low?3:7);i++){
+            const b=i*2.4;
+            segment([f.x+26*cos(b),f.y+70+i*9,f.z+26*sin(b)],[f.x+26*cos(b),f.y+118+i*21,f.z+26*sin(b)],1,gold,.5,.9);
+          }
+          if(fresh){
+            const k=since/.6;
+            ring([f.x,f.floor+6,f.z],r*(.5+1.1*k),gold,1-k,1.2);
+            for(let i=0;i<(low?6:14);i++){
+              const b=i*2.4+f.stomps,v=62+i%5*17;
+              draw('coin',[f.x+cos(b)*(18+v*since),f.floor+12+(150+i%4*34)*since-250*since*since,f.z+sin(b)*(18+v*since)],
+                3.6*(1-k*.4),[now*7+i,b+now*5,0],white,1-smooth(.75,1,k),.45);
+            }
+          }
+          break;
+        }
+        case 'midnight':{
+          const m=CT.Arsenal.midnight,c=s.cats.find(c=>c.id===f.owner),sea=s.turn.waterLevel;
+          const base=max(sea,f.y-26),face=Math.atan2(-f.dx,-f.dz);
+          const since=f.strokeAt===undefined?9:now-f.strokeAt,toll=smooth(0,1.5,since);
+          const strike=f.strikeAt===undefined?0:smooth(0,m.lift,now-f.strikeAt),gone=f.used?smooth(.45,1.6,now-f.hitAt):0;
+          const slam=f.strikeAt===undefined?0:CT.clamp((now-f.strikeAt-m.lift)/m.fall,0,1)**2;
+          // Ears and eyes first. Every stroke lifts it further out of the dark.
+          const level=n=>[-6,58,118,170][n],n=f.strokes;
+          const y=base+(n?level(n-1)+(level(n)-level(n-1))*toll:-140+134*smooth(.3,m.wake,age))-300*gone-26*slam+3*sin(now*1.3);
+          const back=235-70*strike,p=[f.x+f.dx*back,y,f.z+f.dz*back];
+          const shake=since<.5?(1-since*2)*sin(now*60):0;
+          draw('nightcat',p,11,[.1*slam+.16*strike,face+.05*sin(now*.7),.03*sin(now*.9)+.03*shake],white,1,.2+.12*sin(now*2)**2);
+          view.illuminate([p[0]-f.dx*70,p[1]+14,p[2]-f.dz*70],170,[.25,.8,1.1]);
+          for(let i=0;i<(low?6:14);i++){
+            const b=i*2.4+now*.25,w=74+34*((i*.618)%1);
+            draw('mist',[p[0]+w*cos(b),base+4+7*sin(now+i),p[2]+w*sin(b)],15+6*sin(i),[0,b,0],i%3?plum:ink,.42*(1-gone),.35);
+          }
+          // Raised from the second stroke on, both paws come down on the mark.
+          const paws=n>=2?smooth(0,1.2,n===2?since:9)*(1-gone):0;
+          if(paws>.03)for(const k of [-1,1]){
+            const hang=[p[0]-f.dz*k*132-f.dx*46,p[1]+34+22*strike+5*sin(now*1.6+k),p[2]+f.dx*k*132-f.dz*46];
+            const goal=[f.x-f.dz*k*m.spread*.72,f.y+24,f.z+f.dx*k*m.spread*.72];
+            draw('nightpaw',V.lerp(hang,goal,slam),8.6*paws,[-.45*(1-slam),face,k*.12*(1-slam)],white,1,.15);
+          }
+          if(!f.used){
+            const tint=f.torn?hot:cold,pulse=.62+.25*sin(now*(2+n*2));
+            zone([f.x,f.y+4,f.z],f.r,tint,pulse,true);
+            ring([f.x,f.y+5,f.z],f.r*(1-(now*.5)%1),tint,.5*((now*.5)%1),1.2);
+            // Three lanterns over the mark. They light up stroke by stroke.
+            for(let i=0;i<m.strokes;i++){
+              const b=i*TAU/3+now*.6,q=[f.x+24*cos(b),f.y+62+3*sin(now*2+i),f.z+24*sin(b)],on=i<n;
+              draw('aura',q,on?6.5+sin(now*9+i):4.2,[0,0,0],on?tint:ink,on?.95:.6,on?1.2:0);
+              if(on)view.illuminate(q,46,[.4,.9,1.2]);
+            }
+          }else{
+            const k=min(1,(now-f.hitAt)/.8);
+            for(const [w,t] of [[1.5,plum],[1.05,cold]])ring([f.x,f.y+6,f.z],f.r*w*k,t,1-k,1.4);
+          }
+          // The wearer keeps the mask on until it breaks or the boss has struck.
+          if(c?.alive&&!f.torn&&!f.used){
+            wear('midnight',c,[12.4,5.4,0],1.35*min(1,age*3),{glow:.35});
+            for(let i=0;i<3;i++){const b=now*2+i*TAU/3;draw('mist',[c.x+13*cos(b),c.y-4+6*sin(now*3+i),c.z+13*sin(b)],2,[0,b,0],i%2?plum:cold,.55,.7);}
+          }
+          if(f.torn&&now-f.tornAt<.9){
+            const k=(now-f.tornAt)/.9;ring([f.x,f.y+14,f.z],8+58*k,hot,1-k,1.5);
+            for(let i=0;i<8;i++){const b=i*PI/4;draw('mist',[f.x+cos(b)*46*k,f.y+16+60*k-70*k*k,f.z+sin(b)*46*k],3*(1-k),[b,now*8,0],i%2?milk:ink,1-k,.4);}
+          }
+          break;
+        }
+        case 'purrwave':{
+          const P=CT.Arsenal.purr,c=s.cats.find(c=>c.id===f.owner),load=smooth(0,P.charge,age),on=age-P.charge;
+          const yaw=-Math.atan2(f.dz,f.dx),lens=view.director?.drawn?.pos||view.camera.pos;
+          const roll=on>0?1-smooth(P.sweep,P.sweep+.55,on):0;
+          if(c?.alive){
+            // The cape appears with the first note and flutters harder the louder it gets.
+            const wear=min(1,age*6)*(1-smooth(P.sweep+.35,P.sweep+.6,on));
+            if(wear>.05)draw('stormcape',[c.x,c.y+.5,c.z],1.12*wear,[.05*sin(now*21),-c.yaw,-.12*load*(1+.5*sin(now*17))],white,1,.12+.3*load);
+            if(on<0){
+              for(let i=0;i<(low?3:5);i++){
+                const k=(now*(.9+load)+i/5)%1;
+                ring([c.x,c.y-9+2*i,c.z],58*(1-k)+10,i%2?gold:rose,k*load,1.4);
+              }
+              for(let i=0;i<(low?6:16);i++){
+                const k=(now*1.4+i*.618)%1,b=i*2.4+now*2,w=62*(1-k)+8;
+                draw(i%4?'mist':'note',[c.x+w*cos(b),c.y+4+26*sin(i*1.7)*(1-k),c.z+w*sin(b)],i%4?1.5:.7,[0,b,0],i%2?gold:rose,k*load,1);
+              }
+              draw('aura',[c.x+f.dx*15,c.y+5+f.dy*15,c.z+f.dz*15],(3+7*load)*(1+.12*sin(now*38)),[0,0,0],rose,.5*load,1.2);
+              view.illuminate([c.x,c.y+14,c.z],100*load,[1.05,.45,.85]);
+            }
+          }
+          if(roll>0){
+            // Sound, not fire: ribbed rings race through a soft tube.
+            const far=max(1,f.reach),step=low?30:17,end=[f.x+f.dx*far,f.y+f.dy*far,f.z+f.dz*far];
+            const tilt=Math.asin(CT.clamp(f.dy,-1,1));
+            for(let n=22+(now*330)%step;n<far;n+=step){
+              const q=[f.x+f.dx*n,f.y+f.dy*n,f.z+f.dz*n],clear=smooth(45,100,V.len(V.sub(q,lens)));
+              const wide=(15+9*sin(n*.05-now*16))*min(1,n/70+.35)*roll,i=Math.floor(n/step);
+              if(clear>.05)draw('hoop',q,wide*clear,[0,yaw,PI/2+tilt],[rose,gold,plum,cold][i%4],.85*roll*clear,.95);
+            }
+            segment([f.x+f.dx*20,f.y+f.dy*20,f.z+f.dz*20],end,7*roll,rose,.34,1.1);
+            segment([f.x+f.dx*20,f.y+f.dy*20,f.z+f.dz*20],end,2.6*roll,milk,.9,1.4);
+            draw('aura',end,(19+4*sin(now*40))*roll,[0,0,0],gold,.42*roll,1.2);
+            view.illuminate(end,150*roll,[1.1,.55,.8]);
+          }
+          break;
+        }
+        case 'mamaHam':{
+          const m=CT.Arsenal.mama,cast=m.arrive+m.slices*m.gap+m.fall+m.pause,over=cast+m.flight;
+          const yaw=-Math.atan2(f.dz,f.dx),top=max(f.y,s.turn.waterLevel)+118;
+          // In over the row, one stop for the slipper, then home to the stove.
+          const run=smooth(0,cast-.1,age),leave=smooth(over+.05,over+.7,age);
+          const along=-430*(1-smooth(0,m.arrive,age))-3.4*m.space*(1-run)+3*m.space*run+520*leave;
+          const p=[f.x+f.dx*along,top+5*sin(now*4)+150*leave,f.z+f.dz*along];
+          draw('board',p,2.5,[.08*sin(now*3),yaw,.06*sin(now*5)+.25*leave],white,1,.12);
+          const look=toEye(view,p)-PI/2;
+          draw('mama',p,2.9,[0,look,.05*sin(now*7)],white,1,.12);
+          for(let i=0;i<(low?3:7);i++)draw('mist',[p[0]-f.dx*(46+i*11),p[1]-22-i,p[2]-f.dz*(46+i*11)],4.2-i*.45,[0,i,0],i%2?milk:sky,.6-.07*i,.5);
+          if(age<cast)draw('hamwrap',[p[0]+17*cos(look),p[1]+5,p[2]-17*sin(look)],1.35,[.3*sin(now*9),look+PI/2,0],white,1,.15);
+          if(age<m.arrive+.2)for(const i of [-2,0,2])zone([f.x+i*1.5*m.space*f.dx,f.y+4,f.z+i*1.5*m.space*f.dz],m.radius,rose,.8,true);
+          for(let i=0;i<m.slices;i++){
+            const t=age-m.arrive-i*m.gap;
+            if(t<0)continue;
+            const q=m.spot(s,f,f.dx,f.dz,i),k=min(1,t/m.fall),gone=1-smooth(over,over+.6,age);
+            const land=t-m.fall,wobble=land>0?sin(land*28)*Math.exp(-land*6):0;
+            draw('slice',[q.x,q.y+1.5+(top-14-q.y)*(1-k*k),q.z],[2.7*(1+.25*wobble),2.4,2.7*(1-.25*wobble)],
+              land>0?[.12*wobble,i,.1*wobble]:[t*11,i,t*8],white,gone,.16);
+            if(land>0&&land<.45)ring([q.x,q.y+4,q.z],8+m.radius*land/.45,rose,1-land/.45,1);
+          }
+          // Hearts for the fed, stars for the scolded.
+          for(const c of s.cats){
+            if(!c.alive||!f.fed?.[c.id])continue;
+            const own=c.team===f.team,w=now*3+c.id;
+            for(let i=0;i<3;i++){
+              const k=(now*.8+i/3)%1;
+              draw(own?'heart':'mist',[c.x+9*sin(w+i*2.1),c.y+16+18*k,c.z+9*cos(w+i*2.1)],own?1.25:1.5,[0,toEye(view,xyz(c)),0],own?rose:gold,1-k,.8);
+            }
+          }
+          // Wellness for the family: whoever has been fed relaxes under two slices of cucumber.
+          for(const c of s.cats){
+            if(!c.alive||c.team!==f.team||!f.fed?.[c.id])continue;
+            const on=1-smooth(over+.1,over+.5,age);
+            for(const k of [-1,1])wear('cucumber',c,[11.2,6.8,k*4.2],1.6*on);
+          }
+          if(f.castAt!==undefined&&f.aim!==null&&!f.used){
+            const v=s.cats.find(c=>c.id===f.aim),k=CT.clamp((now-f.castAt)/m.flight,0,1);
+            if(v){
+              const q=V.lerp(p,xyz(v),k);q[1]+=sin(PI*k)*34;
+              draw('slipper',q,3.1,[0,yaw,-now*19],white,1,.25);
+              for(let i=1;i<5;i++)draw('mist',V.lerp(p,q,1-i*.045),2.4-i*.35,[0,0,0],rose,.6-i*.1,.8);
+            }
+          }
+          if(f.smack&&now-f.smackAt<.5){
+            const k=(now-f.smackAt)/.5,q=xyz(f.smack,6);
+            ring(q,8+42*k,gold,1-k,1.4);
+            for(let i=0;i<8;i++){const b=i*PI/4;segment([q[0]+cos(b)*14*k,q[1]+sin(b)*14*k,q[2]],[q[0]+cos(b)*(14+20*k),q[1]+sin(b)*(14+20*k),q[2]],1.1,milk,1-k,1.2);}
+          }
+          break;
+        }
+        case 'swap':{
+          const a=xyz(f),b=xyz(f.to),span=V.len(V.sub(b,a)),k=smooth(0,.8,u);
+          const lens=view.director?.drawn?.pos||view.camera.pos;
+          for(const [from,to,tint,side] of [[a,b,mint,1],[b,a,pink,-1]]){
+            const at=t=>{const q=V.lerp(from,to,t);q[1]+=sin(PI*t)*min(90,24+span*.16);return q;};
+            for(let i=0;i<(low?5:12);i++){
+              const t=k-i*.022;
+              if(t<=0||t>=1)continue;
+              // The trail may cross the lens. There it must not cover the picture.
+              const q=at(t),clear=smooth(70,150,V.len(V.sub(q,lens)));
+              if(clear>.05)draw('mist',q,(4.4-i*.28)*clear,[0,0,0],i%3?tint:white,out*(1-i*.06),1);
+            }
+            // The oldest trick there is: two boxes, a wobble, and the wrong cat comes out.
+            const lid=smooth(.62,1.15,age),shut=min(1,age/.07),nudge=age<.62?.09*sin(now*31)*shut:0;
+            draw('hideBox',V.add(from,[0,3+80*lid+3*Math.abs(sin(now*15))*(1-lid),0]),3.3*shut*(1-smooth(1.05,1.28,age)),[1.9*lid,side*.5+3*lid*side,nudge],white,1);
+            draw('swap',V.add(from,[0,40+30*lid,0]),(1.15*min(1,age*8)+.1)*(1-lid),[0,side*now*7,0],white,1,.4);
+            ring(V.add(from,[0,-7,0]),8+20*k,tint,out,2.2);
+          }
+          break;
+        }
         case 'kamikaze':
           if(!f.used){
             draw('kamikaze',xyz(f),1.94,[0,-Math.atan2(f.dz,f.dx),Math.asin(f.dy)]);
@@ -1085,21 +1642,35 @@
 
   // Let retreat movement or an explicit camera mode take over immediately.
   // Expire the focus if the actor hits a wall or the turn changes.
-  const ranges={nova:292,royalClaw:338,hound:165,trojan:175,kamikaze:207,thunder:236,meteorStorm:348,pickleRain:322,bigPaw:284,mintMist:302,dot:320,wool:154,hoover:230,tsunami:640};
+  const ranges={nova:292,royalClaw:338,hound:165,trojan:175,kamikaze:207,thunder:236,meteorStorm:348,pickleRain:322,bigPaw:284,mintMist:302,dot:320,wool:154,hoover:230,tsunami:640,ufo:370,disco:275,luckyCat:310,purrwave:330,mamaHam:390,midnight:470};
   function track(view,state,ui,dt){
     const d=view.director;
     // A pending marker is a preview. Once the first meteor has hit, the
     // director owns the whole spiral, including any farewell close-up.
     if(d.impact?.until>view.clock && (d.impact.spread || d.impact.portrait || d.impact.pinUntil>view.clock))return;
-    const f=state.arena.effects.find(f=>Object.hasOwn(ranges,f.type) && !f.used && state.time>=f.start && !(f.type==='trojan'&&!f.walking));
+    const f=state.arena.effects.find(f=>Object.hasOwn(ranges,f.type) && (!f.used || f.type==='ufo' || f.type==='luckyCat') && state.time>=f.start && !(f.type==='trojan'&&!f.walking) && !(f.type==='midnight'&&!f.busy));
     if(!f || ui.followRetreat || ui.targetMode || ui.aimMode || d.free)return;
     const c=state.cats.find(c=>c.id===state.turn.catId);
-    if(!c || f.team!==c.team || state.turn.phase==='over')return;
+    if(!c || f.team!==c.team&&f.type!=='midnight' || state.turn.phase==='over')return;
     if(f.type==='bigPaw' && (f.used || f.pending || state.time<f.start))return;
     const yaw=['wool','hound','trojan','kamikaze'].includes(f.type)?Math.atan2(f.dz,f.dx):Math.atan2(f.z-c.z,f.x-c.x);
     if(f.type==='royalClaw'){
       // Keep the entire swipe in view, even when it travels towards the camera.
       d.impact={p:xyz(f,24),r:394,yaw:Math.atan2(f.dz,f.dx)+1.32,elevation:.84,until:view.clock+dt+.12};
+    }else if(f.type==='mamaHam'&&f.castAt!==undefined&&state.cats.some(k=>k.id===f.aim&&k.alive)){
+      // The punchline from close by: the slipper on its way and the face it is meant for.
+      const v=state.cats.find(k=>k.id===f.aim);
+      d.impact={p:xyz(v,50),r:225,yaw:Math.atan2(f.dz,f.dx)+PI/2+.25,elevation:.3,until:view.clock+dt+.12};
+    }else if(f.type==='midnight'){
+      // The whole boss behind its mark.
+      const near=f.strikeAt!==undefined;
+      d.impact={p:[f.x+f.dx*(near?40:120),f.y+(near?62:78),f.z+f.dz*(near?40:120)],r:near?400:ranges[f.type],
+        yaw:Math.atan2(f.dz,f.dx)+PI-.42,elevation:.34,until:view.clock+dt+.12};
+    }else if(f.type==='purrwave'){
+      // A portrait while the cat warms up, then a side view of the whole wave.
+      const load=state.time-f.start<CT.Arsenal.purr.charge-.12, aim=Math.atan2(f.dz,f.dx);
+      d.impact={p:load?xyz(f,5):[f.x+f.dx*130,f.y+f.dy*130+8,f.z+f.dz*130],r:load?92:ranges[f.type],
+        yaw:aim+(load?.95:1.2),elevation:load?.3:.62,until:view.clock+dt+.12};
     }else if(f.type==='tsunami'){
       // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
       const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
@@ -1118,9 +1689,11 @@
       d.impact={p:[x,y,z],r:ranges[f.type],yaw:Math.atan2(f.dz,f.dx)+PI-.54,elevation:.72,until:view.clock+dt+.12};
     }else{
       // The lens looks at a point above the ground. The cats that are hit have to be in sight as well.
-      const sees=[{p:xyz(f,6),r:0}];
+      // The lucky cat falls from far above. Its landing place is what matters.
+      const at=f.type==='luckyCat'?[f.x,f.top,f.z]:xyz(f),review=f.type==='ufo'&&f.used&&state.time-f.start>3.8;
+      const sees=[{p:V.add(at,[0,6,0]),r:0}];
       for(const k of state.cats)if(k.alive && V.len(V.sub(xyz(k),xyz(f)))<45)sees.push({p:xyz(k,5),r:9});
-      d.impact={p:xyz(f,f.type==='bigPaw'?54:16),r:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};
+      d.impact={p:V.add(at,[0,review?52:{bigPaw:54,ufo:124,disco:42,luckyCat:62,mamaHam:62}[f.type]??16,0]),r:review?215:ranges[f.type],yaw:yaw+PI-.54,until:view.clock+dt+.12,sees};
     }
   }
   const update=CT.View.prototype.update;

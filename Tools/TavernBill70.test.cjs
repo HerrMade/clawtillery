@@ -409,11 +409,11 @@ test('switched off, on another map or in a mission the match runs as before', ()
 });
 
 // The kits. Artillery is the only rule set without a paw of its own.
-const RULES = ['standard', 'mayhem', 'artillery', 'brawl', 'builders', 'quick', 'cratechaos'];
+const RULES = ['standard', 'mayhem', 'artillery', 'brawl', 'builders', 'quick', 'cratechaos', 'cratecraze'];
 const stock = s => s.teams.map(t => plain(t.ammo));
 const withPaw = kits => kits.map(kit => ({...kit, [PAW]: -1}));
 
-test('with the rule every crew has the free paw in all seven rule sets, and nothing else changes', () => {
+test('with the rule every crew has the free paw in all eight rule sets, and nothing else changes', () => {
   assert.deepEqual(Object.keys(CT.SCHEMES), RULES);
   for (const scheme of RULES) {
     // The match without the rule comes second, so a changed table of the rule set would show up in it.

@@ -91,7 +91,8 @@ match           Preselection for the next match
   map           random, backyard, kitchen, rooftops, harbor, lounge, market,
                 bath, aquarium, winter, orbit, pirates, tavern, abbey,
                 hirnsdorf, graz, schloss, weedshop, casa, hdorf, b54, tankstelle
-  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos
+  scheme        standard, mayhem, artillery, brawl, builders, quick, cratechaos,
+                cratecraze
   players       Teams, 2 to 4
   cats          Cats per team, 1 to 4
   bots          0 up to the number of teams, bots take the last slots
@@ -103,6 +104,8 @@ match           Preselection for the next match
   tideDraw      true makes the final tide end in a draw on Bubble Battle too.
   tavernBill    true enables “The Tab” in free matches on tavern.
                 Without this entry, the rule is off. Independent of tipsy.
+  rareCrates    false takes the Lucky Cat Crate out of cratecraze.
+                Without this entry, it is included.
 
 teams           always four teams of four cats each, even if fewer are playing
   name          Team name, up to 20 characters

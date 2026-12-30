@@ -26,7 +26,7 @@ test('Wasserrettung braucht trockenes Land und endet nach dem ersten Zug',()=>{
  assert.equal(CT.Arcade.rescue(s,c),null)
 })
 test('Schutz nur für die letzte Katze und im passenden Regelwerk',()=>{
- for(const scheme of ['standard','quick','cratechaos']){
+ for(const scheme of ['standard','quick','cratechaos','cratecraze']){
    const s=fixture({scheme,catsPerTeam:2}),[cat,mate]=s.cats.filter(c=>c.team===1)
    assert.equal(s.openingGuard(cat),false)
    mate.hp=0

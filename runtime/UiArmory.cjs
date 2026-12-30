@@ -161,7 +161,28 @@ const WEAPONS = [
     'Opens automatically on your next deep fall and slows you until you land. Your turn continues.'],
   ['kamikaze', 'Kamikatze', 'Kamikitty',
     'Rausch in Zielrichtung los und opfere dich beim Aufprall. Neun Leben sind eh überbewertet.',
-    'Charge off in the direction you are aiming and sacrifice yourself on impact. Nine lives are overrated anyway.']
+    'Charge off in the direction you are aiming and sacrifice yourself on impact. Nine lives are overrated anyway.'],
+  ['ufo', 'Schnurr-UFO', 'Purr UFO',
+    'Markiere Katzen unter freiem Himmel. Das UFO beamt sie hoch, trägt sie in deine Blickrichtung und lässt sie fallen. Auch deine! Dächer schützen.',
+    'Mark cats under the open sky. The UFO beams them up, carries them in the direction you are facing and drops them. Yours too! Roofs protect.'],
+  ['disco', 'Discokugel', 'Disco Ball',
+    'Markiere die Tanzfläche. Alle außer dir hüpfen dreimal in deine Blickrichtung, dann wirft sie der Bass nach außen. Die Musik geht durch Wände.',
+    'Mark the dance floor. Everyone but you hops three times in the direction you are facing, then the bass flings them outward. Music goes through walls.'],
+  ['luckyCat', 'Winkekatze', 'Lucky Cat',
+    'Lass eine goldene Riesenkatze vom Himmel fallen. Sie stampft bis zu dreimal und bohrt sich dabei durch Dächer und Boden.',
+    'Drop a giant golden cat from the sky. It stomps up to three times, drilling through roofs and ground.'],
+  ['swap', 'Platztausch', 'Trading Places',
+    'Klick direkt auf eine Katze und tausch mit ihr den Platz. Dein Zug geht weiter. Nur ein Tausch pro Zug.',
+    'Click right on a cat and trade places with it. Your turn continues. Only one swap per turn.'],
+  ['purrwave', 'Urschnurren', 'Primal Purr',
+    'Wirf den Sturmumhang über und schnurr dich hoch. Die Schallwelle bohrt einen Tunnel und reißt alle mit. Der Rückstoß trifft dich selbst.',
+    'Throw on the storm cape and purr yourself up. The sound wave drills a tunnel and sweeps everyone along. The recoil hits you too.'],
+  ['mamaHam', 'Wellness-Schinken', 'Wellness Ham',
+    'Mama fliegt auf dem Bügelbrett ein und wirft Schinken. Eigene Katzen werden satt, Rivalen kriegen ihn ins Gesicht. Ihr Hausschuh trifft immer.',
+    'Mum flies in on her ironing board and throws ham. Your own cats get fed, rivals get it in the face. Her slipper never misses.'],
+  ['midnight', 'Mitternachtsmaske', 'Midnight Mask',
+    'Setz sie auf und weck den Mitternachtskater. Beim dritten Glockenschlag zerschmettert er das Ziel. Verliert der Träger 30 LP, sucht er ihn.',
+    'Put it on and wake the Midnight Tom. On the third toll he smashes the target. If the wearer loses 30 HP, he comes for them instead.']
 ];
 
 const table = entries => Object.freeze({__proto__: null, ...entries});
@@ -178,11 +199,13 @@ const BOUNCES = table({flach: 'low', normal: 'normal', hoch: 'high'});
 const SLOT_WORDS = table({'1 pro Zug': '1 per turn', 'Kiste': 'Crate', 'leer': 'empty', 'fehlt': 'missing'});
 const REASONS = table({
   'Nur eine Minzwolke pro Zug': 'Only one Catnip Cloud per turn',
+  'Nur ein Platztausch pro Zug': 'Only one swap per turn',
   'Aufgebraucht, kein Nachschub': 'Used up, no resupply',
   'In diesem Match nicht verfügbar': 'Not available in this match'
 });
 const CRATES = table({
-  'Waffenkiste': 'Weapon Crate', 'Ausrüstung': 'Equipment', 'Epische Kiste': 'Epic Crate', 'Goldkiste': 'Gold Crate'
+  'Waffenkiste': 'Weapon Crate', 'Ausrüstung': 'Equipment', 'Epische Kiste': 'Epic Crate', 'Goldkiste': 'Gold Crate',
+  'Glückskatzen-Kiste': 'Lucky Cat Crate'
 });
 
 const READY = ' bereit', READY_EN = ' ready';
@@ -260,7 +283,7 @@ module.exports = function (frame) {
   }
   return out;
 };
-// German name -> English name, for all 50 weapons.
+// German name -> English name, for all 56 weapons.
 module.exports.names = names;
-// Weapon id -> English name, for all 50 weapons.
+// Weapon id -> English name, for all 56 weapons.
 module.exports.namesById = namesById;

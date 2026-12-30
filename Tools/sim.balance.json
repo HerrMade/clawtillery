@@ -511,5 +511,133 @@
   {
     "find": "          cfg.mission==null && !cfg.layout)this._saferStart(chosen,pts);",
     "replace": "          cfg.mission==null && !cfg.layout)this._saferStart(chosen,pts);\n      if(cfg.catsPerTeam>1 && chosen.length===need && (cfg.mode||'classic')==='classic' &&\n          cfg.mission==null && !cfg.layout)chosen.splice(0,need,...this._fairStart(chosen));"
+  },
+  {
+    "find": "'trojan','hoover','mintMist','wool','dot']}",
+    "replace": "'trojan','mintMist','wool','dot']}"
+  },
+  {
+    "find": "'zoomies','hideBox','flap']}",
+    "replace": "'zoomies','hideBox','flap','swap']}"
+  },
+  {
+    "find": "'tsunami','meteorStorm','life']}",
+    "replace": "'tsunami','meteorStorm','life','ufo','luckyCat','disco','hoover']}"
+  },
+  {
+    "find": "hideBox:2,life:1};",
+    "replace": "hideBox:2,life:1,ufo:2,disco:2,luckyCat:1,swap:2};"
+  },
+  {
+    "find": "    const stock=cfg.mission>0 && scheme===SCHEMES.standard ? base : scheme.ammo;",
+    "replace": "    // The missions were tuned before the saucer landed and keep their old supplies.\n    const kit=scheme===SCHEMES.standard ? base : scheme.ammo;\n    const stock=cfg.mission>0 ? {...kit,ufo:0,disco:0,luckyCat:0,swap:0} : scheme.ammo;"
+  },
+  {
+    "find": "  CT.freeHooks=cat=>",
+    "replace": "  const SWAP_SPENT='Nur ein Platztausch pro Zug.';\n  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap' && team===s.turn.team &&\n    s.activeCat()?.swapRound===s.turn.round?SWAP_SPENT:'';\n  CT.freeHooks=cat=>"
+  },
+  {
+    "find": "      if (mintSpent(this,team,w)) return false;",
+    "replace": "      if (spentText(this,team,w)) return false;"
+  },
+  {
+    "find": "            else if (mintSpent(this,T.team,a.w)) this.emit({ e: 'msg', text: MINT_SPENT });",
+    "replace": "            else if (spentText(this,T.team,a.w)) this.emit({ e: 'msg', text: spentText(this,T.team,a.w) });"
+  },
+  {
+    "find": "mintSpent(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: MINT_SPENT }); break; }",
+    "replace": "spentText(this,T.team,T.weapon)) { this.emit({ e: 'msg', text: spentText(this,T.team,T.weapon) }); break; }"
+  },
+  {
+    "find": "this._fail(mintSpent(this,T.team,T.weapon) ? MINT_SPENT : 'Keine Munition!')",
+    "replace": "this._fail(spentText(this,T.team,T.weapon) || 'Keine Munition!')"
+  },
+  {
+    "find": "mintRound: this.activeCat()?.mintRound ?? 0 },",
+    "replace": "mintRound: this.activeCat()?.mintRound ?? 0, swapRound: this.activeCat()?.swapRound ?? 0 },"
+  },
+  {
+    "find": "      if(active)active.mintRound=s.turn.mintRound;",
+    "replace": "      if(active)Object.assign(active,{mintRound:s.turn.mintRound,swapRound:s.turn.swapRound});"
+  },
+  {
+    "find": "'luckyCat','disco','hoover']}",
+    "replace": "'luckyCat','disco','hoover','purrwave','mamaHam']}"
+  },
+  {
+    "find": "luckyCat:1,swap:2};",
+    "replace": "luckyCat:1,swap:2,purrwave:1,mamaHam:1};"
+  },
+  {
+    "find": "luckyCat:0,swap:0} : scheme.ammo;",
+    "replace": "luckyCat:0,swap:0,purrwave:0,mamaHam:0} : scheme.ammo;"
+  },
+  {
+    "find": "'purrwave','mamaHam']}",
+    "replace": "'purrwave','mamaHam','midnight']}"
+  },
+  {
+    "find": "purrwave:1,mamaHam:1};",
+    "replace": "purrwave:1,mamaHam:1,midnight:1};"
+  },
+  {
+    "find": "purrwave:0,mamaHam:0} : scheme.ammo;",
+    "replace": "purrwave:0,mamaHam:0,midnight:0} : scheme.ammo;"
+  },
+  {
+    "find": "    fake:{name:'Falle',color:'#ff5361',items:[]}\n",
+    "replace": "    fake:{name:'Falle',color:'#ff5361',items:[]},\n    // Only rule sets with a crate rain know this one. It draws from the epic list, see contents().\n    lucky:{name:'Glückskatzen-Kiste',color:'#ff9fc4',items:[]}\n"
+  },
+  {
+    "find": "  function contents(s,team,type){\n    if(type==='gold')",
+    "replace": "  // Rare crates of the crate rain (\"Seltene Kisten\"). On unless the match switches them off.\n  CT.rareCrates=cfg=>!!SCHEMES[cfg?.scheme]?.rain && cfg.rareCrates!==false;\n  // In a crate rain the everyday guns that the starter kit leaves out come in weapon crates.\n  // They follow from the kits, so new weapons and crate lists join by themselves.\n  CT.supplyItems=(s,type)=>type==='weapon'&&s.rain ?\n    ORDER.filter(w=>W[w].ammo<0 && s.scheme.ammo[w]===0).concat(supplies.weapon.items) : supplies[type].items;\n  function contents(s,team,type){\n    if(type==='lucky'){\n      // Never a mere bandage: without an epic find left it still holds a weapon.\n      const epic=contents(s,team,'epic');\n      return epic.length?epic:contents(s,team,'weapon');\n    }\n    if(type==='gold')"
+  },
+  {
+    "find": "    const pool=supplies[type].items.filter(w=>W[w] && (open",
+    "replace": "    const pool=CT.supplyItems(s,type).filter(w=>W[w] && (open"
+  },
+  {
+    "find": "    crateRate:.8,cratesPerRound:4,finds:true};\n",
+    "replace": "    crateRate:.8,cratesPerRound:4,finds:true};\n  // The kit is one plain rocket, everything else has to be fetched. rain replaces the crates per round:\n  // open crates lie there at the start, chance[n] is the likelihood of n more after each turn, at most\n  // most lie around at once. near is the share that comes down close to the cat on turn, the others land\n  // near any living crew. loot weighs the kinds of crate, never single weapons.\n  SCHEMES.cratecraze={name:'Kistenwahn',desc:'Du startest mit Wollrakete und Pfotenhieb. Weitere Waffen findest du in Kisten.',\n    ammo:only({yarnRocket:-1,pawSwipe:-1,skip:-1}),crateRate:1,finds:true,\n    rain:{open:2,chance:[.12,.43,.45],most:10,near:.7,\n      loot:{weapon:56,utility:17,health:10,fake:5,epic:7,lucky:4,gold:1}}};\n"
+  },
+  {
+    "find": "      if(cfg.mode==='training'||cfg.mode==='race'||cfg.crateRate===0)this.cratesPerRound=0;\n",
+    "replace": "      if(cfg.mode==='training'||cfg.mode==='race'||cfg.crateRate===0)this.cratesPerRound=0;\n      // A mission or a kit chosen on purpose keeps the usual supplies.\n      this.rain=cfg.mission==null && !cfg.ammo && this.cratesPerRound!==0 && scheme.rain || null;\n"
+  },
+  {
+    "find": "      if(T.round>1 && this.crateRate>0 && this.cratesPerRound!==0){\n",
+    "replace": "      if(!this._crateRain(newRound && T.round===1) && T.round>1 && this.crateRate>0 && this.cratesPerRound!==0){\n"
+  },
+  {
+    "find": "['standard','quick','cratechaos'].includes(this.cfg.scheme) &&",
+    "replace": "['standard','quick','cratechaos','cratecraze'].includes(this.cfg.scheme) &&"
+  },
+  {
+    "find": "    _crateKind(live){\n      const t=this.turn, r=this.lootRng(), any=type=>this.teams.some(team=>team.alive&&contents(this,team,type).length);\n",
+    "replace": "    // Crates that fall after every turn instead of a number per round. True once this turn is served.\n    // A number of crates chosen by the player only keeps the open crates and the kinds.\n    _crateRain(opening){\n      const rain=this.rain;\n      if(!rain || !(this.crateRate>0))return false;\n      if(opening){CT.CrateReach?.opening(this,rain.open);return true;}\n      if(this.cratesPerRound!=null || this.cfg.crateRate!==undefined)return false;\n      this.objs=this.objs.filter(o=>o.kind!=='crate'||!o.round||o.trig||this.turn.round-o.round<4);\n      let r=this.lootRng(),n=0;\n      while(n<rain.chance.length-1 && (r-=rain.chance[n])>=0)n++;\n      while(n-->0)this._dropCrate();\n      return true;\n    }\n    // Kinds by weight. What cannot fall right now leaves its share to the others.\n    _rainKind(live){\n      const t=this.turn,w={...this.rain.loot},lies=type=>live.some(o=>o.type===type);\n      const any=type=>this.teams.some(team=>team.alive&&contents(this,team,type).length);\n      if(!CT.rareCrates(this.cfg)||lies('lucky'))w.lucky=0;\n      if(this.cfg.teams.some(team=>team.ammo)||lies('gold')||t.round<3||this.goldRound&&t.round-this.goldRound<3)w.gold=0;\n      if(lies('fake')||!this.drops)w.fake=0;\n      for(const type of ['weapon','utility','epic','lucky','gold'])if(w[type]&&!any(type))w[type]=0;\n      let r=this.lootRng()*Object.values(w).reduce((a,b)=>a+b,0);\n      for(const type in w)if((r-=w[type])<0)return type;\n      return 'health';\n    }\n    _crateKind(live){\n      if(this.rain)return this._rainKind(live);\n      const t=this.turn, r=this.lootRng(), any=type=>this.teams.some(team=>team.alive&&contents(this,team,type).length);\n"
+  },
+  {
+    "find": "      const L=this.level,T=this.terrain,cat=this.activeCat(),rng=this.lootRng;\n      const live=",
+    "replace": "      const L=this.level,T=this.terrain,rng=this.lootRng,shower=this.rain&&this.cratesPerRound==null;\n      const cat=shower?this._rainCat():this.activeCat();\n      const live="
+  },
+  {
+    "find": "      if(live.length>=6&&!retire)return;\n",
+    "replace": "      if(live.length>=(shower?this.rain.most:6)&&!retire)return;\n"
+  },
+  {
+    "find": "    _dropCrate() {\n",
+    "replace": "    // Whom the next crate of a rain comes down near: the cat on turn or one of any living crew.\n    _rainCat(){\n      const rng=this.lootRng;\n      if(rng()<this.rain.near)return this.activeCat();\n      const crews=this.teams.map((_,i)=>this.cats.filter(c=>c.team===i&&c.alive&&c.hp>0)).filter(cats=>cats.length);\n      if(!crews.length)return this.activeCat();\n      const cats=crews[Math.floor(rng()*crews.length)];\n      return cats[Math.floor(rng()*cats.length)];\n    }\n    _dropCrate() {\n"
+  },
+  {
+    "find": "      const group=rolled==='epic'||rolled==='gold'?'rare'",
+    "replace": "      const group=['epic','gold','lucky'].includes(rolled)?'rare'"
+  },
+  {
+    "find": "      const rare=type==='gold'||type==='epic';\n      let best=null",
+    "replace": "      const rare=group==='rare'&&type===rolled;\n      let best=null"
+  },
+  {
+    "find": "      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId",
+    "replace": "      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId"
   }
 ]

@@ -126,5 +126,101 @@
   {
     "find": "          Object.assign(c,p);air(c,0,45,0);effect(s,'flap',p,.5,20,c.team);\n",
     "replace": "          Object.assign(c,p);air(c,0,45,0);c.gateFall=true;effect(s,'flap',p,.5,20,c.team);\n"
+  },
+  {
+    "find": "      \"Rausch in Zielrichtung los und opfere dich beim Aufprall. Neun Leben sind eh überbewertet.\"\n    ]",
+    "replace": "      \"Rausch in Zielrichtung los und opfere dich beim Aufprall. Neun Leben sind eh überbewertet.\"\n    ],\n    ufo:['Schnurr-UFO','Markiere Katzen unter freiem Himmel. Das UFO beamt sie hoch, trägt sie in deine Blickrichtung und lässt sie fallen. Auch deine! Dächer schützen.'],\n    disco:['Discokugel','Markiere die Tanzfläche. Alle außer dir hüpfen dreimal in deine Blickrichtung, dann wirft sie der Bass nach außen. Die Musik geht durch Wände.'],\n    luckyCat:['Winkekatze','Lass eine goldene Riesenkatze vom Himmel fallen. Sie stampft bis zu dreimal und bohrt sich dabei durch Dächer und Boden.'],\n    swap:['Platztausch','Klick direkt auf eine Katze und tausch mit ihr den Platz. Dein Zug geht weiter. Nur ein Tausch pro Zug.']"
+  },
+  {
+    "find": "  extra('royalClaw','Strikes','target',0,1,{goldOnly:true});\n",
+    "replace": "  extra('royalClaw','Strikes','target',0,1,{goldOnly:true});\n  extra('ufo','Strikes','target',1,2);\n  extra('disco','Close range','target',1,1);\n  extra('luckyCat','Strikes','target',1,4);\n  extra('swap','Utilities','target',1,1,{utility:true});\n"
+  },
+  {
+    "find": "  const flame={\n    range:142,",
+    "replace": "  // The saucer: beam on, lift, carry and drop. The CPU asks the same plan that the attack follows.\n  const abduction={\n    radius:62,reach:90,arrive:.75,lift:1.2,carry:1.5,leave:.9,hang:34,push:430,\n    plan(s,p,dx,dz){\n      const surface=CT.aimSurface(s),water=s.turn.waterLevel;\n      let top=p.y;\n      for(let i=0;i<=5;i++)top=Math.max(top,CT.Levels.surfaceAt(s,p.x+dx*this.reach*i/5,p.z+dz*this.reach*i/5));\n      const hover=CT.clamp(top+120,p.y+190,p.y+290);\n      const cats=s.cats.filter(c=>{\n        if(!living(c)||Math.hypot(c.x-p.x,c.z-p.z)>this.radius||c.y<p.y-45||c.y>hover-this.hang)return false;\n        // The beam needs open sky above the cat. Any roof keeps it on the ground.\n        for(let y=c.y+12;y<hover;y+=4)if(surface.solid(c.x,y,c.z))return false;\n        return true;\n      });\n      // Count on the highest ground within the drop, and on nothing at all when something blocks the way.\n      let end=-Infinity,open=true;\n      for(const [u,v] of [[0,0],[24,0],[-24,0],[0,24],[0,-24]])\n        end=Math.max(end,CT.Levels.surfaceAt(s,p.x+dx*(this.reach+u)-dz*v,p.z+dz*(this.reach+u)+dx*v));\n      for(let i=0;i<=this.reach+16&&open;i+=8)for(const v of [-24,0,24])for(const up of [-14,0,14])\n        if(surface.solid(p.x+dx*i-dz*v,hover-this.hang+up,p.z+dz*i+dx*v))open=false;\n      const fall=hover-this.hang-end-10;\n      const pull=s.level.id==='orbit'?259:480,at=(u,v)=>CT.Levels.surfaceAt(s,p.x+dx*this.reach+u,p.z+dz*this.reach+v);\n      // Only the speed into the ground hurts, so a slope softens the landing.\n      const level=1/Math.hypot(1,(at(9,0)-at(-9,0))/18,(at(0,9)-at(0,-9))/18);\n      const impact=level*Math.sqrt(this.push**2+2*pull*Math.max(0,fall));\n      return {hover,cats,wet:open&&end<=water,damage:!open?0:Math.max(0,Math.round((impact-420)/5))};\n    }\n  };\n  // Three steps in the direction of the caster, then the bass throws everybody outwards.\n  const disco={\n    radius:105,damage:14,beats:[.9,1.5,2.1],drop:2.8,step:50,hop:118,out:60,\n    dancers:(s,p,owner)=>s.cats.filter(c=>living(c)&&c.id!==owner&&gap(c,p)<=disco.radius),\n    // Measured on flat ground: three hops along the aim, then the toss away from the middle.\n    travel:72,toss:30,\n    ends(v,p,dx,dz){\n      const a={x:v.x+dx*this.travel,z:v.z+dz*this.travel},x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)||1;\n      return [a,{x:a.x+x/d*this.toss,z:a.z+z/d*this.toss}];\n    }\n  };\n  const lucky={radius:40,damage:50,stomps:3,height:560,bounce:250,pull:900};\n  // The cat under the cursor, or a reason why there is nobody to change places with.\n  CT.swapPartner=(s,c,p)=>!p||p.length!==3||!p.every(Number.isFinite)?null:\n    s.cats.filter(v=>v!==c&&living(v)&&!v.diving&&Math.hypot(v.x-p[0],v.z-p[2])<26&&Math.abs(v.y-10-p[1])<40)\n      .sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0]||null;\n  CT.swapProblem=(s,c,p)=>{\n    const v=CT.swapPartner(s,c,p);\n    if(!v)return 'Klick direkt auf eine Katze';\n    return protectedGoal(s,c.x,c.z)||protectedGoal(s,v.x,v.z)?'Außerhalb des Baumrings zielen':'';\n  };\n  const flame={\n    range:142,"
+  },
+  {
+    "find": "      case 'kamikaze':\n        c.diving=true;",
+    "replace": "      case 'ufo':{\n        const a=abduction,plan=a.plan(s,p,dx,dz);\n        mark(s,id,p,a.arrive+a.lift+a.carry+a.leave+.7,a.radius,c,{busy:true,dx,dz,x0:p.x,z0:p.z,hover:plan.hover});\n        break;\n      }\n      case 'disco':\n        mark(s,id,{...p,y:p.y+10},disco.drop+.6,disco.radius,c,{busy:true,dx,dz,beat:0});break;\n      case 'luckyCat':\n        mark(s,id,{...p,y:p.y+lucky.height},12,lucky.radius,c,{busy:true,vy:-120,stomps:0,floor:p.y,top:p.y});break;\n      case 'swap':{\n        const problem=CT.swapProblem(s,c,t.target);\n        if(problem){say(s,problem);t.target=null;return false;}\n        c.swapRound=t.round;\n        const v=CT.swapPartner(s,c,t.target),from=pos(c),to=pos(v);\n        for(const [cat,a,b] of [[c,from,to],[v,to,from]]){\n          Object.assign(cat,b,{digT:0,exitGate:true});air(cat,0,30,0);\n          s.emit({e:'teleport',catId:cat.id,x0:a.x,y0:a.y,z0:a.z,x1:b.x,y1:b.y,z1:b.z});\n        }\n        CT.markKnock(c);CT.markKnock(v,c.id);\n        mark(s,id,from,1.3,20,c,{to});\n        break;\n      }\n      case 'kamikaze':\n        c.diving=true;"
+  },
+  {
+    "find": "      case 'kamikaze':{\n        const n=Math.ceil(",
+    "replace": "      case 'ufo':{\n        const a=abduction,on=age-a.arrive;\n        if(on<0)break;\n        if(!f.cargo){\n          const cats=a.plan(s,f,f.dx,f.dz).cats;\n          f.cargo=cats.map(v=>v.id);\n          for(const v of cats)v.digT=0;\n        }\n        const way=smoothstep((on-a.lift)/a.carry)*a.reach;\n        f.x=f.x0+f.dx*way;f.z=f.z0+f.dz*way;\n        const drop=on>=a.lift+a.carry;\n        f.cargo.forEach((id,i)=>{\n          const v=s.catById(id);\n          if(!living(v))return;\n          const turn=i*2.4,wide=f.cargo.length>1?16:0;\n          const x=f.x+wide*Math.cos(turn)-v.x,y=f.hover-a.hang-v.y,z=f.z+wide*Math.sin(turn)-v.z;\n          // A wall can strip a cat off the beam. From there it simply falls.\n          if(Math.hypot(x,z)>95){f.cargo=f.cargo.filter(other=>other!==id);return;}\n          CT.markKnock(v,f.owner);\n          if(drop){air(v,0,-a.push,0);return;}\n          const d=Math.max(1,Math.hypot(x,y,z)),speed=Math.min(300,d*5);\n          air(v,x*speed/d,y*speed/d,z*speed/d);\n        });\n        if(drop)f.used=true;\n        break;\n      }\n      case 'disco':{\n        if(f.beat<disco.beats.length){\n          if(age<disco.beats[f.beat])break;\n          if(!f.beat)f.crowd=disco.dancers(s,f,f.owner).map(v=>v.id);\n          f.beat++;f.beatAt=s.time;\n          s.emit({e:'bounce',x:f.x,y:f.y-8,z:f.z});\n          for(const id of f.crowd){\n            const v=s.catById(id);\n            // No step in mid-air. Who has been danced over an edge keeps falling.\n            if(!living(v)||!v.grounded)continue;\n            CT.markKnock(v,f.owner);air(v,f.dx*disco.step,disco.hop,f.dz*disco.step);\n          }\n        }else if(age>=disco.drop){\n          f.used=true;f.beatAt=s.time;\n          s.emit({e:'bounce',x:f.x,y:f.y-8,z:f.z});\n          for(const id of f.crowd){\n            const v=s.catById(id);\n            if(!living(v))continue;\n            const x=v.x-f.x,z=v.z-f.z,d=Math.hypot(x,z),far=d>1;\n            CT.markKnock(v,f.owner);s.damage(v,disco.damage,f.owner);\n            air(v,(far?x/d:f.dx)*disco.out,150,(far?z/d:f.dz)*disco.out);\n          }\n        }\n        break;\n      }\n      case 'luckyCat':{\n        if(age<.45)break;\n        f.vy-=lucky.pull*dt;f.y+=f.vy*dt;\n        const ground=CT.Levels.surfaceAt(s,f.x,f.z),water=s.turn.waterLevel;\n        if(f.y>Math.max(ground,water))break;\n        // Shallow water where a cat can stand is still a floor to stomp on.\n        if(ground<water-14){\n          f.y=water;f.used=true;f.until=s.time;s.emit({e:'splash',...pos(f),big:true});break;\n        }\n        f.y=f.floor=ground;f.vy=lucky.bounce;f.hitAt=s.time;f.stomps++;\n        s.explode(f.x,f.y,f.z,lucky.radius,lucky.damage,f.owner,undefined,f.type);\n        if(f.stomps>=lucky.stomps){f.used=true;f.busy=false;f.until=s.time+1.5;}\n        break;\n      }\n      case 'kamikaze':{\n        const n=Math.ceil("
+  },
+  {
+    "find": "  const wave={\n    damage:8,",
+    "replace": "  const smoothstep=u=>{u=CT.clamp(u,0,1);return u*u*(3-2*u);};\n  const wave={\n    damage:8,"
+  },
+  {
+    "find": "batStrike,flame};",
+    "replace": "batStrike,flame,abduction,disco,lucky};"
+  },
+  {
+    "find": "Dein Zug geht weiter. Nur ein Tausch pro Zug.']",
+    "replace": "Dein Zug geht weiter. Nur ein Tausch pro Zug.'],\n    purrwave:['Urschnurren','Wirf den Sturmumhang über und schnurr dich hoch. Die Schallwelle bohrt einen Tunnel und reißt alle mit. Der Rückstoß trifft dich selbst.'],\n    mamaHam:['Wellness-Schinken','Mama fliegt auf dem Bügelbrett ein und wirft Schinken. Eigene Katzen werden satt, Rivalen kriegen ihn ins Gesicht. Ihr Hausschuh trifft immer.']"
+  },
+  {
+    "find": "  extra('swap','Utilities','target',1,1,{utility:true});\n",
+    "replace": "  extra('swap','Utilities','target',1,1,{utility:true});\n  extra('purrwave','Launchers','instant',1,3);\n  extra('mamaHam','Strikes','target',1,3);\n"
+  },
+  {
+    "find": "  // The cat under the cursor, or a reason why",
+    "replace": "  // A long purr, then rings of sound that drill along the aim and throw the singer back.\n  const purr={\n    charge:1.25,sweep:.55,range:430,radius:30,bore:17,damage:42,push:215,recoil:185,\n    caught(f,c,reach){\n      const d=(c.x-f.x)*f.dx+(c.y-f.y)*f.dy+(c.z-f.z)*f.dz;\n      return d>8&&d<reach+8&&gap(c,along(f,d))<this.radius;\n    }\n  };\n  // Seven slices in a row and one slipper. Mum feeds her own and scolds the others.\n  const mama={\n    arrive:.75,gap:.2,fall:.42,slices:7,space:36,radius:33,damage:13,heal:12,most:2,\n    pause:.45,flight:.85,reach:190,slipper:24,\n    spot(s,p,dx,dz,i){\n      const x=p.x+(i-3)*this.space*dx,z=p.z+(i-3)*this.space*dz;\n      return {x,z,y:Math.max(s.turn.waterLevel,CT.Levels.surfaceAt(s,x,z))};\n    },\n    // A roof keeps the ham off the cats below it.\n    under(s,q){return s.cats.filter(c=>living(c)&&Math.hypot(c.x-q.x,c.z-q.z)<this.radius&&c.y>q.y-14&&c.y<q.y+70);},\n    naughty(s,p,team){\n      return s.cats.filter(c=>living(c)&&rival(s,team,c.team)&&Math.hypot(c.x-p.x,c.z-p.z)<this.reach)\n        .sort((a,b)=>b.hp-a.hp||a.id-b.id)[0]||null;\n    },\n    plan(s,p,dx,dz){\n      const served=new Map();\n      for(let i=0;i<this.slices;i++)for(const c of this.under(s,this.spot(s,p,dx,dz,i)))\n        served.set(c,Math.min(this.most,(served.get(c)||0)+1));\n      return served;\n    }\n  };\n  // The cat under the cursor, or a reason why"
+  },
+  {
+    "find": "      case 'swap':{\n        const problem=",
+    "replace": "      case 'purrwave':\n        mark(s,id,{x:c.x,y:c.y+4,z:c.z},purr.charge+purr.sweep+.6,purr.radius,c,{...d,busy:true,reach:0,bored:0,hit:[]});break;\n      case 'mamaHam':{\n        const m=mama;\n        mark(s,id,p,m.arrive+m.slices*m.gap+m.fall+m.pause+m.flight+.7,m.space*3+m.radius,c,{busy:true,dx,dz,next:0,fed:{}});\n        break;\n      }\n      case 'swap':{\n        const problem="
+  },
+  {
+    "find": "      case 'luckyCat':{\n        if(age<.45)break;",
+    "replace": "      case 'purrwave':{\n        if(age<purr.charge){\n          if(!living(owner)){f.until=s.time;break;}\n          // Whoever purrs stands still and looks ahead. The retreat starts with the recoil.\n          if(owner.grounded)Object.assign(owner,{x:f.x,z:f.z,vx:0,vz:0,yaw:Math.atan2(f.dz,f.dx)});\n          Object.assign(f,{x:owner.x,y:owner.y+4,z:owner.z});\n          break;\n        }\n        if(!f.loud){\n          f.loud=true;\n          if(living(owner)){CT.markKnock(owner);air(owner,-f.dx*purr.recoil,75-f.dy*90,-f.dz*purr.recoil);}\n        }\n        f.reach=Math.min(purr.range,(age-purr.charge)/purr.sweep*purr.range);\n        // Start in front of the paws, so the singer keeps the ground below.\n        for(;26+f.bored*6<=f.reach;f.bored++){\n          const q=along(f,26+f.bored*6);\n          if(protectedGoal(s,q.x,q.z)||!s.terrain.solid(q.x,q.y,q.z))continue;\n          s.terrain.carve(q.x,q.y,q.z,purr.bore);\n          if(f.bored%5===0||!f.holed)s.emit({e:'carve',x:q.x,y:q.y,z:q.z,r:purr.bore});\n          f.holed=true;\n        }\n        for(const v of s.cats){\n          if(!living(v)||v===owner||f.hit.includes(v.id)||!purr.caught(f,v,f.reach))continue;\n          f.hit.push(v.id);\n          CT.markKnock(v,f.owner);s.damage(v,purr.damage,f.owner);\n          air(v,f.dx*purr.push,95+Math.max(0,f.dy)*purr.push,f.dz*purr.push);\n        }\n        if(f.reach>=purr.range)f.busy=false;\n        break;\n      }\n      case 'mamaHam':{\n        const m=mama;\n        while(f.next<m.slices&&age>=m.arrive+f.next*m.gap+m.fall){\n          const q=m.spot(s,f,f.dx,f.dz,f.next++);\n          s.emit({e:'bounce',x:q.x,y:q.y,z:q.z});\n          for(const v of m.under(s,q)){\n            const n=f.fed[v.id]||0;\n            if(n>=m.most)continue;\n            f.fed[v.id]=n+1;\n            if(rival(s,f.team,v.team)){CT.markKnock(v,f.owner);s.damage(v,m.damage,f.owner);if(living(v))air(v,f.dx*25,85,f.dz*25);}\n            else v.hp+=m.heal;\n          }\n        }\n        const cast=m.arrive+m.slices*m.gap+m.fall+m.pause;\n        if(age>=cast&&f.aim===undefined){f.aim=m.naughty(s,f,f.team)?.id??null;f.castAt=s.time;}\n        if(age>=cast+m.flight&&!f.used){\n          f.used=true;\n          const v=f.aim===null?null:s.catById(f.aim);\n          if(v&&living(v)){\n            f.smack=pos(v);f.smackAt=s.time;\n            CT.markKnock(v,f.owner);s.damage(v,m.slipper,f.owner);\n            s.emit({e:'bounce',x:v.x,y:v.y,z:v.z});\n            if(living(v))air(v,f.dx*150,140,f.dz*150);\n          }\n        }\n        break;\n      }\n      case 'luckyCat':{\n        if(age<.45)break;"
+  },
+  {
+    "find": "flame,abduction,disco,lucky};",
+    "replace": "flame,abduction,disco,lucky,purr,mama};"
+  },
+  {
+    "find": "Rivalen kriegen ihn ins Gesicht. Ihr Hausschuh trifft immer.']",
+    "replace": "Rivalen kriegen ihn ins Gesicht. Ihr Hausschuh trifft immer.'],\n    midnight:['Mitternachtsmaske','Setz sie auf und weck den Mitternachtskater. Beim dritten Glockenschlag zerschmettert er das Ziel. Verliert der Träger 30 LP, sucht er ihn.']"
+  },
+  {
+    "find": "  extra('mamaHam','Strikes','target',1,3);\n",
+    "replace": "  extra('mamaHam','Strikes','target',1,3);\n  extra('midnight','Strikes','target',1,3);\n"
+  },
+  {
+    "find": "  // The cat under the cursor, or a reason why",
+    "replace": "  // A boss that needs three turns to rise. Everybody sees the mark and may flee, or tear the mask off its wearer.\n  const midnight={\n    wake:2.4,strokes:3,tear:30,lift:1.25,fall:.38,radius:108,damage:100,paw:74,claw:55,spread:64,\n    turn:s=>[s.turn.round,s.turn.team,s.turn.catId].join('/'),\n    awake:s=>s.arena.effects.some(f=>f.type==='midnight'&&!f.used)\n  };\n  // The cat under the cursor, or a reason why"
+  },
+  {
+    "find": "      case 'mamaHam':{\n        const m=mama;\n        mark(",
+    "replace": "      case 'midnight':\n        if(midnight.awake(s)){say(s,'Der Mitternachtskater ist schon wach.');t.target=null;return false;}\n        mark(s,id,p,6000,midnight.radius,c,{busy:true,dx,dz,strokes:0,seen:midnight.turn(s),guard:c.hp});\n        say(s,'Der Mitternachtskater erwacht. Noch drei Glockenschläge.');\n        break;\n      case 'mamaHam':{\n        const m=mama;\n        mark("
+  },
+  {
+    "find": "      case 'mamaHam':{\n        const m=mama;\n        while(",
+    "replace": "      case 'midnight':{\n        const m=midnight;\n        const t=s.turn;\n        if(!f.woke){if(age>=m.wake){f.woke=true;f.busy=false;}break;}\n        if(f.used)break;\n        if(f.strikeAt===undefined){\n          f.guard=Math.max(f.guard,living(owner)?owner.hp:0);\n          if(!f.torn&&(!living(owner)||owner.hp<=f.guard-m.tear)){\n            f.torn=true;f.tornAt=s.time;\n            say(s,'Die Maske ist zerbrochen. Jetzt sucht er den Träger!');\n          }\n          if(f.torn&&owner)Object.assign(f,{x:owner.x,y:Math.max(t.waterLevel,owner.y-10),z:owner.z});\n          // One stroke at the end of every later turn, before the next cat may move.\n          const turn=m.turn(s);\n          if(t.phase==='settle'&&f.seen!==turn){\n            f.seen=turn;f.strokes++;f.strokeAt=s.time;\n            s.emit({e:'bounce',...pos(f)});\n            if(f.strokes<m.strokes)say(s,f.strokes===1?'Erster Glockenschlag. Noch zwei.':'Zweiter Glockenschlag. Noch einer!');\n            else{f.strikeAt=s.time;f.busy=true;}\n          }\n        }else if(s.time>=f.strikeAt+m.lift+m.fall){\n          f.used=true;f.busy=false;f.hitAt=s.time;f.until=s.time+1.7;\n          f.y=Math.max(t.waterLevel,CT.Levels.surfaceAt(s,f.x,f.z));\n          s.explode(f.x,f.y+4,f.z,m.radius,m.damage,f.owner,undefined,f.type);\n          for(const k of [-1,1]){\n            const x=f.x-f.dz*k*m.spread,z=f.z+f.dx*k*m.spread;\n            s.explode(x,Math.max(t.waterLevel,CT.Levels.surfaceAt(s,x,z))+4,z,m.paw,m.claw,f.owner,undefined,f.type);\n          }\n        }\n        break;\n      }\n      case 'mamaHam':{\n        const m=mama;\n        while("
+  },
+  {
+    "find": "lucky,purr,mama};",
+    "replace": "lucky,purr,mama,midnight};"
+  },
+  {
+    "find": "        mark(s,id,p,m.arrive+m.slices*m.gap",
+    "replace": "        say(s,'Mama ruft: Wellness-Schinken ist fertig!');\n        mark(s,id,p,m.arrive+m.slices*m.gap"
+  },
+  {
+    "find": "      const room=box.type==='gold'||box.type==='epic'?94:82,",
+    "replace": "      const room=['gold','epic','lucky'].includes(box.type)?94:82,"
+  },
+  {
+    "find": "    return {route,drop};\n",
+    "replace": "    // The crates that lie there before the first turn. A cat can walk to each of them, but no crew has both\n    // on its doorstep, and with three or more crews neither lies closest to the one that begins.\n    function opening(s,count){\n      const {width,depth}=s.level,rng=s.lootRng,first=s.turn.team,crews=s.teams.length;\n      const cells=[...field(s,{x:width/2,z:depth/2},starts(s),width+depth).values()].flat();\n      const gaps=p=>s.teams.map(t=>Math.min(...t.catIds.map(id=>s.catById(id))\n        .map(c=>Math.hypot(p.x-c.x,p.z-c.z,p.h+10-c.y))));\n      const spots=cells.map(p=>{\n        const gap=gaps(p),[a,b]=gap.map((d,team)=>({d,team})).sort((q,r)=>q.d-r.d||q.team-r.team);\n        // Contested ground: a fair run for the closest crew, and the next one not much further away.\n        return {p,crew:a.team,score:-Math.abs(a.d-230)-.6*(b.d-a.d)+(crews>2?Math.min(gap[first],520)*.7:0)+rng()*60};\n      }).sort((a,b)=>b.score-a.score);\n      const taken=[];\n      for(const strict of [true,false])for(const {p,crew} of spots){\n        if(taken.length>=count)break;\n        if(strict&&(taken.includes(crew)||crews>2&&crew===first)||!landing(s,p,94))continue;\n        const type='weapon',{x,z}=p,y=s.terrain.topAt(x,z)+1;\n        s.objs.push({id:s.nextId++,kind:'crate',type,x,y,z,vx:0,vy:0,vz:0,yaw:rng()*6.28,spin:0,\n          landed:true,rest:true,team:-1,round:s.turn.round});\n        s.drops++;taken.push(crew);\n        s.emit({e:'crate',x,y,z,kind:type});\n      }\n    }\n    return {route,drop,opening};\n"
+  },
+  {
+    "find": "    function field(s,at,from){",
+    "replace": "    function field(s,at,from,area=AREA){"
+  },
+  {
+    "find": "Math.hypot(x-at.x,z-at.z)>AREA)continue;",
+    "replace": "Math.hypot(x-at.x,z-at.z)>area)continue;"
   }
 ]

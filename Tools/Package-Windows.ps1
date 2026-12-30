@@ -27,7 +27,7 @@ $MusicPrefix = 'Clawtillery/ClawtilleryUE/runtime/Music/'
 $Arts = $Tracks -replace '^menu$','crest'
 $Arts += 'hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
 $ArtBytes = 1024 * 256 * 4
-$ArsenalBytes = 2048 * 2048 * 4
+$ArsenalBytes = 2048 * 2304 * 4
 $ArtSource = Join-Path $Root 'runtime\Showcase'
 $ArtPrefix = 'Clawtillery/ClawtilleryUE/runtime/Showcase/'
 $Effects = 'launch','cannon','scatter','rapid','throw','swing','jet','beam','blast','heavy','splash','bounce','pickup','jump','land','crack'
@@ -82,7 +82,7 @@ function Assert-ClawArts([string]$Folder) {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing art $file" }
         $bytes = (Get-Item -LiteralPath $file).Length
         $expected = if ($id -eq 'arsenal') { $ArsenalBytes } elseif ($id -eq 'helm') { 2048 * 1024 * 4 } else { $ArtBytes }
-        if ($bytes -ne $expected) { throw "Art $file has $bytes bytes. Expected $expected for raw BGRA8 (crest and trophy 512x512, maps and chapters 1024x256, arsenal 2048x2048, helm 2048x1024)" }
+        if ($bytes -ne $expected) { throw "Art $file has $bytes bytes. Expected $expected for raw BGRA8 (crest and trophy 512x512, maps and chapters 1024x256, arsenal 2048x2304, helm 2048x1024)" }
     }
 }
 function Assert-ClawEffects([string]$Folder) {
@@ -151,7 +151,7 @@ if (!$CheckOnly) {
     Invoke-ClawStep $GuardTests @()
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Laserkante82.test.cjs','Tools\WayBack.test.cjs')
     $Tests = @('runtime\Match.test.cjs','Tools\Scene.test.cjs','Tools\Voice.test.cjs','Tools\Looks.test.cjs','Tools\Sight.test.cjs','Tools\Close.test.cjs','Tools\Acting.test.cjs','Tools\Impact.test.cjs','Tools\Online.test.cjs','Tools\InternetLogin.test.cjs','Tools\Effects.test.cjs')
-    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
+    foreach ($name in 'Spalte82','Seilzug82','Kratzluft82','Story','Rotation','Supply','Ballistics','Solid','CameraEdges','Contact','CastBalance','Expression','Scope','Reveal','InputFeel','Groom','Director','Rejoin','Rematch','Latency','Surface','Modes','Kistenwahn','CratePaths','CrateLanding','WeaponAll','GeometryPipe','Utility66',
         'MovementFinal','EffectView','TurnPan','ContactFinal','SeatsFinal','StageFinal',
         'Thunfischkette82','AimCue70','TeamRead70','BlastRead70','HazardRead70','ArsenalChoice70','TavernBill70') { $Tests += "Tools\$name.test.cjs" }
     $Tests = @($Tests | ForEach-Object { Join-Path $Root $_ })

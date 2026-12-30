@@ -75,12 +75,14 @@ async function launch(table,extra={}) {
   await settle(table);
 }
 // Each invocation starts a separate room. Default is the standard evening from the review.
-const scheme=process.argv.includes('--quick')?'quick':process.argv.includes('--crates')?'cratechaos':'standard';
+const scheme=process.argv.includes('--craze')?'cratecraze':process.argv.includes('--quick')?'quick':process.argv.includes('--crates')?'cratechaos':'standard';
+const rareCrates=!process.argv.includes('--no-rare');
 const itinerary=process.argv.includes('--courtyards')?['casa','hdorf']:
   process.argv.includes('--region')?['hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle']:
   process.argv.includes('--all')?['tavern','market','rooftops','harbor','pirates','bath','lounge','winter','backyard','kitchen','aquarium','abbey','orbit','hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle']:['tavern','market','rooftops'];
 async function gather(t,relay){
   const opts={players:4,catsPerTeam:4,voice:'defamily',level:itinerary[0],scheme,tideRule:scheme==='quick'?'points':'draw',tavernBill:scheme==='quick'};
+  if(scheme==='cratecraze')opts.rareCrates=rareCrates;
   const host=new Peer(t,{role:'host',keep:true},'Hafenpfoten',opts),table=[host];
   await until(table,'open lobby',()=>host.net.code,{steps:0,rest:5});
   const code=host.net.code;
@@ -111,6 +113,7 @@ if(!process.argv.includes('--gaps'))test('4x4 lobby: full matches, one invitatio
       assert.equal(p.view.level,map);assert.equal(p.view.cats.length,16);
       const bridge=p.online.bridge;
       assert.equal(bridge.match.sim.cfg.scheme,scheme);
+      if(scheme==='cratecraze')assert.equal(bridge.match.sim.cfg.rareCrates!==false,rareCrates);
       assert.equal(bridge.cast.bank,['defamily','enroast','escartoon','at'][i]);
       assert.equal(bridge.match.sim.cats.filter(c=>c.look?.dub>=2).length,12);
     }

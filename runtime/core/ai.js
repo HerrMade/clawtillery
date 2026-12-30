@@ -70,6 +70,7 @@
       this.dodge=null;this.rescue=null;this.jetUsed=false;this.flanked=false;this.portUsed=false;this.waitPort=0;this.axis=null;this.trackAt=0;this.pilotAim=null;this.geared=false;this.gearT=0;this.holds=0;this.noShell=false;
       this.plan = null; this.gen = null; this.t = 0; this.stage = 'think'; this.walkT = 0; this.fired = false;
       this.best = null; this.thinkT = 0; this.moved = false; this.move = null; this.ret = null;
+      this.hauls = 0;
       this.fireT = 0; this.retries = 0; this.shot1T = 0; this.aim2 = null; this.airT = 0; this.doneT = 0;
     }
     input(dt) {
@@ -316,7 +317,11 @@
     _ctx(cat) { return { cat, g: this._goal(), forts: this._forts(), enemies: this._enemies(cat), risk: new Map(), P: this._P() }; }
     _boomOf(w) { const p = CT.PROJ[w], i = CT.WEAPONS[w]; return (p && p.boom) || (i && i.boom) || [40, 40]; }
     // Host-provided list of weapon ids found during the last team turns (read only, any shape tolerated).
-    _fresh(w) { const f = this.sim.teams[this.team]?.freshLoot; return Array.isArray(f) && f.includes(w); }
+    // In a crate rain every find counts as fresh until it is spent. There is always more to come.
+    _fresh(w) {
+      const t = this.sim.teams[this.team], f = t?.freshLoot;
+      return Array.isArray(f) && f.includes(w) || !!this.sim.scheme?.rain && t?.setAmmo?.[w]===0 && t.ammo[w]>0;
+    }
     // 0 = calm opening, 1 = flood, last cats or a long match: stop hoarding.
     _urgency() {
       const s = this.sim, T = s.turn, sd = s.cfg && s.cfg.suddenDeath;
@@ -542,6 +547,7 @@
       if (p && p.move) {
         this.move = Object.assign({ t: 0, scanT: 0, yaw: null, chkT: 0, px: cat.x, pz: cat.z, jumps: 0 }, p.move);
         if(p.move.tab)this.tabTurn=this.turnCat; // one walk for the bill per turn
+        if(p.move.crate && this.sim.scheme?.rain)this.hauls++;
         this.moved = true; this.stage = 'move'; return;
       }
       this.plan = p || this._fallback(cat);
@@ -895,7 +901,8 @@
       if(s.turn.timer<13 || cat.ice>0 || cat.dizzy>0 || ctx.g&&this._inZone(cat,ctx.g) ||
         ctx.enemies.some(e=>Math.hypot(e.x-cat.x,e.y-cat.y,e.z-cat.z)<50))return null;
       // Walk further while the clock still leaves time for a shot. Skip boxes the next flood will take.
-      const reach=Math.min(470,(s.turn.timer-14)*WALK*.5), dry=s.turn.waterLevel+12+this._rise();
+      // In a crate rain the kit is a single rocket, so crates are worth a longer walk and a short detour.
+      const rain=!!s.scheme?.rain, reach=Math.min(rain?640:470,(s.turn.timer-14)*WALK*.5), dry=s.turn.waterLevel+12+this._rise();
       let pick=null,score=0;
       for(const o of s.objs){
         if(!groundedCrate(o)||o.trig||this._spotTrap(cat,o))continue;
@@ -903,14 +910,14 @@
         if(d>reach)continue;
         const y=o.y;
         const kind=o.type==='fake'?'weapon':o.type;
-        const worth={health:cat.hp<60?250:128,weapon:158,utility:134,epic:264,gold:365}[kind]||0;
-        const value=worth-.46*d-Math.abs(y+9-cat.y);
+        const worth={health:cat.hp<60?250:128,weapon:158,utility:134,epic:264,lucky:300,gold:365}[kind]||0;
+        const value=worth*(rain?1.35:1)-(rain?.36:.46)*d-Math.abs(y+9-cat.y);
         if(value<=score||Math.abs(y+9-cat.y)>58||y<dry)continue;
         const yaw=Math.atan2(o.z-cat.z,o.x-cat.x);
         const steps=Math.max(1,Math.floor((d-12)/STEP));
         // A short detour is fine: the walk re-plans around props and never steps off a ledge.
         const straight=this._safeSteps(cat,yaw,steps).steps>=steps;
-        if(!straight && (d>240 || this._pathYaw(cat,o.x,o.z)==null))continue;
+        if(!straight && (d>(rain?380:240) || this._pathYaw(cat,o.x,o.z)==null))continue;
         pick={x:o.x,z:o.z,stop:13,max:Math.min(d/WALK+(straight?1.6:2.6),s.turn.timer-10),crate:o.id};
         score=value;
       }
@@ -1697,6 +1704,8 @@
       // A hand-over by card or a short walk away comes before any crate.
       const tab=ctx.bill?(yield* this._tabPlan(ctx,ny)):null;
       if (!this.moved && !tab) { const mv = this._crownMove(cat, ctx) || this._crateMove(cat,ctx); if (mv) return { move: mv }; }
+      // The clock of a crate rain allows for another crate or two on the way.
+      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }
       const mist = this._mistPlan(ctx);
       if (mist) return mist;
       const can = (w) => sim._canUse(this.team, w) && !(this.noShell && w==='clawShotgun');
@@ -1726,6 +1735,16 @@
       // lane with shell one is useful but is not scored as a hit on the rival.
       for (const t of targets) {
         const dx=t.x-ox,dy=t.y-oy,dz=t.z-oz,d=Math.hypot(dx,dy,dz);
+        if(can('purrwave')&&t.c&&d>70&&d<380&&Math.abs(dy)<d*.7){
+          const {purr}=CT.Arsenal,beam={x:ox,y:oy,z:oz,dx:dx/d,dy:dy/d,dz:dz/d},flat=Math.hypot(dx,dz);
+          const sea=(x,z)=>CT.Levels.surfaceAt(sim,x,z)<=sim.turn.waterLevel;
+          const caught=sim.cats.filter(v=>v.alive&&v!==cat&&purr.caught(beam,v,purr.range));
+          // The recoil must not end in the sea, and no friend may stand in the way.
+          const safe=[40,80,120].every(n=>!sea(cat.x-dx/flat*n,cat.z-dz/flat*n));
+          if(safe&&caught.length&&!caught.some(v=>this._ally(v.team,cat.team)))consider({yaw:Math.atan2(dz,dx),pitch:Math.asin(dy/d),
+            power:1,tid:t.c.id,tpos:[t.x,t.y,t.z],boom:[t.x,t.y,t.z],weapon:'purrwave',miss:0,
+            score:caught.reduce((sum,v)=>sum+this._value(ctx,v,sea(v.x+dx/flat*130,v.z+dz/flat*130),purr.damage),0)-6});
+        }
         const rifle=can('sniper');
         if(d>(rifle?2700:this._reach(520))||d<1)continue;
         const dir=[dx/d,dy/d,dz/d],hit=CT.shotTrace(sim,cat,dir,rifle?2700:1062);
@@ -1807,6 +1826,44 @@
             Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);
           if(!line.some(v=>this._ally(v.team,cat.team)))
             consider({...goal,weapon:'royalClaw',target:goal.boom,score:55+Math.max(0,line.length-1)*32});
+        }
+        if(can('midnight')&&!CT.Arsenal.midnight.awake(sim)){
+          const near=(v,r)=>Math.hypot(v.x-t.x,v.z-t.z)<r;
+          // Rivals will run, so only a crowd is worth the wait. Friends stay well away.
+          if(!sim.cats.some(v=>v.alive&&this._ally(v.team,cat.team)&&near(v,190))){
+            const crowd=sim.cats.filter(v=>v.alive&&near(v,95)).length;
+            consider({...goal,weapon:'midnight',target:goal.boom,score:22*crowd});
+          }
+        }
+        if(can('mamaHam')){
+          const {mama}=CT.Arsenal,mark={x:t.x,y:t.y-10,z:t.z};
+          let score=0;
+          for(const [v,n] of mama.plan(sim,mark,Math.cos(yaw),Math.sin(yaw)))
+            score+=this._ally(v.team,cat.team)?n*mama.heal*.5:Math.min(v.hp,n*mama.damage)+(v.hp<=n*mama.damage?29:0);
+          if(score>0)consider({...goal,weapon:'mamaHam',target:goal.boom,score:score+mama.slipper-4});
+        }
+        if(can('ufo')||can('disco')||can('luckyCat')){
+          const {abduction,disco,lucky}=CT.Arsenal,dx=Math.cos(yaw),dz=Math.sin(yaw),mark={x:t.x,y:t.y-10,z:t.z};
+          // Never risk a friend or the own cat. Then every victim counts with its fall or its bath.
+          const worth=(cats,wet,damage)=>!cats.length||cats.some(v=>this._ally(v.team,cat.team))?0:
+            cats.reduce((sum,v)=>sum+this._value(ctx,v,wet(v),damage),0);
+          if(can('ufo')){
+            const haul=abduction.plan(sim,mark,dx,dz);
+            const score=worth(haul.cats,()=>haul.wet,haul.damage);
+            if(score>0)consider({...goal,weapon:'ufo',target:goal.boom,score:score-4});
+          }
+          if(can('disco')&&d>disco.radius*.4){
+            const wet=v=>disco.ends(v,mark,dx,dz).some(q=>CT.Levels.surfaceAt(sim,q.x,q.z)<=sim.turn.waterLevel);
+            const score=worth(disco.dancers(sim,mark,cat.id),wet,disco.damage);
+            if(score>0)consider({...goal,weapon:'disco',target:goal.boom,score:score-3});
+          }
+          const top=sim.terrain.topAt(t.x,t.z);
+          if(can('luckyCat')&&d>125&&Math.abs(top-t.y)<26){
+            const hit=this._evalBoom(ctx,t.x,top,t.z,lucky.radius+20,lucky.damage+10);
+            // On thin ground the shaft opens the way to the sea.
+            if(!hit.loss&&hit.gain>0)consider({...goal,weapon:'luckyCat',target:goal.boom,
+              score:hit.gain+(top<sim.turn.waterLevel+lucky.radius*lucky.stomps?14:2)});
+          }
         }
         if(can('thunder')&&CT.Arsenal){
           const path=CT.Arsenal.lightning(sim,t);
@@ -2102,11 +2159,11 @@
         team:ai.team,version:this.version,shots:s.turn.shots,hp:cat.hp,x:cat.x,y:cat.y,z:cat.z};
       const {cfg,time,turn,cats,teams,objs,broken,arena,coaster,pendingBreaks}=s;
       const {field,material,...level}=s.level;
-      const {persona,moved,flanked,previous,streak,t}=ai;
+      const {persona,moved,flanked,previous,streak,t,hauls}=ai;
       try {
         const known=objs.filter(o=>o.kind!=='crate'||groundedCrate(o));
         this.worker.postMessage({id,world:{cfg,time,turn,cats,teams,objs:known,broken,arena,coaster,pendingBreaks,level},
-          bot:{persona,moved,flanked,previous,streak,t}});
+          bot:{persona,moved,flanked,previous,streak,t,hauls}});
         return job;
       }catch(_){this.stop('snapshot');return null;}
     }

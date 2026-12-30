@@ -100,6 +100,7 @@ namespace ClawLobbyUi
 		bool bCopied = false;
 		// "Die Zeche": the switch of the host in the lobby, afterwards whether it applies to this match.
 		bool bTavernBill = false, bTidePoints = false;
+		bool bPlainCrates = false; // "Kistenwahn" without its rare crates
 		bool bTideByMap = false; // the host left the last tide to the map
 		FString Gone[MostSeats]; // last player of a seat that has become free
 		int32 TrimAsk = 0; // seats the host still has to confirm for a smaller room, 0 without the question
@@ -785,6 +786,7 @@ void AClawController::WriteNet(FJsonObject& Packet, FJsonObject& Init)
 	// "Die Zeche" is up to the host. The draft already leaves it out on every other map.
 	if (bHosting && Draft.Tide != EClawTide::Map) { Init.SetStringField(TEXT("tideRule"), ClawTideKey(Draft.Tide)); }
 	if (bHosting && Draft.HasTavernBill()) { Init.SetBoolField(TEXT("tavernBill"), true); }
+	if (bHosting && Draft.SkipsRareCrates()) { Init.SetBoolField(TEXT("rareCrates"), false); }
 }
 
 bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
@@ -856,6 +858,9 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	Net->TryGetBoolField(TEXT("tideAuto"), ClawLobbyUi::Memo.bTideByMap);
 	ClawLobbyUi::Memo.bTavernBill = false;
 	Net->TryGetBoolField(TEXT("tavernBill"), ClawLobbyUi::Memo.bTavernBill);
+	bool bRoomRareCrates = true;
+	Net->TryGetBoolField(TEXT("rareCrates"), bRoomRareCrates);
+	ClawLobbyUi::Memo.bPlainCrates = !bRoomRareCrates;
 	Room.State = Next;
 	Room.Message = Text;
 	Room.MessageText = Display;
@@ -1542,6 +1547,7 @@ void AClawHUD::DrawLobby()
 	}
 	if (bUnproven) { News += CT_UI(" Die Freigabe ist gestartet. Ob sie von außen erreichbar ist, zeigt erst der erste Gast.", " Sharing has started. Only the first guest will prove that it can be reached from outside."); }
 	if (!Room.bHost && Memo.bTavernBill && !bCut) { News += CT_UI(" Die Zeche: Wer ein Kr\u00FCgerl sprengt, zahlt danach mit LP.", " The Tab: blow up a mug and you'll pay for it in HP."); }
+	if (!Room.bHost && Memo.bPlainCrates && !bCut) { News += CT_UI(" Seltene Kisten sind aus.", " Rare crates are off."); }
 	const float NewsW = InW - 116.f;
 	const bool bOneLine = TextWidth(News, 28.f) <= NewsW;
 	Fill(Slot, L, Y + 240.f, InW, 92.f);
