@@ -2,6 +2,12 @@
 
 **[Windows-Spiel herunterladen](https://github.com/demarc7/clawtillery/releases) · [Changelog](CHANGELOG.md) · [Spielidee einreichen](https://github.com/demarc7/clawtillery/issues/new?template=wunsch.yml) · [Fehler melden](https://github.com/demarc7/clawtillery/issues/new?template=fehler.yml)**
 
+## English quick start
+
+Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-105946/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The setting is saved in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To change the cats’ voices and their subtitles separately, open **F1**.
+
+To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
+
 ## Für die Testrunde
 
 1. Unter [Releases](https://github.com/demarc7/clawtillery/releases) das Paket **Clawtillery-Win64.zip** auswählen und vollständig in einen eigenen Ordner entpacken. Die automatisch erzeugten Quellarchive sind für die Entwicklung gedacht.
@@ -11,11 +17,11 @@
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**[Windows-Version v0.1.0-20261230-095803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-095803)** · Die portable Vorabversion für Windows enthält 17 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**[Windows-Version v0.1.0-20261230-105946](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-105946)** · Die portable Vorabversion für Windows enthält 17 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
 Mit **F1 → F1** wählst du **Low, Mittel oder Ultra**. Die Auswahl gilt ab dem nächsten Start. „Mittel“ behält die Details der Spielwelt bei und entlastet die Grafikkarte. Eine gespeicherte Wahl von „Flüssig“ erscheint jetzt als „Low“.
 
-Mit **O** öffnest du die Einstellungen für Maus, Ton und Kamera. Die Mausempfindlichkeit reicht bis **6,00**. Mit **X** stellst du den Standardwert **1,00** wieder her. Alle Änderungen an Kamera, Karten und Online-Spiel findest du im [Changelog](CHANGELOG.md).
+Mit **O** öffnest du die Einstellungen für Sprache, Maus, Ton und Kamera. Klicke oben rechts auf **English** oder drücke **L**. Mit **Deutsch** oder erneut **L** wechselst du zurück. Das Spiel speichert deine Wahl unter `uiLanguage` in `Clawtillery.json` (Werte `de` und `en`). Die Stimmen und ihre Untertitel hängen vom gewählten Sprachpaket ab. Die Mausempfindlichkeit reicht bis **6,00**. Mit **X** stellst du den Standardwert **1,00** wieder her. Alle Änderungen an Kamera, Karten und Online-Spiel findest du im [Changelog](CHANGELOG.md).
 
 ### Vier neue Karten
 
