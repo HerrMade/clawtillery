@@ -1662,7 +1662,9 @@ void AClawHUD::DrawCatTags()
 		if (FVector::DotProduct(Ray, Ahead) <= 10.f) { continue; }
 		const FVector Screen = Project(Top);
 		const float U = static_cast<float>(Screen.X) / Unit, V = static_cast<float>(Screen.Y) / Unit;
-		if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || V < 20.f || V > ViewH) { continue; }
+		if (Screen.Z <= 0.f || U < 20.f || U > ViewW - 20.f || V > ViewH) { continue; }
+		// At the upper edge the head may still be in the picture while the place above it is not.
+		if (V < 20.f && (!bFaceAhead || FaceV < 20.f)) { continue; }
 		// Seen from above, the point over the cat falls onto the cat. The tag then starts at the ears.
 		const float Crown = bFaceAhead ? FaceV - Wide * HeadH / HeadW : V;
 		Found.Add(FTag{i, i == ActiveCat ? -1.f : static_cast<float>(Ray.Size()), U, FMath::Min(V, Crown), Crown,

@@ -534,7 +534,7 @@ function labels({host},frame,{owes,gone,wind}={}) {
       heads.push({cat,wide});
     }
     const own=cat.id===frame.active;
-    if(!frame.overview&&(own||cat.covered)||top.u<20||top.u>W-20||top.v<20||top.v>H)continue;
+    if(!frame.overview&&(own||cat.covered)||top.u<20||top.u>W-20||Math.max(top.v,face.v)<20||top.v>H)continue;
     const short=31+letters(String(Math.round(cat.hp)))+9+(cat.covered?30:0)+(cat.name===owes?26:0);
     const full=short+(frame.overview||top.far<1800?Math.min(letters(cat.name),168)+10:0);
     const crown=face.v-wide*K.HeadH/K.HeadW,foot=Math.min(top.v,crown),paws=face.v+wide*K.PawsH/K.HeadW;
@@ -660,6 +660,7 @@ test('a tag without room above the cat moves beside a panel, down to the ears or
   assert.deepEqual(place(seat([box(1020,0,900,300)])),[886,166,130],'a panel at the side: beside it, with the name');
   assert.deepEqual(place(seat([],[box(985,150,30,60)])),[935,274,130],'a head right behind: below the paws');
   assert.equal(place(seat([],[box(985,150,30,60),box(985,320,30,20)])),null,'never right above another head');
+  assert.deepEqual(place(seat([],[],{Foot:-15,Crown:30,Paws:80})),[935,84,130],'at the upper edge: below the paws');
   assert.equal(place(seat([box(0,0,W,400)])),null,'no place at all');
   assert.equal(place(seat([box(0,0,W,170)],[],{Rows:1})),null,'the active cat is named in the top bar already');
 });
