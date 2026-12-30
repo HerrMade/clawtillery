@@ -8,6 +8,13 @@ You can update the game via **F2 → Updates → Check for updates**. For an onl
 
 ## December 30, 2026
 
+### [v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739) · Casa, Hdorf and fairer starting positions
+
+- **Casa and Hdorf.** Press **F2** to choose from 19 maps. In Casa, drop from the wooden balcony onto the terrace and slip through the carport arches into the orchard. In Hdorf, follow the lane on the right to the large farmyard. Take cover behind the tractor, harrow, trailer or straw bales and return through the passage under the solar panels.
+- **German and English.** Press **O**, then **L** to switch languages, even during a match. Menus, HUD, weapon tips, campaign, lobby and updater follow your choice. Each team’s voice pack controls its voices and subtitles. The ZIP now includes both German and English guides.
+- **Starting positions.** In classic matches with multiple cats per team, the game distributes starting spots more evenly by height, distance to opponents and distance from the centre. Missions and one-on-one duels keep their original starts. ([#149](https://github.com/demarc7/clawtillery/pull/149))
+- **Camera and expressions.** The mouse wheel zooms smoothly in map view. Cats squeeze their eyes shut when hit. ([#148](https://github.com/demarc7/clawtillery/pull/148), [#150](https://github.com/demarc7/clawtillery/pull/150))
+
 ### [v0.1.0-20261230-105946](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-105946) · German and English for menus and HUD
 
 - **Menu language.** Press **O** to open the settings, then click **English** in the top right or press **L**. The same button takes you back to German. You can also switch during a match. Your choice is saved in `Clawtillery.json` under `uiLanguage`. Older profiles start in German.

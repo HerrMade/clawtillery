@@ -8,6 +8,13 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 30. Dezember 2026
 
+### [v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739) · Casa, Hdorf und fairere Startplätze
+
+- **Casa und Hdorf.** Über **F2** stehen jetzt 19 Karten zur Wahl. In Casa geht es vom Holzbalkon über die Terrasse und durch die Garagenbögen in den Obstgarten. In Hdorf führt die rechte Einfahrt zum großen Hof mit Traktor, Egge, Anhänger und Strohballen. Durch den Querbau unter dem Solardach geht es zurück in den Innenhof.
+- **Deutsch und Englisch.** Mit **O** und anschließend **L** wechselst du auch mitten im Match die Sprache. Menüs, HUD, Waffenhilfen, Kampagne, Lobby und Updater folgen deiner Wahl. Für Katzenstimmen und ihre Untertitel gilt das Sprachpaket des Teams. Die Anleitungen liegen jetzt in beiden Sprachen in der ZIP.
+- **Startplätze.** Im klassischen Spiel mit mehreren Katzen pro Team verteilt das Spiel die vorhandenen Plätze nach Höhe, Gegnerabstand und Randlage ausgewogener auf die Teams. Missionen und Einzelduelle behalten ihre Aufstellung. ([#149](https://github.com/demarc7/clawtillery/pull/149))
+- **Kamera und Mimik.** Das Mausrad zoomt in der Kartenansicht weich. Getroffene Katzen kneifen die Augen zusammen. ([#148](https://github.com/demarc7/clawtillery/pull/148), [#150](https://github.com/demarc7/clawtillery/pull/150))
+
 ### [v0.1.0-20261230-105946](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-105946) · Deutsch und Englisch für Menüs und HUD
 
 - **Menüsprache.** Öffne mit **O** die Einstellungen und klicke oben rechts auf **English** oder drücke **L**. Derselbe Knopf bringt dich zurück zu Deutsch. Der Wechsel funktioniert auch im Match. Die Auswahl bleibt in `Clawtillery.json` unter `uiLanguage` gespeichert. Ältere Profile starten auf Deutsch.
