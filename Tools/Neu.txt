@@ -1,5 +1,16 @@
 Clawtillery für Windows · Hinweise zu dieser Testfassung
 
+Neu in dieser Version
+
+Die Kamera beschleunigt beim Zugwechsel sanfter und fährt ruhiger zu entfernten
+Einschlägen und an der Flutwelle entlang. Ist über der Katze kein Platz,
+kann ihr Name neben einer Anzeige oder unter den Pfoten stehen.
+
+Für „Mittel“ öffnest du die Einrichtung und drückst zweimal F1. Wähle die
+Grafikstufe, speichere und starte das Spiel neu. Mittel zeigt die Details
+von Ultra mit einfacheren Schatten, Spiegelungen und Licht. Die bisherige
+Einstellung „Flüssig“ heißt jetzt „Low“. Gespeicherte Einstellungen bleiben.
+
 Vier neue Karten
 
 Drücke F2 und blättere mit den Pfeilen auf der Kartenvorschau.

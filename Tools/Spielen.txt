@@ -294,7 +294,7 @@ Das erste Fenster und das aktive Fenster behalten ihre normale Bildrate.
 Mit -ClawUncapped lässt sich diese Hintergrundbegrenzung abschalten.
 Beim ersten Start wählt das Spiel die Stufe nach der Grafikkarte: Ultra auf
 GeForce RTX 4080, 4090, 5070 Ti, 5080 und 5090, Mittel auf RTX 3060 Ti, 3070, 3080, 3090,
-4060, 4070, 5060 und 5070, sonst Low. Es zählt die Karte, die das
+4060, 4070, 5060, 5070 und 5070 Ti Laptop, sonst Low. Es zählt die Karte, die das
 Bild berechnet, auch bei Remotedesktop oder wenn der Bildschirm an einer anderen
 Karte hängt. Die aktive Stufe steht in
 der Match-Einrichtung neben „Team anpassen“. Zum Ändern dort zweimal F1 drücken,
@@ -304,16 +304,16 @@ Low entspricht Clawtillery-Low.cmd: ein 1080p-Fenster ohne
 Hardware-Raytracing, mit einer Auflösungsskala von 80 Prozent und einfacheren
 Schatten. Der Spielstand bleibt derselbe.
 Mittel zeigt dieselben Katzen, Häuser und Pflanzen wie Ultra. Licht, Schatten und
-Spiegelungen sind einfacher. Die 3D-Szene rechnet mit höchstens so vielen Punkten
-wie Full HD und wird auf die Auflösung des Fensters hochgerechnet.
-Ultra rendert bei 3840 × 2160 die 3D-Szene intern mit 94 Prozent je Achse und
+Spiegelungen sind einfacher. Bei 1440p und 4K wird die 3D-Szene aus bis zu
+1920 × 1080 Pixeln auf die Auflösung des Fensters hochgerechnet.
+Ultra rendert bei 3840 × 2160 die 3D-Szene intern mit bis zu 94 Prozent je Achse und
 rekonstruiert sie auf 4K. Das HUD bleibt nativ.
 Schafft die Grafikkarte keine 60 Bilder pro Sekunde, senkt das Spiel die innere
 Auflösung der 3D-Szene in jeder Stufe um bis zu ein Drittel. Sobald wieder Luft
 ist, steigt sie von selbst. HUD und Schrift bleiben immer scharf.
 Clawtillery-Nativ.cmd oder -ClawNative rendert auch die Szene mit 100 Prozent und
 senkt sie nie.
-Full HD und 1440p bleiben mit beiden Starts bei 100 Prozent.
+Bei Full HD und 1440p erreicht auch Ultra bis zu 100 Prozent.
 -ClawLow, -ClawMedium, -ClawUltra und -ClawNative haben für diesen Start Vorrang vor der
 gespeicherten Wahl.
 F4 zeigt in der Pause Porträts der lebenden Katzen.

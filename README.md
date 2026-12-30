@@ -134,9 +134,9 @@ Beispiel für einen eigenen Engine-Pfad
 
 | Start | Grafik |
 | --- | --- |
-| `ClawtilleryUE.exe` | Automatische Auswahl beim ersten Start. F1, nochmals F1 und die Grafikstufe wählen. Die Wahl greift nach dem Neustart. Mittel ist für Karten wie RTX 3070 oder 4060 gedacht: Szene wie in Ultra, einfacheres Licht, intern höchstens Full HD und TSR. Ultra rendert bei 3840 × 2160 mit 94 % je Achse und TSR. |
+| `ClawtilleryUE.exe` | Automatische Auswahl beim ersten Start. F1, nochmals F1 und die Grafikstufe wählen. Die Wahl greift nach dem Neustart. Mittel (`-ClawMedium`) zeigt dieselbe Szene wie Ultra mit einfacherer Beleuchtung. Bei 4K rendert Mittel die Spielwelt intern mit bis zu 1920 × 1080 Pixeln, Ultra mit bis zu 94 % pro Achse. Bei hoher GPU-Last kann das Spiel die interne Auflösung vorübergehend senken. Schrift und HUD bleiben nativ. |
 | `Clawtillery-Nativ.cmd` | Ultra mit 100 % interner Auflösung auch in 4K. Gleiche Wirkung wie `-ClawNative`. |
-| `Clawtillery-Low.cmd` | 1080p im Fenster, 80 % interne Auflösung, einfachere Schatten und kein Lumen. |
+| `Clawtillery-Low.cmd` | 1080p im Fenster, bis zu 80 % interne Auflösung, einfachere Schatten und kein Lumen. |
 
 Die drei Starts verwenden dasselbe Profil. Für Messungen auf dem Zielgerät gibt es [Test-Grafik.ps1](Tools/Test-Grafik.ps1).
 

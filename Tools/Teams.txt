@@ -64,7 +64,8 @@ FELDER
 
 version         immer 1
 campaign        Automatisch gespeicherter Fortschritt der 32 Missionen
-graphics        auto, fluid oder ultra. Änderung nach Neustart wirksam.
+graphics        auto, fluid (Low), medium (Mittel) oder ultra.
+                Die Änderung gilt ab dem nächsten Spielstart.
 sensitivity     Mausempfindlichkeit für alle, 0.2 bis 6 (mit Punkt, nicht Komma)
                 Unter Team anpassen heißt die Zeile Maustempo
 speechVolume, effectsVolume, musicVolume, ambienceVolume
