@@ -41,7 +41,7 @@ for(const id of tracks){
  assert.ok(!/^(RIFF|RIFX|RF64|FORM|OggS|fLaC|ID3)/.test(pcm.toString('latin1',0,4)),id+'.pcm has a file header, raw samples expected');
  assert.ok(pcm.some(b=>b!==0),id+'.pcm contains only silence');
 }
-const arts=[...tracks.map(id=>id==='menu'?'crest':id),'hirnsdorf','graz','schloss','weedshop','casa','hdorf','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'],showcase=path.join(root,'Showcase'),artBytes=1024*256*4,atlasSide=2048;
+const arts=[...tracks.map(id=>id==='menu'?'crest':id),'hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'],showcase=path.join(root,'Showcase'),artBytes=1024*256*4,atlasSide=2048;
 const shown=fs.readdirSync(showcase).sort();
 assert.deepEqual(shown,arts.map(id=>id+'.bgra').sort(),'runtime/Showcase must hold exactly the '+arts.length+' named art files, found '+shown.join(', '));
 for(const id of arts){

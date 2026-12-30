@@ -89,7 +89,7 @@ function regionArt(id,u){
   function hills(){
     for(let k=-4;k<=4;k++){
       const high=202+245*rand(k),x=k*350;
-      const col=(id==='hirnsdorf'||id==='casa'||id==='hdorf')?'73924c':id==='schloss'?'464264':'52637a';
+      const col=(id==='hirnsdorf'||id==='casa'||id==='hdorf'||CT.region[id].country)?'73924c':id==='schloss'?'464264':'52637a';
       m.ball(x,0,-920,510,high,325,col,16,9);
       // Sink each trunk into the local hill. Vary height, depth and crown layers
       // so a low camera never sees a straight row of floating cones.
@@ -567,10 +567,49 @@ function regionArt(id,u){
       g.pot(pendant,y+331,-112,54,53,6,c,16);
     }
   }
+  // Landmarks around Pischelsdorf, one on each side, so that the places can see each other.
+  function horizon(){
+    const at=H+150;
+    if(side===0){
+      // The Kulm with its chapel. It is the highest hill far and wide.
+      m.ball(-330,H-60,-1010,760,610,300,'5f8748',22,12);
+      m.ball(-240,H-40,-930,520,430,240,'6f9750',18,10);
+      for(let j=0;j<26;j++){const a=-1.1+j*.087,k=rand(j+9);spruce(-330+660*sin(a),H-70+560*cos(a)*(.86+.1*k),-860+50*k,.8+.5*k,j);}
+      m.box(-330,H+566,-1000,64,52,44,chalk);peaked(-330,H+590,-1000,64,38,44,chalk,tile);
+      post(-268,H+560,-1000,96,6,wood);m.box(-268,H+628,-1000,42,6,6,wood);
+    }
+    if(side===1){
+      // The church tower of Pischelsdorf above its roofs.
+      m.ball(390,H-90,-800,520,250,220,'78964a',16,8);
+      for(let j=0;j<6;j++){const x=130+j*104,y=at-34+22*rand(j+2);m.box(x,y,-668,88,96,80,'plaster:efd7a8');peaked(x,y+46,-668,88,40,80,'plaster:efd7a8',tile);}
+      m.box(390,at+82,-720,180,170,120,chalk);peaked(390,at+166,-720,180,96,120,chalk,tile);
+      m.box(520,at+150,-720,76,320,76,chalk);m.pot(520,at+310,-720,56,20,42,slate,8);m.pot(520,at+350,-720,19,2,190,slate,8);
+      m.ball(520,at+544,-720,7,7,7,brass);m.ball(520,at+270,-680,25,25,3,'fff8e0',14,6);
+    }
+    if(side===2){
+      // Herberstein castle on its rock.
+      m.ball(-420,H-60,-820,390,330,200,'rock:80796d',12,7);
+      m.box(-470,H+300,-790,420,120,100,'plaster:f4eddc');peaked(-470,H+356,-790,420,64,100,'plaster:f4eddc',tile);
+      m.box(-240,H+330,-780,92,250,92,'plaster:f4eddc');m.pot(-240,H+452,-780,82,8,78,tile,4,[0,PI/4,0]);
+      for(let j=0;j<8;j++)panes(-650+j*48,H+316,-736,17,30,j%3?null:lamp);
+    }
+    if(side===3){
+      // Two balloons drift over from Schielleiten.
+      for(const [x,y,z,s,c] of [[-430,H+520,-560,1,'d2502f'],[330,H+640,-720,.8,'3f7fb0']]){
+        for(let k=0;k<12;k++){const a=k*PI/6,b=a+PI/6;
+          for(let j=0;j<8;j++){const p=(j,a)=>{const t=j/8*PI,w=sin(t)*(j>4?1-.09*(j-4):1);return [x+110*s*w*cos(a),y+125*s*cos(t),z+110*s*w*sin(a)];};
+            const col=k%2?c:'ffe6ad';m.tri(p(j,a),p(j,b),p(j+1,b),col);m.tri(p(j,a),p(j+1,b),p(j+1,a),col);}}
+        m.box(x,y-178*s,z,34*s,30*s,34*s,'8f5f33');
+        for(const q of pair)m.wire([[x+q*15*s,y-164*s,z],[x+q*32*s,y-104*s,z]],1.5,wood);
+      }
+    }
+  }
   if(id!=='weedshop')hills();
-  if(id==='casa'||id==='hdorf'){
+  const country=CT.region[id].country;
+  if(country)horizon();
+  if(id==='casa'||id==='hdorf'||country){
     // A hillside of orchards and silhouettes beyond the property.
-    const village=id==='hdorf',line=village?H+44:H+29;
+    const village=id==='hdorf'||country,line=village?H+44:H+29;
     m.box(0,H-74,-455,2450,208,732,'567549');
     for(let i=-9;i<=9;i++){
       const n=i*25+side,x=i*119+58*(rand(n)-.5),z=-430-139*rand(n+78),k=rand(n+11);

@@ -12,7 +12,7 @@ if(!installed){
   assert.ok(end>0,'the end of the dioramas closure moved');
   vm.runInThisContext(shipped.slice(0,end)+source+'\n'+shipped.slice(end),{filename:'dioramas+LowSet72.js'});
 }
-const maps='tavern winter pirates backyard market orbit harbor lounge kitchen bath rooftops aquarium abbey hirnsdorf graz schloss weedshop casa hdorf'.split(' ');
+const maps='tavern winter pirates backyard market orbit harbor lounge kitchen bath rooftops aquarium abbey hirnsdorf graz schloss weedshop casa hdorf b54 tankstelle'.split(' ');
 const makeView=(id,extra)=>({ultra:false,quality:'low',clock:0,env:{sunDir:[.29,.49,-.93]},cells:new Map(),meshes:new Set(),
   root:new CT3D.Node('stage'),camera:{pos:[800,260,800]},state:{level:{id,width:1600,depth:1600,waterLevel:45}},...extra});
 const batches=view=>view.lowSet.sides.flatMap(({side})=>side.children);

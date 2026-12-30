@@ -517,7 +517,8 @@ namespace ClawFx
 
     static int32 FindPlace(const FString& Name)
     {
-        if (Name==TEXT("hirnsdorf") || Name==TEXT("casa") || Name==TEXT("hdorf")) return FindPlace(TEXT("backyard"));
+        if (Name==TEXT("hirnsdorf") || Name==TEXT("casa") || Name==TEXT("hdorf") ||
+            Name==TEXT("b54") || Name==TEXT("tankstelle")) return FindPlace(TEXT("backyard"));
         if (Name==TEXT("graz")) return FindPlace(TEXT("rooftops"));
         if (Name==TEXT("schloss")) return FindPlace(TEXT("abbey"));
         if (Name==TEXT("weedshop")) return FindPlace(TEXT("market"));

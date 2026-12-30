@@ -3,10 +3,10 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
 const source=file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n/g,'\n');
-const ids=['hirnsdorf','graz','schloss','weedshop','casa','hdorf'];
+const ids=['hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle'];
 test('Region sources ship in both the arena picker and the simulation',()=>{
   assert.deepEqual(Object.keys(CT.region),ids);
-  for(const [core,file] of [['levels','Region'],['dioramas','RegionArt'],['dioramas','Courtyards']])
+  for(const [core,file] of [['levels','Region'],['dioramas','RegionArt'],['dioramas','Courtyards'],['levels','Country'],['dioramas','CountryArt']])
     assert.ok(source('../runtime/core/'+core+'.js').includes(source(file+'.js').trimEnd()));
   const menu=source('../Source/ClawtilleryUE/ClawHUD.cpp').split('MapTable[]')[1].split('};')[0];
   for(const id of ids)assert.ok(menu.includes('TEXT("'+id+'")'));
@@ -44,6 +44,8 @@ for(const level of ids)test('The backdrop stays outside '+level+' and Low preser
       const full=vertices();
       assert.ok(full/3 < (quality==='low'?65000:140000));
       assert.ok(root.children.every(n=>n.mesh.data.every(Number.isFinite)));
+      // Hirnsdorf.test.cjs walks the two maps from Country.js.
+      if(CT.region[level].country){t.diagnostic(quality+' '+full/3+' exterior triangles');continue;}
       const casa=level==='casa';
       // Check both paths at cat height including the sheltered passage.
       const runs=casa?[[878,432,977],[1003,704,922]]:[[1288,260,1360],[767,253,1230]];
