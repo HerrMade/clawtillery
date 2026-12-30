@@ -2772,8 +2772,11 @@
         }
         const high=over([shaken[0],shaken[1]+kept,shaken[2]]);
         this.hillLift=0;
-        // A blast has to stay in sight all the way.
-        if(high && ((travel && mode!=='impact') || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {
+        // A blast has to stay in sight all the way. Where the lens has already lost it, clipping would show it
+        // for a single picture from far ahead and then leap back. Close to the blast seeing it comes first.
+        const lost=mode==='impact' && this.mode===mode && travel && !clear(previousEye) &&
+          V.len(V.sub(this.eye,target))>V.len(V.sub(eye,target))+20;
+        if(high && ((travel && mode!=='impact') || lost || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {
           cam.pos=high;this.hillLift=high[1]-shaken[1];
         } else if(clear(shaken) && open(shaken))cam.pos=shaken;
         // What is still in the way there, like a hill the lens passes through, may only draw it aside step
@@ -2785,7 +2788,7 @@
           // On the way back to the shooter a wall can stand right in front of the lens. Go straight up first.
           const lift=[previousEye[0],previousEye[1]+limit,previousEye[2]];
           if(q && mode==='follow' && turn.phase!=='start' && q[1]>lift[1] && open(lift))q=lift;
-          if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
+          if(q && (mode!=='impact' || lost || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;
         }
       } else this.hillLift=0;
       // The hill may still be there when the lens has almost arrived. Pass it quickly rather than in one leap.

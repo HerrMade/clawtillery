@@ -211,6 +211,39 @@ test('the flight to a far blast ends at its place and not in the crater',t=>{
    assert.ok(shown>20,'the blast was not shown');
  }
 });
+test('a lens that lost sight of a far blast flies on instead of flashing up in front of the wall',t=>{
+ // Walls hide the blast on the way. Clipping put the lens on their far side in one picture.
+ for(const [from,at] of [[[1441.3,165.5,482.2],[279.1,165.5,424.6]],[[471.8,165.5,180.9],[369.9,165.5,1217]],
+     [[823.7,243.5,1402],[1036.7,150.5,991.1]]]) {
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-far-'));
+   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+   const h=new Host(dir),frame=(steps,extra={})=>h.frame({steps,width:1280,height:720,quality:'low',inputs:[],...extra});
+   frame(0,{init:{level:'abbey',seed:601,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off',crateRate:0}});
+   const s=h.match.sim;
+   for(let i=0;i<900&&s.turn.phase!=='aim';i++)frame(1);
+   Object.assign(s.activeCat(),{x:from[0],y:from[1],z:from[2],vx:0,vy:0,vz:0,grounded:true,state:'idle',hp:100,
+     yaw:Math.atan2(at[2]-from[2],at[0]-from[0])});
+   s.turn.timer=99;
+   for(let i=0;i<40;i++)frame(1);
+   const v=h.scene.view,d=v.director;
+   assert.equal(d.mode,'follow');
+   Object.assign(s.turn,{phase:'retreat',timer:9});
+   d.boomShot({x:at[0],y:at[1]-9,z:at[2],r:60,weapon:'bigPaw'},v.clock);
+   let last=null,shown=0;
+   for(let i=0;i<45;i++) {
+     frame(1);
+     if(d.mode!=='impact')continue;
+     shown++;
+     const now={pos:d.camera.pos.slice(),eye:d.eye.slice(),blast:d.impact.p.slice()};
+     const leap=last?far(now.pos,last.pos)-far(now.eye,last.eye):0;
+     assert.ok(leap<50,`the lens leaps ${leap.toFixed(0)} units on the way to ${at}`);
+     last=now;
+   }
+   assert.ok(shown>20,'the blast was not shown');
+   const ray=last.blast.map((p,k)=>p-last.pos[k]),reach=Math.hypot(...ray);
+   assert.ok(!s.terrain.rayCast(last.pos,ray.map(p=>p/reach),reach-14),'the blast stays hidden at the end');
+ }
+});
 test('a turn that ends without an attack never holds the lens',()=>{
  for(const mode of ['knockback','impact']) {
    const {view,core,step,leave}=bench();

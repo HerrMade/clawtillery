@@ -357,6 +357,14 @@
     "replace": "      });\n      const last=this.restTurn, near=last && V.len(V.sub(last.at,at))<24;\n      if(near && last.blind)wanted=[];\n      for(;;wanted=[]) {\n        const kept=near ? climb(last.turn,.95) : null;\n        if(kept?.clear && free(kept.p))return kept.p;\n        this.restTurn=null;\n        const blind=wanted.length<sees.length, ahead=climb(0,1.45);\n        if(ahead?.clear && ahead.a<.95) {\n          if(blind)this.restTurn={at:at.slice(),turn:0,blind};\n          return ahead.p;\n        }\n        for(const turn of [.45,-.45,.9,-.9,1.35,-1.35]) {\n          const side=climb(turn,.95);\n          if(side?.clear && free(side.p)){this.restTurn={at:at.slice(),turn,blind};return side.p;}\n        }\n        if(!wanted.length || ahead?.clear)return ahead?.p||this.followEye(at,eye);\n      }\n    }\n"
   },
   {
+    "find": "        this.hillLift=0;\n        // A blast has to stay in sight all the way.\n        if(high && ((travel && mode!=='impact') || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {\n          cam.pos=high;this.hillLift=high[1]-shaken[1];\n",
+    "replace": "        this.hillLift=0;\n        // A blast has to stay in sight all the way. Where the lens has already lost it, clipping would show it\n        // for a single picture from far ahead and then leap back. Close to the blast seeing it comes first.\n        const lost=mode==='impact' && this.mode===mode && travel && !clear(previousEye) &&\n          V.len(V.sub(this.eye,target))>V.len(V.sub(eye,target))+20;\n        if(high && ((travel && mode!=='impact') || lost || ((travel || kept>1) && (clear(high) || (travel && !clear(cam.pos)))))) {\n          cam.pos=high;this.hillLift=high[1]-shaken[1];\n"
+  },
+  {
+    "find": "          if(q && mode==='follow' && turn.phase!=='start' && q[1]>lift[1] && open(lift))q=lift;\n          if(q && (mode!=='impact' || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;\n        }\n",
+    "replace": "          if(q && mode==='follow' && turn.phase!=='start' && q[1]>lift[1] && open(lift))q=lift;\n          if(q && (mode!=='impact' || lost || clear(q) || (travel && !clear(cam.pos))))cam.pos=q;\n        }\n"
+  },
+  {
     "find": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye);\n        }\n",
     "replace": "          // On a slope the bank next to the blast would push the lens into the smoke.\n          if(!shot.dialogue && !shot.spread && !pinned)eye=this.restEye(target,eye,shot.sees);\n        }\n"
   },
