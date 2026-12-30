@@ -103,3 +103,40 @@ test('a cut parachute does not reveal the destination to the planner, even on a 
   assert.ok(bot.planner.request(bot,cat));
   assert.deepEqual(snapshot.objs.map(o=>o.id),[box.id,other.id]);
 });
+
+test('a box behind a wall sends no bot to and fro along it',()=>{
+  let walked=0;
+  for(const [z,half] of [[800,90],[770,130],[840,60],[815,150]]){
+    const {s,cat,box,bot}=scene();
+    s.terrain.addBox(625,260,z,12,70,half);
+    Object.assign(box,{landed:true,x:690,y:201});
+    let from=[cat.x,cat.z],way=null,back=0;
+    for(let i=0;i<60*8 && s.turn.phase==='aim';i++){
+      const {held,actions}=bot.input(DT);
+      if(bot.stage!=='move' && way)break;
+      s.step(DT,{held,actions});
+      const step=[cat.x-from[0],cat.z-from[1]],length=Math.hypot(...step);
+      if(length<12)continue;
+      const next=step.map(v=>v/length);
+      if(way && next[0]*way[0]+next[1]*way[1]<-.5)back++;
+      way=next;from=[cat.x,cat.z];walked+=length;
+    }
+    assert.ok(back<2,`wall ${z}/${half}: the bot turned back ${back} times`);
+  }
+  assert.ok(walked>100,'the bots set out for the box: '+walked);
+});
+
+test('a crate rain sends no bot twice for the box it could not reach',()=>{
+  const {s,cat,box,bot}=scene();
+  s.scheme={...s.scheme,rain:CT.SCHEMES.cratecraze.rain};
+  Object.assign(box,{landed:true,y:201});
+  const farther={...box,id:s.nextId++,x:420};
+  s.objs.push(farther);
+  const first=bot._crateMove(cat,ctx);
+  assert.equal(first.crate,box.id);
+  bot._commit({move:first},cat);
+  bot._endMove();
+  assert.equal(bot._crateMove(cat,ctx).crate,farther.id);
+  bot._commit({move:{...first,crate:farther.id}},cat);
+  assert.equal(bot._crateMove(cat,ctx),null);
+});

@@ -70,7 +70,7 @@
       this.dodge=null;this.rescue=null;this.jetUsed=false;this.flanked=false;this.portUsed=false;this.waitPort=0;this.axis=null;this.trackAt=0;this.pilotAim=null;this.geared=false;this.gearT=0;this.holds=0;this.noShell=false;
       this.plan = null; this.gen = null; this.t = 0; this.stage = 'think'; this.walkT = 0; this.fired = false;
       this.best = null; this.thinkT = 0; this.moved = false; this.move = null; this.ret = null;
-      this.hauls = 0;
+      this.hauls = []; // crates this turn has already walked for
       this.fireT = 0; this.retries = 0; this.shot1T = 0; this.aim2 = null; this.airT = 0; this.doneT = 0;
     }
     input(dt) {
@@ -373,10 +373,13 @@
       }
       return { steps: k, wall, x, y, z };
     }
-    _pathYaw(cat, tx, tz, checkDt) {
+    // Along a wall both ways are equally far from the goal. Without the way already taken a walker turns back
+    // at every scan and paces there until the time is up.
+    _pathYaw(cat, tx, tz, checkDt, taken = null) {
       const base = Math.atan2(tz - cat.z, tx - cat.x);
       let best = null;
       for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {
+        if (taken != null && Math.cos(base + off - taken) < -0.5) continue;
         const s = this._safeSteps(cat, base + off, 4);
         if (s.steps < 2 || (checkDt && !this.sim.safeWalkStep(cat,this._cmd(cat,base+off),checkDt))) continue;
         const sc = s.steps * STEP * Math.cos(off) - Math.abs(off) * 6;
@@ -544,7 +547,7 @@
       if (p && p.move) {
         this.move = Object.assign({ t: 0, scanT: 0, yaw: null, chkT: 0, px: cat.x, pz: cat.z, jumps: 0 }, p.move);
         if(p.move.tab)this.tabTurn=this.turnCat; // one walk for the bill per turn
-        if(p.move.crate && this.sim.scheme?.rain)this.hauls++;
+        if(p.move.crate && this.sim.scheme?.rain)this.hauls.push(p.move.crate);
         this.moved = true; this.stage = 'move'; return;
       }
       this.plan = p || this._fallback(cat);
@@ -902,7 +905,8 @@
       const rain=!!s.scheme?.rain, reach=Math.min(rain?640:470,(s.turn.timer-14)*WALK*.5), dry=s.turn.waterLevel+12+this._rise();
       let pick=null,score=0;
       for(const o of s.objs){
-        if(!groundedCrate(o)||o.trig||this._spotTrap(cat,o))continue;
+        // A box it could not get to a moment ago is still out of reach.
+        if(!groundedCrate(o)||o.trig||this.hauls?.includes(o.id)||this._spotTrap(cat,o))continue;
         const d=Math.hypot(o.x-cat.x,o.z-cat.z);
         if(d>reach)continue;
         const y=o.y;
@@ -946,7 +950,7 @@
         if(Math.hypot(x,o.y+9-cat.y,z)<51 && x*Math.cos(leg.yaw)+z*Math.sin(leg.yaw)>0)return false;
       }
       if(!this.sim.safeWalkStep(cat,this._cmd(cat,leg.yaw),dt)){
-        const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt);
+        const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt,leg.yaw);
         if(alt==null)return false;
         leg.yaw=alt;
         leg.scanT=.2;
@@ -980,7 +984,7 @@
       m.scanT -= dt;
       if (m.scanT <= 0 || m.yaw == null) {
         m.scanT = m.tab && dist<48 ? 0 : 0.45;
-        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z);
+        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z, 0, m.yaw);
         if (m.yaw == null) {
           const base = Math.atan2(m.z - cat.z, m.x - cat.x), s = this._safeSteps(cat, base, 1);
           if(s.wall && this._tryJump(cat,base,m,out))return out;
@@ -1702,7 +1706,7 @@
       const tab=ctx.bill?(yield* this._tabPlan(ctx,ny)):null;
       if (!this.moved && !tab) { const mv = this._crownMove(cat, ctx) || this._crateMove(cat,ctx); if (mv) return { move: mv }; }
       // The clock of a crate rain allows for another crate or two on the way.
-      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }
+      if (!ctx.bill && this.hauls.length>0 && this.hauls.length<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }
       const mist = this._mistPlan(ctx);
       if (mist) return mist;
       const can = (w) => sim._canUse(this.team, w) && !(this.noShell && w==='clawShotgun');
