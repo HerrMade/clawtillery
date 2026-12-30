@@ -383,5 +383,13 @@
   {
     "find": "        d.yaw=last+wrapped(goal.yaw-last);\n        this.eye=along(pivot,aim(lerp(d.from.yaw,d.yaw,w),lerp(d.from.pitch,goal.pitch,w)),\n          lerp(d.from.reach,goal.reach,w));\n",
     "replace": "        d.yaw=last+wrapped(goal.yaw-last);\n        const way=(w,yaw)=>along(pivot,aim(lerp(d.from.yaw,yaw,w),lerp(d.from.pitch,goal.pitch,w)),lerp(d.from.reach,goal.reach,w));\n        // A house may stand in the way. Rise over its roof in time instead of cutting to the cat at the front wall.\n        if(!d.roofs) {\n          d.roofs=[];\n          const tr=view.state.terrain;\n          // Leave room to descend below a low ceiling. Lifting over the cat's own roof\n          // at the end of the flight would force an abrupt cut back into the room.\n          const ceiling=tr.rayCast(pivot,[0,1,0],90);\n          const arrival=ceiling?260:160;\n          if(ceiling && tr.sphereHit(...eye,5))d.duck=max(0,goal.pitch-.25);\n          for(let u=.02;u<1;u+=.02) {\n            const at=way(smooth(0,1,u),d.yaw);\n            if(V.len(V.sub(at,pivot))<arrival)break;\n            let up=0;\n            while(up<240 && tr.sphereHit(at[0],at[1]+up,at[2],10))up+=8;\n            if(up)d.roofs.push([u,up]);\n          }\n        }\n        // Approach a blocked perch at a shallower angle, then restore the normal view.\n        if(d.duck)goal.pitch-=d.duck*smooth(.65,.86,d.u)*(1-smooth(.9,1,d.u));\n        this.eye=way(w,d.yaw);\n        let lift=0;\n        for(const [u,up] of d.roofs)lift=max(lift,up*(1-smooth(.04,.4,abs(d.u-u))));\n        this.eye[1]+=lift*(1-smooth(.8,1,d.u));\n"
+  },
+  {
+    "find": "thunder|meteorStorm|royalClaw|tsunami|flap)$/.test(id)?4:",
+    "replace": "thunder|meteorStorm|royalClaw|tsunami|flap|luckyCat|swap)$/.test(id)?4:"
+  },
+  {
+    "find": "      const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;",
+    "replace": "      // Each stomp is deeper in the ground. The lens stays above the hole.\n      if(e.weapon==='luckyCat')return;\n      const p=xyz(e,8), storm=e.weapon==='meteorStorm', shot=this.impact;"
   }
 ]

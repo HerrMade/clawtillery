@@ -253,10 +253,150 @@ const PROOFS = {
     shoved(r);
     assert.ok(events(r, 'carve').length >= 5, 'rips up the ground');
   },
+  ufo(r) {
+    const top = Math.max(...r.track.map(p => p.y)), way = r.track.at(-1).x - r.start.x;
+    assert.ok(top > r.start.y + 120, 'lifts the victim off the ground');
+    assert.ok(Math.abs(way - CT.Arsenal.abduction.reach) < 30, `carries it along the aim, ${way.toFixed(0)} units`);
+    hurt(r);
+    const plan = CT.Arsenal.abduction.plan(lab.sim, {x: r.target[0], y: FLOOR + 1, z: r.target[2]}, 1, 0);
+    assert.ok(Math.abs(plan.damage - total(r)) <= 4, `the bots expect ${plan.damage}, the fall costs ${total(r)}`);
+    lab.reset(SCENES.ufo);
+    const {victim, sim} = lab, at = {x: victim.x, y: FLOOR + 1, z: victim.z};
+    assert.deepEqual(CT.Arsenal.abduction.plan(sim, at, 1, 0).cats, [victim]);
+    sim.terrain.addBox(victim.x, FLOOR + 60, victim.z, 40, 8, 40, 0, 0);
+    assert.deepEqual(CT.Arsenal.abduction.plan(sim, at, 1, 0).cats, [], 'a roof protects');
+    // Only the speed into the ground hurts. The forecast knows a slope, and the drop still hurts there.
+    const real = CT.Levels.surfaceAt, x0 = at.x + CT.Arsenal.abduction.reach;
+    CT.Levels.surfaceAt = (s, x) => FLOOR + (x - x0) * .75;
+    const slope = CT.Arsenal.abduction.plan(sim, at, 1, 0).damage;
+    CT.Levels.surfaceAt = real;
+    assert.ok(slope > 0 && slope < plan.damage, `slope ${slope}, level ${plan.damage}`);
+  },
+  disco(r) {
+    hurt(r);
+    assert.equal(r.loss.length, 1, 'only the bass hurts');
+    assert.equal(events(r, 'bounce').length, 4, 'three beats and the drop');
+    const {disco} = CT.Arsenal, end = disco.ends(r.start, {x: r.target[0], z: r.target[2]}, 1, 0).at(-1);
+    assert.ok(Math.abs(r.track.at(-1).x - end.x) < 12, 'lands where the bots expect it');
+    assert.equal(lossOf(r, r.cat), 0, 'the caster only watches');
+    const wall = use(lab, 'disco', {wall: true});
+    assert.ok(wall.loss.length === 1, 'cover does not stop the music');
+  },
+  luckyCat(r) {
+    hurt(r);
+    const hits = events(r, 'boom', 'luckyCat');
+    assert.ok(hits.length >= 3 && hits.length <= CT.Arsenal.lucky.stomps, 'stomps several times');
+    assert.ok(hits.every((e, i) => !i || e.y < hits[i - 1].y - 30), 'and gets deeper every time');
+    // A cat that stands in shallow water is hit as well, deep water swallows the attack.
+    for (const [depth, stomps] of [[12, true], [30, false]]) {
+      lab.reset(SCENES.luckyCat);
+      const {sim, victim, cat} = lab, booms = [];
+      Object.assign(sim.turn, {weapon: 'luckyCat', target: [victim.x, FLOOR, victim.z], timer: 40, round: 9});
+      sim.activeTeam().ammo.luckyCat = 1;
+      sim._fire(cat, 1);
+      sim.turn.waterLevel = CT.Levels.surfaceAt(sim, victim.x, victim.z) + depth;
+      sim.explode = (...a) => booms.push(a);
+      for (let i = 0; i < 120; i++) CT.Arcade.tick(sim, 1 / 60, sim.time += 1 / 60);
+      delete sim.explode;
+      assert.equal(booms.length > 0, stomps, `water ${depth} above the ground`);
+    }
+  },
+  purrwave(r) {
+    hurt(r);
+    assert.equal(total(r), CT.Arsenal.purr.damage, 'one hit');
+    assert.ok(r.track.at(-1).x > r.start.x + 60, 'sweeps the victim along');
+    assert.ok(r.cat.x < r.origin.x - 25, 'the recoil throws the caster back');
+    assert.equal(lossOf(r, r.cat), 0);
+    lab.reset(SCENES.purrwave);
+    const {sim, cat} = lab, stand = cat.x;
+    Object.assign(sim.turn, {weapon: 'purrwave', timer: 40, round: 9});
+    sim.activeTeam().ammo.purrwave = 1;
+    sim._fire(cat, 1);
+    for (let i = 0; i < 60; i++) sim.step(1 / 60, {forward: 1, yaw: 2});
+    assert.ok(Math.abs(cat.x - stand) < 1 && Math.abs(cat.yaw) < .01, 'stands still while purring');
+    const wall = use(lab, 'purrwave', {wall: true});
+    assert.equal(wall.loss.length, 1, 'drills through cover');
+    assert.ok(events(wall, 'carve').length > 0, 'and leaves a tunnel');
+  },
+  mamaHam(r) {
+    const {mama} = CT.Arsenal;
+    hurt(r);
+    assert.ok(r.loss.includes(mama.slipper), 'the slipper lands');
+    assert.ok(r.loss.filter(n => n === mama.damage).length <= mama.most, 'a cat gets two slices at most');
+    lab.reset(SCENES.mamaHam);
+    const {sim, cat, victim} = lab, mate = sim.cats.find(c => c.team === cat.team && c !== cat) || cat;
+    Object.assign(mate, {x: victim.x, y: victim.y, z: victim.z + 14});
+    const before = mate.hp, at = [victim.x, FLOOR + 1, victim.z];
+    Object.assign(sim.turn, {weapon: 'mamaHam', target: at, timer: 40});
+    sim.turn.round = 9; sim.activeTeam().ammo.mamaHam = 1;
+    sim._fire(sim.activeCat(), 1);
+    for (let i = 0; i < 330; i++) sim.step(1 / 60);
+    assert.ok(mate.hp > before, 'mum feeds her own');
+  },
+  midnight(r) {
+    const {midnight} = CT.Arsenal;
+    assert.equal(total(r), 0, 'nothing happens in the first turn');
+    const cast = () => {
+      lab.reset(SCENES.midnight);
+      const {sim, cat, victim} = lab;
+      Object.assign(sim.turn, {weapon: 'midnight', target: [victim.x, FLOOR + 1, victim.z], timer: 40, round: 9});
+      sim.activeTeam().ammo.midnight = 2;
+      sim._fire(cat, 1);
+      const f = sim.arena.effects.find(e => e.type === 'midnight');
+      // Only the clock of the turns moves here, the cats stay where they are.
+      const turn = (phase, n) => {sim.turn.phase = phase; for (let i = 0; i < n; i++) CT.Arcade.tick(sim, 1 / 60, sim.time += 1 / 60);};
+      const later = () => {sim.turn.round++; turn('aim', 30); turn('settle', 5);};
+      turn('settle', 200);
+      return {sim, cat, victim, f, turn, later};
+    };
+    let k = cast();
+    assert.equal(k.f.strokes, 0, 'the turn of the caster does not count');
+    for (const n of [1, 2]) {k.later(); assert.equal(k.f.strokes, n); assert.equal(k.victim.hp, r.hp ?? k.victim.hp);}
+    const before = k.victim.hp;
+    k.later();
+    assert.equal(k.f.strokes, 3);
+    assert.equal(k.f.busy, true, 'the turn waits for the paws');
+    k.turn('settle', 120);
+    assert.ok(k.f.used && !k.f.busy);
+    assert.ok(!k.victim.alive || k.victim.hp <= before - 90, 'whoever stays is as good as out');
+    // Hurting the wearer turns the boss around.
+    k = cast();
+    k.cat.hp -= midnight.tear;
+    k.later();
+    assert.ok(k.f.torn, 'the mask breaks');
+    k.later(); k.later();
+    assert.ok(Math.hypot(k.f.x - k.cat.x, k.f.z - k.cat.z) < 1, 'and the mark follows the wearer');
+    // A second mask waits until the first one is through.
+    const {sim, cat, victim} = cast(), stock = sim.activeTeam().ammo.midnight;
+    Object.assign(sim.turn, {phase: 'aim', weapon: 'midnight', target: [victim.x, FLOOR + 1, victim.z], timer: 40});
+    sim._fire(cat, 1);
+    assert.equal(sim.activeTeam().ammo.midnight, stock, 'costs nothing');
+    assert.equal(sim.arena.effects.filter(e => e.type === 'midnight').length, 1);
+  },
+  swap(r) {
+    assert.equal(events(r, 'teleport').length, 2);
+    assert.ok(flat(r.cat, r.start) < 3 && flat(r.victim, r.origin) < 3, 'both cats have changed places');
+    assert.equal(total(r) + lossOf(r, r.cat), 0, 'nobody is hurt');
+    // A second one in the same turn is refused with a reason and costs nothing.
+    const again = lab.sim, stock = again.activeTeam().ammo, spots = again.cats.map(c => [c.x, c.z]);
+    stock.swap = 2;
+    const said = lab.match.step({actions: [{a: 'target', x: r.victim.x, y: FLOOR, z: r.victim.z}]});
+    assert.equal(again.turn.weapon, 'swap');
+    assert.ok(said.some(e => e.e === 'msg' && e.text === 'Nur ein Platztausch pro Zug.'), 'says why');
+    assert.equal(stock.swap, 2);
+    assert.deepEqual(again.cats.map(c => [c.x, c.z]), spots);
+    again.turn.round++;
+    assert.ok(again._canUse(again.turn.team, 'swap'), 'the next turn may swap again');
+    lab.reset({d: 250});
+    const {sim, cat, victim} = lab;
+    assert.equal(CT.swapProblem(sim, cat, [victim.x, FLOOR, victim.z]), '');
+    assert.equal(CT.swapProblem(sim, cat, [victim.x + 60, FLOOR, victim.z]), 'Klick direkt auf eine Katze');
+    assert.equal(CT.swapProblem(sim, cat, [cat.x, FLOOR, cat.z]), 'Klick direkt auf eine Katze', 'not with itself');
+  },
 };
 
-test('all 50 weapons have a scene and a proof', () => {
-  assert.equal(CT.WEAPON_ORDER.length, 50);
+test('all 57 weapons have a scene and a proof', () => {
+  assert.equal(CT.WEAPON_ORDER.length, 57);
   assert.deepEqual(Object.keys(SCENES).sort(), [...CT.WEAPON_ORDER].sort());
   assert.deepEqual(Object.keys(PROOFS).sort(), [...CT.WEAPON_ORDER].sort());
 });

@@ -271,5 +271,21 @@
   {
     "find": "this.worker.postMessage({id,world:{cfg,time,turn,cats,teams,objs,broken,arena,coaster,pendingBreaks,level},",
     "replace": "const known=objs.filter(o=>o.kind!=='crate'||groundedCrate(o));\n        this.worker.postMessage({id,world:{cfg,time,turn,cats,teams,objs:known,broken,arena,coaster,pendingBreaks,level},"
+  },
+  {
+    "find": "        if(can('thunder')&&CT.Arsenal){",
+    "replace": "        if(can('ufo')||can('disco')||can('luckyCat')){\n          const {abduction,disco,lucky}=CT.Arsenal,dx=Math.cos(yaw),dz=Math.sin(yaw),mark={x:t.x,y:t.y-10,z:t.z};\n          // Never risk a friend or the own cat. Then every victim counts with its fall or its bath.\n          const worth=(cats,wet,damage)=>!cats.length||cats.some(v=>this._ally(v.team,cat.team))?0:\n            cats.reduce((sum,v)=>sum+this._value(ctx,v,wet(v),damage),0);\n          if(can('ufo')){\n            const haul=abduction.plan(sim,mark,dx,dz);\n            const score=worth(haul.cats,()=>haul.wet,haul.damage);\n            if(score>0)consider({...goal,weapon:'ufo',target:goal.boom,score:score-4});\n          }\n          if(can('disco')&&d>disco.radius*.4){\n            const wet=v=>disco.ends(v,mark,dx,dz).some(q=>CT.Levels.surfaceAt(sim,q.x,q.z)<=sim.turn.waterLevel);\n            const score=worth(disco.dancers(sim,mark,cat.id),wet,disco.damage);\n            if(score>0)consider({...goal,weapon:'disco',target:goal.boom,score:score-3});\n          }\n          const top=sim.terrain.topAt(t.x,t.z);\n          if(can('luckyCat')&&d>125&&Math.abs(top-t.y)<26){\n            const hit=this._evalBoom(ctx,t.x,top,t.z,lucky.radius+20,lucky.damage+10);\n            // On thin ground the shaft opens the way to the sea.\n            if(!hit.loss&&hit.gain>0)consider({...goal,weapon:'luckyCat',target:goal.boom,\n              score:hit.gain+(top<sim.turn.waterLevel+lucky.radius*lucky.stomps?14:2)});\n          }\n        }\n        if(can('thunder')&&CT.Arsenal){"
+  },
+  {
+    "find": "        const rifle=can('sniper');\n",
+    "replace": "        if(can('purrwave')&&t.c&&d>70&&d<380&&Math.abs(dy)<d*.7){\n          const {purr}=CT.Arsenal,beam={x:ox,y:oy,z:oz,dx:dx/d,dy:dy/d,dz:dz/d},flat=Math.hypot(dx,dz);\n          const sea=(x,z)=>CT.Levels.surfaceAt(sim,x,z)<=sim.turn.waterLevel;\n          const caught=sim.cats.filter(v=>v.alive&&v!==cat&&purr.caught(beam,v,purr.range));\n          // The recoil must not end in the sea, and no friend may stand in the way.\n          const safe=[40,80,120].every(n=>!sea(cat.x-dx/flat*n,cat.z-dz/flat*n));\n          if(safe&&caught.length&&!caught.some(v=>this._ally(v.team,cat.team)))consider({yaw:Math.atan2(dz,dx),pitch:Math.asin(dy/d),\n            power:1,tid:t.c.id,tpos:[t.x,t.y,t.z],boom:[t.x,t.y,t.z],weapon:'purrwave',miss:0,\n            score:caught.reduce((sum,v)=>sum+this._value(ctx,v,sea(v.x+dx/flat*130,v.z+dz/flat*130),purr.damage),0)-6});\n        }\n        const rifle=can('sniper');\n"
+  },
+  {
+    "find": "        if(can('ufo')||can('disco')||can('luckyCat')){",
+    "replace": "        if(can('mamaHam')){\n          const {mama}=CT.Arsenal,mark={x:t.x,y:t.y-10,z:t.z};\n          let score=0;\n          for(const [v,n] of mama.plan(sim,mark,Math.cos(yaw),Math.sin(yaw)))\n            score+=this._ally(v.team,cat.team)?n*mama.heal*.5:Math.min(v.hp,n*mama.damage)+(v.hp<=n*mama.damage?29:0);\n          if(score>0)consider({...goal,weapon:'mamaHam',target:goal.boom,score:score+mama.slipper-4});\n        }\n        if(can('ufo')||can('disco')||can('luckyCat')){"
+  },
+  {
+    "find": "        if(can('mamaHam')){",
+    "replace": "        if(can('midnight')&&!CT.Arsenal.midnight.awake(sim)){\n          const near=(v,r)=>Math.hypot(v.x-t.x,v.z-t.z)<r;\n          // Rivals will run, so only a crowd is worth the wait. Friends stay well away.\n          if(!sim.cats.some(v=>v.alive&&this._ally(v.team,cat.team)&&near(v,190))){\n            const crowd=sim.cats.filter(v=>v.alive&&near(v,95)).length;\n            consider({...goal,weapon:'midnight',target:goal.boom,score:22*crowd});\n          }\n        }\n        if(can('mamaHam')){"
   }
 ]
