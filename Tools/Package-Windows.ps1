@@ -27,7 +27,7 @@ $MusicPrefix = 'Clawtillery/ClawtilleryUE/runtime/Music/'
 $Arts = $Tracks -replace '^menu$','crest'
 $Arts += 'hirnsdorf','graz','schloss','weedshop','casa','hdorf','b54','tankstelle','trophy','chapter1','chapter2','chapter3','chapter4','arsenal','helm'
 $ArtBytes = 1024 * 256 * 4
-$ArsenalBytes = 2048 * 2048 * 4
+$ArsenalBytes = 2048 * 2304 * 4
 $ArtSource = Join-Path $Root 'runtime\Showcase'
 $ArtPrefix = 'Clawtillery/ClawtilleryUE/runtime/Showcase/'
 $Effects = 'launch','cannon','scatter','rapid','throw','swing','jet','beam','blast','heavy','splash','bounce','pickup','jump','land','crack'
@@ -82,7 +82,7 @@ function Assert-ClawArts([string]$Folder) {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing art $file" }
         $bytes = (Get-Item -LiteralPath $file).Length
         $expected = if ($id -eq 'arsenal') { $ArsenalBytes } elseif ($id -eq 'helm') { 2048 * 1024 * 4 } else { $ArtBytes }
-        if ($bytes -ne $expected) { throw "Art $file has $bytes bytes. Expected $expected for raw BGRA8 (crest and trophy 512x512, maps and chapters 1024x256, arsenal 2048x2048, helm 2048x1024)" }
+        if ($bytes -ne $expected) { throw "Art $file has $bytes bytes. Expected $expected for raw BGRA8 (crest and trophy 512x512, maps and chapters 1024x256, arsenal 2048x2304, helm 2048x1024)" }
     }
 }
 function Assert-ClawEffects([string]$Folder) {
