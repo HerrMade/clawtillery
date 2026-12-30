@@ -334,9 +334,9 @@ function draw(name){
      if(hash(floor(x/210),7)>.55)groove(slab(tri(x-105,210),y-958,46,17,3),.8,.18);
    }else if(abs(abs(y-1000)-98)<22){
      flags(x,y,34,20,0,.2,.08);
-   }else if(y<620&&x>1130||x>1080&&y<890&&y>690){
+   }else if(y<620&&x>1204||x>1248&&y<890&&y>690){
      flags(x,y,96,96,0,.16,.06);luma(.94+.12*noise(x*.05,y*.05));
-   }else if(x>598&&x<694&&y<900){
+   }else if(x>798&&x<894&&y<900&&y>400){
      // Paving stones of the farm lane, laid in rows with a half-stone offset.
      flags(x,y,17,11,8.5,.2,.11);
    }else luma(.93+.09*sin(.06*x+.031*y)+.17*noise(.03*x,.03*y));

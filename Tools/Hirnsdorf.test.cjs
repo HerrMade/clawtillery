@@ -6,9 +6,10 @@ const {Host}=require('../runtime/Host.cjs');
 const {Match}=require('../runtime/Match.cjs');
 // Places as [x,z,height]. A cat has to get there from the middle of the street.
 const goals={
-  b54:{street:[800,1000],goal:{'west drain':[750,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'courtyard':[340,700,162],
-    'balcony':[290,760,232],'barn loft':[520,640,234],'hay loft':[430,470,248],'behind the houses':[1080,360,164],'brown house':[930,700,164],'fire station':[1240,480,164],
-    'first floor':[1200,430,244],'shop':[1310,700,164],'shop roof':[1300,700,254],'canopy':[1330,830,320],'orchard':[860,1420,238]}},
+  b54:{street:[800,1000],goal:{'west drain':[950,860,84],'east drain':[1290,860,84],'towpath':[1000,1182,84],'villa':[147,760,194],'villa back door':[147,650,166],
+    'pavilion':[140,530,164],'courtyard':[540,700,162],'balcony':[490,760,232],'barn loft':[720,640,234],'hay loft':[630,470,248],'grey barn':[520,300,164],'brick shed':[630,300,164],
+    'old barn':[770,300,164],'lean-to roof':[262,300,252],'silo':[335,270,334],'meadow':[560,205,164],'behind the houses':[1100,560,164],'brown house':[1130,700,164],'garages':[1104,320,162],
+    'fire station':[1300,480,164],'first floor':[1260,430,244],'shop':[1410,700,164],'shop roof':[1400,700,254],'canopy':[1420,830,320],'orchard':[860,1420,238]}},
   tankstelle:{street:[800,1330],goal:{'tank cellar':[800,1000,68],'river outlet':[330,490,84],'shop':[760,650,161],'shop roof':[800,640,296],'canopy':[900,1000,346],
     'fire station':[1120,300,161],'first floor':[850,240,262],'hose tower':[560,250,161],'car wash':[1325,850,161],'car wash roof':[1330,800,300],'north bank':[180,140,164],'wood':[1450,380,228]}}
 };
@@ -59,7 +60,7 @@ for(const [level,{street,goal}] of Object.entries(goals)){
       const {view}=h.scene,{pieces,refresh}=view.courtyard,{terrain}=view.state;
       const loose=pieces.filter(p=>!p.alive).map(p=>[p.x,p.y,p.z].map(Math.round).join());
       assert.deepEqual(loose.slice(0,8),[],loose.length+' loose');
-      const [x,y,z]=level==='b54'?[499,268,871]:[800,340,1082];
+      const [x,y,z]=level==='b54'?[699,268,871]:[800,340,1082];
       assert.ok(pieces.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y,p.z-z)<20));
       terrain.carve(x,y,z,44);refresh();
       assert.ok(pieces.every(p=>!p.alive||Math.hypot(p.x-x,p.y-y,p.z-z)>40));
@@ -71,9 +72,11 @@ for(const [level,{street,goal}] of Object.entries(goals)){
 // The coarse reachability grid above can cross lips that block a real walking cat.
 // Place the active cat once, then steer with the camera and W, without a jump.
 const walks=[
-  ['b54','west drain',160,[750,1182,101],[750,715],[750,555]],
-  ['b54','east drain',160,[1290,1182,101],[1290,895],[1256,808],[1080,745],[1080,550]],
-  ['b54','shop to canopy',320,[1500,520,181],[1500,676],[1440,690],[1215,702],[1215,668],[1360,668],[1360,770]],
+  ['b54','silo lookout',334,[262,480,180],[262,362],[262,340],[214,330],[214,250],[300,250],[318,254],[335,270]],
+  ['b54','villa porch',194,[147,620,180],[147,700],[147,860]],
+  ['b54','west drain',160,[950,1182,101],[950,715],[950,555]],
+  ['b54','east drain',160,[1290,1182,101],[1290,895],[1256,808],[1264,745],[1264,550]],
+  ['b54','shop to canopy',320,[1527,540,181],[1527,684],[1480,694],[1345,706],[1345,668],[1470,668],[1470,770]],
   ['tankstelle','through cellar',158,[190,1140,178],[390,1040],[610,984],[693,1008],[918,1008],[1020,991],[1210,1040],[1410,1130]],
   ['tankstelle','shop to canopy',346,[1180,500,179],[977,500],[960,500],[925,545],[600,640],[635,686],[655,805]],
   ['tankstelle','car wash to canopy',346,[1455,930,178],[1455,700],[1420,680],[1254,800],[1150,840]]
