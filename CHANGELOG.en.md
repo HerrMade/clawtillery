@@ -8,6 +8,12 @@ You can update the game via **F2 → Updates → Check for updates**. For an onl
 
 ## December 30, 2026
 
+### [v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722) · B54 Hirnsdorf and Feistritztal Gas Station
+
+- **B54 Hirnsdorf** and **Feistritztal Gas Station** bring the map count to 21. Press **F2** to pick a map. ([#151](https://github.com/demarc7/clawtillery/pull/151))
+- On the **B54**, climb the round silo behind the farm for a view over the village. Take either of the two drains to cross under the road.
+- At the **gas station**, walk onto the canopy from the shop roof or the car wash. Neither route requires a jump. Take the cellar route to cross beneath the pumps.
+
 ### [v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739) · Casa, Hdorf and fairer starting positions
 
 - **Casa and Hdorf.** Press **F2** to choose from 19 maps. In Casa, drop from the wooden balcony onto the terrace and slip through the carport arches into the orchard. In Hdorf, follow the lane on the right to the large farmyard. Take cover behind the tractor, harrow, trailer or straw bales and return through the passage under the solar panels.

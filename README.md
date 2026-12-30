@@ -8,7 +8,7 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 ## Schnellstart
 
-[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-130739/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
+[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-144722/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
 
 ## Anleitungen und Feedback
 
@@ -32,15 +32,15 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**[Windows-Version v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739)** · Die portable Vorabversion für Windows enthält 19 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**[Windows-Version v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722)** · Die portable Vorabversion für Windows enthält 21 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
 Mit **F1 → F1** wählst du **Low, Mittel oder Ultra**. Die Auswahl gilt ab dem nächsten Start. „Mittel“ behält die Details der Spielwelt bei und entlastet die Grafikkarte. Eine gespeicherte Wahl von „Flüssig“ erscheint jetzt als „Low“.
 
 Mit **O** öffnest du die Einstellungen für Sprache, Maus, Ton und Kamera. Klicke oben rechts auf **English** oder drücke **L**. Mit **Deutsch** oder erneut **L** wechselst du zurück. Das Spiel speichert deine Wahl unter `uiLanguage` in `Clawtillery.json` (Werte `de` und `en`). Die Stimmen und ihre Untertitel hängen vom gewählten Sprachpaket ab. Die Mausempfindlichkeit reicht bis **6,00**. Mit **X** stellst du den Standardwert **1,00** wieder her. Alle Änderungen an Kamera, Karten und Online-Spiel findest du im [Changelog](CHANGELOG.md).
 
-### Neu im Quellstand: Hirnsdorf von der B54 bis zur Tankstelle
+### Neu in Hirnsdorf – von der B54 bis zur Tankstelle
 
-Beide Karten sind von Hand nach dem Straßenbild in Hirnsdorf gebaut. Sie kommen mit der nächsten Windows-Version.
+Öffne mit **F2** die Spielauswahl und blättere mit den Pfeilen zu den beiden neuen Karten. Beide sind dem Straßenbild von Hirnsdorf nachempfunden.
 
 | B54 Hirnsdorf | Tankstelle Feistritztal |
 | --- | --- |
@@ -48,12 +48,12 @@ Beide Karten sind von Hand nach dem Straßenbild in Hirnsdorf gebaut. Sie kommen
 
 [![Rückseite des Hofs mit Silos, grauem Holzstadel und Ziegelmauer](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-Diese drei Vorschaubilder stammen aus [Kartenbild.cjs](Tools/Kartenbild.cjs) und nicht aus Unreal Engine. Im Spiel sehen Licht und Oberflächen anders aus.
+[Kartenbild.cjs](Tools/Kartenbild.cjs) rendert die drei Vorschaubilder. Im Spiel berechnet Unreal Engine Licht und Oberflächen.
 
 | Karte | Was dich erwartet | Startparameter |
 | --- | --- | --- |
 | B54 Hirnsdorf | Die Ortsdurchfahrt mit Säulenvilla, Stadel, Bushaltestelle, Rüsthaus und Tankstelle. Hinten am Hof stehen Holzstadel und Silos, das runde Silo ist der Ausguck. Zwei Kanäle führen unter der Straße durch. | `-ClawMap=b54` |
-| Tankstelle Feistritztal | Das Flugdach ist die beste Stellung und die gefährlichste. Unter den Zapfsäulen liegt der Tankkeller, dahinter stehen Rüsthaus und Waschstraße. | `-ClawMap=tankstelle` |
+| Tankstelle Feistritztal | Vom Shop und von der Waschstraße führen Rampen aufs Flugdach. Durch den Tankkeller gelangst du auf die andere Seite der Zapfsäulen. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf und vier weitere Schauplätze
 

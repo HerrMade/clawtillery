@@ -8,7 +8,7 @@ Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of 
 
 ## Quick start
 
-Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-130739/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
+Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-144722/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
 
 To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
 
@@ -34,15 +34,15 @@ To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the ga
 
 The download page and the game are freely accessible. You need a GitHub account to post on GitHub. Posts are public. Remove room codes, email addresses and other private information, including from screenshots and videos.
 
-**[Windows version v0.1.0-20261230-130739](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-130739)** · The portable Windows pre-release contains 19 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
+**[Windows version v0.1.0-20261230-144722](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-144722)** · The portable Windows pre-release contains 21 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
 
 Press **F1 → F1** to choose **Low, Medium or Ultra**. The choice takes effect the next time you start the game. “Medium” keeps the details of the game world and reduces the load on the graphics card. A saved choice of the former “Flüssig” setting now appears as “Low”.
 
 Press **O** to open the settings for language, mouse, sound and camera. Click **English** in the top right or press **L**. Use **Deutsch** or press **L** again to switch back. The game saves your choice under `uiLanguage` in `Clawtillery.json` (values `de` and `en`). The voices and their subtitles depend on the selected voice pack. Mouse sensitivity goes up to **6.00**. Press **X** to restore the default of **1.00**. All changes to the camera, maps and online play are listed in the [changelog](CHANGELOG.en.md).
 
-### New in the source: Hirnsdorf, from the B54 to the gas station
+### New in Hirnsdorf – from the B54 to the gas station
 
-Both maps are built by hand after the streets of Hirnsdorf in Styria. They ship with the next Windows version.
+Press **F2** to open setup and use the arrows to find the two new maps. Both are based on the streets of Hirnsdorf in Styria.
 
 | B54 Hirnsdorf | Feistritztal Gas Station |
 | --- | --- |
@@ -50,12 +50,12 @@ Both maps are built by hand after the streets of Hirnsdorf in Styria. They ship 
 
 [![Back of the farm with silos, grey barn and brick wall](Docs/Karten/b54-hof.png)](Docs/Karten/b54-hof.png)
 
-These three previews come from [Kartenbild.cjs](Tools/Kartenbild.cjs), not from Unreal Engine. Lighting and surfaces look different in the game.
+[Kartenbild.cjs](Tools/Kartenbild.cjs) renders all three previews. Unreal Engine handles lighting and surfaces in the game.
 
 | Map | What to expect | Launch parameter |
 | --- | --- | --- |
 | B54 Hirnsdorf | The road through the village with a pillared villa, barns, a bus stop, the fire station and a gas station. A grey barn and silos stand behind the farm, and the round silo is the lookout. Two drains run below the road. | `-ClawMap=b54` |
-| Feistritztal Gas Station | The canopy is the best position and the most dangerous one. The tank cellar lies below the pumps, the fire station and car wash stand behind them. | `-ClawMap=tankstelle` |
+| Feistritztal Gas Station | Walk up to the canopy from the shop or car wash roof. Take the cellar route to cross beneath the pumps. | `-ClawMap=tankstelle` |
 
 ### Casa, Hdorf and four more places to play
 
