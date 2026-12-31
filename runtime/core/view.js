@@ -1144,7 +1144,7 @@
       // replay a previous jump when walking off a ledge or getting hit.
       const jumping=air && !blast && jump<squash && jump<2.1;
       const flipping=jumping && m.flip;
-      const curl=flipping ? smooth(.08,.31,jump)*(1-smooth(.55,.84,jump)) : 0;
+      const curl=flipping ? smooth(.1,.4,jump)*(1-smooth(.86,1.2,jump)) : 0;
       const lift=jumping ? smooth(.015,.14,jump)*(1-smooth(.22,.57,jump)) : 0;
       const reach=air && !blast ? smooth(18,230,-(c.vy||0))*(1-curl) : 0;
       const impact=!air && squash<jump ? squash : 999;
@@ -1170,7 +1170,7 @@
       }
       // A high ledge can end flight before the animation completes. Settle
       // along the shortest arc without changing the physical landing.
-      if(flipping)this.flipAngle=TAU*smooth(.055,.88,jump);
+      if(flipping)this.flipAngle=TAU*smooth(.07,1.24,jump);
       else if(this.flipAngle){
         const left=wrapped(this.flipAngle);
         this.flipAngle=abs(left)<.009?0:left*(1-approach(17,dt));

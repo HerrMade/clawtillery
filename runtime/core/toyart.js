@@ -1199,6 +1199,9 @@
             if(x< -100||x>s.level.width+100||z< -100||z>s.level.depth+100)continue;
             const h=94+10*cos(i*2+now*6);
             draw('mist',[x,f.y+22,z],[43,h-18,46],[0,0,0],sky,.49,.21);
+            // On a high map the wall of water still stands in the sea.
+            const deep=f.y-18-s.turn.waterLevel;
+            if(deep>4)draw('mist',[x,f.y-18-deep*.5,z],[43,deep*.5+9,46],[0,0,0],sky,.4,.21);
             draw('mist',[x+14*f.dx,f.y+h,z+14*f.dz],[32,16,32],[0,i,0],cold,.74,.45);
             draw('mist',[x+29*f.dx,f.y+h-14,z+29*f.dz],13,[0,i,0],milk,.88,.48);
           }
@@ -1772,7 +1775,7 @@
         yaw:aim+(load?.95:ahead<130?1.95:1.2),elevation:load?.3:.62,until:view.clock+dt+.12};
     }else if(f.type==='tsunami'){
       // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
-      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
+      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/CT.Arsenal.wave.time(f.r)-1),-reach,reach);
       const x=f.x+f.dx*way, z=f.z+f.dz*way;
       // Rise before a cliff and sink slowly behind it. At the bare height of the ground the lens would leap at
       // every edge, and a hill behind the crest would get in between.

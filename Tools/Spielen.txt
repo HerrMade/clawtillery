@@ -232,8 +232,9 @@ die Missionsauswahl. F6 oder ein neues Match über F2 beendet die Kampagne.
 -ClawMission=1 bis -ClawMission=32 startet eine Mission direkt.
 
 Steuerung
-WASD bewegt die Katze. Leertaste springt, zweimal kurz hintereinander
-macht einen Salto. Mit der Maus die Kamera drehen. Q zum Zielen halten,
+WASD bewegt die Katze. Leertaste springt nach vorn. Zweimal kurz
+hintereinander wird daraus ein hoher Rückwärtssalto, der sich kaum
+lenken lässt. Mit der Maus die Kamera drehen. Q zum Zielen halten,
 zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
 und zum Schießen loslassen. Rücktaste bricht das Laden ab.
 Bei Haarballgranate und Minz-Streubombe stellen 1 bis 5 oder B den Zünder ein.
@@ -252,7 +253,11 @@ Teamfarben. Der goldene Ring markiert die aktive Katze.
 Fallen nach einem Zug Kisten, zeigt die Kamera sie kurz. Die Zugzeit läuft
 dabei nicht. Leertaste, Enter oder Rücktaste überspringt das. Auf beiden
 Karten sind neue Kisten ein paar Sekunden hervorgehoben. Was in einer Kiste
-war, liest nur das Team, das sie einsammelt.
+war, liest nur das Team, das sie einsammelt. In der Übersicht sind alle
+Kisten größer gezeichnet.
+Nach einem Angriff steht oben kurz, welche Waffe es war und wen sie wie
+viel gekostet hat. Lokal läuft das Geschehen dabei etwas langsamer.
+Der Tsunami reicht auf jeder Karte bis zu den tiefer stehenden Katzen.
 E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
 Tab oder die rechte Maustaste öffnet und schließt das Arsenal.
 Im neuen Zug zeigt „Bereit“ die einsetzbaren Waffen. F oder der Schalter

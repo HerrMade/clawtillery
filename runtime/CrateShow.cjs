@@ -6,6 +6,7 @@
  */
 const CT=globalThis.CT;
 const VIEW={fov:.8,near:118,room:62,far:330,lens:7,ways:[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6,Math.PI],lifts:[.36,.6,.92,1.25]};
+const SIGN=2.6; // how much larger a crate is drawn on the overview of a map of 1600 units
 const FOLD=.55; // seconds a parachute takes to come down over its crate
 const HIDE=16;  // a cat this close to the lens would fill the picture
 const RARE={gold:[1,.77,.2],epic:[.78,.31,1],lucky:[1,.5,.74]};
@@ -17,6 +18,7 @@ class CrateShow {
   // Returns the camera to draw. It is the given one whenever no crate has the picture.
   update(view,camera,events,ui,dt) {
     this.landings(view,events,ui,dt);
+    this.signs(view,ui);
     const {state}=view,{show}=state.turn;
     // Map, menu and sight belong to the player.
     if(!show||ui.targetMode||ui.aimMode||ui.inMenu||state.turn.phase!=='start'){this.key='';this.shot=null;return camera;}
@@ -46,6 +48,19 @@ class CrateShow {
     const shown={...camera,pos:eye,target,fov};
     view.renderer.render(view.roots,shown);
     return shown;
+  }
+  // From high above a crate is a speck. On the overview it grows and nods, so it can be found at once.
+  signs(view,ui) {
+    const {state,clock,director}=view,on=!!ui.targetMode;
+    if(!on&&!this.signed)return;
+    this.signed=on;
+    const {width,depth}=state.level,size=on?Math.max(1,(SIGN*Math.max(width,depth)/1600)/Math.max(1,(director.zoom||1)**.5)):1;
+    for(const o of state.objs) {
+      const root=o.kind==='crate'&&!o.dead&&view.objects.get(o.id)?.root;
+      if(!root)continue;
+      const s=size*(on?1+.07*Math.sin(clock*4+o.id):1);
+      root.scale=[s,s,s];
+    }
   }
   // Dust, a jolt and the folding parachute for every landing. A rare crate trails sparks on its way down.
   landings(view,events,ui,dt) {

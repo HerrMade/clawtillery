@@ -150,7 +150,9 @@ const NOTICE_RULES=[
     `${who} to ${to} · ${CALLBACKS[line]}`],
   [/^(.+) serviert (.+) ein K\. o\. per Bierkrug!$/s,(_,who,whom)=>`${who} serves ${whom} a beer mug KO!`],
   [/^(.+) hat alle neun Leben verbraucht\.$/s,(_,who)=>`${who} has used up all nine lives.`],
-  [/^(Flut · )?(.+) ist baden gegangen\.$/s,(_,tide,who)=>`${tide?'Tide · ':''}${who} took a dip.`]
+  [/^(Flut · )?(.+) ist baden gegangen\.$/s,(_,tide,who)=>`${tide?'Tide · ':''}${who} took a dip.`],
+  // The attack that runs and whom it cost how much, see deedLine in Host.cjs.
+  [/^([^·]+?)((?: · (?:[^·]+ (?:K\.o\.|−\d+)|\+\d+))*)$/s,({weapon},item,hits)=>weapon(item)+hits.replace(/K\.o\./g,'KO')]
 ];
 
 // ---- the tab of the Harbor Pub (BILL_LINES and billView in Host.cjs)

@@ -1484,11 +1484,11 @@ void AClawHUD::DrawMinimap()
 			Ring(MapX((*Crates)[i]->AsNumber()),MapY((*Crates)[i+2]->AsNumber()),12.f+9.f*Beat,Gold.CopyWithNewOpacity(FMath::Min(1.f,New*3.f)*(1.f-Beat)),3.f);
 		}
 	}
-	if (const TArray<FVal>* Supplies=GetList(Frame,TEXT("supplies")))
+	if (const TArray<FVal>* Crates=GetList(Frame,TEXT("crates")))
 	{
-		for (int32 i=0;i+1<Supplies->Num();i+=2)
+		for (int32 i=0;i+3<Crates->Num();i+=4)
 		{
-			Badge(EClawIcon::Crate,MapX((*Supplies)[i]->AsNumber()),MapY((*Supplies)[i+1]->AsNumber()),25.f);
+			Badge(EClawIcon::Crate,MapX((*Crates)[i]->AsNumber()),MapY((*Crates)[i+2]->AsNumber()),25.f);
 		}
 	}
 	for (int32 i = 0; i < Cats.Num(); ++i)
@@ -3013,6 +3013,8 @@ void AClawHUD::DrawGuide()
 	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRope ? Rope : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
 	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRope ? RopeCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
+	// During a match the row of keys only belongs to the first mission. The manual explains the rest.
+	if (!bSetup && !bOver && !bArsenal && Hints != NetWatch && MissionNo != 1) { return; }
 	if (Hints == Finish) BlockMenu(EClawLayer::Result);
 	if (Hints == NetWatch) BlockMenu(EClawLayer::Watch);
 	const bool bDocked = !bSetup && !bArsenal;

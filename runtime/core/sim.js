@@ -55,7 +55,9 @@
   const gravity = level => level.id==='orbit' ? 480*.54 : 480;
   const WIND_ACC = 170;   // accel at |wind| = 1 and windFactor = 1
   const CAT_R = 10, CAT_HIT = 9;
-  const WALK = 94, BACK = 50, TURN = 2.4, PITCH = 1.3;
+  // Slow paws on purpose: the place of a cat is a decision. Rope, jet and teleporter are for the long ways.
+  const WALK = 63, BACK = 36, TURN = 2.4, PITCH = 1.3;
+  const FLIP_WINDOW = 0.4; // seconds in which a second press turns the jump into a backflip
   const LATE_JUMP = 0.1; // seconds after running off a ledge in which a jump still works
   const DECK_LEAD = 42;
   // Slowest fall that can open a chute, and a speed that no landing at the
@@ -1705,12 +1707,12 @@
     }
 
     _jump(cat, flip) {
-      const f = fwd(cat.yaw), speed = flip ? -55 : 150;
+      const f = fwd(cat.yaw), speed = flip ? -50 : 150;
       // Off a ferry the cat keeps the speed of the deck, like a mine laid there. Otherwise a flip on the spot
       // would end in the water. Lying against the ship, the deck slides away under her and gives her nothing.
       if (cat.grounded) cat.deckV = this._deckPush(cat);
       cat.vx = f[0] * speed + cat.deckV; cat.vz = f[1] * speed;
-      cat.vy = (flip ? 335 : 240) * (cat.zoom ? 1.32 : 1);
+      cat.vy = (flip ? 365 * (cat.zoom ? 1.21 : 1) : 240 * (cat.zoom ? 1.32 : 1));
       // An upgrade in mid-air still belongs to the original take-off height.
       if (cat.grounded) cat.jumpY = cat.y;
       cat.edgeAt = undefined;
@@ -1722,7 +1724,8 @@
     }
 
     _steerJump(cat,heading,dt) {
-      const f = fwd(heading), steer = 93 * dt;
+      // A backflip is a decision: high up and over, with only a little say about where it ends.
+      const f = fwd(heading), steer = (cat.flipped ? 34 : 93) * dt;
       // The limit is for her own speed, not for what the ferry added.
       const own = cat.vx - cat.deckV + f[0] * steer;
       cat.vz += f[1] * steer;
@@ -1872,11 +1875,14 @@
               cat.jumpY = cat.edgeY;
               this._jump(cat, a.a === 'backflip');
             }
-            else if (cat.state === 'air' && !cat.flipped && this.time - cat.jumpAt <= 0.26) {
+            else if (cat.state === 'air' && !cat.flipped && this.time - cat.jumpAt <= FLIP_WINDOW) {
               // Upgrade the original jump, without granting a second full jump from mid-air.
               const elapsed = this.time - cat.jumpAt;
               this._jump(cat, true);
-              cat.vy -= gravity(this.level) * elapsed;
+              // However late the second press comes, the flip tops out at the same height and lands behind the take-off.
+              const g = gravity(this.level), rise = cat.jumpY + cat.vy * cat.vy / (2 * g) - cat.y, back = fwd(cat.yaw);
+              cat.vy = Math.sqrt(Math.max(0, 2 * g * rise));
+              cat.vx -= back[0] * 120 * elapsed; cat.vz -= back[1] * 120 * elapsed;
             }
             break;
           }

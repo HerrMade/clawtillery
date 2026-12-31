@@ -799,5 +799,37 @@
   {
     "find": "      this.emit({e:'msg',text:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n",
     "replace": "      // The content is for the finder's own crew, see newsLine in Host.cjs. Whoever does not know the difference shows text.\n      this.emit({e:'msg',text:c.name+' sammelt eine Kiste ein.',team:c.team,\n        own:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n"
+  },
+  {
+    "find": "  const WALK = 94, BACK = 50,",
+    "replace": "  // Slow paws on purpose: the place of a cat is a decision. Rope, jet and teleporter are for the long ways.\n  const WALK = 63, BACK = 36,"
+  },
+  {
+    "find": "  const LATE_JUMP = 0.1;",
+    "replace": "  const FLIP_WINDOW = 0.4; // seconds in which a second press turns the jump into a backflip\n  const LATE_JUMP = 0.1;"
+  },
+  {
+    "find": "speed = flip ? -55 : 150;",
+    "replace": "speed = flip ? -50 : 150;"
+  },
+  {
+    "find": "      cat.vy = (flip ? 335 : 240) * (cat.zoom ? 1.32 : 1);",
+    "replace": "      cat.vy = (flip ? 365 : 240) * (cat.zoom ? 1.32 : 1);"
+  },
+  {
+    "find": "      const f = fwd(heading), steer = 93 * dt;",
+    "replace": "      // A backflip is a decision: high up and over, with only a little say about where it ends.\n      const f = fwd(heading), steer = (cat.flipped ? 34 : 93) * dt;"
+  },
+  {
+    "find": "!cat.flipped && this.time - cat.jumpAt <= 0.26)",
+    "replace": "!cat.flipped && this.time - cat.jumpAt <= FLIP_WINDOW)"
+  },
+  {
+    "find": "(flip ? 365 : 240) * (cat.zoom ? 1.32 : 1);",
+    "replace": "(flip ? 365 * (cat.zoom ? 1.21 : 1) : 240 * (cat.zoom ? 1.32 : 1));"
+  },
+  {
+    "find": "              this._jump(cat, true);\n              cat.vy -= gravity(this.level) * elapsed;",
+    "replace": "              this._jump(cat, true);\n              // However late the second press comes, the flip tops out at the same height and lands behind the take-off.\n              const g = gravity(this.level), rise = cat.jumpY + cat.vy * cat.vy / (2 * g) - cat.y, back = fwd(cat.yaw);\n              cat.vy = Math.sqrt(Math.max(0, 2 * g * rise));\n              cat.vx -= back[0] * 120 * elapsed; cat.vz -= back[1] * 120 * elapsed;"
   }
 ]

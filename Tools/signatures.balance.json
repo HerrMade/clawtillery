@@ -58,5 +58,9 @@
   {
     "find": "          if(e.amount>=8&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))",
     "replace": "          if((e.amount>=8||light.has(id))&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))"
+  },
+  {
+    "find": "          const d=f.r*(2*age/3.8-1);",
+    "replace": "          const d=f.r*(2*age/CT.Arsenal.wave.time(f.r)-1);"
   }
 ]

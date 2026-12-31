@@ -322,7 +322,7 @@
           if(f.type==='wool'||f.walking)trail(s,key,f.type,f.x,f.y+6,f.z,Math.atan2(f.dz,f.dx),s.low?.22:.13);
           break;
         case 'tsunami':{
-          const d=f.r*(2*age/3.8-1);
+          const d=f.r*(2*age/CT.Arsenal.wave.time(f.r)-1);
           trail(s,key,f.type,f.x+f.dx*d,f.y+20,f.z+f.dz*d,Math.atan2(f.dz,f.dx),.12);break;
         }
         case 'mintMist':case 'pickleRain':case 'dot':case 'thunder':case 'magnet':case 'nova':case 'ufo':case 'disco':case 'midnight':

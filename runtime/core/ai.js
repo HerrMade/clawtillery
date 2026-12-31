@@ -18,7 +18,7 @@
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const BUDGET_MS = 4;   // soft limit for hosts without a background worker
   let frameStart = 0, frameSpent = 0;
-  const CAT_R = 10, WALK = 94, STEP = 16, CROWN_R = 85, CROWN_Y = 75, FORT_R = 26;
+  const CAT_R = 10, WALK = 63, STEP = 16, CROWN_R = 85, CROWN_Y = 75, FORT_R = 26;
   const num = (v) => typeof v === 'number' && Number.isFinite(v);
   const live = c => !!c && c.alive && c.hp > 0;
   const okPos = (p) => !!p && num(p.x) && num(p.y) && num(p.z);
@@ -1411,8 +1411,8 @@
     *_wavePlan(ctx,consider) {
       // The wave sweeps the whole board. Changing the heading changes the
       // push, but cannot spare a low teammate, including a co-op partner.
-      const {cat}=ctx,sim=this.sim,wave=CT.Arsenal.wave;
-      const low=sim.cats.filter(c=>wave.speed(c,sim.turn.waterLevel));
+      const {cat}=ctx,sim=this.sim,wave=CT.Arsenal.wave,sea=CT.Arsenal.wave.base(this.sim);
+      const low=sim.cats.filter(c=>wave.speed(c,sea));
       if(!low.length || low.some(c=>this._ally(c.team,cat.team)))return;
       const target=low.reduce((a,b)=>a.hp<=b.hp?a:b);
       const base=Math.atan2(target.z-cat.z,target.x-cat.x);
@@ -1420,7 +1420,7 @@
         const yaw=base+i*Math.PI/4,dx=Math.cos(yaw),dz=Math.sin(yaw);
         let score=0;
         for(const c of low){
-          const speed=wave.speed(c,sim.turn.waterLevel);
+          const speed=wave.speed(c,sea);
           const fatal=!c.box && c.hp<=wave.damage && !sim.openingGuard(c);
           const wet=!fatal && this._flight(c.x,c.y,c.z,dx*speed,wave.lift,dz*speed)==='water';
           if(!c.box)score+=Math.min(wave.damage,c.hp);

@@ -535,5 +535,13 @@
   {
     "find": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight'))rig.timers.flat=t;",
     "replace": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight')){rig.timers.flat=t;rig.pancake=true;}\n            if(weapon==='ufo')rig.timers.flat=t;"
+  },
+  {
+    "find": "      const curl=flipping ? smooth(.08,.31,jump)*(1-smooth(.55,.84,jump)) : 0;",
+    "replace": "      const curl=flipping ? smooth(.1,.4,jump)*(1-smooth(.86,1.2,jump)) : 0;"
+  },
+  {
+    "find": "      if(flipping)this.flipAngle=TAU*smooth(.055,.88,jump);",
+    "replace": "      if(flipping)this.flipAngle=TAU*smooth(.07,1.24,jump);"
   }
 ]

@@ -248,6 +248,14 @@ function pawMeets(match,hidden) {
 }
 
 // "Die Zeche", see CT.Bill in core/rules.js. Everything here only reads the match.
+// Colours of the small map as red, green, blue: open sea first, then ever closer to the land, and the land by height.
+const SEA=[[17,58,84],[20,70,98],[25,86,114],[33,106,132],[52,134,154]],SAND=[222,200,146];
+const LAND=[[126,168,84],[98,150,78],[128,142,82],[158,138,100],[186,166,136],[226,216,196]];
+// Messages that only comment what is on the screen anyway, or explain keys. The training mission has its own coach.
+const CHATTER=new Set(['Fische im Anflug!','Der Sonnenstrahl kommt …','Saugroboter gestartet!','Fauch-Jet abgelegt.',
+  'Schub verbraucht!','Volltreffer!',
+  'Psst! Ein Pfotenhieb schnalzt den Bierdeckel über die Bar.']);
+const SMALLTALK=/ gräbt wie verrückt!$| macht ein Nickerchen\. Zzz…$| · Mir is fad\. Immer des Gleiche!$/;
 const NEWS=168; // ticks a message of the rules stays, as long as the coach of mission 1 repeats a refusal
 // H changes how high a grenade jumps, see restitution in core/sim.js. No other part of the screen shows it.
 const JUMPS=['flach','normal','hoch'];
@@ -343,7 +351,7 @@ class Host {
     // Only -ClawFaceTest=voice asks for this one fixed clip. An empty string reports it as missing.
     this.probeClip=faceProbe===true&&!familyOnly?loadVoices('at')?.get('v0_0')?.data||'':null;
     this.cast=new Cast(voice,{mixVoices,onlyMyLanguage,tipsy,...(familyOnly===true?{familyOnly:true}:{})},level,seed,match.sim.cats,index);
-    this.reply=null;this.lone=new Set();this.ending=null;this.drama=new Drama();
+    this.reply=null;this.lone=new Set();this.ending=null;this.deed=null;this.toldAt=undefined;this.drama=new Drama();
     this.clips=this.cast.base;this.spoken=new Map();this.lines=new Map();
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
@@ -498,7 +506,10 @@ class Host {
       supplies.push(o.x,o.z);
       crates.push(o.x,o.y,o.z,o.at===undefined?0:CT.clamp(1-(time-o.at)/CRATE_NEWS,0,1));
     }
-    const rev=t.version+'/'+water;
+    // The client up to release 20261230 places supplies on a field of 1600 units. Wider maps go without them there.
+    const wide=field[0]>1640||field[1]>1640;
+    if(wide)supplies.length=0;
+    const rev=t.version+'/'+water+(wide?'/'+crates.map((v,i)=>i%2||i%4>2?'':Math.round(v/20)).join():'');
     if(this.lastChart===rev||time<this.nextChart)return {supplies,crates,field};
     this.lastChart=rev;this.nextChart=time+.30;
     const N=112,heights=new Int16Array(N*N),chart=Buffer.alloc(N*N*4);
@@ -511,16 +522,39 @@ class Host {
         heights[k]=Math.max(0,y*t.C-water);
       }
     }
+    // A relief: sand, meadow, woods, rock and roofs by height, light from the north-west, a line every so many metres.
+    let peak=60;
+    for(const y of heights)if(y>peak)peak=y;
+    const rung=Math.max(24,peak/7);
+    // How near the land is, for the shallow water around it.
+    const near=new Uint8Array(N*N);
+    for(let ring=4;ring>0;ring--)for(let k=0;k<N*N;k++){
+      if(heights[k]||near[k])continue;
+      const x=k%N,wet=(i,ok)=>ok&&(ring===4?heights[i]>0:near[i]===ring+1);
+      if(wet(k-1,x>0)||wet(k+1,x<N-1)||wet(k-N,k>=N)||wet(k+N,k<N*N-N))near[k]=ring;
+    }
     for(let k=0;k<N*N;k++){
-      const h=heights[k],left=k%N?heights[k-1]:0,right=(k+1)%N?heights[k+1]:0;
-      const back=heights[k-N]||0,front=heights[k+N]||0;
-      const shore=!left||!right||!front||!back;
-      const light=CT.clamp((h-left+h-back)*.28,-17,19)+Math.min(42,h*.22);
-      const foam=(left||right||front||back)?13:0;
-      chart[4*k]=h?(shore?134:99+light):66+foam;
-      chart[4*k+1]=h?(shore?157:88+light):40+foam;
-      chart[4*k+2]=h?(shore?105:45+light):22+foam;
+      const h=heights[k],x=k%N;
+      let tint=SEA[near[k]];
+      if(h){
+        const west=x?heights[k-1]:h,north=k>=N?heights[k-N]:h,east=x<N-1?heights[k+1]:h,south=k<N*N-N?heights[k+N]:h;
+        const u=h/peak*(LAND.length-1),i=Math.min(LAND.length-2,Math.floor(u)),shore=!west||!north||!east||!south;
+        const light=CT.clamp(1+(h-west+h-north)*.011,.62,1.32);
+        const line=Math.floor(h/rung)>Math.floor(Math.min(west,north,east,south)/rung)?.8:1;
+        tint=LAND[i].map((c,j)=>CT.clamp((shore?SAND[j]:c+(LAND[i+1][j]-c)*(u-i))*light*(shore?1:line),0,255));
+      }
+      for(let j=0;j<3;j++)chart[4*k+j]=tint[2-j];
       chart[4*k+3]=255;
+    }
+    // On a wide map a crate gets its own mark in the picture, at the place where it really is.
+    if(wide)for(let i=0;i<crates.length;i+=4){
+      const X=Math.round(crates[i]/field[0]*N-.5),Z=Math.round(crates[i+2]/field[1]*N-.5);
+      for(let z=-3;z<=3;z++)for(let x=-3;x<=3;x++){
+        const a=X+x,b=Z+z;
+        if(a<0||b<0||a>=N||b>=N)continue;
+        const rim=Math.max(Math.abs(x),Math.abs(z))===3,band=!x||!z,tint=rim?[24,16,12]:band?[255,246,205]:[255,176,38];
+        for(let j=0;j<3;j++)chart[4*(a+b*N)+j]=tint[2-j];
+      }
     }
     return {supplies,crates,field,chart:chart.toString('base64')};
   }
@@ -786,12 +820,32 @@ class Host {
         if(callback&&/ an .+ · /.test(e.text)){callback=false;continue;}
         // The coach of mission 1 shows its refusals in its own panel.
         if(!mine&&!crate&&!opens||mission===0&&e.text===turn.fail?.text)continue;
+        if(CHATTER.has(e.text)||SMALLTALK.test(e.text))continue;
         this.news={text:e.own&&this.mayRead(e.team)?e.own:e.text,left:NEWS};
       }
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.aceLine(mine)||(this.news?.text??(this.dropLine(skips)||this.boostLine(mine)));
+    return this.aceLine(mine)||(this.news?.text??(this.deedLine(events)||this.dropLine(skips)||this.boostLine(mine)));
+  }
+  // One short line about the attack that runs: the weapon, then whom it cost how much. It stays until the next turn.
+  deedLine(events) {
+    const {match:{sim,turnKey}}=this;
+    if(this.deed&&this.deed.turn!==turnKey)this.deed=null;
+    for(const e of events) {
+      if(e.e==='fire'&&CT.WEAPONS[e.weapon]&&!CT.WEAPONS[e.weapon].utility&&e.weapon!=='skip'&&this.deed?.weapon!==e.weapon)
+        this.deed={turn:turnKey,weapon:e.weapon,hits:new Map()};
+      if(e.e==='dmg'&&this.deed) {
+        const hit=this.deed.hits.get(e.catId)||{loss:0,out:false};
+        hit.loss+=Math.round(e.loss??e.amount??0);hit.out||=!!e.fatal;
+        this.deed.hits.set(e.catId,hit);
+      }
+    }
+    if(!this.deed)return '';
+    const all=[...this.deed.hits].filter(([,h])=>h.loss>0||h.out).sort((a,b)=>b[1].out-a[1].out||b[1].loss-a[1].loss);
+    const list=all.slice(0,3).map(([id,h])=>(sim.catById(id)?.name||'?')+(h.out?' K.o.':' −'+h.loss));
+    if(all.length>3)list.push('+'+(all.length-3));
+    return [CT.WEAPONS[this.deed.weapon].name,...list].join(' · ');
   }
   // Stays until the attack, so nobody forgets what the next hit is worth.
   boostLine(mine) {
@@ -808,7 +862,12 @@ class Host {
   dropLine(skips) {
     const {show}=this.match.sim.turn;
     if(!show)return '';
-    return (show.shots.flatMap(s=>s.ids).length>1?'Kisten':'Kiste')+' im Anflug'+(skips?' · Leertaste überspringt':'');
+    return (show.shots.flatMap(s=>s.ids).length>1?'Kisten':'Kiste')+' im Anflug'+(skips&&!this.skipTold(show)?' · Leertaste überspringt':'');
+  }
+  // The key is only named with the first crates of a match.
+  skipTold(show) {
+    this.toldAt??=show.at;
+    return this.toldAt!==show.at;
   }
   // The arsenal tells the pilot to click at SCHARF. The word stays for as long as a click sets off the plane.
   aceLine(mine) {

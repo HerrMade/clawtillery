@@ -585,8 +585,16 @@
   const rival=(s,i,j)=>i!==j && (s.cfg.mode!=='coop'||i===s.teams.length-1||j===s.teams.length-1);
   const living=c=>c.alive&&c.hp>0;
   const smoothstep=u=>{u=CT.clamp(u,0,1);return u*u*(3-2*u);};
+  // How far the crest starts above the sea of a map, so that it reaches the ground most cats stand on. Flat islands
+  // near the water keep the plain wave. Measured on the start positions, see Welle.test.cjs.
+  const SWELL={kitchen:100,rooftops:172,lounge:68,market:46,bath:29,aquarium:20,orbit:63,pirates:42,tavern:32,abbey:78,
+    hirnsdorf:28,graz:60,schloss:65,weedshop:55,casa:28,hdorf:28,b54:32,tankstelle:28};
   const wave={
     damage:8,lift:100,
+    // The sea the wave rides on. A flood that has already climbed higher carries it from there.
+    base:s=>Math.max(s.turn.waterLevel,s.level.waterLevel+(SWELL[s.level.id||s.cfg.level]||0)),
+    // Seconds from rim to rim. A wide map takes longer, or the wall of water would only flash by.
+    time:half=>3.8*Math.max(1,half/818),
     speed(c,water){
       if(!living(c)||c.y>water+111)return 0;
       return CT.clamp(205-(c.y-water)*1.05,80,183);
@@ -595,7 +603,7 @@
   function waveHint(s){
     let friends=0,foes=0;
     for(const c of s.cats){
-      if(!wave.speed(c,s.turn.waterLevel))continue;
+      if(!wave.speed(c,wave.base(s)))continue;
       if(rival(s,s.turn.team,c.team))foes++;else friends++;
     }
     return foes?'Welle in Blickrichtung · Gefährdet sind '+foes+' gegnerische und '+friends+' eigene Katzen'
@@ -824,9 +832,9 @@
       case 'magnet':mark(s,id,p,600,156,c,{once:true});break;
       case 'parachute':mark(s,id,c,600,25,c);break;
       case 'tsunami':{
-        const mid={x:s.level.width/2,z:s.level.depth/2,y:t.waterLevel};
+        const mid={x:s.level.width/2,z:s.level.depth/2,y:wave.base(s)};
         const half=(Math.abs(dx)*s.level.width+Math.abs(dz)*s.level.depth)/2+18;
-        mark(s,id,mid,3.8,half,c,{dx,dz,span:Math.hypot(s.level.width,s.level.depth),busy:true,hit:[]});
+        mark(s,id,mid,wave.time(half),half,c,{dx,dz,span:Math.hypot(s.level.width,s.level.depth),busy:true,hit:[]});
         break;
       }
       case 'nova':
@@ -1061,7 +1069,7 @@
         }
         break;
       case 'tsunami':{
-        const offset=f.r*(2*age/3.8-1);
+        const offset=f.r*(2*age/wave.time(f.r)-1);
         for(const c of s.cats){
           const speed=wave.speed(c,f.y);
           if(!speed||f.hit.includes(c.id))continue;

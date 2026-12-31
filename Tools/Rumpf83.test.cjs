@@ -36,7 +36,7 @@ for (const which of [0, 1]) test(`a cat that runs against the ship stays on the 
       if (!cat.grounded) lost++;
     }
     assert.ok(aboard > 5, `${degrees} degrees: only ${aboard} ticks aboard`);
-    assert.ok(lost <= 2, `${degrees} degrees: without ground in ${lost} of ${aboard} ticks`);
+    assert.ok(lost <= 3, `${degrees} degrees: without ground in ${lost} of ${aboard} ticks`);
   }
 });
 

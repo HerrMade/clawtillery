@@ -23,17 +23,18 @@ function world(t) {
 // Time that passes in the match during a number of ticks.
 const passes=(s,frame,n,more)=>{const from=s.time;for(let i=0;i<n;i++)frame(1,more);return (s.time-from)*60;};
 
-test('a hard hit nearly stops, crawls and then runs at the normal pace again',t=>{
+test('a hard hit nearly stops, crawls and then runs at the calm pace of an attack again',t=>{
   const {s,cat,foe,frame}=world(t);
   s.damage(foe,60,cat.id);frame();
   assert.ok(passes(s,frame,4)<.5,'no stop on the hit');
   assert.ok(passes(s,frame,20)<9,'no slow motion');
-  frame();for(let i=0;i<30;i++)frame();
-  assert.ok(Math.abs(passes(s,frame,30)-30)<1e-6,'the normal pace never comes back');
+  for(let i=0;i<55;i++)frame();
+  assert.equal(s.turn.phase,'retreat');
+  assert.ok(Math.abs(passes(s,frame,10)-7)<1e-6,'the calm pace never comes back');
 });
-test('a scratch, the calm camera and an online match keep every tick whole',t=>{
+test('a scratch gets no slow motion, the calm camera and an online match keep every tick whole',t=>{
   const weak=world(t);weak.s.damage(weak.foe,8,weak.cat.id);
-  assert.ok(Math.abs(passes(weak.s,weak.frame,30)-30)<1e-6);
+  assert.ok(Math.abs(passes(weak.s,weak.frame,30)-21)<.31);
   const calm=world(t);calm.s.damage(calm.foe,60,calm.cat.id);
   assert.ok(Math.abs(passes(calm.s,calm.frame,30,{calmCamera:true})-30)<1e-6);
   const online=world(t);online.h.match.record=input=>input;online.s.damage(online.foe,60,online.cat.id);
@@ -41,7 +42,7 @@ test('a scratch, the calm camera and an online match keep every tick whole',t=>{
 });
 test('a chain of blasts gets its moment at the end only',()=>{
   const drama=new Drama(),sim={turn:{phase:'settle'},pendingBreaks:[{}],catById:()=>({hp:40})},hit=[{e:'dmg',catId:1,amount:60}];
-  drama.note(sim,hit,'a',false,false);assert.equal(drama.pace(),1);
+  drama.note(sim,hit,'a',false,false);assert.equal(drama.pace(),.7);
   sim.pendingBreaks=[];
   drama.note(sim,hit,'a',false,false);assert.ok(drama.pace()<.1);
   drama.note(sim,[],'a',true,false);assert.equal(drama.pace(),1,'a player who steers gets the normal pace');

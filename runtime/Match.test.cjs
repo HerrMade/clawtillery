@@ -191,7 +191,7 @@ test('WASD follows the camera, Q aims, SHIFT is fine aim', () => {
   const m = flat(), c = m.sim.activeCat(), yaw = c.yaw;
   let {x, z} = c;
   key(m, 'W', true); run(m, 60); key(m, 'W', false); run(m, 2);
-  near((c.x - x) * Math.cos(yaw) + (c.z - z) * Math.sin(yaw), 94, 8, 'walk distance');
+  near((c.x - x) * Math.cos(yaw) + (c.z - z) * Math.sin(yaw), 63, 6, 'walk distance');
   ({x, z} = c);
   key(m, 'D', true); run(m, 30); key(m, 'D', false); run(m, 2);
   near(angle(Math.atan2(c.z - z, c.x - x), yaw + Math.PI / 2), 0, .05, 'D walks to the right');
