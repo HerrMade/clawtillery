@@ -2986,29 +2986,86 @@ function trimSet(view){
     view.root.add(root);
     for(const batch of batches.values()){
       const mesh=batch.b.build();
-      batch.original=mesh.data;
       const node=new CT3D.Node(batch.lit===true?'lamplight':batch.lit||'exterior trim',mesh);
       if(batch.lit)node.castShadow=false;
       if(batch.lit===true)node.emissive=.48;
       root.add(node);view.meshes.add(mesh);batch.mesh=mesh;delete batch.b;
+      for(const p of batch.parts){
+        p.data=mesh.data.subarray(p.from,p.end);p.until=0;
+        p.low=[0,1,2].map(a=>p.data.reduce((m,v,i)=>i%9===a?Math.min(m,v):m,Infinity));
+        p.high=[0,1,2].map(a=>p.data.reduce((m,v,i)=>i%9===a?Math.max(m,v):m,-Infinity));
+      }
+    }
+    // Props between the lens and the cat on turn are not drawn, see obstructs in the scenery. A paling fence, a gate
+    // or a gutter hid her completely. The pieces that cover her step aside as well, the solid core behind them stays.
+    let open=false,veils=0;
+    function covers(p,eye,way){
+      const {data}=p;
+      for(let i=0;i<data.length;i+=27){
+        const ax=data[i],ay=data[i+1],az=data[i+2];
+        const ex=data[i+9]-ax,ey=data[i+10]-ay,ez=data[i+11]-az,fx=data[i+18]-ax,fy=data[i+19]-ay,fz=data[i+20]-az;
+        const hx=way[1]*fz-way[2]*fy,hy=way[2]*fx-way[0]*fz,hz=way[0]*fy-way[1]*fx,k=ex*hx+ey*hy+ez*hz;
+        if(Math.abs(k)<1e-7)continue;
+        const qx=eye[0]-ax,qy=eye[1]-ay,qz=eye[2]-az,u=(qx*hx+qy*hy+qz*hz)/k;
+        if(u<0||u>1)continue;
+        const wx=qy*ez-qz*ey,wy=qz*ex-qx*ez,wz=qx*ey-qy*ex,v=(way[0]*wx+way[1]*wy+way[2]*wz)/k;
+        if(v<0||u+v>1)continue;
+        const t=(fx*wx+fy*wy+fz*wz)/k;
+        if(t>0&&t<.95)return true;
+      }
+      return false;
+    }
+    function sight(camera){
+      const {state,director}=view,mode=director?.mode,now=view.clock||0;
+      const c=!view.overview&&(mode==='follow'||mode==='aim')&&state.cats.find(k=>k.id===state.turn.catId&&k.alive);
+      const eye=camera?.pos,found=new Set();
+      let hidden=0;
+      if(c&&eye){
+        const flat=Math.hypot(eye[0]-c.x,eye[2]-c.z)||1,sx=(eye[2]-c.z)/flat,sz=(c.x-eye[0])/flat;
+        const from=[c.x,c.y+4,c.z].map((x,a)=>Math.min(eye[a],x-14)),to=[c.x,c.y+4,c.z].map((x,a)=>Math.max(eye[a],x+14)),near=[];
+        for(const p of pieces){
+          const {low,high}=p;
+          if(p.alive&&low[0]<to[0]&&high[0]>from[0]&&low[2]<to[2]&&high[2]>from[2]&&low[1]<to[1]&&high[1]>from[1])near.push(p);
+        }
+        if(near.length)for(const y of [-4,4,12])for(const s of [-5,0,5]){
+          const way=[c.x+s*sx-eye[0],c.y+y-eye[1],c.z+s*sz-eye[2]];
+          let blocked=false;
+          for(const p of near)if(covers(p,eye,way)){found.add(p);blocked=true;}
+          if(blocked)hidden++;
+        }
+      }
+      // Two thirds of her have to be covered. Then the way stays open until she is almost free.
+      open=hidden>=(open?2:6);
+      if(open)for(const p of found)p.until=now+.4;
+      let count=0,changed=false;
+      if(open||veils)for(const p of pieces){
+        const veiled=p.until>now&&!!c;
+        if(veiled)count++;
+        if(veiled!==!!p.veiled){p.veiled=veiled;changed=true;}
+      }
+      veils=count;
+      return changed;
     }
     let seen=-1;
-    function refresh(){
-      if(terrain.version===seen)return;
+    function refresh(camera=view.camera){
+      const moved=sight(camera);
+      if(terrain.version===seen&&!moved)return;
+      const same=terrain.version===seen;
       seen=terrain.version;
       for(const batch of batches.values()){
         let size=0,changed=false;
         for(const p of batch.parts){
-          const supported=terrain.solid(p.x,p.y,p.z);
-          changed||=p.alive!==supported;
-          p.alive=supported;
-          if(supported)size+=p.end-p.from;
+          if(!same)p.alive=terrain.solid(p.x,p.y,p.z);
+          const drawn=p.alive&&!p.veiled;
+          changed||=(p.drawn??true)!==drawn;
+          p.drawn=drawn;
+          if(drawn)size+=p.end-p.from;
         }
         if(!changed)continue;
         const data=new Float32Array(size);
         let offset=0;
-        for(const p of batch.parts)if(p.alive){
-          data.set(batch.original.subarray(p.from,p.end),offset);
+        for(const p of batch.parts)if(p.drawn){
+          data.set(p.data,offset);
           offset+=p.end-p.from;
         }
         batch.mesh.setData(data);
@@ -3764,9 +3821,12 @@ CT.installCountry=function(view){
       if(s.quoin)for(const k of [a+8,A-8])for(let h=y+10,i=0;h<Y-6;h+=17,i++)put(k,h,m=>m.box(0,0,1,i%2?18:12,13,3,shade(s.quoin,h+k)));
       if(s.pilaster||s.quoin||s.wing)for(let p=a+20;p<A;p+=40)put(p,Y-5,m=>m.box(0,0,2,40,6,7,s.frame));
       const count=Math.max(1,Math.floor((A-a-30)/step)),gap=(A-a)/count;
+      // Shutters and sills need room beside a door and its frame. Move over as far as the next window allows.
+      const half=s.w*.5+(s.wing?15:6.5),spare=Math.max(0,gap*.5-half);
+      const beside=(p,h)=>holes.some(q=>abs(p-q[1])<q[2]/2+13+half&&h-s.h*.5-7<y+q[3]+12);
       for(let i=0;i<count;i++)for(let r=0;r<n;r++){
-        const p=a+gap*(i+.5),h=y+(n===1?H*.58:H*(r?.76:.34));
-        if(open(p,h-s.h*.5,s.w*.5+8))continue;
+        const h=y+(n===1?H*.58:H*(r?.76:.34)),p=[0,.25,-.25,.5,-.5,.75,-.75,1,-1].map(k=>a+gap*(i+.5)+k*spare).find(q=>!beside(q,h));
+        if(p===undefined)continue;
         if(s.lattice&&r===n-1&&H>90){
           put(p,h,m=>{
             // Air bricks in a round arch, the mark of the old barns along this road.

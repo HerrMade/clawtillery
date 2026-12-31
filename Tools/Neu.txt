@@ -2,6 +2,19 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+Der Windows-Download ist kleiner. Alle Karten, Stimmen und Musikstücke
+bleiben dabei. Für ein Online-Spiel brauchen alle dieselbe Version.
+
+Bei Urschnurren vor einer Wand zeigt die Kamera die Katze und den
+Tunneleingang. Bei der Mitternachtsmaske bleibt das Ziel auch unter
+einem Dach im Bild.
+
+Auf Casa, Hdorf, B54 und an der Tankstelle geben Bretter, Zäune und
+Tore den Blick auf die Katze frei. Feste Wände bleiben Deckung.
+Auf B54 und an der Tankstelle halten Fensterläden Abstand zum Türrahmen.
+
+Aus der vorigen Version
+
 Mit F2 wählst du das Regelwerk „Kistenwahn“. Du startest mit Wollrakete
 und Pfotenhieb. Bei automatischem Nachschub warten zwei Waffenkisten
 auf euch. Online bestimmt der Gastgeber, ob seltene Kisten fallen.

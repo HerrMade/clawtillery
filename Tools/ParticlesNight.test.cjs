@@ -160,13 +160,11 @@ test('rain and snow of a map reach Unreal with the numbers of the original shade
  }
  const dry=sky({level:'tavern'});
  for(let i=0;i<10;i++)assert.equal(dry.next(2),undefined,'the tavern has no weather');
- // Unreal draws the drops itself, so its constants have to follow VS_WEATHER in core/gl.js.
+ // Pin the original weather motion constants directly on the native implementation.
  const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
- const shader=read('runtime/core/gl.js').split('const VS_WEATHER')[1].split('const FS_WEATHER')[0];
  const native=read('Source/ClawtilleryUE/ClawPyro.cpp').split('static void Weather(')[1].split('static void Upload(')[0];
  for(const n of ['480','2.45','.83','385','90','26','17','21','66','185','238','.49','.52','.37','.94','4.5','.66','.48','130','.0012','.92']) {
    const has=text=>new RegExp(`(?<![\\d.])${n.replace('.','\\.')}(\\.0?)?(?![\\d])`).test(text);
-   assert.ok(has(shader),`${n} left the original shader`);
    assert.ok(has(native),`${n} is missing in ClawPyro.cpp`);
  }
 });

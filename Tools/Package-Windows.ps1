@@ -164,7 +164,7 @@ if (!$CheckOnly) {
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     # Recorded camera scenes pin the old spawn order. Keep that test double in its own Node process.
     $ExtraTests = @(
-        'Region','Hirnsdorf','FairStart','CameraFinal','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
+        'Region','Hirnsdorf','Boards','Courtyards','Shutters','FairStart','CameraFinal','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Dekoplatz94','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88','Fenster96','Regen93'
@@ -266,7 +266,6 @@ $CodeFiles = @(
     'core\forge.js',
     'core\gl.js',
     'core\levels.js',
-    'core\matinee.js',
     'core\mesher.js',
     'core\rules.js',
     'core\salvage.js',
@@ -335,12 +334,9 @@ $CodeFiles = @(
     'core\voices-espirate-combat.js',
     'core\voices-estoon-combat.js',
     'core\worldlife.js',
-    'vendor\ws\browser.js',
     'vendor\ws\index.js',
     'vendor\ws\LICENSE',
     'vendor\ws\package.json',
-    'vendor\ws\README.md',
-    'vendor\ws\wrapper.mjs',
     'vendor\ws\lib\buffer-util.js',
     'vendor\ws\lib\constants.js',
     'vendor\ws\lib\event-target.js',
@@ -441,7 +437,12 @@ if (Test-Path -LiteralPath (Join-Path $Pack 'Clawtillery.json')) { throw 'The pr
 & (Join-Path $PSScriptRoot 'Sign-Release.ps1') -Pack $Pack -Release (Split-Path $Out -Leaf)
 $Zip = Join-Path $Out 'Clawtillery-Win64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($Pack,$Zip,[IO.Compression.CompressionLevel]::Fastest,$true)
+# Keep standard ZIP/Deflate for all existing updaters. SmallestSize is available on .NET 6+.
+$compression = if ([Enum]::IsDefined([IO.Compression.CompressionLevel], "SmallestSize")) {
+    [IO.Compression.CompressionLevel]::SmallestSize
+} else { [IO.Compression.CompressionLevel]::Optimal }
+[IO.Compression.ZipFile]::CreateFromDirectory($Pack,$Zip,$compression,$true)
+Write-Host "Portable ZIP ($compression): $((Get-Item -LiteralPath $Zip).Length) bytes"
 $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
 try {
     $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') })

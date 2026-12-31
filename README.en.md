@@ -8,11 +8,11 @@ Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of 
 
 ## Quick start
 
-Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-183247/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
+Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261230-212803/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
 
 To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
 
-**New in this build** · Choose **F2 → Rule Set → Crate Craze** to start with a Yarn Rocket and a Paw Nudge and collect more weapons from crates. Pick **Total Mayhem** to try all seven new weapons right away.
+**New in this build** · The Windows ZIP is 28% smaller. The camera gives you a clearer view of your cat behind fences and when using Primal Purr or Midnight Mask.
 
 ## Guides and feedback
 
@@ -36,7 +36,7 @@ To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the ga
 
 The download page and the game are freely accessible. You need a GitHub account to post on GitHub. Posts are public. Remove room codes, email addresses and other private information, including from screenshots and videos.
 
-**[Windows version v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247)** · The portable Windows pre-release contains 21 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
+**[Windows version v0.1.0-20261230-212803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-212803)** · The portable Windows pre-release contains 21 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
 
 Press **F1 → F1** to choose **Low, Medium or Ultra**. The choice takes effect the next time you start the game. “Medium” keeps the details of the game world and reduces the load on the graphics card. A saved choice of the former “Flüssig” setting now appears as “Low”.
 
@@ -175,7 +175,7 @@ Example of a custom engine path
 - The campaign under F3 contains all 32 missions. The game saves the last selected mission, the point to continue from and the missions won in the `campaign` section of `Clawtillery.json`. Press **P** to continue the campaign after a restart. After a victory, **F5** leads to the next mission. To move to another computer, take the profile file with you. Cutscenes are still missing.
 - The game has 57 arsenal entries (including Skip Turn), 21 maps and 32 missions. The core modules come from the web version. [Sync-Core.cjs](Tools/Sync-Core.cjs) adds the Unreal adaptations, including the [six regional maps](Tools/Region.js), the [two maps of Hirnsdorf](Tools/Country.js), [scenery](Tools/RegionArt.js) and [simplified Low models](Tools/LowSet72.js).
 - Opus 5.6 at xhigh provided the input adapter, the comparison tests and the first version of the HUD and weapon menu. Integration and corrections are included in this project.
-- The UE module manages input, camera, HUD, lighting, fog, water, particles and procedural geometry. Rendering uses DX12 with Shader Model 6, TSR, Lumen and virtual shadow maps. The surfaces use 52 PNG source images, including 17 map-specific ground patterns and dedicated relief images for the base materials. The `-ClawLow` launch parameter reduces resolution and lighting cost.
+- The UE module manages input, camera, HUD, lighting, fog, water, particles and procedural geometry. Rendering uses DX12 with Shader Model 6, TSR, Lumen and virtual shadow maps. The surfaces use 56 PNG source images, including 21 map-specific ground patterns and dedicated relief images for the base materials. The `-ClawLow` launch parameter reduces resolution and lighting cost.
 - The original rules run at 60 fixed steps per game second in the included signed Node process for Windows x64. It communicates through two local pipes. The editor does not host a web page. The game release does not need a browser. Local matches work without open ports. When you host an online match, Tailscale Funnel forwards public port 8443 to the local game over WSS. The `runtime` subfolder must stay next to the `Binaries` folder in the project. The Node license is in `runtime/node/LICENSE`. The online connection uses the `ws` library under the MIT license.
 - F1 opens the selection of 36 voice packs, 24 fixed voice roles, mix and pub mode. Music and effects can be controlled separately. The abbreviations are listed in [Teams.en.txt](Tools/Teams.en.txt).
 - The original shaders, complex facial deformations and lip sync have not yet been fully ported to Unreal. A complete input and multiplayer test is still outstanding.
@@ -208,6 +208,8 @@ The optional rematch test runs on loopback with standard rules using `.\runtime\
 ```
 
 The second command compares the files with the original game in the adjacent folder and checks the deviations intended for Unreal. If an error occurs before packaging, check the source and the corresponding patch file first.
+
+When syncing the web sources, [NativeCore.cjs](Tools/NativeCore.cjs) keeps the geometry, camera projection and fur data. Unreal handles rendering and shoreline calculations. The sync omits the WebGL shaders and the browser JPEG atlas. The Windows build uses Lumen without the offline path tracer and packages files with lossless ZIP compression. The build log reports the ZIP size in bytes.
 
 For unrendered endurance runs, there is a separate mode, `-ClawProbe -ClawFullMatch -ClawHeadlessMatch -ClawAllowFinish -ClawReviewStats -unattended -nullrhi -NoSound`. It tests the match without screen capture and does not provide valid graphics measurements. `Package-Windows.ps1 -ProbeAdapter 1` selects the DXGI adapter with index 1 only for the graphics checks during packaging. This choice is not saved.
 

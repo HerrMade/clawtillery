@@ -8,6 +8,13 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 30. Dezember 2026
 
+### [v0.1.0-20261230-212803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-212803) · Kleinerer Windows-Download und freie Sicht
+
+- Das Windows-ZIP ist von 928,2 MB auf **667,9 MB** geschrumpft. Das spart 28 % beim Download. Alle 21 Karten, Sprachpakete, Musikstücke und Grafikstufen bleiben erhalten. Der Build lässt den alten WebGL-Renderer und die Modelle für den Offline-Path-Tracer weg und komprimiert die Dateien stärker und verlustfrei.
+- Bei **Urschnurren** vor einer Wand siehst du die Katze und den Tunneleingang. Die Kamera der **Mitternachtsmaske** zeigt die Markierung auch vor Wänden und unter niedrigen Dächern. ([#163](https://github.com/demarc7/clawtillery/pull/163))
+- Auf **Casa, Hdorf, B54 und an der Tankstelle** weicht die Kamera nahen Brettern aus. Zäune, Tore und Dachrinnen geben die Sicht auf die aktive Katze frei. Feste Deckung hält weiterhin Schüsse ab. Die Kamera prüft auch den Rückweg auf Hindernisse. ([#164](https://github.com/demarc7/clawtillery/pull/164), [#165](https://github.com/demarc7/clawtillery/pull/165))
+- Auf der B54 und an der Tankstelle halten Fensterläden Abstand zum Türrahmen. ([#166](https://github.com/demarc7/clawtillery/pull/166))
+
 ### [v0.1.0-20261230-183247](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-183247) · Kistenwahn, sieben Waffen und die erweiterte B54
 
 - **Kistenwahn** steht unter **F2 → Regelwerk** zur Auswahl. Du startest mit Wollrakete und Pfotenhieb. Bei automatischem Nachschub liegen zwei Waffenkisten bereit. Nach jedem Zug fallen bis zu zwei weitere. Der Gastgeber kann die seltenen Glückskatzen-Kisten ausschalten. ([#158](https://github.com/demarc7/clawtillery/pull/158))

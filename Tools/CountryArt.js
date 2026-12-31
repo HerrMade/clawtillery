@@ -151,9 +151,12 @@ CT.installCountry=function(view){
       if(s.quoin)for(const k of [a+8,A-8])for(let h=y+10,i=0;h<Y-6;h+=17,i++)put(k,h,m=>m.box(0,0,1,i%2?18:12,13,3,shade(s.quoin,h+k)));
       if(s.pilaster||s.quoin||s.wing)for(let p=a+20;p<A;p+=40)put(p,Y-5,m=>m.box(0,0,2,40,6,7,s.frame));
       const count=Math.max(1,Math.floor((A-a-30)/step)),gap=(A-a)/count;
+      // Shutters and sills need room beside a door and its frame. Move over as far as the next window allows.
+      const half=s.w*.5+(s.wing?15:6.5),spare=Math.max(0,gap*.5-half);
+      const beside=(p,h)=>holes.some(q=>abs(p-q[1])<q[2]/2+13+half&&h-s.h*.5-7<y+q[3]+12);
       for(let i=0;i<count;i++)for(let r=0;r<n;r++){
-        const p=a+gap*(i+.5),h=y+(n===1?H*.58:H*(r?.76:.34));
-        if(open(p,h-s.h*.5,s.w*.5+8))continue;
+        const h=y+(n===1?H*.58:H*(r?.76:.34)),p=[0,.25,-.25,.5,-.5,.75,-.75,1,-1].map(k=>a+gap*(i+.5)+k*spare).find(q=>!beside(q,h));
+        if(p===undefined)continue;
         if(s.lattice&&r===n-1&&H>90){
           put(p,h,m=>{
             // Air bricks in a round arch, the mark of the old barns along this road.
